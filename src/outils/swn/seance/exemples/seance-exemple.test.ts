@@ -139,7 +139,7 @@ test('les gestes tels qu’envoyés passent le zod de l’envoi ; ceux du socle 
   };
   const lots = [...S.commandes, ...S.suite.commandes];
   const meres = [...S.lignes, ...S.suite.lignes].filter((l) => !('illisible' in l) && l.entree.cause === undefined).length;
-  assert.equal(lots.length, meres + 7, 'un lot par geste ; sept gestes suivent d’un autre geste');
+  assert.equal(lots.length, meres + 11, 'un lot par geste ; onze gestes suivent d’un autre geste : deux du socle, cinq du combat au sol, quatre du combat spatial');
   assert.ok(lots.every((lot) => lot.length === 1));
   for (const lot of lots) for (const c of lot) schemaCommandeEnvoyee.parse(c);
   const duSocle = new Set<string>();

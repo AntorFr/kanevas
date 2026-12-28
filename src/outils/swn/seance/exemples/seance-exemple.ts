@@ -8,22 +8,25 @@
 // files). The package it gives passes `schemaPaquet`; it is filed as JSON beside the core share (`paquet.json`).
 //
 // ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-// │ PROVISIONAL. The states of the episodes are NOT fixed yet: each one is fixed with its episode module. Everything │
-// │ this file writes under `swn/espace` and `swn/course` (state documents, data of commands, sentence templates,     │
-// │ measures, public parts, what an episode shows the table) and the data of the genres `swn/engagement` and         │
-// │ `swn/course` follow the EXTRACTS of the session model (§ 5.4, § 5.5, § 6.5, § 7.5) and nothing more. The slice   │
-// │ that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists them for a test to read.                  │
+// │ PROVISIONAL. The state of one episode is NOT fixed yet: it is fixed with its episode module. Everything this file │
+// │ writes under `swn/course` (state documents, data of commands, sentence templates, measures, public parts, what   │
+// │ an episode shows the table) and the data of the genre `swn/course` follow the EXTRACTS of the session model      │
+// │ (§ 5.5, § 6.5, § 7.5) and nothing more. The slice that fixes a shape rewrites its share here.                    │
+// │ `PROVISOIRE_EXEMPLE` lists them for a test to read.                                                              │
 // │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and │
-// │ the resolved ones (`schemaCombatResolu`); the three rule entities, the ground fight, their commands              │
-// │ (`FIXES_EXEMPLE`), and the encounter it opens on (`GENRES_FIXES_EXEMPLE`).                                       │
+// │ the resolved ones (`schemaCombatResolu`); the three rule entities, the ground fight, the space fight, their      │
+// │ commands (`FIXES_EXEMPLE`), and the elements they open on (`GENRES_FIXES_EXEMPLE`).                              │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+import type { ElementLu, EntreeDecidee, Hasard, Lecture } from '../../../table/seance/contrat.js';
+import { appliquerEcart } from '../../../table/seance/ecarts.js';
 import type { ElementPaquet } from '../../../table/seance/paquet.js';
 import {
   FICHIERS_SOCLE_EXEMPLE, FIL, GESTES_SOCLE_EXEMPLE, SCENES, VUES_SOCLE_EXEMPLE, composerSeanceExemple, ens, fichierExemple, gesteEpisodeCreer,
-  gesteOuvrir, nb, nomTireExemple, nomsExemple, pidExemple, val,
+  gesteOuvrir, nb, nomTireExemple, nomsExemple, PARTICIPANTS_EXEMPLE, pidExemple, val,
   type EntreeExemple, type FichierExemple, type GesteExemple, type SeanceExemple,
 } from '../../../table/seance/exemples/seance-exemple.js';
 import type { ParticipantFil, VueTable } from '../../../table/seance/types-fil.js';
+import { espace as moduleEspace, MODULE_ESPACE, type ContexteEspace } from '../espace.js';
 import { ecartsDeclencheur, pnj as modulePnj, type AmorcePnj, type ContextePnj, type EtatPnj } from '../pnj.js';
 import type { CombatResolu, FicheCombat } from '../types-combat.js';
 import type { Profil } from '../types-profil.js';
@@ -34,19 +37,20 @@ import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } fr
  * them, and the genres of element not yet schematised.
  */
 export const PROVISOIRE_EXEMPLE = {
-  modules: ['swn/espace', 'swn/course'],
-  genres: ['swn/engagement', 'swn/course'],
+  modules: ['swn/course'],
+  genres: ['swn/course'],
   contributions: ['swn/seance', 'swn/personnages'],
 } as const;
 
 /**
  * The modules whose state and commands are FIXED: what this file writes for them comes from the module itself, or a test
  * replays it (`pj.test.ts` checks the states, the start and the two gestures written here; `pnj.ts` and `vaisseau.ts` make the
- * states written here, and their tests play the gestures again; `sol.test.ts` plays the whole ground fight on the core).
+ * states written here, and their tests play the gestures again; `sol.test.ts` plays the whole ground fight on the core). The entries
+ * of the space fight are those `espace.ts` decides, with the dice and the names written here.
  */
-export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol'] as const;
+export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace'] as const;
 /** The genres of element of the tool that have their schema. */
-export const GENRES_FIXES_EXEMPLE = ['swn/rencontre'] as const;
+export const GENRES_FIXES_EXEMPLE = ['swn/rencontre', 'swn/engagement'] as const;
 
 // ───────────────────────────────────────────────────────────── keys
 
@@ -246,7 +250,7 @@ const ELEMENTS: ElementPaquet[] = [
       lignes: [
         {
           cle: 'colibri', source: { participant: COLIBRI }, camp: 'joueurs', vue: 'portrait',
-          equipiers: [{ participant: ILSE, postes: ['passerelle'], capitaine_stellaire: true }, { participant: DORIAN, postes: ['artillerie'] }, { participant: TEO, postes: ['ingenierie'] }, { participant: MINA, postes: ['comms'] }],
+          equipiers: [{ participant: ILSE, postes: ['passerelle', 'capitaine'], capitaine_stellaire: true }, { participant: DORIAN, postes: ['artillerie'] }, { participant: TEO, postes: ['ingenierie'] }, { participant: MINA, postes: ['comms'] }],
         },
         { cle: 'mante', source: { combat: 'la-mante' }, nom: 'La Mante', camp: 'ennemi', vue: 'portrait', pc: 4, competence: 2, bonus: { 'lance-a-ions': 5 }, initiative: 1 },
       ],
@@ -276,8 +280,6 @@ const de = (faces: number, valeur: number) => ({ faces, valeur, garde: true });
 // The names drawn by the ground fight: its shots, a state, the settlements. Kept bare: a command finds the entry that drew them.
 const [TIR_1, TIR_2, TIR_3, ETAT_1] = [nomTireExemple(301), nomTireExemple(302), nomTireExemple(303), nomTireExemple(304)];
 const [REGLE_1, REGLE_2, REGLE_3, REGLE_4] = [nomTireExemple(306), nomTireExemple(307), nomTireExemple(308), nomTireExemple(309)];
-const JET_1 = `j-${nomTireExemple(305)}`;
-const drawn = (nom: string): string => nom.slice(2);
 
 /** One entry of an episode: the space it aims at and `ou.episode` follow from the key of the episode. */
 const dans = (episode: string, e: EntreeExemple): EntreeExemple => ({ espace: `episode:${episode}`, episode, ...e });
@@ -477,60 +479,77 @@ const COMBAT_AU_SOL: GesteExemple[] = [
   }],
 ];
 
-const tourEspace = (pc: number) => ({ pc, joues: [], faites: [], qui: {}, soutien: null, effets: [], contre: null, malus: 0, cap_engage: null });
-/** The space fight as `naitre` lays it: two ships, nobody has rolled. */
-const ESPACE_DEPART = {
-  phase: 'preparation', round: 0, pas: 0, courant: null,
-  vx: { [COLIBRI]: { init: null, vue: 'portrait', ...tourEspace(0) }, [MANTE]: { init: null, vue: 'portrait', ...tourEspace(0) } },
-  jets: {}, tirs: {},
-};
+/** The starts of the ships, by the key of their combat sheet: what the tool hands the rules of the space fight. */
+const VAISSEAUX_EXEMPLE: Record<string, AmorceVaisseau> = Object.fromEntries(Object.entries(COMBATS_RESOLUS_EXEMPLE).map(([cle, combat], i) => [cle, {
+  nom: FICHES_COMBAT_EXEMPLE[cle]!.nom, combat, etat: null, source: { outil: 'swn/seance', cle, fiche: combat.fiche ?? null, id: combat.fiche == null ? null : 12 + i, version: 3, version_etat: null },
+}]));
 
-/** The space fight: an action that costs command points and waits for a total, a shot, the fields of the turn reset by `valeur`. */
+/** One gesture of the space fight: what is sent, the faces of the dice, the names drawn, and the gesture it follows. */
+interface GesteEspace { nom: string; donnees: Record<string, unknown>; pour?: string; des?: [face: number, faces: number][]; cles?: string[]; etiquette?: string; cause?: string }
+/**
+ * The space fight as ITS MODULE decides it, from the element, the dice and the names said here: the entries of the example are
+ * those the rules write, and cannot drift from them. The bonuses of the characters are 0: this catalogue has no character entry.
+ */
+function combatSpatial(gestes: readonly GesteEspace[]): GesteExemple[] {
+  const docs = new Map<string, unknown>(Object.entries(DEPARTS).map(([cle, d]) => [entite(cle), d.etat]));
+  const participants: Record<string, ParticipantFil> = { ...PARTICIPANTS_EXEMPLE, [MANTE]: NES[MANTE]! };
+  const vus = new Set(Object.keys(PARTICIPANTS_EXEMPLE));
+  docs.set(FIL, { participants, compteurs: {}, episodes: { [ACCROCHAGE]: { alias: ALIAS_ACCROCHAGE } } });
+  const l: Lecture<ContexteEspace> = {
+    etat: <T,>(e: string) => docs.get(e) as T | undefined, espaces: (prefixe) => [...docs.keys()].filter((e) => e.startsWith(prefixe)), element: () => undefined,
+    participant: (cle) => (vus.has(cle) ? participants[cle] : undefined), systeme: { vaisseaux: VAISSEAUX_EXEMPLE },
+  };
+  const plier = (ecarts: EntreeDecidee['ecarts']): void => {
+    for (const e of ecarts) { const r = appliquerEcart(docs.get(e.espace), e); if ('impossible' in r) throw new Error(`example: ${e.espace} ${e.chemin}: ${r.impossible}`); docs.set(e.espace, r.doc); }
+  };
+  const chance = (des: [number, number][] = [], cles: string[] = []): Hasard => {
+    const [reste, noms_] = [[...des], [...cles]];
+    return { reel: () => { const [face, faces] = reste.shift()!; return (face - 0.5) / faces; }, cle: () => noms_.shift()! };
+  };
+
+  const ne = moduleEspace.naitre!(l, ELEMENTS.find((e) => e.cle === ACCROCHAGE) as unknown as ElementLu, chance());
+  const [mere, ...filles] = gesteEpisodeCreer({
+    cle: ACCROCHAGE, module: MODULE_ESPACE, forme: moduleEspace.forme, element: ACCROCHAGE, titre: ne.titre!, scene: SCENES.sillage, etat: ne.etat, alias: ALIAS_ACCROCHAGE,
+    nes: ne.participants.map((p) => ({ cle: p.cle, participant: NES[p.cle]!, module: p.module, forme: 1, amorce: p.amorce, etat: etatVaisseau(p.amorce as AmorceVaisseau) })),
+  });
+  plier(ne.ecarts ?? []);
+  docs.set(E_ACCROCHAGE, ne.etat);
+  for (const p of ne.participants) { docs.set(entite(p.cle), etatVaisseau(p.amorce as AmorceVaisseau)); vus.add(p.cle); }
+
+  const joues = gestes.map((g): GesteExemple => {
+    const acteur = { compte: 1, role: 'mj' as const, porte: 'ecran' as const, ...(g.pour === undefined ? {} : { pour: g.pour }) };
+    const d = moduleEspace.decider(l, { sorte: `${MODULE_ESPACE}:${g.nom}`, forme: 1, donnees: g.donnees, acteur, ou: { episode: ACCROCHAGE }, espace: E_ACCROCHAGE }, chance(g.des, g.cles));
+    if ('refus' in d) throw new Error(`example: ${g.nom}: ${d.refus.code}`);
+    return d.entrees.map((e, i): EntreeExemple => {
+      const { ou, public: part, dit, ...reste } = e;
+      plier(e.ecarts);
+      const texte = JSON.stringify([e.donnees, dit, e.jets, e.mesures]);
+      const cites = [...vus].filter((cle) => texte.includes(`"${cle}"`));
+      const navires = cites.filter((cle) => cle === COLIBRI || cle === MANTE);
+      return dans(ACCROCHAGE, {
+        ...reste, dit: dit!, noms: noms(...cites), phrase: moduleEspace.dire(dit!, noms(...cites)), ...(navires.length > 0 ? { vues: Object.fromEntries(navires.map((cle) => [cle, 'portrait' as const])) } : {}),
+        ...(g.pour === undefined ? {} : { pour: g.pour }), ...(ou?.repere === undefined ? {} : { repere: ou.repere }), ...(part ? { public: { table: part.table ?? null, ...(part.soi ? { soi: part.soi } : {}) } } : {}),
+        ...(i > 0 ? {} : { ...(g.cles ? { cles: g.cles } : {}), ...(g.etiquette === undefined ? {} : { etiquette: g.etiquette }), ...(g.cause === undefined ? {} : { cause: g.cause }) }),
+      });
+    });
+  });
+  return [[{ ...mere!, ecarts: [...mere!.ecarts!, ...(ne.ecarts ?? [])] }, ...filles], ...joues];
+}
+const [JET_1, TIR_4] = [nomTireExemple(305), nomTireExemple(310)];
+
+/** The space fight: the captain supports the guns, an action that waits for its total, a shot told step by step, the turn that passes. */
 const COMBAT_SPATIAL: GesteExemple[] = [
-  gesteEpisodeCreer({
-    cle: ACCROCHAGE, module: 'swn/espace', forme: 1, element: ACCROCHAGE, titre: 'Accrochage dans le sillage', scene: SCENES.sillage, etat: ESPACE_DEPART, alias: ALIAS_ACCROCHAGE,
-    nes: [{ cle: MANTE, participant: NES[MANTE]!, module: 'swn/vaisseau', forme: 1, amorce: AMORCE_MANTE, etat: etatVaisseau(AMORCE_MANTE) }],
-  }),
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:debuter', donnees: {}, repere: 'debut', annulable: 'dernier',
-    jets: [{ cle: `initiative.${COLIBRI}`, formule: '1d8+2', des: [de(8, 6)], bonus: 2, total: 8, source: 'app', sujet: COLIBRI }, { cle: `initiative.${MANTE}`, formule: '1d8+1', des: [de(8, 3)], bonus: 1, total: 4, source: 'app', sujet: MANTE }],
-    ecarts: [
-      val(E_ACCROCHAGE, '/phase', 'cours'), val(E_ACCROCHAGE, '/round', 1), val(E_ACCROCHAGE, '/pas', 1), val(E_ACCROCHAGE, '/courant', COLIBRI),
-      val(E_ACCROCHAGE, `/vx/${COLIBRI}/init`, 8), val(E_ACCROCHAGE, `/vx/${MANTE}/init`, 4), val(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, 5), val(E_ACCROCHAGE, `/vx/${MANTE}/pc`, 4),
-    ],
-    vues: { [COLIBRI]: 'portrait', [MANTE]: 'portrait' },
-    dit: { modele: 'swn.espace.debut', donnees: { premier: COLIBRI } }, noms: noms(COLIBRI), phrase: 'Le combat spatial commence : round 1, au Colibri.',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:agir', pour: ILSE, donnees: { vaisseau: COLIBRI, poste: 'passerelle', action: 'evitement' }, cles: [drawn(JET_1)],
-    jets: [{ cle: 'action', des: null, total: null, source: 'table', sujet: ILSE, seuil: 9 }],
-    ecarts: [
-      nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -2, [0, null]), ens(E_ACCROCHAGE, `/vx/${COLIBRI}/faites`, ['evitement']), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${ILSE}`, 'passerelle'),
-      val(E_ACCROCHAGE, `/jets/${JET_1}`, { action: 'evitement', v: COLIBRI, par: ILSE, niveau: 1, total: null, res: null }),
-    ],
-    dit: { modele: 'swn.espace.action_tentee', donnees: { v: COLIBRI, action: 'evitement', par: ILSE } }, noms: noms(COLIBRI, ILSE), phrase: 'Le Colibri, Ilse Varn au pilotage : manœuvre d’évitement, total attendu (−2 PC).',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:total', pour: ILSE, donnees: { jet: JET_1, total: 10 },
-    jets: [{ cle: 'action', des: null, total: 10, source: 'table', sujet: ILSE, seuil: 9 }],
-    ecarts: [val(E_ACCROCHAGE, `/jets/${JET_1}/total`, 10), val(E_ACCROCHAGE, `/jets/${JET_1}/res`, 'reussi'), ens(E_ACCROCHAGE, `/vx/${COLIBRI}/effets`, ['evitement'])],
-    public: { table: { modele: 'swn.espace.action', donnees: { v: pidExemple(COLIBRI), action: 'evitement', reussi: true } } },
-    dit: { modele: 'swn.espace.action_reussie', donnees: { v: COLIBRI, action: 'evitement', total: 10 } }, noms: noms(COLIBRI), phrase: 'Le Colibri : manœuvre d’évitement réussie (10).',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:tirer', pour: DORIAN, donnees: { vaisseau: COLIBRI, arme: 'canon-jumele', sur: MANTE, toucher: 18, degats: 9 },
-    jets: [{ cle: 'toucher', des: null, total: 18, source: 'table', sujet: DORIAN }, { cle: 'degats', des: null, total: 9, source: 'table', sujet: DORIAN }],
-    ecarts: [nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -1, [0, null]), nb(entite(MANTE), '/coque/pv', -4, [0, { chemin: '/derive/pv_max' }]), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${DORIAN}`, 'artillerie')],
-    mesures: [{ nom: 'swn.espace.coque_perdue', valeur: 4, sujet: COLIBRI, cible: MANTE, ecart: 1 }],
-    vues: { [COLIBRI]: 'portrait', [MANTE]: 'portrait' },
-    public: { table: { modele: 'swn.espace.touche', donnees: { de: pidExemple(COLIBRI), sur: NES[MANTE]!.pid } } },
-    dit: { modele: 'swn.espace.touche', donnees: { de: COLIBRI, sur: MANTE, arme: 'canon-jumele', perdu: 4 } }, noms: noms(COLIBRI, MANTE, DORIAN), phrase: 'Le Colibri (Dorian Hale, canon jumelé) touche La Mante : 9 dégâts, 4 après l’armure.',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:suivant', donnees: { depuis_pas: 1 }, annulable: 'dernier',
-    ecarts: [val(E_ACCROCHAGE, '/pas', 2), val(E_ACCROCHAGE, '/courant', MANTE), val(E_ACCROCHAGE, `/vx/${MANTE}`, { init: 4, vue: 'portrait', ...tourEspace(4) })],
-    dit: { modele: 'swn.espace.suivant', donnees: { a: MANTE } }, noms: noms(MANTE), phrase: 'Au tour de La Mante.',
-  })],
+  ...combatSpatial([
+    { nom: 'debuter', donnees: {}, des: [[8, 8], [3, 8]] },
+    { nom: 'soutenir', donnees: { poste: 'artillerie' }, pour: ILSE },
+    { nom: 'agir', donnees: { action: 'booster' }, pour: TEO, cles: [JET_1], etiquette: 'booster' },
+    { nom: 'total', donnees: { jet: JET_1, total: 10 }, pour: TEO, cause: 'booster' },
+    { nom: 'tirer', donnees: { armes: ['canon-jumele'] }, pour: DORIAN, cles: [TIR_4], etiquette: 'tir' },
+    { nom: 'tir_total', donnees: { tir: TIR_4, total: 18 }, pour: DORIAN, cause: 'tir' },
+    { nom: 'tir_degats', donnees: { tir: TIR_4, total: 4 }, pour: DORIAN, cause: 'tir' },
+    { nom: 'regler', donnees: { tir: TIR_4, sur: MANTE }, cause: 'tir' },
+    { nom: 'suivant', donnees: { depuis_pas: 1 } },
+  ]),
   [{
     sorte: 'swn/vaisseau:pv', espace: entite(COLIBRI), donnees: { delta: -6 },
     ecarts: [nb(entite(COLIBRI), '/coque/pv', -6, [0, { chemin: '/derive/pv_max' }])],
@@ -701,7 +720,7 @@ export const SEANCE_EXEMPLE: SeanceExemple = composerSeanceExemple({
   ],
   contributions: {
     // PROVISIONAL: what each tool hands the page so that its rules run without the server.
-    'swn/seance': { ...CONTEXTE_PNJ, vaisseaux_combat: FICHES_COMBAT_EXEMPLE, combats_resolus: COMBATS_RESOLUS_EXEMPLE },
+    'swn/seance': { ...CONTEXTE_PNJ, vaisseaux: VAISSEAUX_EXEMPLE, vaisseaux_combat: FICHES_COMBAT_EXEMPLE, combats_resolus: COMBATS_RESOLUS_EXEMPLE },
     'swn/personnages': { catalogue: '4.2', reglages: '1' },
   },
   fichiers: FICHIERS,

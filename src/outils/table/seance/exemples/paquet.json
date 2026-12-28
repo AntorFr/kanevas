@@ -829,7 +829,8 @@
               {
                 "participant": "pj.ilse-varn",
                 "postes": [
-                  "passerelle"
+                  "passerelle",
+                  "capitaine"
                 ],
                 "capitaine_stellaire": true
               },
@@ -1111,11 +1112,6 @@
       "forme": 1
     },
     {
-      "cle": "swn/espace",
-      "regles": 1,
-      "forme": 1
-    },
-    {
       "cle": "swn/course",
       "regles": 1,
       "forme": 1
@@ -1137,6 +1133,11 @@
     },
     {
       "cle": "swn/sol",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/espace",
       "regles": 1,
       "forme": 1
     }
@@ -2776,7 +2777,7 @@
     "entite:vaisseau.le-colibri": {
       "module": "swn/vaisseau",
       "forme": 1,
-      "version": 2,
+      "version": 3,
       "etat": {
         "source": {
           "outil": "swn/seance",
@@ -2859,7 +2860,7 @@
         "equipage": {
           "a_bord": {
             "pj.ilse-varn": {
-              "capitaine_stellaire": null
+              "capitaine_stellaire": true
             },
             "pj.dorian-hale": {
               "capitaine_stellaire": null
@@ -2875,7 +2876,8 @@
             "passerelle": "pj.ilse-varn",
             "artillerie": "pj.dorian-hale",
             "ingenierie": "pj.teo-brandt",
-            "comms": "pj.mina-ostrow"
+            "comms": "pj.mina-ostrow",
+            "capitaine": "pj.ilse-varn"
           }
         },
         "reperes": {
@@ -4201,7 +4203,7 @@
     "episode:accrochage": {
       "module": "swn/espace",
       "forme": 1,
-      "version": 6,
+      "version": 10,
       "etat": {
         "phase": "cours",
         "round": 1,
@@ -4209,50 +4211,131 @@
         "courant": "vaisseau.la-mante",
         "vx": {
           "vaisseau.le-colibri": {
-            "init": 8,
+            "ordre": 0,
             "vue": "portrait",
-            "pc": 2,
-            "joues": [],
+            "init": 8,
+            "duree": 0,
+            "absent_si": null,
+            "sorti": null,
+            "tour_round": 1,
+            "tour_pas": 1,
+            "acceptee_round": 0,
+            "acceptees": 0,
+            "controles": 0,
+            "crises": {},
+            "fuite": {
+              "vaisseau.la-mante": 0
+            },
+            "pc": 1,
             "faites": [
-              "evitement"
+              "soutien",
+              "booster",
+              "tir"
             ],
             "qui": {
-              "pj.ilse-varn": "passerelle",
+              "pj.ilse-varn": "capitaine",
+              "pj.teo-brandt": "ingenierie",
               "pj.dorian-hale": "artillerie"
             },
             "soutien": null,
-            "effets": [
-              "evitement"
-            ],
-            "contre": null,
+            "effets": {
+              "d4f6kmdi": {
+                "genre": "booster",
+                "vitesse": 2
+              }
+            },
+            "contre": {},
             "malus": 0,
-            "cap_engage": null
+            "cap_engage": 0,
+            "fixe": null
           },
           "vaisseau.la-mante": {
-            "init": 4,
+            "ordre": 1,
             "vue": "portrait",
+            "init": 4,
+            "duree": 0,
+            "absent_si": null,
+            "sorti": null,
+            "tour_round": 1,
+            "tour_pas": 2,
+            "acceptee_round": 0,
+            "acceptees": 0,
+            "controles": 0,
+            "crises": {},
+            "fuite": {
+              "vaisseau.le-colibri": 0
+            },
             "pc": 4,
-            "joues": [],
             "faites": [],
             "qui": {},
             "soutien": null,
-            "effets": [],
-            "contre": null,
+            "effets": {},
+            "contre": {},
             "malus": 0,
-            "cap_engage": null
+            "cap_engage": 0,
+            "fixe": null
           }
         },
+        "egal": {},
         "jets": {
-          "j-d4f6kmdi": {
-            "action": "evitement",
+          "d4f6kmdi": {
+            "pas": 1,
+            "competence": null,
+            "attribut": null,
+            "crise": null,
+            "tir": null,
+            "contre": null,
+            "vs": null,
+            "res": "fait",
+            "action": "booster",
             "v": "vaisseau.le-colibri",
-            "par": "pj.ilse-varn",
-            "niveau": 1,
-            "total": 10,
-            "res": "reussi"
+            "difficulte": 8,
+            "niveau": 0,
+            "bonus": 0,
+            "par": "pj.teo-brandt",
+            "de": null,
+            "dit": 10
           }
         },
-        "tirs": {}
+        "tirs": {
+          "dc52sq19": {
+            "v": "vaisseau.le-colibri",
+            "par": "pj.dorian-hale",
+            "pas": 1,
+            "arme": {
+              "id": "canon-jumele",
+              "cle": "canon-jumele",
+              "nom": "Canon jumelé",
+              "degats": "2d6",
+              "perforant": 5,
+              "traits": []
+            },
+            "vise": false,
+            "systeme": null,
+            "bonus": 0,
+            "bonus_degats": 0,
+            "toucher": 18,
+            "naturel": null,
+            "degats": 4,
+            "flak": null,
+            "cible": null,
+            "jet": null,
+            "regle": {
+              "sur": "vaisseau.la-mante",
+              "perdu": 4,
+              "systeme": null,
+              "crise": null,
+              "evite": null
+            }
+          }
+        },
+        "joueurs": {
+          "pj.ilse-varn": true,
+          "pj.dorian-hale": true,
+          "pj.mina-ostrow": true,
+          "pj.teo-brandt": true
+        },
+        "manques": {}
       },
       "pli": {
         "phase": "preparation",
@@ -4261,34 +4344,68 @@
         "courant": null,
         "vx": {
           "vaisseau.le-colibri": {
-            "init": null,
+            "ordre": 0,
             "vue": "portrait",
+            "init": null,
+            "duree": 0,
+            "absent_si": null,
+            "sorti": null,
+            "tour_round": 0,
+            "tour_pas": 0,
+            "acceptee_round": 0,
+            "acceptees": 0,
+            "controles": 0,
+            "crises": {},
+            "fuite": {
+              "vaisseau.la-mante": 0
+            },
             "pc": 0,
-            "joues": [],
             "faites": [],
             "qui": {},
             "soutien": null,
-            "effets": [],
-            "contre": null,
+            "effets": {},
+            "contre": {},
             "malus": 0,
-            "cap_engage": null
+            "cap_engage": 0,
+            "fixe": null
           },
           "vaisseau.la-mante": {
-            "init": null,
+            "ordre": 1,
             "vue": "portrait",
+            "init": null,
+            "duree": 0,
+            "absent_si": null,
+            "sorti": null,
+            "tour_round": 0,
+            "tour_pas": 0,
+            "acceptee_round": 0,
+            "acceptees": 0,
+            "controles": 0,
+            "crises": {},
+            "fuite": {
+              "vaisseau.le-colibri": 0
+            },
             "pc": 0,
-            "joues": [],
             "faites": [],
             "qui": {},
             "soutien": null,
-            "effets": [],
-            "contre": null,
+            "effets": {},
+            "contre": {},
             "malus": 0,
-            "cap_engage": null
+            "cap_engage": 0,
+            "fixe": null
           }
         },
+        "egal": {},
         "jets": {},
-        "tirs": {}
+        "tirs": {},
+        "joueurs": {
+          "pj.ilse-varn": true,
+          "pj.dorian-hale": true,
+          "pj.mina-ostrow": true,
+          "pj.teo-brandt": true
+        },
+        "manques": {}
       },
       "pli_rang": 52,
       "depart": {
@@ -4298,34 +4415,68 @@
         "courant": null,
         "vx": {
           "vaisseau.le-colibri": {
-            "init": null,
+            "ordre": 0,
             "vue": "portrait",
+            "init": null,
+            "duree": 0,
+            "absent_si": null,
+            "sorti": null,
+            "tour_round": 0,
+            "tour_pas": 0,
+            "acceptee_round": 0,
+            "acceptees": 0,
+            "controles": 0,
+            "crises": {},
+            "fuite": {
+              "vaisseau.la-mante": 0
+            },
             "pc": 0,
-            "joues": [],
             "faites": [],
             "qui": {},
             "soutien": null,
-            "effets": [],
-            "contre": null,
+            "effets": {},
+            "contre": {},
             "malus": 0,
-            "cap_engage": null
+            "cap_engage": 0,
+            "fixe": null
           },
           "vaisseau.la-mante": {
-            "init": null,
+            "ordre": 1,
             "vue": "portrait",
+            "init": null,
+            "duree": 0,
+            "absent_si": null,
+            "sorti": null,
+            "tour_round": 0,
+            "tour_pas": 0,
+            "acceptee_round": 0,
+            "acceptees": 0,
+            "controles": 0,
+            "crises": {},
+            "fuite": {
+              "vaisseau.le-colibri": 0
+            },
             "pc": 0,
-            "joues": [],
             "faites": [],
             "qui": {},
             "soutien": null,
-            "effets": [],
-            "contre": null,
+            "effets": {},
+            "contre": {},
             "malus": 0,
-            "cap_engage": null
+            "cap_engage": 0,
+            "fixe": null
           }
         },
+        "egal": {},
         "jets": {},
-        "tirs": {}
+        "tirs": {},
+        "joueurs": {
+          "pj.ilse-varn": true,
+          "pj.dorian-hale": true,
+          "pj.mina-ostrow": true,
+          "pj.teo-brandt": true
+        },
+        "manques": {}
       },
       "alerte": null
     },
@@ -4394,7 +4545,12 @@
           "portrait": "portrait-la-mante"
         },
         "ajustements": {
-          "bonus": {}
+          "pc": 4,
+          "competence": 2,
+          "initiative": 1,
+          "bonus": {
+            "lance-a-ions": 5
+          }
         },
         "reglages": {
           "bonus": {}
@@ -4508,7 +4664,12 @@
           "portrait": "portrait-la-mante"
         },
         "ajustements": {
-          "bonus": {}
+          "pc": 4,
+          "competence": 2,
+          "initiative": 1,
+          "bonus": {
+            "lance-a-ions": 5
+          }
         },
         "reglages": {
           "bonus": {}
@@ -4623,7 +4784,12 @@
           "portrait": "portrait-la-mante"
         },
         "ajustements": {
-          "bonus": {}
+          "pc": 4,
+          "competence": 2,
+          "initiative": 1,
+          "bonus": {
+            "lance-a-ions": 5
+          }
         },
         "reglages": {
           "bonus": {}
@@ -4786,7 +4952,7 @@
         "patrouille": 0,
         "classement": []
       },
-      "pli_rang": 61,
+      "pli_rang": 66,
       "depart": {
         "phase": "preparation",
         "etape": 0,
@@ -4803,7 +4969,7 @@
     }
   },
   "journal": {
-    "dernier_rang": 76,
+    "dernier_rang": 81,
     "entrees": [
       {
         "rang": 1,
@@ -9491,35 +9657,139 @@
                 "courant": null,
                 "vx": {
                   "vaisseau.le-colibri": {
-                    "init": null,
+                    "ordre": 0,
                     "vue": "portrait",
+                    "init": null,
+                    "duree": 0,
+                    "absent_si": null,
+                    "sorti": null,
+                    "tour_round": 0,
+                    "tour_pas": 0,
+                    "acceptee_round": 0,
+                    "acceptees": 0,
+                    "controles": 0,
+                    "crises": {},
+                    "fuite": {
+                      "vaisseau.la-mante": 0
+                    },
                     "pc": 0,
-                    "joues": [],
                     "faites": [],
                     "qui": {},
                     "soutien": null,
-                    "effets": [],
-                    "contre": null,
+                    "effets": {},
+                    "contre": {},
                     "malus": 0,
-                    "cap_engage": null
+                    "cap_engage": 0,
+                    "fixe": null
                   },
                   "vaisseau.la-mante": {
-                    "init": null,
+                    "ordre": 1,
                     "vue": "portrait",
+                    "init": null,
+                    "duree": 0,
+                    "absent_si": null,
+                    "sorti": null,
+                    "tour_round": 0,
+                    "tour_pas": 0,
+                    "acceptee_round": 0,
+                    "acceptees": 0,
+                    "controles": 0,
+                    "crises": {},
+                    "fuite": {
+                      "vaisseau.le-colibri": 0
+                    },
                     "pc": 0,
-                    "joues": [],
                     "faites": [],
                     "qui": {},
                     "soutien": null,
-                    "effets": [],
-                    "contre": null,
+                    "effets": {},
+                    "contre": {},
                     "malus": 0,
-                    "cap_engage": null
+                    "cap_engage": 0,
+                    "fixe": null
                   }
                 },
+                "egal": {},
                 "jets": {},
-                "tirs": {}
+                "tirs": {},
+                "joueurs": {
+                  "pj.ilse-varn": true,
+                  "pj.dorian-hale": true,
+                  "pj.mina-ostrow": true,
+                  "pj.teo-brandt": true
+                },
+                "manques": {}
               }
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/ajustements",
+              "g": "valeur",
+              "apres": {
+                "bonus": {}
+              }
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/a_bord/pj.ilse-varn",
+              "g": "valeur",
+              "apres": {
+                "capitaine_stellaire": true
+              }
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/a_bord/pj.dorian-hale",
+              "g": "valeur",
+              "apres": {
+                "capitaine_stellaire": null
+              }
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/a_bord/pj.teo-brandt",
+              "g": "valeur",
+              "apres": {
+                "capitaine_stellaire": null
+              }
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/a_bord/pj.mina-ostrow",
+              "g": "valeur",
+              "apres": {
+                "capitaine_stellaire": null
+              }
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/postes/passerelle",
+              "g": "valeur",
+              "apres": "pj.ilse-varn"
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/postes/artillerie",
+              "g": "valeur",
+              "apres": "pj.dorian-hale"
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/postes/ingenierie",
+              "g": "valeur",
+              "apres": "pj.teo-brandt"
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/postes/comms",
+              "g": "valeur",
+              "apres": "pj.mina-ostrow"
+            },
+            {
+              "espace": "entite:vaisseau.le-colibri",
+              "chemin": "/equipage/postes/capitaine",
+              "g": "valeur",
+              "apres": "pj.ilse-varn"
             }
           ],
           "dit": {
@@ -9563,7 +9833,6 @@
             },
             "amorce": {
               "nom": "La Mante",
-              "camp": "ennemi",
               "combat": {
                 "v": 1,
                 "origine": "saisie",
@@ -9612,6 +9881,7 @@
                 "fiche": "la-mante",
                 "portrait": "portrait-la-mante"
               },
+              "etat": null,
               "source": {
                 "outil": "swn/seance",
                 "cle": "la-mante",
@@ -9620,9 +9890,14 @@
                 "version": 3,
                 "version_etat": null
               },
-              "etat": null,
+              "camp": "ennemi",
               "ajustements": {
-                "equipiers": []
+                "pc": 4,
+                "competence": 2,
+                "bonus": {
+                  "lance-a-ions": 5
+                },
+                "initiative": 1
               }
             }
           },
@@ -9714,7 +9989,12 @@
                   "portrait": "portrait-la-mante"
                 },
                 "ajustements": {
-                  "bonus": {}
+                  "pc": 4,
+                  "competence": 2,
+                  "initiative": 1,
+                  "bonus": {
+                    "lance-a-ions": 5
+                  }
                 },
                 "reglages": {
                   "bonus": {}
@@ -9804,18 +10084,18 @@
           "jets": [
             {
               "cle": "initiative.vaisseau.le-colibri",
-              "formule": "1d8+2",
+              "formule": "1d8",
               "des": [
                 {
                   "faces": 8,
-                  "valeur": 6,
+                  "valeur": 8,
                   "garde": true
                 }
               ],
-              "bonus": 2,
+              "bonus": 0,
               "total": 8,
-              "source": "app",
-              "sujet": "vaisseau.le-colibri"
+              "source": "serveur",
+              "sujet": "pj.ilse-varn"
             },
             {
               "cle": "initiative.vaisseau.la-mante",
@@ -9829,11 +10109,23 @@
               ],
               "bonus": 1,
               "total": 4,
-              "source": "app",
+              "source": "serveur",
               "sujet": "vaisseau.la-mante"
             }
           ],
           "ecarts": [
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/init",
+              "g": "valeur",
+              "apres": 8
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/init",
+              "g": "valeur",
+              "apres": 4
+            },
             {
               "espace": "episode:accrochage",
               "chemin": "/phase",
@@ -9854,39 +10146,85 @@
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/courant",
+              "chemin": "/vx/vaisseau.le-colibri/faites",
               "g": "valeur",
-              "apres": "vaisseau.le-colibri"
+              "apres": []
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.le-colibri/init",
+              "chemin": "/vx/vaisseau.le-colibri/qui",
               "g": "valeur",
-              "apres": 8
+              "apres": {}
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.la-mante/init",
+              "chemin": "/vx/vaisseau.le-colibri/soutien",
               "g": "valeur",
-              "apres": 4
+              "apres": null
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/effets",
+              "g": "valeur",
+              "apres": {}
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/contre",
+              "g": "valeur",
+              "apres": {}
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/malus",
+              "g": "valeur",
+              "apres": 0
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/cap_engage",
+              "g": "valeur",
+              "apres": 0
             },
             {
               "espace": "episode:accrochage",
               "chemin": "/vx/vaisseau.le-colibri/pc",
               "g": "valeur",
-              "apres": 5
+              "apres": 3
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.la-mante/pc",
+              "chemin": "/vx/vaisseau.le-colibri/tour_round",
               "g": "valeur",
-              "apres": 4
+              "apres": 1
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/tour_pas",
+              "g": "valeur",
+              "apres": 1
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/courant",
+              "g": "valeur",
+              "apres": "vaisseau.le-colibri"
             }
           ],
           "dit": {
             "modele": "swn.espace.debut",
             "donnees": {
-              "premier": "vaisseau.le-colibri"
+              "v": "vaisseau.le-colibri",
+              "ordre": [
+                {
+                  "v": "vaisseau.le-colibri",
+                  "init": 8
+                },
+                {
+                  "v": "vaisseau.la-mante",
+                  "init": 4
+                }
+              ]
             }
           },
           "vues": {
@@ -9903,7 +10241,7 @@
           "v": 1,
           "id": "srv.55",
           "le": "2027-03-06T20:40:44.000Z",
-          "sorte": "swn/espace:agir",
+          "sorte": "swn/espace:soutenir",
           "forme": 1,
           "regles": 1,
           "acteur": {
@@ -9918,9 +10256,67 @@
             "episode": "accrochage"
           },
           "donnees": {
-            "vaisseau": "vaisseau.le-colibri",
-            "poste": "passerelle",
-            "action": "evitement"
+            "poste": "artillerie"
+          },
+          "ecarts": [
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/faites",
+              "g": "ensemble",
+              "plus": [
+                "soutien"
+              ]
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/qui/pj.ilse-varn",
+              "g": "valeur",
+              "apres": "capitaine"
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/soutien",
+              "g": "valeur",
+              "apres": "artillerie"
+            }
+          ],
+          "dit": {
+            "modele": "swn.espace.soutien",
+            "donnees": {
+              "v": "vaisseau.le-colibri",
+              "par": "pj.ilse-varn",
+              "poste": "artillerie"
+            }
+          },
+          "vues": {
+            "vaisseau.le-colibri": "portrait"
+          },
+          "annulable": "toujours"
+        },
+        "public": null
+      },
+      {
+        "rang": 56,
+        "entree": {
+          "v": 1,
+          "id": "srv.56",
+          "le": "2027-03-06T20:41:31.000Z",
+          "sorte": "swn/espace:agir",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "pour": "pj.teo-brandt",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "sillage",
+            "episode": "accrochage"
+          },
+          "donnees": {
+            "action": "booster"
           },
           "jets": [
             {
@@ -9928,8 +10324,8 @@
               "des": null,
               "total": null,
               "source": "table",
-              "sujet": "pj.ilse-varn",
-              "seuil": 9
+              "sujet": "pj.teo-brandt",
+              "seuil": 8
             }
           ],
           "cles": [
@@ -9951,26 +10347,36 @@
               "chemin": "/vx/vaisseau.le-colibri/faites",
               "g": "ensemble",
               "plus": [
-                "evitement"
+                "booster"
               ]
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.le-colibri/qui/pj.ilse-varn",
+              "chemin": "/vx/vaisseau.le-colibri/qui/pj.teo-brandt",
               "g": "valeur",
-              "apres": "passerelle"
+              "apres": "ingenierie"
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/jets/j-d4f6kmdi",
+              "chemin": "/jets/d4f6kmdi",
               "g": "valeur",
               "apres": {
-                "action": "evitement",
+                "pas": 1,
+                "competence": null,
+                "attribut": null,
+                "crise": null,
+                "tir": null,
+                "contre": null,
+                "vs": null,
+                "res": null,
+                "action": "booster",
                 "v": "vaisseau.le-colibri",
-                "par": "pj.ilse-varn",
-                "niveau": 1,
-                "total": null,
-                "res": null
+                "difficulte": 8,
+                "niveau": 0,
+                "bonus": 0,
+                "par": "pj.teo-brandt",
+                "de": null,
+                "dit": null
               }
             }
           ],
@@ -9978,27 +10384,32 @@
             "modele": "swn.espace.action_tentee",
             "donnees": {
               "v": "vaisseau.le-colibri",
-              "action": "evitement",
-              "par": "pj.ilse-varn"
+              "action": "booster",
+              "par": "pj.teo-brandt",
+              "prix": 2,
+              "attend": true
             }
+          },
+          "vues": {
+            "vaisseau.le-colibri": "portrait"
           },
           "annulable": "toujours"
         },
         "public": null
       },
       {
-        "rang": 56,
+        "rang": 57,
         "entree": {
           "v": 1,
-          "id": "srv.56",
-          "le": "2027-03-06T20:41:31.000Z",
+          "id": "srv.57",
+          "le": "2027-03-06T20:42:18.000Z",
           "sorte": "swn/espace:total",
           "forme": 1,
           "regles": 1,
           "acteur": {
             "compte": 3,
             "role": "mj",
-            "pour": "pj.ilse-varn",
+            "pour": "pj.teo-brandt",
             "porte": "ecran"
           },
           "ou": {
@@ -10007,7 +10418,7 @@
             "episode": "accrochage"
           },
           "donnees": {
-            "jet": "j-d4f6kmdi",
+            "jet": "d4f6kmdi",
             "total": 10
           },
           "jets": [
@@ -10016,61 +10427,110 @@
               "des": null,
               "total": 10,
               "source": "table",
-              "sujet": "pj.ilse-varn",
-              "seuil": 9
+              "sujet": "pj.teo-brandt",
+              "seuil": 8
             }
           ],
           "ecarts": [
             {
               "espace": "episode:accrochage",
-              "chemin": "/jets/j-d4f6kmdi/total",
+              "chemin": "/jets/d4f6kmdi/dit",
               "g": "valeur",
               "apres": 10
-            },
+            }
+          ],
+          "dit": {
+            "modele": "swn.espace.total",
+            "donnees": {
+              "v": "vaisseau.le-colibri",
+              "action": "booster",
+              "total": 10
+            }
+          },
+          "vues": {
+            "vaisseau.le-colibri": "portrait"
+          },
+          "cause": "srv.56",
+          "annulable": "toujours"
+        },
+        "public": null
+      },
+      {
+        "rang": 58,
+        "entree": {
+          "v": 1,
+          "id": "srv.58",
+          "le": "2027-03-06T20:42:18.000Z",
+          "sorte": "swn/espace:trancher",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "pour": "pj.teo-brandt",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "sillage",
+            "episode": "accrochage"
+          },
+          "donnees": {
+            "jet": "d4f6kmdi",
+            "res": "fait"
+          },
+          "ecarts": [
             {
               "espace": "episode:accrochage",
-              "chemin": "/jets/j-d4f6kmdi/res",
+              "chemin": "/jets/d4f6kmdi/res",
               "g": "valeur",
-              "apres": "reussi"
+              "apres": "fait"
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.le-colibri/effets",
-              "g": "ensemble",
-              "plus": [
-                "evitement"
-              ]
+              "chemin": "/vx/vaisseau.le-colibri/effets/d4f6kmdi",
+              "g": "valeur",
+              "apres": {
+                "genre": "booster",
+                "vitesse": 2
+              }
             }
           ],
           "dit": {
             "modele": "swn.espace.action_reussie",
             "donnees": {
               "v": "vaisseau.le-colibri",
-              "action": "evitement",
-              "total": 10
+              "action": "booster",
+              "par": "pj.teo-brandt",
+              "total": 10,
+              "n": 0
             }
           },
+          "vues": {
+            "vaisseau.le-colibri": "portrait"
+          },
+          "cause": "srv.57",
           "annulable": "toujours"
         },
         "public": {
           "v": 1,
-          "ref": "9bv16agr",
+          "ref": "9ey6v4q9",
           "table": {
             "modele": "swn.espace.action",
             "donnees": {
               "v": "0op9iq40",
-              "action": "evitement",
+              "action": "booster",
               "reussi": true
             }
           }
         }
       },
       {
-        "rang": 57,
+        "rang": 59,
         "entree": {
           "v": 1,
-          "id": "srv.57",
-          "le": "2027-03-06T20:42:18.000Z",
+          "id": "srv.59",
+          "le": "2027-03-06T20:43:05.000Z",
           "sorte": "swn/espace:tirer",
           "forme": 1,
           "regles": 1,
@@ -10086,11 +10546,106 @@
             "episode": "accrochage"
           },
           "donnees": {
-            "vaisseau": "vaisseau.le-colibri",
-            "arme": "canon-jumele",
-            "sur": "vaisseau.la-mante",
-            "toucher": 18,
-            "degats": 9
+            "armes": [
+              "canon-jumele"
+            ]
+          },
+          "cles": [
+            "dc52sq19"
+          ],
+          "ecarts": [
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/faites",
+              "g": "ensemble",
+              "plus": [
+                "tir"
+              ]
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/qui/pj.dorian-hale",
+              "g": "valeur",
+              "apres": "artillerie"
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.le-colibri/soutien",
+              "g": "valeur",
+              "apres": null
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/tirs/dc52sq19",
+              "g": "valeur",
+              "apres": {
+                "v": "vaisseau.le-colibri",
+                "par": "pj.dorian-hale",
+                "pas": 1,
+                "arme": {
+                  "id": "canon-jumele",
+                  "cle": "canon-jumele",
+                  "nom": "Canon jumelé",
+                  "degats": "2d6",
+                  "perforant": 5,
+                  "traits": []
+                },
+                "vise": false,
+                "systeme": null,
+                "bonus": 0,
+                "bonus_degats": 0,
+                "toucher": null,
+                "naturel": null,
+                "degats": null,
+                "flak": null,
+                "cible": null,
+                "jet": null,
+                "regle": null
+              }
+            }
+          ],
+          "dit": {
+            "modele": "swn.espace.tir",
+            "donnees": {
+              "v": "vaisseau.le-colibri",
+              "action": "tir",
+              "par": "pj.dorian-hale",
+              "prix": 0,
+              "armes": [
+                "Canon jumelé"
+              ]
+            }
+          },
+          "vues": {
+            "vaisseau.le-colibri": "portrait"
+          },
+          "annulable": "toujours"
+        },
+        "public": null
+      },
+      {
+        "rang": 60,
+        "entree": {
+          "v": 1,
+          "id": "srv.60",
+          "le": "2027-03-06T20:43:52.000Z",
+          "sorte": "swn/espace:tir_total",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "pour": "pj.dorian-hale",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "sillage",
+            "episode": "accrochage"
+          },
+          "donnees": {
+            "tir": "dc52sq19",
+            "total": 18
           },
           "jets": [
             {
@@ -10098,12 +10653,70 @@
               "des": null,
               "total": 18,
               "source": "table",
+              "bonus": 0,
               "sujet": "pj.dorian-hale"
+            }
+          ],
+          "ecarts": [
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/tirs/dc52sq19/naturel",
+              "g": "valeur",
+              "apres": null
             },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/tirs/dc52sq19/toucher",
+              "g": "valeur",
+              "apres": 18
+            }
+          ],
+          "dit": {
+            "modele": "swn.espace.tir_total",
+            "donnees": {
+              "v": "vaisseau.le-colibri",
+              "par": "pj.dorian-hale",
+              "arme": "Canon jumelé",
+              "total": 18
+            }
+          },
+          "vues": {
+            "vaisseau.le-colibri": "portrait"
+          },
+          "cause": "srv.59",
+          "annulable": "toujours"
+        },
+        "public": null
+      },
+      {
+        "rang": 61,
+        "entree": {
+          "v": 1,
+          "id": "srv.61",
+          "le": "2027-03-06T20:44:39.000Z",
+          "sorte": "swn/espace:tir_degats",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "pour": "pj.dorian-hale",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "sillage",
+            "episode": "accrochage"
+          },
+          "donnees": {
+            "tir": "dc52sq19",
+            "total": 4
+          },
+          "jets": [
             {
               "cle": "degats",
               "des": null,
-              "total": 9,
+              "total": 4,
               "source": "table",
               "sujet": "pj.dorian-hale"
             }
@@ -10111,14 +10724,52 @@
           "ecarts": [
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.le-colibri/pc",
-              "g": "nombre",
-              "delta": -1,
-              "bornes": [
-                0,
-                null
-              ]
-            },
+              "chemin": "/tirs/dc52sq19/degats",
+              "g": "valeur",
+              "apres": 4
+            }
+          ],
+          "dit": {
+            "modele": "swn.espace.tir_degats",
+            "donnees": {
+              "v": "vaisseau.le-colibri",
+              "par": "pj.dorian-hale",
+              "arme": "Canon jumelé",
+              "total": 4
+            }
+          },
+          "vues": {
+            "vaisseau.le-colibri": "portrait"
+          },
+          "cause": "srv.59",
+          "annulable": "toujours"
+        },
+        "public": null
+      },
+      {
+        "rang": 62,
+        "entree": {
+          "v": 1,
+          "id": "srv.62",
+          "le": "2027-03-06T20:45:26.000Z",
+          "sorte": "swn/espace:regler",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "sillage",
+            "episode": "accrochage"
+          },
+          "donnees": {
+            "tir": "dc52sq19",
+            "sur": "vaisseau.la-mante"
+          },
+          "ecarts": [
             {
               "espace": "entite:vaisseau.la-mante",
               "chemin": "/coque/pv",
@@ -10133,18 +10784,29 @@
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.le-colibri/qui/pj.dorian-hale",
+              "chemin": "/tirs/dc52sq19/regle",
               "g": "valeur",
-              "apres": "artillerie"
+              "apres": {
+                "sur": "vaisseau.la-mante",
+                "perdu": 4,
+                "systeme": null,
+                "crise": null,
+                "evite": null
+              }
             }
           ],
           "dit": {
             "modele": "swn.espace.touche",
             "donnees": {
+              "arme": "Canon jumelé",
+              "par": "pj.dorian-hale",
               "de": "vaisseau.le-colibri",
               "sur": "vaisseau.la-mante",
-              "arme": "canon-jumele",
-              "perdu": 4
+              "brut": 4,
+              "perdu": 4,
+              "reste": 21,
+              "max": 25,
+              "classe": "fregate"
             }
           },
           "vues": {
@@ -10153,18 +10815,19 @@
           },
           "mesures": [
             {
-              "nom": "swn.espace.coque_perdue",
+              "nom": "swn.vaisseau.coque_perdue",
               "valeur": 4,
-              "sujet": "vaisseau.le-colibri",
+              "sujet": "pj.dorian-hale",
               "cible": "vaisseau.la-mante",
-              "ecart": 1
+              "ecart": 0
             }
           ],
+          "cause": "srv.59",
           "annulable": "toujours"
         },
         "public": {
           "v": 1,
-          "ref": "9dem0pli",
+          "ref": "9l4i8t99",
           "table": {
             "modele": "swn.espace.touche",
             "donnees": {
@@ -10175,11 +10838,11 @@
         }
       },
       {
-        "rang": 58,
+        "rang": 63,
         "entree": {
           "v": 1,
-          "id": "srv.58",
-          "le": "2027-03-06T20:43:05.000Z",
+          "id": "srv.63",
+          "le": "2027-03-06T20:46:13.000Z",
           "sorte": "swn/espace:suivant",
           "forme": 1,
           "regles": 1,
@@ -10205,45 +10868,92 @@
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/courant",
+              "chemin": "/vx/vaisseau.la-mante/faites",
               "g": "valeur",
-              "apres": "vaisseau.la-mante"
+              "apres": []
             },
             {
               "espace": "episode:accrochage",
-              "chemin": "/vx/vaisseau.la-mante",
+              "chemin": "/vx/vaisseau.la-mante/qui",
               "g": "valeur",
-              "apres": {
-                "init": 4,
-                "vue": "portrait",
-                "pc": 4,
-                "joues": [],
-                "faites": [],
-                "qui": {},
-                "soutien": null,
-                "effets": [],
-                "contre": null,
-                "malus": 0,
-                "cap_engage": null
-              }
+              "apres": {}
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/soutien",
+              "g": "valeur",
+              "apres": null
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/effets",
+              "g": "valeur",
+              "apres": {}
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/contre",
+              "g": "valeur",
+              "apres": {}
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/malus",
+              "g": "valeur",
+              "apres": 0
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/cap_engage",
+              "g": "valeur",
+              "apres": 0
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/pc",
+              "g": "valeur",
+              "apres": 4
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/tour_round",
+              "g": "valeur",
+              "apres": 1
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/vx/vaisseau.la-mante/tour_pas",
+              "g": "valeur",
+              "apres": 2
+            },
+            {
+              "espace": "episode:accrochage",
+              "chemin": "/courant",
+              "g": "valeur",
+              "apres": "vaisseau.la-mante"
             }
           ],
           "dit": {
             "modele": "swn.espace.suivant",
             "donnees": {
-              "a": "vaisseau.la-mante"
+              "v": "vaisseau.la-mante",
+              "round": 1,
+              "pc": 4
             }
+          },
+          "vues": {
+            "vaisseau.la-mante": "portrait"
           },
           "annulable": "dernier"
         },
         "public": null
       },
       {
-        "rang": 59,
+        "rang": 64,
         "entree": {
           "v": 1,
-          "id": "srv.59",
-          "le": "2027-03-06T20:43:52.000Z",
+          "id": "srv.64",
+          "le": "2027-03-06T20:47:00.000Z",
           "sorte": "swn/vaisseau:pv",
           "forme": 1,
           "regles": 1,
@@ -10294,7 +11004,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9ghrpjv0",
+          "ref": "9o7nxnir",
           "table": {
             "modele": "swn.vaisseau.touche",
             "donnees": {
@@ -10342,11 +11052,11 @@
         }
       },
       {
-        "rang": 60,
+        "rang": 65,
         "entree": {
           "v": 1,
-          "id": "srv.60",
-          "le": "2027-03-06T20:44:39.000Z",
+          "id": "srv.65",
+          "le": "2027-03-06T20:47:47.000Z",
           "sorte": "table/socle:episode_clore",
           "forme": 1,
           "regles": 1,
@@ -10382,11 +11092,11 @@
         "public": null
       },
       {
-        "rang": 61,
+        "rang": 66,
         "entree": {
           "v": 1,
-          "id": "srv.61",
-          "le": "2027-03-06T20:45:26.000Z",
+          "id": "srv.66",
+          "le": "2027-03-06T20:48:34.000Z",
           "sorte": "table/socle:episode_creer",
           "forme": 1,
           "regles": 1,
@@ -10448,11 +11158,11 @@
         "public": null
       },
       {
-        "rang": 62,
+        "rang": 67,
         "entree": {
           "v": 1,
-          "id": "srv.62",
-          "le": "2027-03-06T20:46:13.000Z",
+          "id": "srv.67",
+          "le": "2027-03-06T20:49:21.000Z",
           "sorte": "swn/course:engager",
           "forme": 1,
           "regles": 1,
@@ -10546,11 +11256,11 @@
         "public": null
       },
       {
-        "rang": 63,
+        "rang": 68,
         "entree": {
           "v": 1,
-          "id": "srv.63",
-          "le": "2027-03-06T20:47:00.000Z",
+          "id": "srv.68",
+          "le": "2027-03-06T20:50:08.000Z",
           "sorte": "swn/course:route",
           "forme": 1,
           "regles": 1,
@@ -10588,7 +11298,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9mo338e0",
+          "ref": "9udzbc1r",
           "table": {
             "modele": "swn.course.route",
             "donnees": {
@@ -10599,11 +11309,11 @@
         }
       },
       {
-        "rang": 64,
+        "rang": 69,
         "entree": {
           "v": 1,
-          "id": "srv.64",
-          "le": "2027-03-06T20:47:47.000Z",
+          "id": "srv.69",
+          "le": "2027-03-06T20:50:55.000Z",
           "sorte": "swn/course:partir",
           "forme": 1,
           "regles": 1,
@@ -10643,7 +11353,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9o7nxnir",
+          "ref": "9vxk5r6i",
           "table": {
             "modele": "swn.course.etape",
             "donnees": {
@@ -10654,11 +11364,11 @@
         }
       },
       {
-        "rang": 65,
+        "rang": 70,
         "entree": {
           "v": 1,
-          "id": "srv.65",
-          "le": "2027-03-06T20:48:34.000Z",
+          "id": "srv.70",
+          "le": "2027-03-06T20:51:42.000Z",
           "sorte": "table/fil:artefact",
           "forme": 1,
           "regles": 1,
@@ -10712,11 +11422,11 @@
         "public": null
       },
       {
-        "rang": 66,
+        "rang": 71,
         "entree": {
           "v": 1,
-          "id": "srv.66",
-          "le": "2027-03-06T20:49:21.000Z",
+          "id": "srv.71",
+          "le": "2027-03-06T20:52:29.000Z",
           "sorte": "table/fil:montrer",
           "forme": 1,
           "regles": 1,
@@ -10781,11 +11491,11 @@
         "public": null
       },
       {
-        "rang": 67,
+        "rang": 72,
         "entree": {
           "v": 1,
-          "id": "srv.67",
-          "le": "2027-03-06T20:50:08.000Z",
+          "id": "srv.72",
+          "le": "2027-03-06T20:53:16.000Z",
           "sorte": "swn/course:jeter",
           "forme": 1,
           "regles": 1,
@@ -10898,7 +11608,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9suegwx0",
+          "ref": "a0kap0kr",
           "table": {
             "modele": "swn.course.jet",
             "donnees": {
@@ -10918,11 +11628,11 @@
         }
       },
       {
-        "rang": 68,
+        "rang": 73,
         "entree": {
           "v": 1,
-          "id": "srv.68",
-          "le": "2027-03-06T20:50:55.000Z",
+          "id": "srv.73",
+          "le": "2027-03-06T20:54:03.000Z",
           "sorte": "swn/course:jets_lancer",
           "forme": 1,
           "regles": 1,
@@ -11014,11 +11724,11 @@
         "public": null
       },
       {
-        "rang": 69,
+        "rang": 74,
         "entree": {
           "v": 1,
-          "id": "srv.69",
-          "le": "2027-03-06T20:51:42.000Z",
+          "id": "srv.74",
+          "le": "2027-03-06T20:54:50.000Z",
           "sorte": "swn/course:valider",
           "forme": 1,
           "regles": 1,
@@ -11112,7 +11822,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9vxk5r6i",
+          "ref": "a3ngduu9",
           "table": {
             "modele": "swn.course.classement",
             "donnees": {
@@ -11136,11 +11846,11 @@
         }
       },
       {
-        "rang": 70,
+        "rang": 75,
         "entree": {
           "v": 1,
-          "id": "srv.70",
-          "le": "2027-03-06T20:52:29.000Z",
+          "id": "srv.75",
+          "le": "2027-03-06T20:55:37.000Z",
           "sorte": "table/fil:artefact",
           "forme": 1,
           "regles": 1,
@@ -11185,11 +11895,11 @@
         "public": null
       },
       {
-        "rang": 71,
+        "rang": 76,
         "entree": {
           "v": 1,
-          "id": "srv.71",
-          "le": "2027-03-06T20:53:16.000Z",
+          "id": "srv.76",
+          "le": "2027-03-06T20:56:24.000Z",
           "sorte": "table/fil:sons_couper",
           "forme": 1,
           "regles": 1,
@@ -11228,11 +11938,11 @@
         "public": null
       },
       {
-        "rang": 72,
+        "rang": 77,
         "entree": {
           "v": 1,
-          "id": "srv.72",
-          "le": "2027-03-06T20:54:03.000Z",
+          "id": "srv.77",
+          "le": "2027-03-06T20:57:11.000Z",
           "sorte": "table/fil:son",
           "forme": 1,
           "regles": 1,
@@ -11272,11 +11982,11 @@
         "public": null
       },
       {
-        "rang": 73,
+        "rang": 78,
         "entree": {
           "v": 1,
-          "id": "srv.73",
-          "le": "2027-03-06T20:54:50.000Z",
+          "id": "srv.78",
+          "le": "2027-03-06T20:57:58.000Z",
           "sorte": "table/fil:noter",
           "forme": 1,
           "regles": 1,
@@ -11318,11 +12028,11 @@
         "public": null
       },
       {
-        "rang": 74,
+        "rang": 79,
         "entree": {
           "v": 1,
-          "id": "srv.74",
-          "le": "2027-03-06T20:55:37.000Z",
+          "id": "srv.79",
+          "le": "2027-03-06T20:58:45.000Z",
           "sorte": "table/socle:annuler",
           "forme": 1,
           "regles": 1,
@@ -11336,24 +12046,24 @@
             "scene": "sillage"
           },
           "donnees": {
-            "cible": "srv.73"
+            "cible": "srv.78"
           },
           "ecarts": [],
           "dit": {
             "modele": "socle.annuler",
             "donnees": {}
           },
-          "cible": "srv.73",
+          "cible": "srv.78",
           "annulable": "jamais"
         },
         "public": null
       },
       {
-        "rang": 75,
+        "rang": 80,
         "entree": {
           "v": 1,
-          "id": "srv.75",
-          "le": "2027-03-06T20:56:24.000Z",
+          "id": "srv.80",
+          "le": "2027-03-06T20:59:32.000Z",
           "sorte": "table/socle:retablir",
           "forme": 1,
           "regles": 1,
@@ -11367,24 +12077,24 @@
             "scene": "sillage"
           },
           "donnees": {
-            "cible": "srv.74"
+            "cible": "srv.79"
           },
           "ecarts": [],
           "dit": {
             "modele": "socle.retablir",
             "donnees": {}
           },
-          "cible": "srv.74",
+          "cible": "srv.79",
           "annulable": "jamais"
         },
         "public": null
       },
       {
-        "rang": 76,
+        "rang": 81,
         "entree": {
           "v": 1,
-          "id": "srv.76",
-          "le": "2027-03-06T20:57:11.000Z",
+          "id": "srv.81",
+          "le": "2027-03-06T21:00:19.000Z",
           "sorte": "table/socle:corriger",
           "forme": 1,
           "regles": 1,
@@ -11576,6 +12286,157 @@
           "nom": "Pistolet court",
           "degats": "1d6",
           "portee": "30/100"
+        }
+      },
+      "vaisseaux": {
+        "le-colibri": {
+          "nom": "Le Colibri",
+          "combat": {
+            "v": 1,
+            "origine": "conception",
+            "conception": "le-colibri",
+            "classe": "fregate",
+            "pv": 20,
+            "ca": 16,
+            "armure": 5,
+            "vitesse": 4,
+            "rang_moteur": 1,
+            "armes": [
+              {
+                "id": "canon-jumele",
+                "cle": "canon-jumele",
+                "nom": "Canon jumelé",
+                "degats": "2d6",
+                "perforant": 5,
+                "traits": []
+              }
+            ],
+            "systemes": [
+              {
+                "id": "baie-de-soin",
+                "nom": "Baie de soin"
+              },
+              {
+                "id": "soute-blindee",
+                "nom": "Soute blindée"
+              }
+            ],
+            "variantes": [],
+            "equipage": {
+              "genre": "joueurs"
+            },
+            "fiche": "le-colibri",
+            "portrait": "portrait-le-colibri"
+          },
+          "etat": null,
+          "source": {
+            "outil": "swn/seance",
+            "cle": "le-colibri",
+            "fiche": "le-colibri",
+            "id": 12,
+            "version": 3,
+            "version_etat": null
+          }
+        },
+        "la-mante": {
+          "nom": "La Mante",
+          "combat": {
+            "v": 1,
+            "origine": "saisie",
+            "conception": null,
+            "classe": "fregate",
+            "pv": 25,
+            "ca": 14,
+            "armure": 5,
+            "vitesse": 3,
+            "rang_moteur": null,
+            "armes": [
+              {
+                "id": "lance-a-ions",
+                "cle": "lance-a-ions",
+                "nom": "Lance à ions",
+                "degats": "3d6",
+                "perforant": 10,
+                "traits": [
+                  "chauffe"
+                ]
+              }
+            ],
+            "systemes": [
+              {
+                "id": "brouilleur",
+                "nom": "brouilleur"
+              }
+            ],
+            "variantes": [
+              {
+                "nom": "Écrans levés",
+                "ca": 16,
+                "vitesse": 2
+              }
+            ],
+            "equipage": {
+              "genre": "pnj",
+              "pc": 4,
+              "competence": 2,
+              "initiative": 1,
+              "bonus": {
+                "lance-a-ions": 5
+              },
+              "niveau": "aguerri"
+            },
+            "fiche": "la-mante",
+            "portrait": "portrait-la-mante"
+          },
+          "etat": null,
+          "source": {
+            "outil": "swn/seance",
+            "cle": "la-mante",
+            "fiche": "la-mante",
+            "id": 13,
+            "version": 3,
+            "version_etat": null
+          }
+        },
+        "le-butor": {
+          "nom": "Le Butor",
+          "combat": {
+            "v": 1,
+            "origine": "saisie",
+            "conception": null,
+            "classe": "chasseur",
+            "pv": 12,
+            "ca": 16,
+            "armure": 2,
+            "vitesse": 5,
+            "rang_moteur": null,
+            "armes": [
+              {
+                "id": "canon-leger",
+                "cle": "canon-leger",
+                "nom": "Canon léger",
+                "degats": "1d8",
+                "perforant": 0,
+                "traits": []
+              }
+            ],
+            "systemes": [],
+            "variantes": [],
+            "equipage": {
+              "genre": "pnj",
+              "pc": 3,
+              "competence": 1
+            }
+          },
+          "etat": null,
+          "source": {
+            "outil": "swn/seance",
+            "cle": "le-butor",
+            "fiche": null,
+            "id": null,
+            "version": 3,
+            "version_etat": null
+          }
         }
       },
       "vaisseaux_combat": {
