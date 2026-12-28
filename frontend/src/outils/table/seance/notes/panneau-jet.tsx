@@ -22,6 +22,8 @@ const LANCEURS = [{ valeur: 'app', libelle: 'L’app lance' }, { valeur: 'table'
  * the total. Asked by a way through, the total also marks that way passed or failed (`suite-jet.ts`), and the panel says it;
  * a roll asked from anywhere else says neither.
  *
+ * « Changer le total » says anew the total of a roll already filed, which stays in the journal; the result of its way follows.
+ *
  * « À la table » the player rolls real dice: their total is typed, or waited for (the notes keep it in sight until it is said).
  */
 export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
@@ -30,7 +32,8 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
   const { ouvert, faireUneFois } = useGestesNotes();
   const [qui, setQui] = useState<string | null>(null);
   const [tous, setTous] = useState(false);
-  const [fait, setFait] = useState<{ cle: string; nom: string; tire?: string; jet: Jet; attribut?: { id: string; mod: number; entree: string } } | null>(null);
+  const [fait, setFait] = useState<{ cle: string; nom: string; tire?: string; inscritSous?: string; jet: Jet; attribut?: { id: string; mod: number; entree: string } } | null>(null);
+  const [change, setChange] = useState(voulu?.change ?? null);
   // Without an answer (no tool gives one, or it failed), everyone is listed, without figures.
   const [lus, setLus] = useState<CandidatsLus | null>(null);
   const cle = voulu?.jet.cle;
@@ -53,14 +56,18 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
 
   const inscrire = async (sujet: string, total?: number) => {
     const phrase = `${nom(sujet)}, ${direJet(jet)}`;
-    const r = attente !== undefined
-      ? await faireUneFois(`${phrase} : ${total}.`, commandeFil('jet_completer', { jet: attente, total }))
+    const deja = change?.nom ?? attente;
+    const r = deja !== undefined
+      ? await faireUneFois(change ? `${phrase} : total changé, ${total}.` : `${phrase} : ${total}.`, commandeFil('jet_completer', { jet: deja, total }))
       : await faireUneFois(lance === 'app' ? `${phrase}.` : `${phrase} : ${total ?? 'total attendu'}.`, commandeFil('jet_cite', { jet, sujet, lance, ...(total === undefined ? {} : { total }) }));
     // A total said later: there is nothing to show yet, the notes keep the roll in sight.
     if (r && lance === 'table' && total === undefined) return onFermer();
+    if (r) setChange(null);
     const lu = r?.entrees[0]?.entree.jets?.[0];
     const tire = r?.entrees[0]?.entree.cles?.[0];
-    if (lu) setFait({ cle: sujet, nom: nom(sujet), jet: lu, ...(lance === 'app' && tire !== undefined ? { tire } : {}) });
+    const inscritSous = deja ?? tire;
+    // A total typed counts everything: no attribute is asked for after it.
+    if (lu) setFait({ cle: sujet, nom: nom(sujet), jet: lu, ...(inscritSous === undefined ? {} : { inscritSous }), ...(total === undefined && tire !== undefined ? { tire } : {}) });
     else if (r) onFermer();
   };
 
@@ -80,10 +87,10 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
   const attributs = lus?.candidats.find((c) => c.participant === fait?.cle)?.attributs ?? [];
   const montrees = personnes.filter((x) => tous || x.attendu);
   const image = (n: string): string | null => { const media = portraitDe(preparation, n); return media === null ? null : acces.adresseMedia(media); };
-  const saisi = attente !== undefined ? attendu?.sujet ?? null : lance === 'table' ? qui : null;
+  const saisi = change ? change.sujet : attente !== undefined ? attendu?.sujet ?? null : lance === 'table' ? qui : null;
   return (
-    <PanneauTable titre={direJet(jet)} sousTitre={fait ? inscrit : saisi ? `${nom(saisi)} : quel total ?` : 'Qui lance ?'} largeur={480} onFermer={onFermer}>
-      {fait ? (
+    <PanneauTable titre={direJet(jet)} sousTitre={change ? `${nom(change.sujet)} : quel est le bon total ?` : fait ? inscrit : saisi ? `${nom(saisi)} : quel total ?` : 'Qui lance ?'} largeur={480} onFermer={onFermer}>
+      {fait && !change ? (
         <>
           <ul className="ts-note-lance">
             <JetTable
@@ -101,14 +108,16 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
             </div>
           )}
           <div className="ts-actions">
-            {attente === undefined && <ToucheTable onClick={() => { setFait(null); setQui(null); }}>Un autre lance</ToucheTable>}
+            {fait.inscritSous !== undefined && <ToucheTable disabled={!ouvert} onClick={() => setChange({ nom: fait.inscritSous!, sujet: fait.cle })}>Changer le total</ToucheTable>}
+            {attente === undefined && voulu.change === undefined && <ToucheTable onClick={() => { setFait(null); setQui(null); }}>Un autre lance</ToucheTable>}
             <ToucheTable onClick={onFermer}>Fermer</ToucheTable>
           </div>
         </>
       ) : saisi ? (
         <>
           <ClavierNombre nom={`Total de ${nom(saisi)}`} de={2} a={21} autre={99} disabled={!ouvert} dit={(n) => `Total ${n}`} onChoisir={(n) => void inscrire(saisi, n)} />
-          {attente === undefined && (
+          {change && fait && <div className="ts-actions"><ToucheTable onClick={() => setChange(null)}>Garder ce total</ToucheTable></div>}
+          {attente === undefined && !change && (
             <div className="ts-actions">
               <ToucheTable onClick={() => setQui(null)}>Quelqu’un d’autre</ToucheTable>
               <ToucheTable disabled={!ouvert} onClick={() => void inscrire(saisi)}>Le total plus tard</ToucheTable>

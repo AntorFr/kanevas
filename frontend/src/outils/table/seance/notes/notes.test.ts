@@ -25,7 +25,7 @@ test.after(() => vite.close());
 const M = (await vite.ssrLoadModule('./modele.ts')) as typeof import('./modele');
 const { memoireDe, allerA } = (await vite.ssrLoadModule('./memoire.ts')) as typeof import('./memoire');
 const { gestesDe, commandeFil } = (await vite.ssrLoadModule('./gestes.ts')) as typeof import('./gestes');
-const { jetDeFacon, faconDuJet } = (await vite.ssrLoadModule('./suite-jet.ts')) as typeof import('./suite-jet');
+const { jetDeFacon, faconDuJet, dernierJetDeFacon } = (await vite.ssrLoadModule('./suite-jet.ts')) as typeof import('./suite-jet');
 const T = (await vite.ssrLoadModule('./texte.tsx')) as typeof import('./texte');
 const { accesJoue, reprendre, balisesDuServeur, LIENS_EXEMPLE } = (await vite.ssrLoadModule('./essai-notes.ts')) as typeof import('./essai-notes');
 const { ContexteCoquille } = (await vite.ssrLoadModule('../coquille/etat.ts')) as typeof import('../coquille/etat');
@@ -325,6 +325,29 @@ test('un ajout après les dés corrige le résultat, un autre choix le remplace,
   assert.equal(await marqueCrocheter(acces), 'reussi');
 });
 
+test('changer le total d’un jet déjà inscrit change le résultat de l’épreuve, dans les deux sens, et l’annuler rend celui d’avant', async () => {
+  const acces = await aLaGrille();
+  const g = gestesDe(acces);
+  assert.equal(await dernierJetDeFacon(acces, CROCHETER), null);
+  assert.doesNotMatch(await rendre('notes', acces), /Changer le total/);
+  for (const [avant, apres, lance] of [[7, 12, 'table'], [12, 3, 'table'], [undefined, 2, 'app'], [undefined, 15, 'app']] as const) {
+    const jet = (await g.faire('…', citer(avant, lance)))!.entrees[0]!.entree;
+    const dit = await marqueCrocheter(acces);
+    assert.match(await rendre('notes', acces), />Changer le total</);
+    const trouve = await dernierJetDeFacon(acces, CROCHETER);
+    assert.deepEqual(trouve, { nom: jet.cles![0], sujet: DORIAN }, 'le dernier jet de cette façon');
+    const change = (await g.faire('…', commandeFil('jet_completer', { jet: trouve!.nom, total: apres })))!.entrees[0]!.entree;
+    assert.equal(await marqueCrocheter(acces), apres >= 8 ? 'reussi' : 'rate');
+    await acces.commander([annuler(change.id)]);
+    assert.equal(await marqueCrocheter(acces), dit);
+  }
+  assert.match((await acces.lireJournal({ sorte: 'table/fil:jet_completer' })).lignes.at(-1)!.phrase, /^Total du jet changé : 15/);
+  // A roll that still waits for its total gave no result: the one before is the one that did.
+  const dernier = await dernierJetDeFacon(acces, CROCHETER);
+  await g.faire('…', citer());
+  assert.deepEqual(await dernierJetDeFacon(acces, CROCHETER), dernier);
+});
+
 test('annuler le résultat laisse le jet au journal ; annuler le jet reprend les deux ; un nouveau jet remplace le résultat', async () => {
   const acces = await aLaGrille();
   const g = gestesDe(acces);
@@ -335,6 +358,9 @@ test('annuler le résultat laisse le jet au journal ; annuler le jet reprend les
   await acces.commander([annuler((await marques()).at(-1)!.id)]);
   assert.equal(await marqueCrocheter(acces), null);
   assert.equal((await phrases(acces, 'table/fil:jet_cite')).length, 1);
+  // Its result taken back first, the roll is taken back too.
+  await acces.commander([annuler((await neuves(acces, 'table/fil:jet_cite')).at(-1)!.entree.id)]);
+  assert.equal((await phrases(acces, 'table/fil:jet_cite')).length, 0);
 
   const rate = await lancerJet(5);
   const reussi = await lancerJet(12);

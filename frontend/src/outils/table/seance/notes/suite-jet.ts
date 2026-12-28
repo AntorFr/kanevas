@@ -37,6 +37,16 @@ async function entrees(acces: AccesSeance, sorte: string): Promise<Entree[]> {
   return out;
 }
 
+/** The roll a way got its result from: its drawn name, and who rolled. The last one that counts and has its total; `null` when there is none. */
+export async function dernierJetDeFacon(acces: AccesSeance, facon: FaconDuJet): Promise<{ nom: string; sujet: string } | null> {
+  const { jets_attente: attente } = (await acces.lireFil()).etat;
+  for (const e of (await entrees(acces, CITE)).reverse()) {
+    const [jet, nom, f] = [e.jets?.[0], e.cles?.[0], faconDuJet(e.jets?.[0]?.sys)];
+    if (jet?.sujet !== undefined && nom !== undefined && !Object.hasOwn(attente, nom) && f?.element === facon.element && f.approche === facon.approche) return { nom, sujet: jet.sujet };
+  }
+  return null;
+}
+
 /**
  * Marks the way of the roll that `commande` cited or completed, once its total is known: passed when it reaches the threshold.
  * A new roll always says its result; an addition writes only when it turns it.

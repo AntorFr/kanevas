@@ -247,6 +247,7 @@ test('un jet déjà fait se complète par son nom tiré : le socle retrouve l\'e
   const f = joue(p, 'jet_completer', { jet: e.cles![0], bonus: 2 });
   assert.deepEqual([f.cause, f.ecarts, f.jets![0]!.bonus], [e.id, [], 2]);
   assert.equal(dit(p, f), 'Jet complété, bonus ajouté +2.');
+  assert.equal(dit(p, joue(p, 'jet_completer', { jet: e.cles![0], total: 9 })), 'Total du jet changé : 9.');
   assert.deepEqual(etat(p), avant);
   assert.equal(p.refus(fil('jet_completer', { jet: e.cles![0] })), 'sans_effet');
   // The entry id still names it, as before; a name nobody drew names no roll.

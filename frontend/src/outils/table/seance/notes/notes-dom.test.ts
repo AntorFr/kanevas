@@ -293,6 +293,25 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     await p.waitForSelector('[role=dialog]', { state: 'detached' });
     await capturer(p, 'epreuve-apres-reussi');
 
+    // The total was misread: said anew from the way itself, then from the panel, and the result follows each time.
+    await epreuve.getByRole('button', { name: 'Changer le total', exact: true }).click();
+    await p.waitForSelector('[role=dialog]:has-text("Dorian Hale : quel est le bon total ?")');
+    await verifier(p);
+    await capturer(p, 'epreuve-changer-total');
+    await touche(p, 'Total 5').click();
+    await p.waitForSelector('[role=dialog]:has-text("Raté, inscrit au journal")');
+    await p.waitForSelector('text=Une diode rouge s’allume.');
+    await verifier(p);
+    await capturer(p, 'epreuve-total-change');
+    await p.locator('[role=dialog]').getByRole('button', { name: 'Changer le total', exact: true }).click();
+    await touche(p, 'Garder ce total').click();
+    await p.locator('[role=dialog]').getByRole('button', { name: 'Changer le total', exact: true }).click();
+    await touche(p, 'Total 8').click();
+    await p.waitForSelector('[role=dialog]:has-text("Réussi, inscrit au journal")');
+    assert.equal((await filDe(p)).marques['grille-des-entrepots'].crocheter, 'reussi');
+    await touche(p, 'Fermer').last().click();
+    await p.waitForSelector('[role=dialog]', { state: 'detached' });
+
     // « Le total plus tard » shows no result: the panel closes, the notes keep the roll in sight.
     await epreuve.getByRole('button', { name: 'Réparation 8', exact: true }).click();
     await touche(p, 'Dorian Hale').click();

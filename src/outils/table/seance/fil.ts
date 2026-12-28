@@ -356,7 +356,7 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
     if (d.total === undefined && Object.keys(ajout).length === 0) return refus('sans_effet', 'Rien à ajouter à ce jet.');
     return ecrire(c, {
       jets: [{ cle: 'complement', ...(d.total === undefined ? {} : { total: d.total }), ...ajout, source: 'table' }],
-      dit: { modele: 'fil.jet_complete', donnees: { libelle: 'Jet complété', ...(d.total === undefined ? {} : { total: d.total }), ...(d.bonus === undefined ? {} : { bonus: d.bonus }) } },
+      dit: { modele: 'fil.jet_complete', donnees: { libelle: d.total === undefined ? 'Jet complété' : 'Total du jet changé', ...(d.total === undefined ? {} : { total: d.total }), ...(d.bonus === undefined ? {} : { bonus: d.bonus }) } },
     });
   };
 

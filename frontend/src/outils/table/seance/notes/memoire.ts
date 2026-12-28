@@ -21,8 +21,11 @@ export interface Avis {
   echec?: boolean;
 }
 
-/** The roll one is about to make. `attente` is the drawn name of a roll that waits for its total (`jets_attente`). */
-export interface JetVoulu { jet: JetDemande; attente?: string }
+/**
+ * The roll one is about to make. `attente` is the drawn name of a roll that waits for its total (`jets_attente`); `change`, a roll
+ * already filed whose total is to be said anew: its drawn name, and who rolled.
+ */
+export interface JetVoulu { jet: JetDemande; attente?: string; change?: { nom: string; sujet: string } }
 
 export interface MemoireNotes {
   /** A scene read without launching it; `null`: the one in play. */

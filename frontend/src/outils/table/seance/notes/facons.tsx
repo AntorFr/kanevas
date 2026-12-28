@@ -8,7 +8,7 @@ import { commandeFil, useGestesNotes } from './gestes';
 import { useMemoireNotes } from './memoire';
 import { commentLAvoir, direJet, elementDe, faconsTriees, marqueDe, nomDeCle, signe, type EtatFacon } from './modele';
 import { PANNEAU_JET } from './panneau-jet';
-import { jetDeFacon } from './suite-jet';
+import { dernierJetDeFacon, jetDeFacon } from './suite-jet';
 
 /** A key that moves a counter by what the preparation says: the consequence is offered, the GM applies it. */
 export function ToucheCompteur({ sur, delta, depuis, participant }: { sur: string; delta: number; depuis: string; participant?: { cle: string; nom: string } }) {
@@ -64,7 +64,7 @@ function useIci(scene: string) {
  * without a roll is said done by hand.
  */
 export function Facons({ facons, element, scene, titre }: { facons: readonly Approche[]; element: string; scene: string; titre?: string }): ReactNode {
-  const { preparation: p, fil } = useSeance();
+  const { acces, preparation: p, fil } = useSeance();
   const { ouvrir } = useCoquille();
   const { reponse, tenue } = useMemoireNotes();
   const { faire, ouvert } = useGestesNotes();
@@ -81,6 +81,15 @@ export function Facons({ facons, element, scene, titre }: { facons: readonly App
       type: 'fermee', ouverte, question: etat.jalons.length > 0 ? 'Quand ?' : 'Comment l’avoir ?',
       onBasculer: () => tenue.changer({ reponse: ouverte ? null : `${element}/${cle}` }), reponse: <Reponse etat={etat} scene={scene} />,
     };
+  };
+
+  /** The total was misread, or the GM grants it: the roll stays, its total is said anew, and the result follows. */
+  const changerTotal = async (cle: string, jet: Extract<EtatFacon, { type: 'jet' }>['jet']) => {
+    const facon = { element, approche: cle };
+    const change = await dernierJetDeFacon(acces, facon).catch(() => null);
+    if (change === null) return tenue.changer({ avis: { phrase: 'Le jet de cette épreuve ne se retrouve pas au journal : relance-le.', sautes: [], cible: null, echec: true } });
+    tenue.changer({ jet: { jet: jetDeFacon(jet, facon), change } });
+    ouvrir(PANNEAU_JET);
   };
 
   return (
@@ -106,9 +115,10 @@ export function Facons({ facons, element, scene, titre }: { facons: readonly App
               {etat.type === 'jet' && etat.grace.length > 0 && <p>Seuil {etat.jet.seuil} au lieu de {a.jet!.seuil} : ils ont {etat.grace.join(', ')}.</p>}
               {enjeux(a, nomTrouvaille, nomCompteur).map((l) => <p key={l}>{l}</p>)}
               {marque !== null && (!libre || marque === 'rate') && <p className="ts-note-issue">{marque === 'reussi' ? 'Réussi.' : 'Raté.'}</p>}
-              {(libre || effets.length > 0 || aTrouver) && <div className="ts-note-rangee" role="group" aria-label={`« ${a.libelle} » : ce qui est arrivé`}>
+              {(libre || effets.length > 0 || aTrouver || (marque !== null && etat.type === 'jet')) && <div className="ts-note-rangee" role="group" aria-label={`« ${a.libelle} » : ce qui est arrivé`}>
                 {libre && <ToucheTable variante="repere" marge="serree" choisie={marque === 'reussi'} disabled={!ouvert} onClick={basculerFait}>Fait</ToucheTable>}
                 {effets.map((e, i) => <ToucheCompteur key={i} sur={e.sur} delta={e.delta} depuis={element} />)}
+                {marque !== null && etat.type === 'jet' && <ToucheTable variante="fantome" marge="serree" disabled={!ouvert} onClick={() => void changerTotal(a.cle, etat.jet)}>Changer le total</ToucheTable>}
                 {aTrouver && (
                   <ToucheTable marge="serree" disabled={!ouvert} onClick={() => void faire(`Trouvé : ${aTrouver.donnees.nom}.`, commandeFil('trouvaille', { trouvaille: aTrouver.cle, par: null }))}>Ils ont : {aTrouver.donnees.nom}</ToucheTable>
                 )}
