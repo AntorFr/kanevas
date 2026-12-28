@@ -25,11 +25,6 @@
       "forme": 1
     },
     {
-      "cle": "swn/vaisseau",
-      "regles": 1,
-      "forme": 1
-    },
-    {
       "cle": "swn/sol",
       "regles": 1,
       "forme": 1
@@ -41,6 +36,11 @@
     },
     {
       "cle": "swn/course",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/vaisseau",
       "regles": 1,
       "forme": 1
     }

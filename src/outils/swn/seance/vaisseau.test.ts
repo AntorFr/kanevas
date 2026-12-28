@@ -3,10 +3,11 @@ import { test } from 'node:test';
 
 import { schemaLigneReport, verifierModuleSeance, type ChoixReport, type ModuleSeance } from '../../table/seance/contrat.js';
 import type { Ecart } from '../../table/seance/ecarts.js';
+import type { Entree } from '../../table/seance/entree.js';
 import { assemblerRegles, type DecideurSocle } from '../../table/seance/frontiere.js';
 import { MODULES_ESSAI, Partie, reglesEssai } from '../../table/seance/monde-noyau.js';
 import type { EtatFil } from '../../table/seance/types-fil.js';
-import { COMBATS_RESOLUS_EXEMPLE } from './exemples/seance-exemple.js';
+import { COMBATS_RESOLUS_EXEMPLE, SEANCE_EXEMPLE } from './exemples/seance-exemple.js';
 import type { CombatResolu } from './types-combat.js';
 import {
   BORNES_COQUE, DURABLE_INTACT, MESURES_VAISSEAU, acteurs, appliquerReport, armesEnJeu, chiffres, ecartSystemeTouche, ecartsAjustements, ecartsRafraichir,
@@ -403,4 +404,25 @@ test('les phrases du journal nomment le vaisseau et disent le geste, sans clé i
   const { table, soi } = p.ligne(p.jouer(geste('pv', { delta: -2 }))).public as unknown as { table: never; soi?: Record<string, never> };
   assert.equal(vaisseau.dire(table, noms), 'Le Héron : touché.');
   assert.equal(soi, undefined);
+});
+
+test('la séance d\'exemple : ses vaisseaux sont ceux du module, et son geste sur la coque est celui que le module décide', () => {
+  const { etats, participants, reserve } = SEANCE_EXEMPLE.paquet;
+  const navires = Object.entries(etats).filter(([, d]) => d.module === 'swn/vaisseau');
+  assert.equal(navires.length, 2);
+  for (const [espace, d] of navires) assert.deepEqual(vaisseau.valider(d.etat, null), { etat: d.etat }, espace);
+  for (const r of reserve.filter((x) => x.genre === 'swn/vaisseau')) assert.ok(!('erreur' in vaisseau.valider(vaisseau.vide(r.amorce, null), null)), r.source);
+  const entree = SEANCE_EXEMPLE.paquet.journal.entrees.map((x) => x.entree as Entree).find((x) => x.sorte === 'swn/vaisseau:pv')!;
+  assert.ok(entree, 'le journal d\'exemple a un geste de coque');
+  const espace = entree.ecarts[0]!.espace;
+  const avant = structuredClone(etats[espace]!.etat) as EtatVaisseau;
+  avant.coque.pv = 20;
+  const l = {
+    etat: (s: string) => (s === espace ? avant : undefined), espaces: () => [espace], element: () => undefined, systeme: null,
+    participant: (cle: string) => participants.find((p) => p.cle === cle),
+  } as never;
+  const r = vaisseau.decider(l, { sorte: entree.sorte, forme: 1, donnees: entree.donnees, acteur: entree.acteur, ou: {}, espace }, { reel: () => 0, cle: () => '' });
+  assert.ok('entrees' in r);
+  const { ecarts, mesures, dit, annulable, regles: version } = r.entrees[0]!;
+  assert.deepEqual({ ecarts, mesures, dit, annulable, regles: version }, { ecarts: entree.ecarts, mesures: entree.mesures, dit: entree.dit, annulable: entree.annulable, regles: entree.regles });
 });

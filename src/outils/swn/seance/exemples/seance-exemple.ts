@@ -9,13 +9,13 @@
 //
 // ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 // │ PROVISIONAL. The states of the rule entities and of the episodes are NOT fixed yet: they are at the end of wave 1  │
-// │ (entities) and with each episode module. Everything this file writes under `swn/pj`, `swn/pnj`, `swn/vaisseau`,   │
+// │ (entities) and with each episode module. Everything this file writes under `swn/pj`, `swn/pnj`,                   │
 // │ `swn/sol`, `swn/espace` and `swn/course` (state documents, data of commands, sentence templates, measures, public │
 // │ parts, what an episode shows the table) and the data of the three genres `swn/rencontre`, `swn/engagement` and    │
 // │ `swn/course` follow the EXTRACTS of the session model (§ 4.1, § 5.3 to § 5.5, § 6.5, § 7.5) and nothing more. The  │
 // │ slice that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists them for a test to read.             │
 // │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and   │
-// │ the resolved ones (`schemaCombatResolu`).                                                                         │
+// │ the resolved ones (`schemaCombatResolu`); the ships (`FIXES_EXEMPLE`): their starts, states and commands.         │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 import type { ElementPaquet } from '../../../table/seance/paquet.js';
 import {
@@ -26,13 +26,17 @@ import {
 import type { ParticipantFil, VueTable } from '../../../table/seance/types-fil.js';
 import type { CombatResolu, FicheCombat } from '../types-combat.js';
 import type { Profil } from '../types-profil.js';
+import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } from '../vaisseau.js';
 
 /** What is provisional in this file: the modules whose state and commands are not fixed yet, and the genres of element not yet schematised. */
 export const PROVISOIRE_EXEMPLE = {
-  modules: ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course'],
+  modules: ['swn/pj', 'swn/pnj', 'swn/sol', 'swn/espace', 'swn/course'],
   genres: ['swn/rencontre', 'swn/engagement', 'swn/course'],
   contributions: ['swn/seance', 'swn/personnages'],
 } as const;
+
+/** The modules whose state and commands are FIXED: what this file writes for them comes from the module itself, or a test replays it. */
+export const FIXES_EXEMPLE = ['swn/vaisseau'] as const;
 
 // ───────────────────────────────────────────────────────────── keys
 
@@ -168,19 +172,20 @@ const pnj = (profil: string, nom: string, pvMax: number, membres: number, resolu
   ressources, usages: {}, declenches: {}, objets: {},
 });
 
-/** The state of a ship at its entry: its resolved combat sheet, frozen, its hull, its systems by id, who sits where. PROVISIONAL. */
-const vaisseau = (combat: string, nom: string, camp: string, postes: Record<string, string>) => {
+/** The start of a ship: its combat sheet resolved, its lore sheet when it has one, and who the encounter seats at which posts. */
+const amorceVaisseau = (combat: string, camp: CampVaisseau, id: number | null, equipiers: Record<string, string[]> = {}): AmorceVaisseau => {
   const resolu = COMBATS_RESOLUS_EXEMPLE[combat]!;
   return {
-    source: { combat, version: 3, catalogue: '4.2' },
-    combat: resolu, camp, nom,
-    derive: { pv_max: resolu.pv },
-    coque: { pv: resolu.pv },
-    systemes: Object.fromEntries([...resolu.armes, ...resolu.systemes].map((s) => [s.id, { etat: 'ok' }])),
-    variante: null,
-    equipage: { postes },
+    nom: FICHES_COMBAT_EXEMPLE[combat]!.nom, camp, combat: resolu,
+    source: { outil: 'swn/seance', cle: combat, fiche: resolu.fiche ?? null, id, version: 3, version_etat: null },
+    etat: null,
+    ajustements: { equipiers: Object.entries(equipiers).map(([participant, postes]) => ({ participant, postes })) },
   };
 };
+const AMORCE_COLIBRI = amorceVaisseau('le-colibri', 'joueurs', 12, { [ILSE]: ['passerelle'], [DORIAN]: ['artillerie'], [TEO]: ['ingenierie'], [MINA]: ['comms'] });
+const AMORCE_MANTE = amorceVaisseau('la-mante', 'ennemi', 13);
+/** The state a ship starts with, as its module makes it. */
+const etatVaisseau = (amorce: AmorceVaisseau) => moduleVaisseau.vide(amorce, undefined);
 
 /** The starts of the five participants of the opening, by key, with the entity module that owns each. PROVISIONAL shapes. */
 const DEPARTS = {
@@ -188,7 +193,7 @@ const DEPARTS = {
   [DORIAN]: { module: 'swn/pj', forme: 1, etat: pj('dorian-hale', 42, 'guerrier', 22, 0, 90, [{ ligne: 1, id: 'fusil-d-assaut', qte: 1 }, { ligne: 2, id: 'grenade', qte: 2 }]) },
   [MINA]: { module: 'swn/pj', forme: 1, etat: pj('mina-ostrow', 43, 'psychique', 11, 3, 150, [{ ligne: 1, id: 'trousse-de-soin', qte: 1 }]) },
   [TEO]: { module: 'swn/pj', forme: 1, etat: pj('teo-brandt', 44, 'expert', 12, 0, 310, [{ ligne: 1, id: 'outils', qte: 1 }, { ligne: 2, id: 'pistolet-court', qte: 1 }]) },
-  [COLIBRI]: { module: 'swn/vaisseau', forme: 1, etat: vaisseau('le-colibri', 'Le Colibri', 'joueurs', { pilote: ILSE, canonnier: DORIAN, mecanicien: TEO, comms: MINA }) },
+  [COLIBRI]: { module: 'swn/vaisseau', forme: 1, etat: etatVaisseau(AMORCE_COLIBRI) },
 };
 
 const PROFIL_GARDES = {
@@ -221,7 +226,7 @@ const ELEMENTS: ElementPaquet[] = [
       lignes: [
         {
           cle: 'colibri', source: { participant: COLIBRI }, camp: 'joueurs', vue: 'portrait',
-          equipiers: [{ participant: ILSE, postes: ['pilote'], capitaine_stellaire: true }, { participant: DORIAN, postes: ['canonnier'] }, { participant: TEO, postes: ['mecanicien'] }, { participant: MINA, postes: ['comms'] }],
+          equipiers: [{ participant: ILSE, postes: ['passerelle'], capitaine_stellaire: true }, { participant: DORIAN, postes: ['artillerie'] }, { participant: TEO, postes: ['ingenierie'] }, { participant: MINA, postes: ['comms'] }],
         },
         { cle: 'mante', source: { combat: 'la-mante' }, nom: 'La Mante', camp: 'ennemi', vue: 'portrait', pc: 4, competence: 2, bonus: { 'lance-a-ions': 5 }, initiative: 1 },
       ],
@@ -406,7 +411,7 @@ const ESPACE_DEPART = {
 const COMBAT_SPATIAL: GesteExemple[] = [
   gesteEpisodeCreer({
     cle: ACCROCHAGE, module: 'swn/espace', forme: 1, element: ACCROCHAGE, titre: 'Accrochage dans le sillage', scene: SCENES.sillage, etat: ESPACE_DEPART,
-    nes: [{ cle: MANTE, participant: NES[MANTE]!, module: 'swn/vaisseau', forme: 1, amorce: { combat: 'la-mante', camp: 'ennemi', pc: 4, competence: 2 }, etat: vaisseau('la-mante', 'La Mante', 'ennemi', {}) }],
+    nes: [{ cle: MANTE, participant: NES[MANTE]!, module: 'swn/vaisseau', forme: 1, amorce: AMORCE_MANTE, etat: etatVaisseau(AMORCE_MANTE) }],
   }),
   [dans(ACCROCHAGE, {
     sorte: 'swn/espace:debuter', donnees: {}, repere: 'debut', annulable: 'dernier',
@@ -419,10 +424,10 @@ const COMBAT_SPATIAL: GesteExemple[] = [
     dit: { modele: 'swn.espace.debut', donnees: { premier: COLIBRI } }, noms: noms(COLIBRI), phrase: 'Le combat spatial commence : round 1, au Colibri.',
   })],
   [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:agir', pour: ILSE, donnees: { vaisseau: COLIBRI, poste: 'pilote', action: 'evitement' }, cles: [drawn(JET_1)],
+    sorte: 'swn/espace:agir', pour: ILSE, donnees: { vaisseau: COLIBRI, poste: 'passerelle', action: 'evitement' }, cles: [drawn(JET_1)],
     jets: [{ cle: 'action', des: null, total: null, source: 'table', sujet: ILSE, seuil: 9 }],
     ecarts: [
-      nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -2, [0, null]), ens(E_ACCROCHAGE, `/vx/${COLIBRI}/faites`, ['evitement']), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${ILSE}`, 'pilote'),
+      nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -2, [0, null]), ens(E_ACCROCHAGE, `/vx/${COLIBRI}/faites`, ['evitement']), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${ILSE}`, 'passerelle'),
       val(E_ACCROCHAGE, `/jets/${JET_1}`, { action: 'evitement', v: COLIBRI, par: ILSE, niveau: 1, total: null, res: null }),
     ],
     dit: { modele: 'swn.espace.action_tentee', donnees: { v: COLIBRI, action: 'evitement', par: ILSE } }, noms: noms(COLIBRI, ILSE), phrase: 'Le Colibri, Ilse Varn au pilotage : manœuvre d’évitement, total attendu (−2 PC).',
@@ -437,7 +442,7 @@ const COMBAT_SPATIAL: GesteExemple[] = [
   [dans(ACCROCHAGE, {
     sorte: 'swn/espace:tirer', pour: DORIAN, donnees: { vaisseau: COLIBRI, arme: 'canon-jumele', sur: MANTE, toucher: 18, degats: 9 },
     jets: [{ cle: 'toucher', des: null, total: 18, source: 'table', sujet: DORIAN }, { cle: 'degats', des: null, total: 9, source: 'table', sujet: DORIAN }],
-    ecarts: [nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -1, [0, null]), nb(entite(MANTE), '/coque/pv', -4, [0, { chemin: '/derive/pv_max' }]), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${DORIAN}`, 'canonnier')],
+    ecarts: [nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -1, [0, null]), nb(entite(MANTE), '/coque/pv', -4, [0, { chemin: '/derive/pv_max' }]), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${DORIAN}`, 'artillerie')],
     mesures: [{ nom: 'swn.espace.coque_perdue', valeur: 4, sujet: COLIBRI, cible: MANTE, ecart: 1 }],
     vues: { [COLIBRI]: 'portrait', [MANTE]: 'portrait' },
     public: { table: { modele: 'swn.espace.touche', donnees: { de: pidExemple(COLIBRI), sur: NES[MANTE]!.pid } } },
@@ -449,11 +454,14 @@ const COMBAT_SPATIAL: GesteExemple[] = [
     dit: { modele: 'swn.espace.suivant', donnees: { a: MANTE } }, noms: noms(MANTE), phrase: 'Au tour de La Mante.',
   })],
   [{
-    sorte: 'swn/vaisseau:coque', espace: entite(COLIBRI), donnees: { delta: -6 },
+    sorte: 'swn/vaisseau:pv', espace: entite(COLIBRI), donnees: { delta: -6 },
     ecarts: [nb(entite(COLIBRI), '/coque/pv', -6, [0, { chemin: '/derive/pv_max' }])],
     mesures: [{ nom: 'swn.vaisseau.coque_perdue', valeur: 6, cible: COLIBRI, ecart: 0 }],
-    public: { table: { modele: 'swn.vaisseau.touche', donnees: { qui: pidExemple(COLIBRI) } }, soi: { [COLIBRI]: { modele: 'swn.vaisseau.coque', donnees: { perdu: 6, reste: 14 } } } },
-    dit: { modele: 'swn.vaisseau.coque', donnees: { qui: COLIBRI, delta: -6 } }, noms: noms(COLIBRI), phrase: 'Le Colibri : −6 PV de coque (à la main).',
+    public: {
+      table: { modele: 'swn.vaisseau.touche', donnees: { qui: pidExemple(COLIBRI) } },
+      soi: Object.fromEntries([ILSE, DORIAN, TEO, MINA].map((cle) => [cle, { modele: 'swn.vaisseau.touche', donnees: { qui: pidExemple(COLIBRI), points: 6, reste: 14, max: 20 } }])),
+    },
+    dit: { modele: 'swn.vaisseau.pv', donnees: { v: COLIBRI, points: -6, reste: 14, max: 20 } }, noms: noms(COLIBRI), phrase: 'Le Colibri : −6 PV de coque, 14 sur 20 (à la main).',
   }],
   [{ sorte: 'table/socle:episode_clore', episode: ACCROCHAGE, donnees: { cle: ACCROCHAGE }, ecarts: [val(FIL, `/episodes/${ACCROCHAGE}/statut`, 'fini')], dit: { modele: 'socle.episode_clore', donnees: { titre: 'Accrochage dans le sillage' } }, phrase: 'Épisode fini : Accrochage dans le sillage.' }],
 ];
@@ -607,11 +615,11 @@ const VUES: Record<string, VueTable> & { fin: VueTable; suite: VueTable } = {
  */
 export const SEANCE_EXEMPLE: SeanceExemple = composerSeanceExemple({
   elements: ELEMENTS,
-  modules: PROVISOIRE_EXEMPLE.modules.map((cle) => ({ cle, regles: 1, forme: 1 })),
+  modules: [...PROVISOIRE_EXEMPLE.modules, ...FIXES_EXEMPLE].map((cle) => ({ cle, regles: 1, forme: 1 })),
   reserve: [
     // A character of the universe who may walk in without notice, and a ship that has a combat sheet. PROVISIONAL starts.
     { genre: 'swn/pj', source: 'noor-castellan', nom: 'Noor Castellan', amorce: pj('noor-castellan', 45, 'guerrier', 18, 0, 60, [{ ligne: 1, id: 'fusil-d-assaut', qte: 1 }]) },
-    { genre: 'swn/vaisseau', source: 'le-butor', nom: 'Le Butor', amorce: { combat: 'le-butor', resolu: COMBATS_RESOLUS_EXEMPLE['le-butor'] } },
+    { genre: 'swn/vaisseau', source: 'le-butor', nom: 'Le Butor', amorce: amorceVaisseau('le-butor', 'ennemi', null) },
   ],
   contributions: {
     // PROVISIONAL: what each tool hands the page so that its rules run without the server.
