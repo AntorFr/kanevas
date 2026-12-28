@@ -22,7 +22,8 @@ export interface VueBlocs { blocs: BlocGenere[]; systemes: SystemeVue[]; routes:
 /** The aspect of a main star that has vanished: `true`, or the 1 the database reads it as. */
 export const aspectDisparu = (aspect: Record<string, unknown>): boolean => aspect.disparue === true || aspect.disparue === 1;
 
-function systemeVue(s: SystemeLu, niveau: NiveauLecture, eteintes: ReadonlySet<number>): SystemeVue {
+/** A system as the blocks give it. */
+export function systemeVue(s: SystemeLu, niveau: NiveauLecture, eteintes: ReadonlySet<number>): SystemeVue {
   const vue: SystemeVue = { id: s.id, cle: s.cle, nom: s.nom, q: s.q, r: s.r, taille: s.taille, couleur: s.couleur };
   if (s.classe !== null) vue.classe = s.classe;
   if (eteintes.has(s.id)) vue.disparue = true;

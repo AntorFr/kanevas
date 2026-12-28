@@ -1,6 +1,6 @@
 // Answers the readings of the map from a package, as the server answers them from its tables: the same pure compositions, on
-// rows filtered here where the server filters them in SQL. `lecteur.test.ts` compares the two, answer by answer, at both levels.
-import { composerBlocs, aspectDisparu, type BlocGenere, type VueBlocs } from './blocs.js';
+// rows filtered here where the server filters them in SQL. `src/services/swn/paquet-carte.test.ts` compares the two, answer by answer, at both levels.
+import { composerBlocs, aspectDisparu, routeVue, systemeVue, zoneVue, type BlocGenere, type VueBlocs } from './blocs.js';
 import type { CoeurCarte } from './coeur.js';
 import {
   elementLisibleAuNiveau, galaxieLisibleAuNiveau, lisibleAuNiveau, routeLisibleAuNiveau, zoneLisibleAuNiveau, type NiveauLecture,
@@ -18,11 +18,18 @@ export interface VueGalaxie {
 }
 
 /**
- * The seven readings. `null` is the `introuvable` of the server — unknown and hidden are the same answer; a rectangle that is
+ * What this level reads by name, whole: what a list of places or a search over all of them needs, and the server has no reading
+ * for (a rectangle of blocks holds only what lies in it). The same shapes as in the blocks.
+ */
+export type RepertoireCarte = Pick<VueBlocs, 'systemes' | 'routes' | 'zones'>;
+
+/**
+ * The seven readings of the server, and the directory. `null` is the `introuvable` of the server — unknown and hidden are the same answer; a rectangle that is
  * no rectangle is `null` too.
  */
 export interface LecteurCarte {
   niveau: NiveauLecture;
+  repertoire: () => RepertoireCarte;
   galaxie: () => VueGalaxie;
   blocs: (de: CoordonneesBloc, a: CoordonneesBloc) => VueBlocs | null;
   systeme: (cle: string) => PanneauSysteme | null;
@@ -73,6 +80,11 @@ export function lecteurCarte(coeur: CoeurCarte, p: PaquetGalaxie, niveau: Niveau
 
   return {
     niveau,
+    repertoire: () => ({
+      systemes: systemes.map((s) => systemeVue(s, niveau, eteints)),
+      routes: routes.map((ro) => routeVue(ro, tous.get(ro.depuis_id)!, tous.get(ro.vers_id)!, niveau)),
+      zones: zones.map((z) => zoneVue(z, niveau)),
+    }),
     galaxie: () => ({
       id: galaxie.id, titre: galaxie.titre, version: galaxie.version, niveau, porteeSaut: p.outil.portee_saut, reference: reference(systemes),
       ...(niveau === 'mj' ? { visible: galaxie.visible === 1 } : {}),
