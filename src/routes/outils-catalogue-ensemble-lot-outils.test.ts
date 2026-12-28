@@ -500,7 +500,8 @@ describe('B-65 jeton à portée d’outil', () => {
     }
     assert.deepEqual(m.srv.offerts('antor', m.E).map((o) => o.cle), ['essai/g', 'swn/galaxie', 'swn/vaisseaux', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
     const kanka = (await m.antor('GET', '/api/univers')).json.find((u: Any) => u.nom === 'Essai Kanka').id;
-    assert.deepEqual(m.srv.offerts('antor', kanka), [], 'no system, nothing offered');
+    assert.deepEqual(m.srv.offerts('antor', kanka).map((o) => o.cle), ['essai/g', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes'],
+      'no system: the tools valid for every game only (AD-sans-systeme-1)');
   });
 
   it('lot d’outil nommé par l’outil, compteurs par nature, refus avec le champ', async () => {
