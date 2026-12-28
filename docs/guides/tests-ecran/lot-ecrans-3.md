@@ -147,6 +147,8 @@ Continuation of [lot-ecrans.md](lot-ecrans.md): same form, same lot, the lines f
 | `src/e2e/cadre-documents-parcours.test.ts` | `au doigt, à 834, 1194 et 390 px : toute cible de la barre du haut et de l’arbre d’une fiche fait 44 px et se touche` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni « Retour à la carte » ne passent sous un bouton ou sous 44 px` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `au doigt, types illisibles : « Réessayer » de l’arbre fait 44 px` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `univers lents, compte sans rôle : « Page introuvable. » une fois affiché ne disparaît plus, et une autre adresse la quitte` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 390 px, fiche rangée au titre long : la page ne déborde pas en largeur` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `P-43 : Antor ouvre le menu depuis une fiche, choisit « Cartes » et arrive sur la galerie sans arbre ni barre latérale` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-158/B-159 : le MJ a toutes les lignes de son rôle, rien de grisé, pas d’« Administration »` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-159 : Léa (joueuse) n’a ni « Membres », ni « Paramètres », ni « Accès par API », ni « Historique », ni la bascule de mode` | affichage | — | gardé |

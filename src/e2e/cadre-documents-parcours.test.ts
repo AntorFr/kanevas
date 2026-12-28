@@ -307,7 +307,12 @@ test('au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni �
             .map(({ nom: n, b }) => `${n} : titre jusqu’à ${Math.round(t.right)}, bouton dès ${Math.round(b.left)}`);
         });
         if (sous.length) fautes.push(`${ou} : titre sous ${sous.join(' ; ')}`);
-        const plie = page.getByRole('button', { name: 'Autres ancêtres' });
+        // Sous 1100 px, deux ancêtres ou plus se replient dans « … » (le bouton se nomme de son texte, pas du nom du menu).
+        const plie = page.locator('.haute-doc .ariane .maillon.plie button');
+        if (w < 1100) assert.equal(await plie.count(), 1, `${ou} : bouton « … » du fil`);
+        // Le titre de la page reste lisible : coupé, jamais réduit à rien.
+        const largeurTitre = await page.evaluate(() => document.querySelector('.haute-doc .ariane .maillon.dernier .tronque')!.getBoundingClientRect().width);
+        if (largeurTitre < 24) fautes.push(`${ou} : titre courant réduit à ${Math.round(largeurTitre)} px`);
         if (await plie.count()) {
           await plie.tap();
           await page.getByRole('menuitem').first().waitFor();
@@ -329,4 +334,81 @@ test('au doigt, types illisibles : « Réessayer » de l’arbre fait 44 px', op
   await page.getByText('Impossible de charger les types.').waitFor();
   await exiger44(page, '.colonne-arbre', 'arbre en erreur', ['Réessayer']);
   await ctx.close();
+});
+
+// B-11 / E-9 (réouverture) : un compte sans rôle lit « Page introuvable. » avant que la liste de ses univers soit arrivée. Panne visée :
+// le changement de cadre qui suit remonte l'écran, le refus affiché disparaît derrière un « Chargement… » puis revient.
+test('univers lents, compte sans rôle : « Page introuvable. » une fois affiché ne disparaît plus, et une autre adresse la quitte', opts, async () => {
+  const teo = (await connecte(browser, srv.base, 'Teo')).page;
+  await teo.setViewportSize({ width: 1280, height: 800 });
+  for (const adresse of [`${racine(antor)}/fiches/personnage`, fiche, `${racine(antor)}/cartes`, `${racine(antor)}/membres`, racine(antor)]) {
+    let liberer = () => {};
+    const retenue = new Promise<void>((r) => (liberer = r));
+    const motif = /\/api\/univers$/;
+    await teo.route(motif, async (route: Any) => {
+      await retenue;
+      await route.continue();
+    });
+    await teo.goto(adresse);
+    await teo.getByText('Page introuvable.').waitFor();
+    await teo.evaluate(() => {
+      const w = window as any;
+      w.disparitions = 0;
+      new MutationObserver(() => {
+        if (!document.body.innerText.includes('Page introuvable.')) w.disparitions++;
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    const arrivee = teo.waitForResponse((r: Any) => motif.test(r.url()));
+    liberer();
+    await arrivee;
+    // Le cadre du dehors est là : sa barre latérale.
+    await teo.getByRole('complementary', { name: 'Barre latérale' }).waitFor();
+    await attendre(teo);
+    assert.equal(await teo.evaluate(() => (window as any).disparitions), 0, adresse);
+    assert.equal(await teo.getByText('Page introuvable.').count(), 1, adresse);
+    await teo.unroute(motif);
+  }
+  // Le refus est celui d'une adresse : suivre un lien du cadre mène ailleurs, sans le garder.
+  await teo.getByRole('link', { name: 'Mes univers' }).first().click();
+  await attendre(teo);
+  assert.equal(new URL(teo.url()).pathname, '/');
+  assert.equal(await teo.getByText('Page introuvable.').count(), 0);
+  await teo.context().close();
+});
+
+// « Phone » (docs/systemes/socle/navigation-menu.md : « Nothing wraps, nothing overflows ») : un titre long sous un ou deux ancêtres,
+// dans une fenêtre de 390 px à la souris. Panne visée : le dernier maillon prend toute la seconde ligne en plus de ceux qui le précèdent.
+test('barre haute à 390 px, fiche rangée au titre long : la page ne déborde pas en largeur', opts, async () => {
+  await antor.setViewportSize({ width: 1280, height: 800 });
+  await antor.goto(racine(antor));
+  await attendre(antor);
+  const ref = racine(antor).split('/')[2]!;
+  const long = 'La Taverne du Kraken aux mille lanternes et aux comptoirs sans fin du vieux port';
+  const adresses: string[] = [];
+  for (const titres of [['Le Grand Vide', long], ['La Haute Mer', 'Le Môle', `${long}, côté sud`]]) {
+    adresses.push(await antor.evaluate(async ([univers, liste]: [string, string[]]) => {
+      const comptes = await (await fetch('/api/univers')).json();
+      const u = ((comptes.univers ?? comptes) as { id: number; cle?: string }[]).find((x) => [String(x.id), x.cle].includes(univers))!;
+      let parent: number | null = null;
+      let cle = '';
+      for (const titre of liste) {
+        const r = await fetch(`/api/univers/${u.id}/fiches`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'lieu', titre, parent }) });
+        if (!r.ok) throw new Error(`fiche : ${r.status} ${await r.text()}`);
+        const lue = await r.json();
+        const f = lue.fiche ?? lue;
+        parent = f.id as number;
+        cle = String(f.cle ?? f.id);
+      }
+      return `/univers/${univers}/fiche/${cle}`;
+    }, [ref, titres] as [string, string[]]));
+  }
+  await antor.setViewportSize({ width: 390, height: 800 });
+  const debords: number[] = [];
+  for (const adresse of adresses) {
+    await antor.goto(adresse);
+    await attendre(antor);
+    await antor.locator('.haute-doc .ariane .maillon.dernier').waitFor();
+    debords.push(await antor.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+  }
+  assert.deepEqual(debords, [0, 0]);
 });
