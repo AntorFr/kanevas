@@ -219,7 +219,7 @@ test('un champ qui prend un nombre peut suivre un compteur montré aux joueurs ;
   const s = ouvrir(paquet);
   let e = await s.lire();
   const tour = () => champsDe(e.p, e.fil, ARTEFACT_EXEMPLE, e.vue.vue).find((c) => c.champ === 'tour')!;
-  assert.deepEqual(tour().sources, [{ compteur: 'mefiance', nom: 'Méfiance du quai' }]);
+  assert.deepEqual(tour().sources, [{ branche: { compteur: 'mefiance' }, nom: 'Méfiance du quai' }]);
   e = await s.faire('artefact', { artefact: ARTEFACT_EXEMPLE, branches: { tour: { compteur: 'mefiance' } } });
   assert.deepEqual([tour().suit?.nom, tour().valeur], ['Méfiance du quai', 2]);
   e = await s.faire('compteur', { sur: 'mefiance', delta: 1 });

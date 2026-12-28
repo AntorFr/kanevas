@@ -124,7 +124,7 @@ test('un écran animé est dans un cadre isolé : des scripts, jamais la même o
   const html = rendre(VUES.fin);
   assert.match(html, /<iframe class="tsj-artefact"[^>]* sandbox="allow-scripts"/);
   assert.ok(!html.includes('allow-same-origin'));
-  assert.match(html, /src="\/a\/tableau-de-course\/index\.html"/);
+  assert.match(html, /src="\/a\/tableau-de-course\/"/);
   assert.match(rendre(VUES.fin, { entree: () => 'pages/course.html' }), /src="\/a\/tableau-de-course\/pages\/course\.html"/);
 });
 
