@@ -196,3 +196,137 @@ test('barre haute à 390 px : ni « / » ni espaceur, le nom de l’outil garde 
   assert.ok(vu.nom > 0);
   assert.equal(vu.deborde, false);
 });
+
+// B-172 (réouverture recette) : sous `pointer: coarse`, toute cible de la barre du haut et de l'arbre fait au moins 44 px, touchable sur
+// toute cette surface. Panne visée : la règle tactile retirée, ou une boîte de 44 px rognée ou recouverte par sa voisine.
+const LARGEURS = [[834, 1112], [1194, 834], [390, 780]] as const;
+
+/** Une page au doigt, sur la session d'Antor. */
+async function auDoigt(width: number, height: number): Promise<{ ctx: Any; page: Any }> {
+  const ctx = await browser.newContext({ baseURL: srv.base, storageState: await antor.context().storageState(), viewport: { width, height }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(30000);
+  return { ctx, page };
+}
+
+/** Les cibles visibles de `zones` : leur boîte, ce que le doigt atteint à 21 px du centre sur chaque axe, et la place dans l'écran. */
+const cibles = (p: Any, zones: string) =>
+  p.evaluate((z: string) => {
+    const liste: { nom: string; l: number; h: number; atteinte: boolean; dansEcran: boolean }[] = [];
+    for (const zone of Array.from(document.querySelectorAll(z))) {
+      for (const el of Array.from(zone.querySelectorAll('a[href], button, [role="menuitem"]')) as HTMLElement[]) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue;
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const b = el.getBoundingClientRect();
+        const cx = b.left + b.width / 2;
+        const cy = b.top + b.height / 2;
+        const atteinte = [[cx, cy - 21], [cx, cy + 21], [cx - 21, cy], [cx + 21, cy]].every(([x, y]) => el.contains(document.elementFromPoint(x!, y!)));
+        liste.push({
+          nom: el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent!.trim(),
+          l: Math.round(b.width * 10) / 10,
+          h: Math.round(b.height * 10) / 10,
+          atteinte,
+          dansEcran: b.left >= -0.5 && b.right <= window.innerWidth + 0.5,
+        });
+      }
+    }
+    return liste;
+  }, zones);
+
+async function exiger44(p: Any, zones: string, ou: string, attendues: string[]): Promise<void> {
+  const liste = await cibles(p, zones);
+  for (const nom of attendues) assert.ok(liste.some((c: Any) => c.nom.startsWith(nom)), `${ou} : cible « ${nom} » absente de ${JSON.stringify(liste.map((c: Any) => c.nom))}`);
+  const fautives = liste.filter((c: Any) => c.l < 43.9 || c.h < 43.9 || !c.atteinte || !c.dansEcran);
+  assert.deepEqual(fautives, [], ou);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${ou} : débordement horizontal`);
+}
+
+test('au doigt, à 834, 1194 et 390 px : toute cible de la barre du haut et de l’arbre d’une fiche fait 44 px et se touche', opts, async () => {
+  for (const [w, h] of LARGEURS) {
+    const { ctx, page } = await auDoigt(w, h);
+    await page.goto(fiche);
+    await attendre(page);
+    await page.locator('#assistant-bouton button').waitFor();
+    assert.ok(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'pointeur grossier');
+    const barre = ['Menu de', 'Base de connaissance', 'Rechercher', 'Mode MJ'];
+    await exiger44(page, '.entete-documents', `${w} px, barre`, w < 760 ? ['Base de connaissance', 'Rechercher', 'Mode MJ', 'Arbre de la base de connaissance'] : barre.slice(1));
+    if (w < 760) {
+      await page.getByRole('button', { name: 'Arbre de la base de connaissance' }).tap();
+      await page.waitForFunction(() => document.querySelector('.colonne-arbre')!.getBoundingClientRect().left === 0);
+    }
+    await exiger44(page, '.colonne-arbre', `${w} px, arbre`, ['Vue d’ensemble', 'Comptes-rendus', 'Personnages', 'Lieux']);
+    await ctx.close();
+  }
+});
+
+test('au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni « Retour à la carte » ne passent sous un bouton ou sous 44 px', opts, async () => {
+  const ref = racine(antor).split('/')[2]!;
+  const ranger = (titres: string[]): Promise<string> =>
+    antor.evaluate(async ([univers, liste]: [string, string[]]) => {
+      const comptes = await (await fetch('/api/univers')).json();
+      const u = ((comptes.univers ?? comptes) as { id: number; cle?: string }[]).find((x) => [String(x.id), x.cle].includes(univers))!;
+      let parent: number | null = null;
+      let cle = '';
+      for (const titre of liste) {
+        const r = await fetch(`/api/univers/${u.id}/fiches`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'lieu', titre, parent }) });
+        if (!r.ok) throw new Error(`fiche : ${r.status} ${await r.text()}`);
+        const lue = await r.json();
+        const f = lue.fiche ?? lue;
+        parent = f.id as number;
+        cle = String(f.cle ?? f.id);
+      }
+      return `/univers/${univers}/fiche/${cle}`;
+    }, [ref, titres] as [string, string[]]);
+  const cas = [
+    ['deux ancêtres', await ranger(['Les Sphères', 'Port-Sel', 'La Taverne du Kraken'])],
+    ['trois ancêtres', await ranger(['Les Sphères', 'Port-Sel', 'Les Docks', 'La Taverne du Kraken'])],
+  ] as const;
+  const fautes: string[] = [];
+  for (const [w, h] of LARGEURS) {
+    for (const retour of [false, true]) {
+      const { ctx, page } = await auDoigt(w, h);
+      for (const [nom, adresse] of cas) {
+        const ou = `${w} px, ${nom}${retour ? ', avec retour' : ''}`;
+        await page.goto(adresse);
+        await attendre(page);
+        if (retour) {
+          await page.evaluate((a: string) => history.replaceState({ ...history.state, usr: { retour: { adresse: a, libelle: 'la carte', cle: 'essai' } } }, ''), `${racine(antor)}/cartes`);
+          await page.reload();
+          await attendre(page);
+        }
+        await page.locator('#assistant-bouton button').waitFor();
+        await page.locator('.haute-doc .ariane .maillon.dernier').waitFor();
+        await exiger44(page, '.entete-documents', ou, retour ? ['Retour à la carte', 'Rechercher'] : ['Rechercher']).catch((e: Error) => fautes.push(e.message));
+        // Le titre de la page courante se coupe par « … » avant le bouton suivant, jamais dessous.
+        const sous = await page.evaluate(() => {
+          const t = document.querySelector('.haute-doc .ariane .maillon.dernier .tronque')!.getBoundingClientRect();
+          return Array.from(document.querySelectorAll('.haute-doc > button, .haute-doc .mode'))
+            .map((el) => ({ nom: el.getAttribute('aria-label'), b: el.getBoundingClientRect() }))
+            .filter(({ b }) => b.width && b.left < t.right - 0.5 && b.right > t.left + 0.5 && b.top < t.bottom && b.bottom > t.top)
+            .map(({ nom: n, b }) => `${n} : titre jusqu’à ${Math.round(t.right)}, bouton dès ${Math.round(b.left)}`);
+        });
+        if (sous.length) fautes.push(`${ou} : titre sous ${sous.join(' ; ')}`);
+        const plie = page.getByRole('button', { name: 'Autres ancêtres' });
+        if (await plie.count()) {
+          await plie.tap();
+          await page.getByRole('menuitem').first().waitFor();
+          await page.waitForFunction(() => getComputedStyle(document.querySelector('.haute-doc [role="menu"]')!).opacity === '1');
+          await exiger44(page, '.haute-doc [role="menu"]', `${ou}, menu « … »`, []).catch((e: Error) => fautes.push(e.message));
+          await page.keyboard.press('Escape');
+        }
+      }
+      await ctx.close();
+    }
+  }
+  assert.deepEqual(fautes, []);
+});
+
+test('au doigt, types illisibles : « Réessayer » de l’arbre fait 44 px', opts, async () => {
+  const { ctx, page } = await auDoigt(834, 1112);
+  await page.route(/\/types(\?.*)?$/, (r: Any) => r.abort());
+  await page.goto(fiche);
+  await page.getByText('Impossible de charger les types.').waitFor();
+  await exiger44(page, '.colonne-arbre', 'arbre en erreur', ['Réessayer']);
+  await ctx.close();
+});
