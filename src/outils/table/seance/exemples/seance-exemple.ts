@@ -700,11 +700,14 @@ function ecrire(gestes: readonly GesteExemple[], plume: string, porte: 'ecran' |
       const cause = e.cause === undefined ? mere : etiquette(e.cause).id;
       const ref = nomTireExemple(1000 + c.rang);
       // What no longer holds for the readers: what is undone, the undo that is undone, the entry this one replaces.
-      const reprise = cible?.ref ?? (e.remplace === undefined ? null : etiquette(e.remplace).ref);
-      const annule = reprise === null ? {} : { annule: [reprise] };
+      const remplacee = e.remplace === undefined ? null : etiquette(e.remplace);
+      // What follows from a replaced entry goes with it: its daughters no longer hold either.
+      const reprises = [cible?.ref, remplacee?.ref, ...(remplacee ? lignes.filter((l) => l.entree.cause === remplacee.id).map((l) => l.public?.ref) : [])]
+        .filter((x): x is string => typeof x === 'string');
+      const annule = reprises.length === 0 ? {} : { annule: reprises };
       const publique: PartPublique | null = e.public
         ? { v: 1, ref, table: e.public.table, ...(e.public.soi ? { soi: e.public.soi } : {}), ...annule }
-        : reprise === null ? null : { v: 1, ref, annule: [reprise] };
+        : reprises.length === 0 ? null : { v: 1, ref, annule: reprises };
       const entree: Entree = {
         v: 1, id, le: heureExemple(c.secondes), sorte: e.sorte, forme: e.forme ?? 1, regles: e.regles ?? 1,
         acteur: { compte: COMPTE_MJ_EXEMPLE, role: 'mj', ...(e.pour ? { pour: e.pour } : {}), porte },
@@ -744,6 +747,8 @@ function neComptentPlus(lignes: readonly Ligne[]): Map<string, 'annulee' | 'remp
     if (entree.sorte === 'table/socle:annuler' && !annulations.has(entree.id)) motifs.set(entree.id, 'annulee');
   }
   for (const { entree } of lignes) if (entree.remplace !== undefined && !motifs.has(entree.id)) motifs.set(entree.remplace, 'remplacee');
+  // A daughter goes with the mother another entry took the place of.
+  for (const { entree } of lignes) if (entree.cause !== undefined && motifs.get(entree.cause) === 'remplacee' && !motifs.has(entree.id)) motifs.set(entree.id, 'remplacee');
   return motifs;
 }
 
@@ -826,8 +831,12 @@ function plierExemple(lignes: readonly Ligne[]): Record<string, EtatPaquet> {
       if (!etats[e.espace]) throw new Error(`example: ${l.entree.id} writes « ${e.espace} », which no entry created`);
       toucher(e.espace, l.geste);
     }
-    // An entry that replaces another makes the spaces the replaced one wrote fold again: their version moves too.
-    for (const e of parId.get(l.entree.remplace ?? '')?.entree.ecarts ?? []) toucher(e.espace, l.geste);
+    // An entry that replaces another makes the spaces the replaced one and its daughters wrote fold again: their version moves too.
+    if (l.entree.remplace !== undefined) {
+      for (const x of lignes) {
+        if (x.entree.id === l.entree.remplace || (x.rang < l.rang && x.entree.cause === l.entree.remplace)) for (const e of x.entree.ecarts) toucher(e.espace, l.geste);
+      }
+    }
     // An undo and a redo change what counts in the spaces their target wrote: their version moves too.
     if (l.entree.sorte === 'table/socle:annuler' || l.entree.sorte === 'table/socle:retablir') {
       let visee = parId.get(l.entree.cible ?? '');

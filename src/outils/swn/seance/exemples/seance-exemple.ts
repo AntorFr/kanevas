@@ -9,13 +9,13 @@
 //
 // ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 // │ PROVISIONAL. The states of the episodes are NOT fixed yet: each one is fixed with its episode module. Everything │
-// │ this file writes under `swn/sol`, `swn/espace` and `swn/course` (state documents, data of commands, sentence     │
-// │ templates, measures, public parts, what an episode shows the table) and the data of the three genres             │
-// │ `swn/rencontre`, `swn/engagement` and `swn/course` follow the EXTRACTS of the session model (§ 5.3 to § 5.5,     │
-// │ § 6.5, § 7.5) and nothing more. The slice that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists │
-// │ them for a test to read.                                                                                         │
+// │ this file writes under `swn/espace` and `swn/course` (state documents, data of commands, sentence templates,     │
+// │ measures, public parts, what an episode shows the table) and the data of the genres `swn/engagement` and         │
+// │ `swn/course` follow the EXTRACTS of the session model (§ 5.4, § 5.5, § 6.5, § 7.5) and nothing more. The slice   │
+// │ that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists them for a test to read.                  │
 // │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and │
-// │ the resolved ones (`schemaCombatResolu`); the three rule entities and their commands (`FIXES_EXEMPLE`).          │
+// │ the resolved ones (`schemaCombatResolu`); the three rule entities, the ground fight, their commands              │
+// │ (`FIXES_EXEMPLE`), and the encounter it opens on (`GENRES_FIXES_EXEMPLE`).                                       │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 import type { ElementPaquet } from '../../../table/seance/paquet.js';
 import {
@@ -34,17 +34,19 @@ import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } fr
  * them, and the genres of element not yet schematised.
  */
 export const PROVISOIRE_EXEMPLE = {
-  modules: ['swn/sol', 'swn/espace', 'swn/course'],
-  genres: ['swn/rencontre', 'swn/engagement', 'swn/course'],
+  modules: ['swn/espace', 'swn/course'],
+  genres: ['swn/engagement', 'swn/course'],
   contributions: ['swn/seance', 'swn/personnages'],
 } as const;
 
 /**
  * The modules whose state and commands are FIXED: what this file writes for them comes from the module itself, or a test
  * replays it (`pj.test.ts` checks the states, the start and the two gestures written here; `pnj.ts` and `vaisseau.ts` make the
- * states written here, and their tests play the gestures again).
+ * states written here, and their tests play the gestures again; `sol.test.ts` plays the whole ground fight on the core).
  */
-export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau'] as const;
+export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol'] as const;
+/** The genres of element of the tool that have their schema. */
+export const GENRES_FIXES_EXEMPLE = ['swn/rencontre'] as const;
 
 // ───────────────────────────────────────────────────────────── keys
 
@@ -271,10 +273,9 @@ const ELEMENTS: ElementPaquet[] = [
 // ───────────────────────────────────────────────────────────── the gestures of the game system (PROVISIONAL shapes)
 
 const de = (faces: number, valeur: number) => ({ faces, valeur, garde: true });
-const TIR_1 = `t-${nomTireExemple(301)}`;
-const TIR_2 = `t-${nomTireExemple(302)}`;
-const TIR_3 = `t-${nomTireExemple(303)}`;
-const ETAT_1 = `e-${nomTireExemple(304)}`;
+// The names drawn by the ground fight: its shots, a state, the settlements. Kept bare: a command finds the entry that drew them.
+const [TIR_1, TIR_2, TIR_3, ETAT_1] = [nomTireExemple(301), nomTireExemple(302), nomTireExemple(303), nomTireExemple(304)];
+const [REGLE_1, REGLE_2, REGLE_3, REGLE_4] = [nomTireExemple(306), nomTireExemple(307), nomTireExemple(308), nomTireExemple(309)];
 const JET_1 = `j-${nomTireExemple(305)}`;
 const drawn = (nom: string): string => nom.slice(2);
 
@@ -290,16 +291,40 @@ const EFFORT_DE_MINA: GesteExemple[] = [[{
   dit: { modele: 'swn.pj.effort', donnees: { qui: MINA, duree: 'scene', delta: 1, engage: 1 } }, noms: noms(MINA), phrase: 'Mina Ostrow engage 1 point d’Effort pour la scène.',
 }]];
 
-const ligneSol = (vue: string) => ({ init: null, de: null, rang: null, present: true, vue });
+const ligneSol = (vue: string, saisie: number, plus: object = {}) => ({ init: null, de: null, rang: null, present: true, vue, saisie, ...plus });
 /** The ground fight as `naitre` lays it: in preparation, nobody has rolled. */
 const SOL_DEPART = {
   phase: 'preparation', round: 0, pas: 0, courant: null,
-  lignes: { [ILSE]: ligneSol('portrait'), [DORIAN]: ligneSol('portrait'), [MINA]: ligneSol('portrait'), [TEO]: ligneSol('portrait'), [GARDES]: ligneSol('silhouette'), [RHEA]: ligneSol('portrait') },
-  tirs: {}, attentes: {}, etats: {}, nuages: {}, moral: {},
+  lignes: {
+    [ILSE]: ligneSol('portrait', 1), [DORIAN]: ligneSol('portrait', 2), [MINA]: ligneSol('portrait', 3), [TEO]: ligneSol('portrait', 4),
+    [GARDES]: ligneSol('silhouette', 5, { arme: 'fusil' }), [RHEA]: ligneSol('portrait', 6),
+  },
+  renforts: {}, tirs: {}, attentes: {}, etats: {}, nuages: {}, moral: {},
 };
-const ordreSol = (cle: string, init: number, d: number, rang: number) => [val(E_SOL, `/lignes/${cle}/init`, init), val(E_SOL, `/lignes/${cle}/de`, d), val(E_SOL, `/lignes/${cle}/rang`, rang)];
+/** The initiative of a character: said at the table, or rolled by the app. The table reads it. */
+const initiativeSol = (cle: string, nom: string, valeurDe: number, bonus: number, dite: boolean): EntreeExemple => {
+  const jet = { des: dite ? null : [de(8, valeurDe)], total: valeurDe + bonus, source: dite ? 'table' as const : 'serveur' as const };
+  return dans(SOL, {
+    sorte: 'swn/sol:initiative', pour: cle, donnees: { qui: cle, ...(dite ? { de: valeurDe } : { lancer: true }) }, annulable: 'dernier',
+    jets: [{ cle: 'initiative', formule: bonus === 0 ? '1d8' : `1d8+${bonus}`, bonus, ...jet, sujet: cle, famille: 'initiative' }],
+    ecarts: [val(E_SOL, `/lignes/${cle}/init`, valeurDe + bonus), val(E_SOL, `/lignes/${cle}/de`, valeurDe), val(E_SOL, `/lignes/${cle}/rang`, null)],
+    vues: { [cle]: 'portrait' },
+    public: { table: { modele: 'swn.sol.initiative', donnees: { qui: pidExemple(cle), total: valeurDe + bonus, jets: [{ famille: 'initiative', ...jet, sujet: pidExemple(cle) }] } } },
+    dit: { modele: 'swn.sol.initiative', donnees: { qui: cle, total: valeurDe + bonus } }, noms: noms(cle), phrase: `${nom}, initiative : ${valeurDe + bonus}.`,
+  });
+};
+const PV_ESCOUADE: [number, { chemin: string }] = [0, { chemin: '/derive/pv_max' }];
+const regleSol = (cle: string, r: object) => ({ cle, round: 1, sur: null, membre: null, degats: 0, perdu: 0, reaction: null, ...r });
+const tirSol = (t: object) => ({ membre: null, naturel: null, round: 1, regle: null, ...t });
+const jetSol = (cle: string, sujet: string, faces: number, valeurDe: number, bonus: number, arme: object = {}) => ({
+  cle, formule: bonus === 0 ? `1d${faces}` : `1d${faces}+${bonus}`, des: [de(faces, valeurDe)], bonus, total: valeurDe + bonus, source: 'serveur' as const, sujet, famille: 'combat', ...arme,
+});
+const RELANCE = { pouvoir: 'ecran-reflexe', nom: 'Écran réflexe', de: 6, total: 7, ca: 11, touche: false, degats: 0 };
 
-/** The ground fight, from its creation to its end: order, shots, a defensive reroll that REPLACES a settlement, a state laid, a rout. */
+/**
+ * The ground fight, from its creation to its end: order, shots, a defensive reroll (written IN the settlement it answers, which
+ * the GM then settles anew in place of the first), a state laid, a rout. `sol.test.ts` plays these gestures on the real module.
+ */
 const COMBAT_AU_SOL: GesteExemple[] = [
   gesteEpisodeCreer({
     cle: SOL, module: 'swn/sol', forme: 1, element: SOL, titre: 'Embuscade au relais', scene: SCENES.relais, etat: SOL_DEPART, alias: ALIAS_SOL,
@@ -312,81 +337,111 @@ const COMBAT_AU_SOL: GesteExemple[] = [
     sorte: 'table/fil:calque', donnees: { calque: 'ordre', pose: { genre: 'episode', episode: SOL } }, ecarts: [val(FIL, '/ecran/calques/ordre', { genre: 'episode', episode: SOL })],
     dit: { modele: 'fil.calque', donnees: { calque: 'ordre', pose: true } }, phrase: 'L’ordre du combat est montré aux joueurs.',
   }],
-  [dans(SOL, {
-    sorte: 'swn/sol:initiative', pour: DORIAN, donnees: { qui: DORIAN, de: 7 }, annulable: 'dernier',
-    jets: [{ cle: 'initiative', formule: '1d8+1', des: null, bonus: 1, total: 8, source: 'table', sujet: DORIAN }],
-    ecarts: [val(E_SOL, `/lignes/${DORIAN}/de`, 7), val(E_SOL, `/lignes/${DORIAN}/init`, 8)],
-    dit: { modele: 'swn.sol.initiative', donnees: { qui: DORIAN, total: 8 } }, noms: noms(DORIAN), phrase: 'Dorian Hale, initiative : 8.',
-  })],
+  [initiativeSol(DORIAN, 'Dorian Hale', 7, 1, true)],
+  [initiativeSol(ILSE, 'Ilse Varn', 5, 0, false)],
+  [initiativeSol(MINA, 'Mina Ostrow', 2, 1, false)],
+  [initiativeSol(TEO, 'Teo Brandt', 2, 0, false)],
   [dans(SOL, {
     sorte: 'swn/sol:debuter', donnees: {}, repere: 'debut', annulable: 'dernier',
     jets: [
-      { cle: `initiative.${ILSE}`, formule: '1d8', des: [de(8, 5)], bonus: 0, total: 5, source: 'app', sujet: ILSE },
-      { cle: `initiative.${MINA}`, formule: '1d8', des: [de(8, 3)], bonus: 0, total: 3, source: 'app', sujet: MINA },
-      { cle: `initiative.${TEO}`, formule: '1d8', des: [de(8, 2)], bonus: 0, total: 2, source: 'app', sujet: TEO },
-      { cle: `initiative.${GARDES}`, formule: '1d8', des: [de(8, 6)], bonus: 0, total: 6, source: 'app', sujet: GARDES },
-      { cle: `initiative.${RHEA}`, formule: '1d8', des: [de(8, 4)], bonus: 0, total: 4, source: 'app', sujet: RHEA },
+      { cle: `initiative.${GARDES}`, formule: '1d8', des: [de(8, 6)], bonus: 0, total: 6, source: 'serveur', sujet: GARDES, famille: 'initiative' },
+      { cle: `initiative.${RHEA}`, formule: '1d8', des: [de(8, 4)], bonus: 0, total: 4, source: 'serveur', sujet: RHEA, famille: 'initiative' },
     ],
     ecarts: [
       val(E_SOL, '/phase', 'cours'), val(E_SOL, '/round', 1), val(E_SOL, '/pas', 1), val(E_SOL, '/courant', DORIAN),
-      val(E_SOL, `/lignes/${DORIAN}/rang`, 0), ...ordreSol(GARDES, 6, 6, 1), ...ordreSol(ILSE, 5, 5, 2), ...ordreSol(RHEA, 4, 4, 3), ...ordreSol(MINA, 3, 3, 4), ...ordreSol(TEO, 2, 2, 5),
+      val(E_SOL, `/lignes/${GARDES}/init`, 6), val(E_SOL, `/lignes/${GARDES}/de`, 6), val(E_SOL, `/lignes/${RHEA}/init`, 4), val(E_SOL, `/lignes/${RHEA}/de`, 4),
     ],
-    vues: { [ILSE]: 'portrait', [DORIAN]: 'portrait', [MINA]: 'portrait', [TEO]: 'portrait', [GARDES]: 'silhouette', [RHEA]: 'portrait' },
+    vues: { [GARDES]: 'silhouette', [RHEA]: 'portrait' },
     public: { table: { modele: 'swn.sol.debut', donnees: { round: 1 } } },
-    dit: { modele: 'swn.sol.debut', donnees: { premier: DORIAN } }, noms: noms(DORIAN), phrase: 'Le combat commence : round 1, à Dorian Hale.',
+    dit: { modele: 'swn.sol.debut', donnees: { a: DORIAN, round: 1 } }, noms: noms(DORIAN), phrase: 'Le combat commence. Round 1. Au tour de Dorian Hale.',
   })],
   [dans(SOL, {
-    sorte: 'swn/sol:tir_joueur', pour: DORIAN, donnees: { arme: 'fusil-d-assaut', toucher: 17, degats: 7 }, cles: [drawn(TIR_1)],
-    jets: [{ cle: 'toucher', des: null, total: 17, source: 'table', sujet: DORIAN }, { cle: 'degats', des: null, total: 7, source: 'table', sujet: DORIAN }],
-    ecarts: [val(E_SOL, `/tirs/${TIR_1}`, { de: DORIAN, arme: 'fusil-d-assaut', toucher: 17, degats: 7, regle: null })],
+    sorte: 'swn/sol:tir_joueur', etiquette: 'tir-de-dorian', pour: DORIAN, donnees: { arme: 'fusil-d-assaut', toucher: 17, degats: 7 }, cles: [TIR_1],
+    jets: [
+      { cle: 'toucher', des: null, total: 17, source: 'table', sujet: DORIAN, famille: 'combat', sys: { arme: 'fusil-d-assaut' } },
+      { cle: 'degats', des: null, total: 7, source: 'table', sujet: DORIAN, famille: 'combat', sys: { arme: 'fusil-d-assaut' } },
+    ],
+    ecarts: [val(E_SOL, `/tirs/${TIR_1}`, tirSol({ de: DORIAN, arme: 'fusil-d-assaut', nom: 'Fusil d’assaut', formule: '1d12+1', bonus: 5, toucher: 17, degats: 7 }))],
     vues: { [DORIAN]: 'portrait' },
-    public: { table: { modele: 'swn.sol.tir', donnees: { de: pidExemple(DORIAN), toucher: 17 } } },
-    dit: { modele: 'swn.sol.tir', donnees: { de: DORIAN, arme: 'fusil-d-assaut', toucher: 17, degats: 7 } }, noms: noms(DORIAN), phrase: 'Dorian Hale tire (fusil d’assaut) : 17 pour toucher, 7 dégâts.',
+    public: { table: { modele: 'swn.sol.tir', donnees: { de: pidExemple(DORIAN), jets: [17, 7].map((total) => ({ famille: 'combat', des: null, total, source: 'table', sujet: pidExemple(DORIAN) })) } } },
+    dit: { modele: 'swn.sol.tir', donnees: { de: DORIAN, arme: 'Fusil d’assaut', toucher: 17, degats: 7 } }, noms: noms(DORIAN), phrase: 'Dorian Hale tire (Fusil d’assaut) : 17 pour toucher, 7 dégâts.',
   })],
+  // The squad has 5 hit points a member: what the shot does beyond is lost.
   [dans(SOL, {
-    sorte: 'swn/sol:regler', donnees: { tir: TIR_1, sur: { qui: GARDES, membre: 'm1' } },
-    ecarts: [nb(entite(GARDES), '/membres/m1/pv', -7, [0, { chemin: '/derive/pv_max' }]), val(E_SOL, `/tirs/${TIR_1}/regle`, { sur: GARDES, membre: 'm1' })],
-    mesures: [{ nom: 'swn.sol.degats', valeur: 7, sujet: DORIAN, cible: GARDES, ecart: 0 }],
+    sorte: 'swn/sol:regler', cause: 'tir-de-dorian', donnees: { tir: TIR_1, sur: { qui: GARDES, membre: 'm1' } }, cles: [REGLE_1],
+    ecarts: [
+      nb(entite(GARDES), '/membres/m1/pv', -7, PV_ESCOUADE), val(E_SOL, `/tirs/${TIR_1}/regle`, regleSol(REGLE_1, { res: 'applique', sur: GARDES, membre: 'm1', degats: 7, perdu: 5 })),
+      val(E_SOL, `/moral/${GARDES}`, { seuil: 1, perte_round: 1, teste: false }),
+    ],
+    mesures: [{ nom: 'swn.pv_perdus', valeur: 5, sujet: DORIAN, cible: GARDES, ecart: 0 }],
     vues: { [DORIAN]: 'portrait', [GARDES]: 'silhouette' },
     public: { table: { modele: 'swn.sol.touche', donnees: { de: pidExemple(DORIAN), sur: ALIAS_GARDES, a_terre: true } } },
-    dit: { modele: 'swn.sol.touche', donnees: { de: DORIAN, sur: GARDES, membre: 'm1', perdu: 7 } }, noms: noms(DORIAN, GARDES), phrase: 'Dorian Hale touche Gardes du relais (m1) : 7 dégâts, à terre.',
+    dit: { modele: 'swn.sol.touche', donnees: { de: DORIAN, sur: GARDES, membre: 'm1', degats: 7, perdu: 5, tombe: true } }, noms: noms(DORIAN, GARDES),
+    phrase: 'Dorian Hale touche Gardes du relais n° 1 : 7 dégâts, 5 PV perdus, à terre.',
   })],
-  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 1 }, annulable: 'dernier', ecarts: [val(E_SOL, '/pas', 2), val(E_SOL, '/courant', GARDES)], dit: { modele: 'swn.sol.suivant', donnees: { a: GARDES } }, noms: noms(GARDES), phrase: 'Au tour de Gardes du relais.' })],
+  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 1 }, annulable: 'dernier', ecarts: [val(E_SOL, '/courant', GARDES), val(E_SOL, '/pas', 2)], dit: { modele: 'swn.sol.tour', donnees: { a: GARDES } }, noms: noms(GARDES), phrase: 'Au tour de Gardes du relais.' })],
   [dans(SOL, {
-    sorte: 'swn/sol:attaquer', donnees: { de: GARDES, membres: ['m2', 'm3'], arme: 'fusil' }, cles: [drawn(TIR_2), drawn(TIR_3)],
+    sorte: 'swn/sol:attaquer', etiquette: 'tirs-des-gardes', donnees: { de: GARDES, membres: ['m2', 'm3'], arme: 'fusil' }, cles: [TIR_2, TIR_3],
     jets: [
-      { cle: 'toucher.m2', formule: '1d20+1', des: [de(20, 16)], bonus: 1, total: 17, source: 'app', sujet: GARDES }, { cle: 'degats.m2', formule: '1d10', des: [de(10, 6)], bonus: 0, total: 6, source: 'app', sujet: GARDES },
-      { cle: 'toucher.m3', formule: '1d20+1', des: [de(20, 4)], bonus: 1, total: 5, source: 'app', sujet: GARDES }, { cle: 'degats.m3', formule: '1d10', des: [de(10, 3)], bonus: 0, total: 3, source: 'app', sujet: GARDES },
+      jetSol('toucher.1', GARDES, 20, 16, 1, { sys: { membre: 'm2', arme: 'fusil' } }), jetSol('degats.1', GARDES, 10, 6, 0),
+      jetSol('toucher.2', GARDES, 20, 4, 1, { sys: { membre: 'm3', arme: 'fusil' } }), jetSol('degats.2', GARDES, 10, 3, 0),
     ],
     ecarts: [
-      val(E_SOL, `/tirs/${TIR_2}`, { de: GARDES, membre: 'm2', arme: 'fusil', toucher: 17, degats: 6, regle: null }),
-      val(E_SOL, `/tirs/${TIR_3}`, { de: GARDES, membre: 'm3', arme: 'fusil', toucher: 5, degats: 3, regle: null }),
+      val(E_SOL, `/tirs/${TIR_2}`, tirSol({ de: GARDES, membre: 'm2', arme: 'fusil', nom: 'Fusil du relais', formule: '1d10', bonus: 1, toucher: 17, naturel: 16, degats: 6 })),
+      val(E_SOL, `/tirs/${TIR_3}`, tirSol({ de: GARDES, membre: 'm3', arme: 'fusil', nom: 'Fusil du relais', formule: '1d10', bonus: 1, toucher: 5, naturel: 4, degats: 3 })),
     ],
-    dit: { modele: 'swn.sol.attaque', donnees: { de: GARDES, tirs: 2 } }, noms: noms(GARDES), phrase: 'Gardes du relais attaquent : deux tirs à régler.',
+    vues: { [GARDES]: 'silhouette' },
+    dit: { modele: 'swn.sol.attaque', donnees: { de: GARDES, arme: 'Fusil du relais', tirs: 2 } }, noms: noms(GARDES), phrase: 'Gardes du relais, Fusil du relais : 2 tirs à régler.',
   })],
   [dans(SOL, {
-    sorte: 'swn/sol:regler', etiquette: 'reglement-sur-ilse', donnees: { tir: TIR_2, sur: { qui: ILSE } },
-    ecarts: [nb(entite(ILSE), '/jeu/pv_actuels', -6, [0, { chemin: '/derive/pv_max' }]), val(E_SOL, `/tirs/${TIR_2}/regle`, { sur: ILSE })],
-    mesures: [{ nom: 'swn.sol.degats', valeur: 6, sujet: GARDES, cible: ILSE, ecart: 0 }],
-    vues: { [ILSE]: 'portrait', [GARDES]: 'silhouette' },
-    public: { table: { modele: 'swn.sol.touche', donnees: { de: ALIAS_GARDES, sur: pidExemple(ILSE) } }, soi: { [ILSE]: { modele: 'swn.sol.touche_soi', donnees: { perdu: 6, reste: 8 } } } },
-    dit: { modele: 'swn.sol.touche', donnees: { de: GARDES, sur: ILSE, perdu: 6 } }, noms: noms(GARDES, ILSE), phrase: 'Gardes du relais (m2) touchent Ilse Varn : 6 dégâts.',
+    sorte: 'swn/sol:regler', etiquette: 'reglement-sur-mina', cause: 'tirs-des-gardes', donnees: { tir: TIR_2, sur: { qui: MINA } }, cles: [REGLE_2],
+    ecarts: [nb(entite(MINA), '/jeu/pv_actuels', -6, [0, { chemin: '/derive/pv_max' }]), val(E_SOL, `/tirs/${TIR_2}/regle`, regleSol(REGLE_2, { res: 'applique', sur: MINA, degats: 6, perdu: 6 }))],
+    mesures: [{ nom: 'swn.pv_perdus', valeur: 6, sujet: GARDES, cible: MINA, ecart: 0 }],
+    vues: { [MINA]: 'portrait', [GARDES]: 'silhouette' },
+    public: {
+      table: { modele: 'swn.sol.touche', donnees: { de: ALIAS_GARDES, sur: pidExemple(MINA) } },
+      soi: { [MINA]: { modele: 'swn.sol.touche_soi', donnees: { de: ALIAS_GARDES, sur: pidExemple(MINA), perdu: 6, reste: 5 } } },
+    },
+    dit: { modele: 'swn.sol.touche', donnees: { de: GARDES, de_membre: 'm2', sur: MINA, degats: 6, perdu: 6, tombe: false } }, noms: noms(GARDES, MINA), phrase: 'Gardes du relais n° 2 touche Mina Ostrow : 6 dégâts, 6 PV perdus.',
+  })],
+  // The answer of the player: a delta of the episode, daughter of the settlement. It gives no hit point back.
+  [dans(SOL, {
+    sorte: 'swn/sol:reaction', pour: MINA, cause: 'reglement-sur-mina', donnees: { tir: TIR_2, reglement: REGLE_2, reaction: 'ecran-reflexe' },
+    jets: [{ ...jetSol('relance', GARDES, 20, 6, 1), seuil: 11 }],
+    ecarts: [
+      nb(entite(MINA), '/jeu/effort_engage/scene', 1, [0, { chemin: '/derive/effort_max' }]), val(entite(MINA), '/scene_effort', SCENES.relais),
+      val(E_SOL, `/tirs/${TIR_2}/regle/reaction`, RELANCE),
+    ],
+    mesures: [{ nom: 'swn.effort_engage', valeur: 1, cible: MINA, ecart: 0 }],
+    vues: { [MINA]: 'portrait', [GARDES]: 'silhouette' },
+    public: { table: { modele: 'swn.sol.reaction', donnees: { qui: pidExemple(MINA), evite: true } } },
+    dit: { modele: 'swn.sol.reaction', donnees: { qui: MINA, nom: 'Écran réflexe', total: 7, ca: 11, touche: false, degats: 0 } }, noms: noms(MINA),
+    phrase: 'Mina Ostrow, Écran réflexe : 7 contre CA 11, manqué. Le tir est à régler de nouveau.',
+  })],
+  // The GM settles again, with that answer, in place of the first settlement: that one and its daughter no longer count.
+  [dans(SOL, {
+    sorte: 'swn/sol:regler', cause: 'tirs-des-gardes', remplace: 'reglement-sur-mina', donnees: { tir: TIR_2, sur: { qui: MINA }, reaction: RELANCE }, cles: [REGLE_3],
+    ecarts: [
+      nb(entite(MINA), '/jeu/effort_engage/scene', 1, [0, { chemin: '/derive/effort_max' }]), val(entite(MINA), '/scene_effort', SCENES.relais),
+      val(E_SOL, `/tirs/${TIR_2}/regle`, regleSol(REGLE_3, { res: 'rate', sur: MINA, reaction: RELANCE })),
+    ],
+    mesures: [{ nom: 'swn.effort_engage', valeur: 1, cible: MINA, ecart: 0 }],
+    vues: { [MINA]: 'portrait' },
+    public: { table: { modele: 'swn.sol.rate', donnees: { de: ALIAS_GARDES } } },
+    dit: { modele: 'swn.sol.rate', donnees: { de: GARDES, de_membre: 'm2', sur: MINA, degats: 0, perdu: 0, tombe: false, reaction: 'Écran réflexe' } }, noms: noms(GARDES, MINA), phrase: 'Gardes du relais n° 2 : manqué (Écran réflexe).',
   })],
   [dans(SOL, {
-    sorte: 'swn/sol:reaction', pour: ILSE, remplace: 'reglement-sur-ilse', donnees: { tir: TIR_2, reaction: 'esquive' },
-    jets: [{ cle: 'relance', formule: '1d20+2', des: [de(20, 13)], bonus: 2, total: 15, source: 'app', sujet: ILSE, seuil: 14 }],
-    ecarts: [val(E_SOL, `/tirs/${TIR_2}/regle`, { rate: true, par: 'reaction' })],
-    vues: { [ILSE]: 'portrait', [GARDES]: 'silhouette' },
-    public: { table: { modele: 'swn.sol.esquive', donnees: { qui: pidExemple(ILSE) } } },
-    dit: { modele: 'swn.sol.reaction', donnees: { qui: ILSE, reaction: 'esquive', total: 15 } }, noms: noms(ILSE), phrase: 'Ilse Varn esquive (15) : le tir est manqué, le règlement d’avant ne compte plus.',
+    sorte: 'swn/sol:regler', cause: 'tirs-des-gardes', donnees: { tir: TIR_3, rate: true }, cles: [REGLE_4], ecarts: [val(E_SOL, `/tirs/${TIR_3}/regle`, regleSol(REGLE_4, { res: 'rate' }))],
+    public: { table: { modele: 'swn.sol.rate', donnees: { de: ALIAS_GARDES } } },
+    dit: { modele: 'swn.sol.rate', donnees: { de: GARDES, membre: 'm3' } }, noms: noms(GARDES), phrase: 'Gardes du relais n° 3 : manqué.',
   })],
-  [dans(SOL, { sorte: 'swn/sol:regler', donnees: { tir: TIR_3, rate: true }, ecarts: [val(E_SOL, `/tirs/${TIR_3}/regle`, { rate: true })], dit: { modele: 'swn.sol.rate', donnees: { de: GARDES, membre: 'm3' } }, noms: noms(GARDES), phrase: 'Gardes du relais (m3) : manqué.' })],
   ...GESTES_SOCLE_EXEMPLE.air,
-  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 2 }, annulable: 'dernier', ecarts: [val(E_SOL, '/pas', 3), val(E_SOL, '/courant', ILSE)], dit: { modele: 'swn.sol.suivant', donnees: { a: ILSE } }, noms: noms(ILSE), phrase: 'Au tour d’Ilse Varn.' })],
+  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 2 }, annulable: 'dernier', ecarts: [val(E_SOL, '/courant', ILSE), val(E_SOL, '/pas', 3)], dit: { modele: 'swn.sol.tour', donnees: { a: ILSE } }, noms: noms(ILSE), phrase: 'Au tour d’Ilse Varn.' })],
   [dans(SOL, {
-    sorte: 'swn/sol:etat_poser', donnees: { sur: RHEA, membre: 'm1', etat: 'sonne', fin: { round: 2 } }, cles: [drawn(ETAT_1)],
-    ecarts: [val(E_SOL, `/etats/${ETAT_1}`, { sur: RHEA, membre: 'm1', etat: 'sonne', fin: { round: 2 } })],
-    dit: { modele: 'swn.sol.etat_pose', donnees: { sur: RHEA, etat: 'sonne' } }, noms: noms(RHEA), phrase: 'Rhea Maddox est sonnée jusqu’au round 2.',
+    sorte: 'swn/sol:etat_poser', donnees: { sur: RHEA, etat: 'sonne', fin: { round: 2 } }, cles: [ETAT_1],
+    ecarts: [val(E_SOL, `/etats/${ETAT_1}`, { etat: 'sonne', nom: 'Sonné', dit: 'Perd sa prochaine action.', fin: { round: 2 }, sur: RHEA, membre: null, de: null, pas: 3, round: 1 })],
+    vues: { [RHEA]: 'portrait' },
+    dit: { modele: 'swn.sol.etat_pose', donnees: { sur: RHEA, nom: 'Sonné', round: 2 } }, noms: noms(RHEA), phrase: 'Rhea Maddox : Sonné, jusqu’au round 2.',
   })],
   [{
     sorte: 'swn/pnj:pv', etiquette: 'coup-sur-rhea', espace: entite(RHEA), donnees: { membre: 'm1', delta: -17 },
@@ -398,13 +453,16 @@ const COMBAT_AU_SOL: GesteExemple[] = [
   [dans(SOL, {
     sorte: 'swn/sol:declencher', cause: 'coup-sur-rhea', donnees: { qui: RHEA, declencheur: 'fuite' },
     ecarts: ecartsDeclencheur(etatPnj(AMORCE_RHEA), RHEA, 'fuite', { round: 1, episode: SOL }),
-    dit: { modele: 'swn.sol.declencheur', donnees: { qui: RHEA, declencheur: 'fuite' } }, noms: noms(RHEA), phrase: 'Rhea Maddox : Fuite vers La Mante.',
+    vues: { [RHEA]: 'portrait' },
+    dit: { modele: 'swn.sol.declencheur', donnees: { qui: RHEA, nom: 'Fuite vers La Mante', tactique: 'Elle court au hangar.' } }, noms: noms(RHEA), phrase: 'Rhea Maddox : Fuite vers La Mante. Elle court au hangar.',
   })],
   [dans(SOL, {
     sorte: 'swn/sol:test', donnees: { qui: GARDES, genre: 'moral' },
-    jets: [{ cle: 'moral', formule: '2d6', des: [de(6, 5), de(6, 5)], bonus: 0, total: 10, source: 'app', sujet: GARDES, seuil: 8 }],
-    ecarts: [val(E_SOL, `/moral/${GARDES}`, { seuil: 8, perte_round: 1 })],
-    dit: { modele: 'swn.sol.test', donnees: { qui: GARDES, genre: 'moral', total: 10, seuil: 8 } }, noms: noms(GARDES), phrase: 'Gardes du relais, moral : 10 (seuil 8).',
+    jets: ([['m2', 5, 5], ['m3', 3, 4], ['m4', 2, 4]] as const).map(([m, a, b]) => ({ cle: `moral.${m}`, formule: '2d6', des: [de(6, a), de(6, b)], bonus: 0, total: a + b, source: 'serveur', sujet: GARDES, famille: 'moral', seuil: 8 })),
+    ecarts: [val(E_SOL, `/moral/${GARDES}`, { seuil: 1, perte_round: 1, teste: true })],
+    vues: { [GARDES]: 'silhouette' },
+    dit: { modele: 'swn.sol.test', donnees: { qui: GARDES, genre: 'moral', seuil: 8, resultats: [{ membre: 'm2', total: 10 }, { membre: 'm3', total: 7 }, { membre: 'm4', total: 6 }] } }, noms: noms(GARDES),
+    phrase: 'Gardes du relais, moral : n° 2 : 10, n° 3 : 7, n° 4 : 6 (seuil 8).',
   })],
   [{
     sorte: 'swn/pnj:fuite', espace: entite(GARDES), donnees: { en_fuite: true },
@@ -598,7 +656,7 @@ const VUES: Record<string, VueTable> & { fin: VueTable; suite: VueTable } = {
       air: { genre: 'compteur', nom: 'Réserve d’air', presentation: 'compteur', valeur: 0, par: { [pidExemple(ILSE)]: 6, [pidExemple(DORIAN)]: 5, [pidExemple(MINA)]: 6, [pidExemple(TEO)]: 6 } },
       ordre: {
         genre: 'episode', module: 'swn/sol',
-        donnees: { round: 1, tour: 2, liste: [{ qui: pidExemple(DORIAN), a_nous: true }, { qui: ALIAS_GARDES }, { qui: pidExemple(ILSE), a_nous: true }, { qui: NES[RHEA]!.pid }, { qui: pidExemple(MINA), a_nous: true }, { qui: pidExemple(TEO), a_nous: true }] },
+        donnees: { phase: 'cours', round: 1, tour: 2, liste: [{ qui: pidExemple(DORIAN), a_nous: true }, { qui: ALIAS_GARDES }, { qui: pidExemple(ILSE), a_nous: true }, { qui: NES[RHEA]!.pid }, { qui: pidExemple(MINA), a_nous: true }, { qui: pidExemple(TEO), a_nous: true }] },
       },
     },
     annuaire: { ...ANNUAIRE, [ALIAS_GARDES]: { nom: null, media: null }, [NES[RHEA]!.pid]: { nom: null, media: jeton('portrait-rhea-maddox') } },

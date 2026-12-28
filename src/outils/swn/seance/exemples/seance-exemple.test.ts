@@ -15,7 +15,7 @@ import { schemaEtatFil, schemaOrdreSon, schemaVueTable, schemasCommandesFil, typ
 import { schemasCommandesSocle } from '../../../table/seance/types-socle.js';
 import { schemaCombatResolu, schemaFicheCombat } from '../types-combat.js';
 import { REQUIS_SANS_BASE, schemaProfil } from '../types-profil.js';
-import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, FIXES_EXEMPLE, PROFILS_EXEMPLE, PROVISOIRE_EXEMPLE, SEANCE_EXEMPLE as S } from './seance-exemple.js';
+import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, FIXES_EXEMPLE, GENRES_FIXES_EXEMPLE, PROFILS_EXEMPLE, PROVISOIRE_EXEMPLE, SEANCE_EXEMPLE as S } from './seance-exemple.js';
 
 const parJson = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const fil = (etats: typeof S.paquet.etats): EtatFil => schemaEtatFil.parse(etats.fil?.etat);
@@ -56,7 +56,9 @@ test('le journal lu passe le zod de sa ligne, et dit ce qui ne compte plus : une
   for (const l of [...S.lignes, ...S.suite.lignes]) schemaLigneJournal.parse(l);
   const pourquoi = (sorte: string) => S.lignes.filter((l) => !('illisible' in l) && l.entree.sorte === sorte && !l.compte).map((l) => ('illisible' in l ? null : l.pourquoi));
   assert.deepEqual(pourquoi('table/fil:compteur'), ['annulee'], 'un compteur annulé');
-  assert.deepEqual(pourquoi('swn/sol:regler'), ['remplacee'], 'un règlement remplacé par une réaction');
+  assert.deepEqual(pourquoi('swn/sol:regler'), ['remplacee'], 'un règlement refait après la réaction du joueur');
+  assert.deepEqual(pourquoi('swn/sol:reaction'), ['remplacee'], 'la réaction, fille du premier règlement, part avec lui');
+  assert.ok(S.lignes.every((l) => 'illisible' in l || l.entree.sorte !== 'swn/sol:reaction' || l.entree.remplace === undefined), 'une réaction ne prend la place de rien');
   assert.deepEqual(pourquoi('table/socle:annuler'), ['annulee'], 'une annulation reprise par un rétablissement');
   assert.deepEqual(pourquoi('table/fil:noter'), [], 'la note annulée puis rétablie compte');
   assert.ok(S.lignes.every((l) => 'illisible' in l || l.phrase.length > 0), 'chaque ligne a sa phrase');
@@ -116,7 +118,7 @@ test('les douze genres du socle ont chacun un élément, et chaque élément du 
   assert.deepEqual([...vus].sort(), [...GENRES_SOCLE].sort());
   const cles = S.paquet.elements.map((e) => e.cle);
   assert.equal(new Set(cles).size, cles.length, 'aucune clé d’élément en double');
-  assert.deepEqual(S.paquet.elements.filter((e) => !socle.has(e.genre)).map((e) => e.genre).sort(), [...PROVISOIRE_EXEMPLE.genres].sort());
+  assert.deepEqual(S.paquet.elements.filter((e) => !socle.has(e.genre)).map((e) => e.genre).sort(), [...PROVISOIRE_EXEMPLE.genres, ...GENRES_FIXES_EXEMPLE].sort());
 });
 
 test('chaque scène a sa mise en place, une seule ; ses sons et ses fichiers sont dans la liste des médias', () => {
@@ -137,7 +139,7 @@ test('les gestes tels qu’envoyés passent le zod de l’envoi ; ceux du socle 
   };
   const lots = [...S.commandes, ...S.suite.commandes];
   const meres = [...S.lignes, ...S.suite.lignes].filter((l) => !('illisible' in l) && l.entree.cause === undefined).length;
-  assert.equal(lots.length, meres + 2, 'un lot par geste ; deux gestes nomment leur cause dans un autre geste');
+  assert.equal(lots.length, meres + 7, 'un lot par geste ; sept gestes suivent d’un autre geste');
   assert.ok(lots.every((lot) => lot.length === 1));
   for (const lot of lots) for (const c of lot) schemaCommandeEnvoyee.parse(c);
   const duSocle = new Set<string>();
