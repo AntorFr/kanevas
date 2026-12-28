@@ -1,7 +1,9 @@
 import { SlidersHorizontal, Zap } from 'lucide-react';
 
 import { derriere, estChasseur, pcDepart, routeDe } from '../../../../../../src/outils/swn/seance/course-regles';
-import { NOMS_CLASSES, NOMS_POSTES } from '../entites/lecture';
+import { AuxPostes } from '../entites/bord';
+import { NOMS_CLASSES, NOMS_POSTES, portraitDe } from '../entites/lecture';
+import { PostesInconnus } from '../entites/postes-inconnus';
 import { ActionPoste, ActionsPostes, BlocTable, CaseTable, Etiquette, Etiquettes, PastilleTable, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { ImageVaisseau, chiffresDe } from './commun';
 import { useCourse } from './contexte';
@@ -113,10 +115,11 @@ function Vaisseau({ cle }: { cle: string }) {
       <Route cle={cle} />
       <CarteTenue cle={cle} />
       {plan && <ToucheTable large taille="grande" jet="ident" icone={Zap} disabled={!c.libre || !plan.jouable} precision={plan.dit} onClick={() => void c.jouer({ nom: 'conduire', donnees: { concurrent: cle } })}>L’app le conduit</ToucheTable>}
-      {v.joueurs && gens.length > 1 && (
-        <SegmentsTable large nom="Qui agit" valeur={par ?? ''} options={gens.map((k) => ({ valeur: k, libelle: nomDuBord(k).split(' ')[0]! }))} onChange={(k) => memoire.tenue.changer({ equipier: { ...memoire.equipier, [cle]: k } })} />
+      {v.joueurs && (
+        <AuxPostes navire={v.nom} choisi={par} onChoisir={(k) => memoire.tenue.changer({ equipier: { ...memoire.equipier, [cle]: k } })}
+          membres={gens.map((k) => ({ cle: k, nom: nomDuBord(k), portrait: portraitDe(c.monde, k), dit: v.equipage[k]!.postes.map((p) => NOMS_POSTES[p]).join(', ') || 'Sans poste' }))} />
       )}
-      {v.joueurs && par !== null && <p className="ts-crs-postes">{nomDuBord(par)} · {v.equipage[par]!.postes.map((p) => NOMS_POSTES[p]).join(', ') || 'sans poste'}</p>}
+      {v.joueurs && par !== null && <PostesInconnus parmi={v.equipage[par]!.postes} />}
       <ActionsPostes colonnes={postes.length > 2 ? 3 : 2} postes={postes.map((p) => ({ cle: p.cle, titre: p.titre, actions: actions(p.actions) }))} />
     </section>
   );
