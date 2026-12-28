@@ -542,6 +542,52 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
     });
   });
 
+  /** Takes « Beau parleur » with a skill, takes it again with the same one, then with another. */
+  const reprendreBeauParleur = async (change: Record<string, Any>) => {
+    await avecTalents({ 'beau-parleur': { ...change, competence_bonus: ['conduite', 'furtivite'] } }, async () => {
+      const id = poser([{ niveau: 2 }], 2);
+      const { page, ctx, ecritures } = await ouvre('Léa', id);
+      await page.getByRole('tab', { name: /Talents et classe/ }).click();
+      const c = carte(page, 'Beau parleur');
+      const prendre = async (competence: string) => {
+        await c.getByRole('combobox').selectOption(competence);
+        await c.getByRole('button', { name: /^Prendre/ }).click();
+      };
+      // A repeatable talent's taken card carries its skill in its name, the offer does not.
+      const ferme = async (skill: string) => {
+        await carte(page, change.repetable ? `Beau parleur (${skill})` : 'Beau parleur').getByText(`+3 points vers ${skill}`).waitFor();
+        await carte(page, 'Sportif').waitFor({ state: 'detached' });
+      };
+      await prendre('conduite');
+      await ferme('Conduite');
+      assert.equal(ecritures.length, 1);
+      await bouton(page, 'Choisir un autre talent').click();
+      await carte(page, 'Sportif').waitFor();
+      await prendre('conduite');
+      await ferme('Conduite');
+      assert.equal(ecritures.length, 1, 'the same choice again writes nothing');
+      await bouton(page, 'Choisir un autre talent').click();
+      await prendre('furtivite');
+      await ferme('Furtivité');
+      assert.equal(ecritures.length, 2);
+      for (const theme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: theme });
+        await capture(page, `talent-change-${change.repetable ? 'repetable' : 'bonus'}-${theme}`);
+      }
+      const vue = await (await page.request.get(API(id))).json();
+      assert.deepEqual(vue.fiche.talents.filter((t: Any) => t.cle.startsWith('beau-parleur')).map((t: Any) => t.bonus), ['furtivite']);
+      await ctx.close();
+    });
+  };
+
+  it('talent à compétence bonus : reprendre la même compétence n’écrit rien et referme le choix, une autre le remplace', async () => {
+    await reprendreBeauParleur({});
+  });
+
+  it('talent répétable pris : reprendre la même compétence n’écrit rien et referme le choix, une autre le remplace', async () => {
+    await reprendreBeauParleur({ repetable: true });
+  });
+
   it('un talent tenu qui peut monter n’a qu’une carte, marquée et avec « Prendre » ; « Monter un talent » ne montre qu’elle', async () => {
     await avecTalents({ coriace: { niveau_2: 'Deux points de vie de plus par niveau' } }, async () => {
       const id = poser([{ niveau: 2 }], 2);
