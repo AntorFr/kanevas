@@ -6,6 +6,9 @@ import { SEANCE_EXEMPLE as S } from '../../../../../../src/outils/swn/seance/exe
 import { partieDuPaquet, type GesteARanger } from './depot';
 import { depotMemoire } from './depot-memoire';
 
+/** The last rank of the journal taken away. */
+const RANG = S.paquet.journal.dernier_rang;
+
 const depot = () => depotMemoire({ univers: S.univers, paquet: S.paquet, bail: S.bail });
 const geste = (i: number): GesteARanger => ({
   version: i, etats: { fil: JSON.stringify({ i }) },
@@ -17,7 +20,7 @@ test('un geste se range d’un bloc, et le même message renvoyé est répondu s
   assert.deepEqual(await d.ecrire(geste(0)), { version: 1 });
   assert.deepEqual(await d.ecrire(geste(0)), { version: 1 });
   const { partie, journal, etats } = d.contenu();
-  assert.deepEqual([partie.version, partie.dernier_n, partie.dernier_rang, partie.a_remonter, journal.length, etats.fil], [1, 1, 73, 1, 73, '{"i":0}']);
+  assert.deepEqual([partie.version, partie.dernier_n, partie.dernier_rang, partie.a_remonter, journal.length, etats.fil], [1, 1, RANG + 1, 1, RANG + 1, '{"i":0}']);
 });
 
 test('une partie créée part du dernier « n » que dit le bail : un appareil réinstallé ne renumérote pas à 1', async () => {
@@ -42,7 +45,7 @@ test('une version périmée, un trou dans les rangs, une autre plume et une part
   await refuse({ ...geste(0), entrees: geste(0).entrees.map((e) => ({ ...e, id: 'b9.1' })) }, 'echec');
   d.poserBail({ statut: 'fin_demandee' });
   await assert.rejects(d.ecrire(geste(0)), { message: 'partie_verrouillee' });
-  assert.equal(d.contenu().journal.length, 72);
+  assert.equal(d.contenu().journal.length, RANG);
 });
 
 test('ce qui reste à remonter suit ce que le serveur a reçu ; la remontée porte les textes rangés', async () => {
@@ -51,7 +54,7 @@ test('ce qui reste à remonter suit ce que le serveur a reçu ; la remontée por
   assert.deepEqual(d.aRemonter(), S.suite.remontee.entrees);
   let signaux = 0;
   const arreter = d.suivre(() => { signaux += 1; });
-  d.poserBail({ rangRemonte: 74 });
+  d.poserBail({ rangRemonte: RANG + 2 });
   assert.deepEqual(d.aRemonter().map((e) => e.n), [3, 4]);
   assert.equal((await d.lirePartie()).a_remonter, 2);
   arreter();

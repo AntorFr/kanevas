@@ -36,6 +36,8 @@ const UNIVERS = S.univers;
 const SEANCE = S.paquet.seance.cle;
 const PLUME = S.bail.bail;
 const EMPREINTE = S.paquet.empreinte;
+/** The last rank of the journal taken away: the example session grows, the story does not change. */
+const RANG = S.paquet.journal.dernier_rang;
 const PARTIE = clePartie(UNIVERS, SEANCE, PLUME);
 /** A second session of the device, downloaded only: no lease, no party, two media still missing. */
 const AUTRE = { seance: 'escale-a-brume', titre: 'Escale à Brume', empreinte: '0b5e55ed0b5e55ed0b5e55ed0b5e55ed' };
@@ -362,7 +364,7 @@ test('les exemples racontent une seule partie : sa clé, ses versions, ses rangs
 
   const partie = schemaPartieLocale.parse((json(lus.reponses['lire-partie.json']!) as { partie: unknown }).partie);
   assert.equal(partie.cle, clePartie(partie.univers, partie.seance, partie.plume));
-  assert.deepEqual([partie.version, partie.dernier_n, partie.rang_depart, partie.dernier_rang, partie.rang_remonte, partie.a_remonter], [4, 4, 72, 76, 72, 4]);
+  assert.deepEqual([partie.version, partie.dernier_n, partie.rang_depart, partie.dernier_rang, partie.rang_remonte, partie.a_remonter], [4, 4, RANG, RANG + 4, RANG, 4]);
   assert.equal(partie.dernier_rang, partie.rang_depart + partie.dernier_n);
 
   // A gesture is sent at the version the party has, and answered with the next one.
@@ -370,7 +372,7 @@ test('les exemples racontent une seule partie : sa clé, ses versions, ses rangs
     assert.equal((json(lus.reponses[nom]!) as { version: number }).version, (json(lus.messages[nom]!) as { version: number }).version + 1, nom);
   }
   const journal = json(lus.reponses['lire-journal.json']!) as { entrees: { rang: number; origine: string }[]; dernier_rang: number };
-  assert.deepEqual(journal.entrees.map((l) => [l.rang, l.origine]), [[71, 'paquet'], [72, 'paquet'], [73, 'ici'], [74, 'ici'], [75, 'ici'], [76, 'ici']]);
+  assert.deepEqual(journal.entrees.map((l) => [l.rang, l.origine]), [[RANG - 1, 'paquet'], [RANG, 'paquet'], [RANG + 1, 'ici'], [RANG + 2, 'ici'], [RANG + 3, 'ici'], [RANG + 4, 'ici']]);
   assert.equal(journal.dernier_rang, partie.dernier_rang);
 });
 

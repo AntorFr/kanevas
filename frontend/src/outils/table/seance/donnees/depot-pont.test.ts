@@ -65,7 +65,7 @@ test('les messages postés sont ceux des exemples, mot pour mot, de la création
   const depot = depotPont(pontDeLApp(a.fenetre)!, { ...SEANCES[0]!, partie: null });
   const debut = await depot.lire();
   assert.deepEqual(a.postes, [lire('lire-paquet'), lire('creer-partie'), lire('lire-partie'), { ...lire<object>('lire-journal'), apres_rang: 0, limite: LIGNES_PAR_LECTURE }]);
-  assert.deepEqual([debut.partie.version, debut.partie.dernier_rang, debut.journal.length, debut.bail.bail], [0, 72, 72, 'b3']);
+  assert.deepEqual([debut.partie.version, debut.partie.dernier_rang, debut.journal.length, debut.bail.bail], [0, S.paquet.journal.dernier_rang, S.paquet.journal.dernier_rang, 'b3']);
 
   a.postes.length = 0;
   const messages = S.suite.gestes.map((g, i): MessageDe<'ecrire'> => (i === 3 ? lire('ecrire--repere') : i === 2 ? lire('ecrire') : {
@@ -82,7 +82,7 @@ test('les messages postés sont ceux des exemples, mot pour mot, de la création
   const fin = await depot.lire();
   assert.deepEqual({ partie: fin.partie, etats: fin.etats }, lue);
   const rangs = lire<{ entrees: { rang: number }[] }>('reponses/lire-journal').entrees;
-  assert.deepEqual(fin.journal.slice(70), rangs);
+  assert.deepEqual(fin.journal.slice(S.paquet.journal.dernier_rang - 2), rangs);
 
   a.postes.length = 0;
   const { v: _v, type: _t, ...vue } = lire<MessageDe<'joueurs'>>('joueurs');

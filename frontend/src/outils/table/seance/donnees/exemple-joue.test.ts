@@ -25,13 +25,13 @@ const SUR_APPAREIL = S.suite.gestes.flatMap((g) => g.lignes) as Ligne[];
 const TOUT = [...EN_LIGNE, ...SUR_APPAREIL];
 const lue = (l: LigneJournal) => { assert.ok(!('illisible' in l)); return l; };
 
-/** The entries one gesture wrote: the mother the command became, and what the core or the module wrote with it. */
+/** The entries one gesture wrote: the mother the command became, and what the core or the module wrote with it, at the same hour. */
 function gestes(lots: readonly CommandeEnvoyee[][], lignes: readonly Ligne[]): { commandes: CommandeEnvoyee[]; lignes: Ligne[] }[] {
   let i = 0;
   return lots.map((commandes) => {
     const debut = i;
     i += 1;
-    while (i < lignes.length && lignes[i]!.entree.cause === lignes[debut]!.entree.id && lignes[i]!.entree.sorte === 'table/socle:participant_ajouter') i += 1;
+    while (i < lignes.length && lignes[i]!.entree.cause === lignes[debut]!.entree.id && lignes[i]!.entree.le === lignes[debut]!.entree.le) i += 1;
     assert.equal(lignes[debut]!.entree.sorte, commandes[0]!.sorte);
     return { commandes, lignes: lignes.slice(debut, i) };
   });
@@ -48,11 +48,12 @@ function rejeu() {
   let des: { faces: number; valeur: number }[] = [];
   const decider = (_l: Pick<Lecture, 'etat'>, hasard: Hasard, imposes: Readonly<Record<string, string | undefined>> = {}): { entrees: EntreeDecidee[] } | { refus: Refus } => ({
     entrees: courant.map(({ entree, public: part }) => {
-      const { v: _v, id: _id, le: _le, acteur: _acteur, vues: _vues, cles, ou, ...reste } = entree;
+      const { v: _v, id: _id, le: _le, acteur: _acteur, vues: _vues, cles, ou, cause, ...reste } = entree;
       for (const _ of (entree.jets ?? []).flatMap((j) => j.des ?? [])) hasard.reel();
       for (const _ of cles ?? []) hasard.cle();
       return {
-        ...reste, annulable: (imposes[entree.sorte.split(':')[1]!] ?? entree.annulable) as Entree['annulable'],
+        // The mother of a daughter is laid by the core: a module names only the cause the command carried.
+        ...reste, ...(cause === undefined || cause === courant[0]!.entree.id ? {} : { cause }), annulable: (imposes[entree.sorte.split(':')[1]!] ?? entree.annulable) as Entree['annulable'],
         ...(ou?.repere === undefined ? {} : { ou: { repere: ou.repere } }), ...(part && 'table' in part ? { public: { table: part.table, ...(part.soi ? { soi: part.soi } : {}) } } : {}),
       } as EntreeDecidee;
     }),
