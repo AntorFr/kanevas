@@ -73,11 +73,13 @@ export function ficheMontree(db: Db, acteur: Acteur, universId: number, cle: str
 }
 
 /** What an active tool brings to the thread; its context is built the first time a roll asks for it. */
-const outilFil = (c: ContributionSeance, contexte: (module: string) => unknown): OutilFil => ({
+const outilFil = (c: ContributionSeance, contexte: (module: string) => unknown, lire: { db: Db; acteur: Acteur; universId: number }): OutilFil => ({
   modules: c.modules(), mesures: c.mesures, genresParticipant: c.genresParticipant,
   get systeme() { return contexte(this.modules[0]?.cle ?? ''); },
   ...(c.joueurs ? { joueurs: c.joueurs } : {}), ...(c.rafraichir ? { rafraichir: c.rafraichir } : {}),
   ...(c.jets ? { jets: c.jets } : {}), ...(c.genresEffet ? { genresEffet: c.genresEffet } : {}),
+  // The share a view needs is far less than the context of the modules: its own reading gives it.
+  ...(c.vues ? { vues: c.vues.map((v) => ({ module: v.module, reglages: v.reglages, donnees: v.donnees, rendre: (_part, r) => v.rendre(v.lire(lire.db, lire.acteur, lire.universId), r) })) } : {}),
 });
 
 /** The preparation of a session as the thread needs it. `acteur` is a GM of the universe. */
@@ -102,7 +104,7 @@ function preparationDeSeance(db: Db, acteur: Acteur, seance: LigneSeance, contex
     }),
     fiches: aLaDemande((cle) => ficheMontree(db, acteur, u, cle)),
     portrait: (cle) => (portraits ??= portraitsDesParticipants(db, acteur, u, seance.id, participantsDe(db, seance.id), outils)).get(cle) ?? null,
-    outils: outils.map((o) => outilFil(o.seance, contexte)),
+    outils: outils.map((o) => outilFil(o.seance, contexte, { db, acteur, universId: u })),
   };
 }
 

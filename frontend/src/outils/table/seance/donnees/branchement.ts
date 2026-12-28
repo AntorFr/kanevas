@@ -58,6 +58,7 @@ export function accesDiffere(ouverture: Promise<AccesSeance>, attente: EtatAcces
     lireJournal: async (demande) => (await pret).lireJournal(demande),
     lireVue: async () => (await pret).lireVue(),
     commander: async (commandes, options) => (await pret).commander(commandes, options),
+    montrerEnDirect: async (module, reglages) => (await pret).montrerEnDirect(module, reglages),
     suivre(surChangement) {
       const suiveur = (c: Changement): void => surChangement(c);
       suiveurs.add(suiveur);

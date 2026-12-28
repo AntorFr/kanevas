@@ -19,7 +19,7 @@ const { ROUTES_SEANCE, RACINE_SEANCE, RACINE_SEANCE_JETON } = portes;
 
 const S = `/seances/${SEANCE}`;
 /** To play and to be told at once are matters of the screens: a token prepares. */
-const PAS_PAR_JETON = ['GET /seances/:cle/flux', 'POST /seances/:cle/commandes'];
+const PAS_PAR_JETON = ['GET /seances/:cle/flux', 'POST /seances/:cle/commandes', 'PUT /seances/:cle/direct'];
 
 /** An answer of 200, read by the strict schema its route names. */
 function lu<T>(r: { statusCode: number; body: string; json(): unknown }, schema: z.ZodType<T>): T {
@@ -36,7 +36,7 @@ const refuse = (r: { statusCode: number; body: string; json(): unknown }, statut
   if (champ !== undefined) assert.equal(c.champ, champ);
 };
 
-test('chaque route nommée au contrat est servie aux deux portes, sauf le flux par jeton', async () => {
+test('chaque route nommée au contrat est servie aux deux portes, sauf ce qui se joue à l’écran, par jeton', async () => {
   const w = await mondeTable();
   const absentes = (racine: string) => ROUTES_SEANCE.filter((r) => !w.app.hasRoute({ method: r.methode, url: `${racine}${r.chemin}` })).map((r) => `${r.methode} ${r.chemin}`);
   assert.deepEqual(absentes(RACINE_SEANCE), []);
@@ -281,6 +281,39 @@ for (const nom of ['session', 'jeton'] as const) {
     });
   });
 }
+
+test('le dessin d’un outil suit le MJ en direct : l’écran de la table le lit, rien n’entre au journal', async () => {
+  const w = await mondeTable();
+  await w.ouvrir();
+  w.ouvrirAux('membres');
+  const mj = w.portes.session;
+  const direct = (lieu: string, module = 'essai/plan', appel: Appel = mj) => appel('PUT', `${S}/direct`, { module, reglages: { lieu } });
+  const vues = async () => Promise.all([mj('GET', `${S}/vue?role=affichage`), w.session('lea')('GET', `${S}/vue`)].map(async (r) => {
+    const { vue } = lu(await r, portes.schemaVueLue).vue;
+    return vue.genre === 'outil' ? (vue.donnees as { lieu: string }).lieu : vue.genre;
+  }));
+  // Nothing of it is on the screen: too late, or too early, and nothing is kept for later.
+  assert.ok((await direct('pont')).statusCode < 300);
+  await w.jouer({ sorte: 'table/fil:montrer', donnees: { vue: { genre: 'outil', module: 'essai/plan', reglages: { lieu: 'cale' } } } });
+  assert.deepEqual(await vues(), ['cale', 'cale']);
+  const avant = [(await mj('GET', `${S}/journal`)).body, (await mj('GET', `${S}/etats`)).body];
+  assert.ok((await direct('pont')).statusCode < 300);
+  assert.deepEqual(await vues(), ['pont', 'pont']);
+  assert.ok((await direct('soute')).statusCode < 300);
+  assert.ok((await direct('ailleurs', 'essai/autre')).statusCode < 300);
+  assert.deepEqual(await vues(), ['soute', 'soute']);
+  await direct('crypte');
+  assert.deepEqual(await vues(), ['cale', 'cale'], 'not for the players: the place shown by a gesture');
+  assert.deepEqual([(await mj('GET', `${S}/journal`)).body, (await mj('GET', `${S}/etats`)).body], avant);
+
+  refuse(await mj('PUT', `${S}/direct`, { module: 'essai/plan', reglages: {}, texte: 'x' }), 400, 'demande_invalide');
+  assert.equal((await mj('PUT', '/seances/inconnue/direct', { module: 'essai/plan', reglages: {} })).statusCode, 404);
+  assert.equal((await direct('pont', 'essai/plan', w.session('lea'))).statusCode, 404);
+  assert.equal((await mj('PUT', `${S}/direct`, { module: 'essai/plan', reglages: { lieu: 'x'.repeat(70_000) } })).statusCode, 413);
+  await w.jouer({ sorte: 'table/fil:masquer' });
+  assert.deepEqual(await vues(), ['rien', 'rien']);
+  await w.app.close();
+});
 
 test('un portrait de fiche montre l’illustration de la fiche, et la fiche d’un autre univers n’existe pas', async () => {
   const w = await mondeTable();

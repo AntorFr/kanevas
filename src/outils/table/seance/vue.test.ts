@@ -5,11 +5,11 @@ import { test } from 'node:test';
 import { z } from 'zod';
 
 import { jetonMedia, type PreparationFil } from './effets.js';
-import { DORIAN, EMBUSCADE, ILSE, MINA, VIGILES, fil, outilEssai, partieFil, preparationEssai, reglesFil } from './exemples/monde-fil.js';
+import { DORIAN, EMBUSCADE, ILSE, MINA, PLAN, VIGILES, fil, outilEssai, partieFil, preparationEssai, reglesFil } from './exemples/monde-fil.js';
 import { ARTEFACT_EXEMPLE, ELEMENTS_SOCLE_EXEMPLE } from './exemples/seance-exemple.js';
 import type { Partie } from './monde-noyau.js';
 import { schemaVueTable, type EtatFil, type VueTable } from './types-fil.js';
-import { construireVue, etatArtefact, retraits, vueTable, type EntreesVue } from './vue.js';
+import { construireVue, directDe, etatArtefact, retraits, vueTable, type EntreesVue } from './vue.js';
 
 const P = preparationEssai();
 const entrees = (p: Partie, preparation: PreparationFil = P): EntreesVue => ({ etats: p.seance.etats, regles: p.regles, preparation });
@@ -46,6 +46,39 @@ test('une image, une jauge et un suivi : des jetons, et ni maximum, ni seuil, ni
   });
   for (const mot of ['plan-du-quai', 'ronde-au-loin', 'max', 'seuil', 'Laisser les joueurs', 'La ronde des gardes', 'On vous observe']) assert.ok(!octets(p).includes(mot), mot);
   assert.deepEqual(Object.values(construireVue(entrees(p)).medias).sort(), ['plan-du-quai', 'ronde-au-loin']);
+});
+
+test('le dessin d\'un outil : ses données publiques seules, suivies en direct tant que le fil montre cette vue', () => {
+  const p = partieFil();
+  montrer(p, { genre: 'outil', module: PLAN, reglages: { lieu: 'cale', note: 'la trappe du passeur' } });
+  assert.deepEqual(vue(p).vue, { genre: 'outil', module: PLAN, nom: 'Plan : cale', donnees: { lieu: 'cale' } });
+  assert.ok(!octets(p).includes('passeur'), 'the settings of the GM stay on his side');
+  const pose = (reglages: Record<string, unknown>) => directDe(p.etat<EtatFil>('fil').ecran.vue, PLAN, reglages)!;
+  const suivie = (direct: EntreesVue['direct']) => construireVue({ ...entrees(p), direct });
+  const nom = (direct: EntreesVue['direct']) => { const v = suivie(direct).vue.vue; return v.genre === 'outil' ? v.nom : v.genre; };
+  const pont = pose({ lieu: 'pont' });
+  assert.equal(nom(pont), 'Plan : pont');
+  // What is not for the players leaves the last thing shown by a gesture, and the GM alone is told.
+  for (const lieu of ['crypte', 'panne', 'bavard']) {
+    assert.equal(nom(pose({ lieu, note: 'x' })), 'Plan : cale', lieu);
+    assert.equal(suivie(pose({ lieu, note: 'x' })).fautes.length, 1, lieu);
+  }
+  assert.equal(directDe(p.etat<EtatFil>('fil').ecran.vue, 'essai/autre', {}), null);
+  // Shown again elsewhere, or hidden: what moved before does not come back.
+  montrer(p, { genre: 'outil', module: PLAN, reglages: { lieu: 'soute' } });
+  assert.equal(nom(pont), 'Plan : soute');
+  p.jouer(fil('masquer'));
+  assert.equal(nom(pont), 'rien');
+  assert.equal(directDe(p.etat<EtatFil>('fil').ecran.vue, PLAN, {}), null);
+});
+
+test('un outil retiré depuis : son dessin ne se montre plus, et le reste de l\'écran arrive', () => {
+  const p = partieFil();
+  p.jouer(fil('lancer', { scene: 'quai', mise_en_place: 'tout' }));
+  montrer(p, { genre: 'outil', module: PLAN, reglages: { lieu: 'cale' } });
+  const sans = { ...P, outils: [{ ...outilEssai(), vues: [] }] };
+  assert.deepEqual(vue(p, sans).vue, { genre: 'rien' });
+  assert.ok(vue(p, sans).calques.mefiance);
 });
 
 test('sur les octets : ni nom caché, ni clé, ni nombre de choses cachées', () => {

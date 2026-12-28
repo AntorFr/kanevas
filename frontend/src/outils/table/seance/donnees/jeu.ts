@@ -43,8 +43,8 @@ export async function monterJeu(paquet: Paquet, outils: readonly OutilSeance[] =
   };
   return {
     regles,
-    vue: (etats) => {
-      const { vue, medias } = construireVue({ etats, regles, preparation: illustree });
+    vue: (etats, direct) => {
+      const { vue, medias } = construireVue({ etats, regles, preparation: illustree, direct });
       // A token whose file is not in the package is left out: the screen draws the name without its picture.
       return { vue, medias: Object.fromEntries(Object.entries(medias).flatMap(([jeton, cle]) => (empreintes.has(cle) ? [[jeton, empreintes.get(cle)!]] : []))) };
     },

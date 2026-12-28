@@ -173,7 +173,7 @@
 
 /* What the players' screen draws OVER a picture (`joueurs/joueurs.css`): its inks and its shades do not depend on a theme, they must
    be read on any image, across a room. Apart from `.ts-joueurs`, whose values are those of ui/tokens.css one for one. */
-.ts-vue-joueurs, .ts-affichage {
+.ts-vue-joueurs, .ts-affichage, .ts-doigt {
   --j-fond: #000; --j-blanc: #fff; --j-encre: #f3f4fa; --j-clair: #c3ccff; --j-gris: #dfe3f6;
   --j-plaque: rgba(8,10,20,.84); --j-plaque-bord: rgba(214,222,255,.34);
   --j-texte-ombre: 0 .3cqh 1.6cqh rgba(4,5,12,.9),0 0 .5cqh rgba(4,5,12,.7);

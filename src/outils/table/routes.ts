@@ -7,6 +7,7 @@ import { ErreurService } from '../../services/erreurs.js';
 import { lotDeRequete } from '../../services/import-fiches.js';
 import type { JetonRequete } from '../../services/jetons.js';
 import { listerArtefacts, retirerArtefact } from '../../services/table/artefacts.js';
+import { poserDirect } from '../../services/table/direct.js';
 import { lireElements, poserElements, retirerElement, type LotElements, type PorteurElements } from '../../services/table/elements.js';
 import { lecteurDe, lireEtats } from '../../services/table/etats.js';
 import { fermerFluxSeances, signaler, suivreSeance } from '../../services/table/flux.js';
@@ -59,6 +60,9 @@ export const porteSession = (garde: (cle: string) => preHandlerHookHandler): Por
 
 /** A batch of elements holds 500 of them: more than the default ceiling of a body, on both doors. */
 const MAX_CORPS_ELEMENTS = 8 * 1024 * 1024;
+
+/** The settings of one drawing, sent several times a second: a frame, a region drawn by a finger. */
+const MAX_CORPS_DIRECT = 64 * 1024;
 
 /** The refusals of a door that have a status of their own; the others keep the one of their service code (`src/routes/erreurs.ts`). */
 const STATUTS: Record<string, number> = { [REFUS_PREPARATION.emportee]: 423 };
@@ -203,6 +207,7 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
     exigerPreparation(db, acteur, universId);
     return jouer(db, moteurSeance, acteur, universId, cle(request), request.body, { porte: 'ecran' });
   });
+  ecrire('PUT', '/seances/:cle/direct', (request) => poserDirect(db, ...de(request), cle(request), request.body), { bodyLimit: MAX_CORPS_DIRECT });
   // Before the server waits for its connections to end (`onClose` comes after that wait): an open stream would hold the stop.
   app.addHook('preClose', async () => fermerFluxSeances());
   poser('GET', '/seances/:cle/flux', (request, reply) => {

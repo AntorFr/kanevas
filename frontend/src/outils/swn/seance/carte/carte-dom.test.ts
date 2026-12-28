@@ -57,29 +57,60 @@ import '/src/ui/ui.css';
 import '/src/ui/jetons.css';
 import { MODES_SEANCE } from '/src/outils/table/seance/modes.ts';
 import { Coquille } from '/src/outils/table/seance/coquille/coquille.tsx';
-import { rassemblerCoquille } from '/src/outils/table/seance/coquille/registre.ts';
+import { COQUILLE, rassemblerCoquille } from '/src/outils/table/seance/coquille/registre.ts';
 import { FournisseurSeanceTenue, tenirSeance } from '/src/outils/table/seance/donnees/contexte.tsx';
-import { accesEssai } from '/src/outils/swn/seance/entites/essai-entites.ts';
+import { paquetEssai } from '/src/outils/swn/seance/entites/essai-entites.ts';
+import { depotMemoire } from '/src/outils/table/seance/donnees/depot-memoire.ts';
+import { accesVueRecue } from '/src/outils/table/seance/donnees/depot.ts';
+import { monterJeu } from '/src/outils/table/seance/donnees/jeu.ts';
+import { accesMoteur } from '/src/outils/table/seance/donnees/moteur.ts';
+import { EcranDesJoueurs } from '/src/outils/table/seance/joueurs/affichage.tsx';
+import { MODULES_SEANCE } from '/src/outils/table/seance/modules.ts';
+import { reglesSwn } from '/src/outils/swn/seance/regles.ts';
+import { preparerVueCarte, vueCartePage } from '/src/outils/swn/seance/carte/vue-outil.ts';
 
-const { paquet, bail, univers } = window.__essai;
-const acces = accesEssai(paquet, bail, { univers, adresseMedia: (ref) => '/essai-media/' + ref });
+// The lines of the registries, whether the tool has them yet or not: the drawing of the map, and its view among the rules.
+MODULES_SEANCE['swn/carte'] = { vueJoueurs: () => import('/src/outils/swn/seance/carte/vue-joueurs.tsx') };
+// The two pages of the app: that of the GM pushes TEXT, that of the players has nothing else.
+const canal = new BroadcastChannel('ecran-des-joueurs');
+const racine = createRoot(document.getElementById('racine'));
+if (location.pathname === '/tele') {
+  const { acces, recevoir } = accesVueRecue({ media: (j) => '/essai-media/' + j, artefact: () => '' });
+  canal.onmessage = (e) => recevoir(JSON.parse(e.data));
+  racine.render(h(EcranDesJoueurs, { acces }));
+  canal.postMessage('la');
+} else await jouer();
+
+async function jouer() {
+const { paquet: exemple, bail, univers, carte } = window.__essai;
+const paquet = paquetEssai(exemple);
+paquet.contributions['swn/seance'] = { ...paquet.contributions['swn/seance'], carte };
+await preparerVueCarte();
+const outil = { outil: 'swn/seance', modules: {}, regles: async () => ({ ...reglesSwn, vues: [vueCartePage] }) };
+const memoire = depotMemoire({ univers, paquet, bail, adresseMedia: (ref) => '/essai-media/' + ref });
+window.__envois = [];
+const depot = { ...memoire, montrer: async (v) => { await memoire.montrer(v); const texte = JSON.stringify(v.vue); window.__envois.push(texte); canal.postMessage(texte); } };
+canal.onmessage = () => { const v = memoire.montree(); if (v) canal.postMessage(JSON.stringify(v.vue)); };
+const acces = accesMoteur({ depot, monter: (p) => monterJeu(p, [outil]) });
+window.__acces = acces;
 await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 'relais', mise_en_place: 'tout' } }]);
 const tenue = tenirSeance(() => acces);
 const registre = rassemblerCoquille({ parties: [
   { onglet: 'carte', charger: () => import('/src/outils/swn/seance/carte/carte.tsx') },
   { onglet: 'personnages', charger: async () => ({ default: () => h('p', { id: 'ailleurs' }, 'Ailleurs') }) },
-] }, []);
+], regie: COQUILLE.regie }, []);
 function Jeu() {
   const { id, cible } = useParams();
   return h(FournisseurSeanceTenue, { tenue }, h(Coquille, { univers: id, cible, registre }));
 }
 function Cadre() { return h(CadreSurface, { outil: 'table/seance', modes: MODES_SEANCE, role: 'mj' }, h(Outlet)); }
-createRoot(document.getElementById('racine')).render(
+racine.render(
   h(FournisseurCadre, null, h(FournisseurToasts, null, h(FournisseurOuverture, null,
     h(BrowserRouter, null, h(Routes, null, h(Route, { element: h(Cadre) },
       h(Route, { path: '/univers/:id/outils/table/seance/:cible/jeu', element: h(Jeu) }),
     )))))),
 );
+}
 `;
 
 let vite: ViteDevServer;
@@ -108,13 +139,26 @@ async function page(options: { carte?: unknown; statuts?: number[]; attendre?: s
       body: JSON.stringify(url.includes('/api/moi') ? { username: 'antor', groups: [], limites: { contenuSection: 1 } } : [{ id: UNIVERS_EXEMPLE, cle: 'essai', nom: 'Univers d’essai', description: '', role: 'mj' }]),
     });
   });
-  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
+  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE, carte: options.carte ?? CARTE_EXEMPLE });
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
   await p.goto(`${base}${JEU}?onglet=carte`);
   await p.waitForSelector(options.attendre ?? '.gx-systeme[data-systeme="kestrel"]');
   await p.evaluate('document.fonts.ready');
   return { p, apres };
 }
+/** The players' screen beside it, as a television shows it: a page of its own, which receives the view and nothing else. */
+async function tele(p: Any): Promise<Any> {
+  const t = await p.context().newPage();
+  await t.setViewportSize({ width: 1920, height: 1080 });
+  t.on('pageerror', (e: Error) => erreurs.push(`television: ${e.message}`));
+  t.on('request', (r: Any) => { if ((r.url() as string).includes('/api/')) erreurs.push(`television asks ${r.url()}`); });
+  await t.goto(`${base}/tele`);
+  await t.waitForSelector('.ts-vue-joueurs');
+  return t;
+}
+/** All that was sent to the players' screen so far. */
+const envois = (p: Any): Promise<string[]> => p.evaluate('window.__envois');
+const derniere = async (p: Any): Promise<Any> => JSON.parse((await envois(p)).at(-1)!).vue;
 const fermerPage = (p: Any): Promise<void> => p.context().close();
 const touche = (p: Any, nom: string | RegExp) => p.getByRole('button', { name: nom, ...(typeof nom === 'string' ? { exact: true } : {}) });
 const fiche = (nom: string) => `article[aria-label="Fiche : ${nom}"]`;
@@ -136,11 +180,11 @@ const entrer = async (p: Any, nom = 'Kestrel', cle = 'kestrel'): Promise<void> =
   await touche(p, 'Entrer dans le système').click();
   await p.waitForSelector('.cs-corps');
 };
-const capturer = async (p: Any, nom: string): Promise<void> => {
+const capturer = async (p: Any, nom: string, animations = 'disabled'): Promise<void> => {
   if (!CAPTURES) return;
   mkdirSync(CAPTURES, { recursive: true });
   await p.waitForLoadState('networkidle');
-  await p.screenshot({ path: join(CAPTURES, `kanevas-${nom}.png`), animations: 'disabled' });
+  await p.screenshot({ path: join(CAPTURES, `kanevas-${nom}.png`), animations });
 };
 /** What is laid on the map: never under 44 px for a finger. What is drawn IN the map is reached 30 px around (`viser`). */
 const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySelectorAll('.ts-centre :is(button, input)')].filter((e) => e.getClientRects().length && !e.closest('.cs-ciel')).map((e) => {
@@ -172,7 +216,7 @@ describe('La carte dans la vraie coquille, sans réseau une fois lue (DOM réel)
           load: (id) => (id === '\0essai-carte-page.tsx' ? ENTREE : null),
           configureServer(s) {
             s.middlewares.use(async (req, res, next) => {
-              if (!(req.url ?? '').startsWith('/univers/')) return next();
+              if (!/^\/(univers\/|tele$)/u.test(req.url ?? '')) return next();
               res.setHeader('content-type', 'text/html');
               res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html><head></head><body><div id="racine"></div><script type="module" src="/@id/__x00__essai-carte-page.tsx"></script></body></html>'));
             });
@@ -344,6 +388,139 @@ describe('La carte dans la vraie coquille, sans réseau une fois lue (DOM réel)
     await p.waitForSelector('.cs-corps');
     const dom = await p.evaluate("document.querySelector('.ts-centre').outerHTML") as string;
     for (const mot of [...MOTS_CACHES, 'MJ seul', 'Une étoile tranquille']) assert.ok(!dom.includes(mot), mot);
+    await fermerPage(p);
+  });
+
+  test('montrer : les joueurs suivent le cadre, le système ouvert, le lieu touché ; « Remettre » rend l’écran d’avant', async () => {
+    const { p, apres } = await page();
+    await posee(p, etoile('kestrel'));
+    const t = await tele(p);
+    const gestesDEcran = async () => (await p.evaluate('window.__acces.lireJournal()')).lignes.filter((l: Any) => l.entree.sorte === 'table/fil:montrer').length;
+    const avant = JSON.parse((await envois(p)).at(-1)!), deja = await gestesDEcran();
+    assert.notEqual(avant.vue.genre, 'outil');
+    await touche(p, 'Montrer aux joueurs').click();
+    await t.waitForSelector(etoile('kestrel'));
+    await touche(p, /^Carte montrée aux joueurs/).waitFor();
+    await verifier(p);
+    // The whole of what the GM frames is on their screen, at the same place of the frame.
+    const cote = async (e: Any) => { await posee(e, etoile('kestrel')); await posee(e, etoile('corvanne')); const [a, b] = [await centre(e, etoile('kestrel')), await centre(e, etoile('corvanne'))]; return { a, l: b.x - a.x, h: b.y - a.y }; };
+    const suivi = async () => {
+      const mj = await cote(p), carte = await p.locator('.ts-carte-vue').boundingBox();
+      const k = Math.min(1920 / carte.width, 1080 / carte.height);
+      await t.waitForFunction(`(() => { const r = document.querySelector(${JSON.stringify(etoile('kestrel'))}).getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - ${960 + (mj.a.x - carte.x - carte.width / 2) * k}) < 3 && Math.abs(r.y + r.height / 2 - ${540 + (mj.a.y - carte.y - carte.height / 2) * k}) < 3; })()`);
+      const eux = await cote(t);
+      assert.ok(Math.abs(eux.l - mj.l * k) < 4 && Math.abs(eux.h - mj.h * k) < 4, JSON.stringify([mj, eux, k]));
+    };
+    await suivi();
+    const cdp = await p.context().newCDPSession(p);
+    const glisser = async (de: { x: number; y: number }, dx: number, dy: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [de] });
+      for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: de.x + (dx * i) / 8, y: de.y + (dy * i) / 8 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await glisser({ x: 200, y: 700 }, 90, -60);
+    await suivi();
+    await capturer(p, 'montree-galaxie');
+    await capturer(t, 'joueurs-galaxie');
+    await poser(p, etoile('kestrel'));
+    await t.waitForSelector('.gx-systeme.choisi[data-systeme="kestrel"]');
+    await touche(p, 'Entrer dans le système').click();
+    await t.waitForSelector('.cs-corps[data-cle="ombrelle"]');
+    await poser(p, '.cs-corps[data-cle="ombrelle"]');
+    await p.waitForSelector(fiche('Ombrelle'));
+    await t.waitForFunction(`JSON.stringify([...document.querySelectorAll('.cs-corps')].map((e) => e.getAttribute('aria-pressed') ?? e.className)).match(/true|choisi/)`);
+    // A jump to a system the players do not read is marked on the GM's map, and is not on theirs.
+    assert.deepEqual(await p.locator('.cs-saut-dessin[data-secret] .cs-saut-titre').allTextContents(), ['La Nasse · MJ seul']);
+    assert.ok(await t.locator('.cs-saut-titre').count() > 0 && !(await t.locator('.cs-saut-titre').allTextContents()).join().includes('La Nasse'));
+    await capturer(p, 'montree-systeme');
+    await capturer(t, 'joueurs-systeme');
+    // Nothing of the map was a gesture of the session but the showing.
+    assert.equal(await gestesDEcran(), deja + 1);
+    await touche(p, /^Carte montrée aux joueurs/).click();
+    await touche(p, 'Montrer aux joueurs').waitFor();
+    await t.waitForSelector('.ts-carte-joueurs', { state: 'detached' });
+    assert.deepEqual(JSON.parse((await envois(p)).at(-1)!), avant);
+    assert.deepEqual([apres, erreurs], [[], []]);
+    await fermerPage(p);
+  });
+
+  test('un système secret ne se montre pas : la touche dit pourquoi, et rien n’en part pendant que le MJ y est', async () => {
+    const { p } = await page();
+    await posee(p, etoile('kestrel'));
+    const t = await tele(p);
+    await touche(p, 'Montrer aux joueurs').click();
+    await t.waitForSelector(etoile('kestrel'));
+    assert.equal(await t.locator('.gx-systeme[data-systeme="la-nasse"]').count(), 0);
+    assert.match(await p.locator('.gx-systeme[data-systeme="la-nasse"]').innerHTML(), /MJ seul/u);
+    await poser(p, etoile('la-nasse'));
+    await p.waitForSelector(fiche('La Nasse'));
+    await touche(p, 'Entrer dans le système').click();
+    await p.waitForSelector('.cs-corps');
+    await p.waitForSelector('text=Système secret : les joueurs gardent la dernière vue.');
+    await verifier(p);
+    await capturer(p, 'secret');
+    assert.equal(await t.locator(etoile('kestrel')).count(), 1);
+    // Put away, it cannot be shown from here.
+    await touche(p, /^Carte montrée aux joueurs/).click();
+    const montrer = p.getByRole('button', { name: /^Montrer aux joueurs/ });
+    await montrer.waitFor();
+    assert.equal(await montrer.isDisabled(), true);
+    assert.match(await montrer.innerText(), /Système secret/u);
+    await verifier(p);
+    for (const texte of await envois(p)) for (const mot of MOTS_CACHES) assert.ok(!texte.includes(mot), mot);
+    const dom = await t.locator('#racine').evaluate((e: Any) => e.outerHTML) as string;
+    for (const mot of MOTS_CACHES) assert.ok(!dom.includes(mot), mot);
+    assert.deepEqual(erreurs, []);
+    await fermerPage(p);
+  });
+
+  test('pointer : un toucher pose un repère qui s’efface seul, un tracé une région qui reste jusqu’à « Effacer »', async () => {
+    const { p } = await page();
+    await posee(p, etoile('kestrel'));
+    const t = await tele(p);
+    assert.equal(await touche(p, 'Pointer').count(), 0);
+    await touche(p, 'Montrer aux joueurs').click();
+    await touche(p, 'Pointer').click();
+    await t.waitForSelector(etoile('kestrel'));
+    const avant = await centre(p, etoile('kestrel'));
+    await p.touchscreen.tap(avant.x, avant.y);
+    await Promise.all([p.waitForSelector('.ts-carte-vue .ts-doigt-repere'), t.waitForSelector('.ts-doigt-repere')]);
+    // On their screen the mark is on the same star, and no card opened here.
+    const [m, e] = [await centre(t, '.ts-doigt-coeur'), await centre(t, etoile('kestrel'))];
+    assert.ok(Math.hypot(m.x - e.x, m.y - e.y) < 5, JSON.stringify([m, e]));
+    assert.equal(await p.locator('.ts-carte-fiche').count(), 0);
+    await capturer(p, 'pointer-repere', 'allow');
+    await capturer(t, 'joueurs-repere', 'allow');
+    await Promise.all([p, t].map((x) => x.waitForSelector('.ts-doigt-repere', { state: 'detached' })));
+    const cdp = await p.context().newCDPSession(p);
+    const toucher = (type: string, touchPoints: { x: number; y: number; id?: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await toucher('touchStart', [{ x: avant.x + 90, y: avant.y }]);
+    for (let i = 1; i <= 30; i++) await toucher('touchMove', [{ x: avant.x + 90 * Math.cos(i / 5), y: avant.y + 70 * Math.sin(i / 5) }]);
+    await toucher('touchEnd', []);
+    await Promise.all([p.waitForSelector('.ts-doigt-region'), t.waitForSelector('.ts-doigt-region')]);
+    const apres = await centre(p, etoile('kestrel'));
+    assert.ok(Math.hypot(apres.x - avant.x, apres.y - avant.y) < 1, 'the map did not move');
+    await verifier(p);
+    await capturer(p, 'pointer-region');
+    await capturer(t, 'joueurs-region');
+    // Two fingers still zoom, « Pointer » on; and the region goes with the map.
+    const large = async (x: Any) => (await x.locator('.ts-doigt-region').first().boundingBox()).width;
+    const etroite = await large(t);
+    await toucher('touchStart', [{ x: 300, y: 600, id: 0 }]);
+    await toucher('touchStart', [{ x: 300, y: 600, id: 0 }, { x: 400, y: 600, id: 1 }]);
+    for (let i = 1; i <= 6; i++) await toucher('touchMove', [{ x: 300 - 12 * i, y: 600, id: 0 }, { x: 400 + 12 * i, y: 600, id: 1 }]);
+    await toucher('touchEnd', []);
+    await t.waitForFunction(`document.querySelector('.ts-doigt-region').getBoundingClientRect().width > ${etroite * 1.3}`);
+    assert.equal(await p.locator('.ts-doigt-region').count(), 2, 'on his map and in the preview, still one region');
+    // The region stays on its own place, and « Effacer » takes it away everywhere.
+    await touche(p, 'Pointer').click();
+    await touche(p, 'Effacer la région entourée').click();
+    await Promise.all([p, t].map((x) => x.waitForSelector('.ts-doigt-region', { state: 'detached' })));
+    assert.equal((await derniere(p)).donnees.pointage, null);
+    // The finger moves the map again.
+    await poser(p, etoile('kestrel'));
+    await p.waitForSelector(fiche('Kestrel'));
+    assert.deepEqual(erreurs, []);
     await fermerPage(p);
   });
 

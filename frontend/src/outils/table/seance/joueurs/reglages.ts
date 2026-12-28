@@ -37,6 +37,7 @@ function direFond(p: PreparationJouee, fil: EtatFil, vue: VueTable): string | nu
     case 'compteur': return vue.vue.genre === 'compteur' ? vue.vue.nom : nomDeCle(demandee.sur);
     case 'carte': return 'le ciel : la carte ne se montre pas encore ici';
     case 'episode': return de(fil.episodes, demandee.episode)?.titre ?? nomDeCle(demandee.episode);
+    case 'outil': return vue.vue.genre === 'outil' ? vue.vue.nom : null;
     case 'artefact': return manifesteDe(p, demandee.artefact)?.nom ?? nomDeCle(demandee.artefact);
   }
 }

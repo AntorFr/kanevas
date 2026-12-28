@@ -31,6 +31,21 @@ export interface DesPrepares { des: string; garder?: { n: number; sens: 'haut' |
 export type ChoixJet = Record<string, string>;
 
 /**
+ * A drawing a tool brings to the players' screen (§ 8.1, view of genre `outil`), pure: the server and the page of the GM run
+ * the same one. `module` names who draws it; `reglages` is what the GM's screen says of it, `donnees` what leaves for the players.
+ *
+ * `rendre` makes the public data from the share of the tool (`systeme`). It is the ONE place that decides what the players read of
+ * it, and it takes out what is not for them BEFORE anything leaves. `null`: nothing of it is for them. `nom` is public, for the
+ * journal and for the line under the preview.
+ */
+export interface VueOutil {
+  module: string;
+  reglages: z.ZodType;
+  donnees: z.ZodType;
+  rendre(part: unknown, reglages: unknown): { nom: string; donnees: unknown } | null;
+}
+
+/**
  * What one active tool brings to the thread: what the core already reads of it (`ApportOutil`), its cited rolls and its
  * effects. The members have the names and the types of its contribution. `joueurs: true` marks a kind of participant that
  * the players PLAY: the thread names the others in no public part and gives them no name on the players' screen, since it
@@ -51,6 +66,7 @@ export interface OutilFil extends ApportOutil {
     effet: string; schema: z.ZodObject;
     appliquer(l: Lecture<unknown>, effet: unknown): { ecarts: Ecart[]; ordres?: Ordre[] };
   }[];
+  vues?: readonly VueOutil[];
 }
 
 /**
@@ -230,6 +246,29 @@ const compteurMontrable = (p: PreparationFil, sur: string, depuis?: string): { c
   return c.donnees.aux_joueurs ? { cle: c.cle } : non('compteur_du_mj', `« ${c.donnees.nom} » n’est que pour le MJ : les joueurs ne le voient pas.`, 'sur');
 };
 
+/**
+ * What the drawing of a tool gives the players for these settings: its data, checked against the schema it publishes; or why it
+ * gives nothing. `faute` is for the GM. A tool that fails gives nothing, and never fails the rest of the screen.
+ */
+export function rendreOutil(p: PreparationFil, module: string, reglages: unknown): { nom: string; donnees: unknown } | { faute: string; code: 'vue_inconnue' | 'reglages_invalides' | 'rien_a_montrer' | 'vue_en_panne' } {
+  for (const o of p.outils ?? []) for (const v of o.vues ?? []) {
+    if (v.module !== module) continue;
+    const lus = v.reglages.safeParse(reglages);
+    if (!lus.success) return { code: 'reglages_invalides', faute: `/${lus.error.issues[0]!.path.join('/')} ${lus.error.issues[0]!.message}` };
+    try {
+      const fait = v.rendre(o.systeme, lus.data);
+      if (fait === null) return { code: 'rien_a_montrer', faute: 'nothing of it is for the players' };
+      const donnees = v.donnees.safeParse(JSON.parse(JSON.stringify(fait.donnees)));
+      return donnees.success ? { nom: fait.nom, donnees: donnees.data } : { code: 'vue_en_panne', faute: `shows what its schema does not hold: /${donnees.error.issues[0]!.path.join('/')} ${donnees.error.issues[0]!.message}` };
+    } catch (x) { return { code: 'vue_en_panne', faute: x instanceof Error ? x.message : String(x) }; }
+  }
+  return { code: 'vue_inconnue', faute: 'no active tool draws it' };
+}
+const REFUS_VUE_OUTIL = {
+  vue_inconnue: 'Aucun outil actif ne dessine cette vue.', reglages_invalides: 'Cette vue ne se lit pas.',
+  rien_a_montrer: 'Rien de cette vue n’est ouvert aux joueurs.', vue_en_panne: 'Cette vue n’a pas pu être préparée pour les joueurs.',
+} as const;
+
 /** The key of an episode as the state names it, whether it is open or only prepared; `undefined` when nothing has this key. */
 function episodeDe(p: PreparationFil, etat: EtatFil, cle: string, depuis?: string): string | undefined {
   return prefixes(depuis).map((x) => cleEpisode(x.slice(0, -1), cle))
@@ -241,7 +280,7 @@ const retirerOrdres = (chemin: string, calques: Readonly<Record<string, Calque>>
   Object.entries(calques).filter(([cle, c]) => c.genre === 'episode' && cle !== sauf).map(([cle]) => poser(`${chemin}/${segment(cle)}`));
 
 /**
- * Changes what the screen shows (§ 8.1 « `garde`, l'écran d'avant »). A portrait and a display put the screen before away, if
+ * Changes what the screen shows (§ 8.1 « `garde`, l'écran d'avant »). A portrait, a display and the drawing of a tool put the screen before away, if
  * nothing is there already; any other view but the waiting one empties it: an old picture must not come back.
  */
 export function montrer(p: PreparationFil, etat: EtatFil, vue: Vue, depuis?: string): Fait {
@@ -277,10 +316,15 @@ export function montrer(p: PreparationFil, etat: EtatFil, vue: Vue, depuis?: str
       if (tenu !== de(etat.artefacts, vue.artefact)) ecarts.push(poser(`/artefacts/${segment(vue.artefact)}`, tenu));
       break;
     }
+    case 'outil': {
+      const rendu = rendreOutil(p, vue.module, vue.reglages);
+      if ('faute' in rendu) return non(rendu.code, REFUS_VUE_OUTIL[rendu.code], 'vue');
+      break;
+    }
     default:
   }
   const cree = ecarts.some((e) => e.chemin.startsWith('/artefacts/'));
-  if (vue.genre === 'portrait' || vue.genre === 'artefact') {
+  if (vue.genre === 'portrait' || vue.genre === 'artefact' || vue.genre === 'outil') {
     if (etat.ecran.garde === null) ecarts.push(poser('/ecran/garde', ecranActuel(etat)));
   } else if (vue.genre !== 'rien') ecarts.push(poser('/ecran/garde', null));
   // One episode at a time on their screen: shown as the whole view, it takes the place of the order that was laid over it.

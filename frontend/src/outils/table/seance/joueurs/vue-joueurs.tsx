@@ -53,6 +53,7 @@ function cleDeVue(v: VueRendue): string {
     case 'compteur': return `compteur:${v.nom}`;
     case 'episode': return `episode:${v.module}`;
     case 'artefact': return `artefact:${v.artefact}`;
+    case 'outil': return `outil:${v.module}`;
     // The view of a map is drawn by nobody yet: it waits, like nothing.
     case 'rien': case 'carte': return 'attente';
   }
@@ -91,6 +92,7 @@ export function VueJoueurs({ vue, adresseMedia, adresseArtefact, entree, ecrans 
       case 'compteur': return <><Ciel /><CompteurSeul compteur={v} annuaire={annuaire} adresseMedia={adresseMedia} /></>;
       case 'episode': return <><Ciel />{module(v.module, v.donnees, 'vue')}</>;
       case 'artefact': return <CadreArtefact nom="Écran animé" adresse={adresseArtefact(v.artefact, entree?.(v.artefact) ?? ENTREE_PAR_DEFAUT)} pour="table" reglages={v.reglages} etat={v.etat} />;
+      case 'outil': return <><Ciel />{module(v.module, v.donnees, 'vue')}</>;
       case 'rien': case 'carte': return <Ciel />;
     }
   };

@@ -57,7 +57,7 @@ const seance: ContributionSeance = {
     genre: 'essai/duel', libelle: 'Duel', forme: 1, migrer: (d) => d,
     schema: z.strictObject({ titre: z.string().min(1), vigiles: z.int().min(1), deja: z.array(z.string()).optional() }),
   }],
-  jets: essai.jets!, genresEffet: essai.genresEffet!.map((e) => ({ ...e })),
+  jets: essai.jets!, genresEffet: essai.genresEffet!.map((e) => ({ ...e })), vues: essai.vues!.map((v) => ({ ...v, lire: () => null })),
   lies: (db, _universId, compteId) =>
     ((db.prepare('SELECT username FROM comptes WHERE id = ?').get(compteId) as { username: string } | undefined)?.username === 'lea' ? [{ genre: 'essai/pj', source: 'ilse-varn' }] : []),
   amorcer: (_db, _acteur, _universId, { source }) => {

@@ -1,7 +1,8 @@
 import type { ModuleSeance } from './contrat.js';
-import { artefactDe, coteJoueurs, de, elementDe, etatTenu, fauteDeSchema, jetonMedia, nomPublic, type PreparationFil } from './effets.js';
+import { artefactDe, coteJoueurs, de, elementDe, etatTenu, fauteDeSchema, jetonMedia, nomPublic, rendreOutil, type PreparationFil } from './effets.js';
 import { lecture } from './appliquer.js';
 import { MODULE_FIL, type VueParticipant } from './entree.js';
+import { empreinte } from './empreinte.js';
 import type { Etats, Regles } from './frontiere.js';
 import { contient } from './joueur.js';
 import { etatPourLaTable } from './manifeste.js';
@@ -21,8 +22,21 @@ export interface EntreesVue {
   etats: Etats;
   regles: Regles;
   preparation: PreparationFil;
+  /** What the drawing of a tool shows right now, when the GM moves it: it replaces the settings the thread holds (`EnDirect`). */
+  direct?: EnDirect | null;
   /** The table asked for no animation (a setting of the device that shows). */
   calme?: boolean;
+}
+
+/**
+ * The drawing of a tool as the GM moves it (§ 8.1, genre `outil`): followed live, never journalled, never filed; the last one wins.
+ * `sur` is the print of the view of the thread it moves: another view, or the same one shown again elsewhere, and it is forgotten.
+ */
+export interface EnDirect { sur: string; reglages: Record<string, unknown> }
+
+/** What makes `direct` hold for the view the thread shows now; `null` when that view is not the drawing of `module`. */
+export function directDe(vue: Vue, module: string, reglages: Record<string, unknown>): EnDirect | null {
+  return vue.genre === 'outil' && vue.module === module ? { sur: empreinte(vue), reglages } : null;
 }
 
 /** The view, and what the GM alone may know of it. `vue` is the only part that goes to the players' screen. */
@@ -208,6 +222,16 @@ export function construireVue(e: EntreesVue): VueConstruite {
         const vu = secret([etat, vue.reglages]);
         if (vu === null) return { genre: 'artefact', artefact: vue.artefact, reglages: vue.reglages, etat };
         fautes.push(`vue: ${vue.artefact} would show ${vu}`);
+        return rien;
+      }
+      // What a tool draws is public by the rule of the tool, applied where its data are made: a place that bears the name of
+      // someone hidden stays a place of the map. The guard above is for what the session itself could say of its participants.
+      case 'outil': {
+        const deplacee = e.direct && e.direct.sur === empreinte(vue) ? rendreOutil(p, vue.module, e.direct.reglages) : null;
+        const rendu = deplacee && 'nom' in deplacee ? deplacee : rendreOutil(p, vue.module, vue.reglages);
+        if (deplacee && 'faute' in deplacee) fautes.push(`vue: ${vue.module}, live: ${deplacee.faute}`);
+        if ('nom' in rendu) return { genre: 'outil', module: vue.module, nom: rendu.nom, donnees: rendu.donnees };
+        fautes.push(`vue: ${vue.module}: ${rendu.faute}`);
         return rien;
       }
     }

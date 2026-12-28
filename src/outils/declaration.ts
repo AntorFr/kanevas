@@ -9,6 +9,7 @@ import {
   type ChoixReport, type Lecture, type LigneReport, type ModuleSeance, type ParticipantAReporter, type ResultatReport,
 } from './table/seance/contrat.js';
 import type { Ecart } from './table/seance/ecarts.js';
+import type { VueOutil } from './table/seance/effets.js';
 import { MOTIF_NOM_POINTE, type Ordre } from './table/seance/entree.js';
 
 export type ValeurReglage = boolean | number | string;
@@ -145,6 +146,11 @@ export interface ContributionSeance {
     candidats(l: Lecture<unknown>, cle: string): { participant: string; bonus: number }[];
     preparer(l: Lecture<unknown>, cle: string, sujet: string, choix?: Record<string, string>): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> } | { refus: string };
   };
+  /**
+   * What it draws on the players' screen that is no episode (§ 8.1, view of genre `outil`): pure, the same in the page. `lire` gives
+   * `rendre` its share on the server, read with the rights of a GM; it is asked at each reading of the view, so it keeps what it read.
+   */
+  vues?: (VueOutil & { lire(db: Db, acteur: Acteur, universId: number): unknown })[];
   /** The participants (by durable source) this account holds through the tool's own links. Read at every request (§ 10.2). */
   lies(db: Db, universId: number, compteId: number): { genre: string; source: string }[];
   /** Reads the durable sheet through the owning tool's functions, with the actor's rights, and returns the start (§ 4.2). */
@@ -309,6 +315,7 @@ const seance = z.strictObject({
   })),
   genresEffet: z.array(z.strictObject({ effet: z.string().regex(MOTIF_CLE_MODULE), schema: schemaStrict, appliquer: fonction })).optional(),
   jets: z.strictObject({ verifier: fonction, candidats: fonction, preparer: fonction }).optional(),
+  vues: z.array(z.strictObject({ module: z.string().regex(MOTIF_CLE_MODULE), reglages: schemaStrict, donnees: schemaStrict, rendre: fonction, lire: fonction })).optional(),
   joueurs: fonction.optional(), rafraichir: fonction.optional(),
   lies: fonction, amorcer: fonction, reserve: fonction, descendre: fonction, contexte: fonction,
   proposerReport: fonction, reporter: fonction,
@@ -377,6 +384,9 @@ function verifierSeance(nomModule: string, cle: string, s: ContributionSeance): 
   }
   unique(s.genresElement.map((g) => g.genre), 'genre of element');
   duModule(s.genresElement.map((g) => g.genre), 'genre of element');
+  const vues = (s.vues ?? []).map((v) => v.module);
+  unique(vues, 'view');
+  duModule(vues, 'view');
   const effets = s.genresEffet ?? [];
   unique(effets.map((e) => e.effet), 'effect');
   duModule(effets.map((e) => e.effet), 'effect');

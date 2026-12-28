@@ -41,6 +41,7 @@ export function seanceDuPaquet(paquet: Paquet, lecteur: LecteurEssai = {}): Sean
     lireJournal: async () => ({ lignes: [], suite: null }),
     lireVue: () => rien(),
     commander: () => rien(),
+    montrerEnDirect: () => rien(),
     suivre: () => () => {},
     adresseMedia: (ref) => `essai:media/${ref}`,
     adresseMediaVue: (jeton) => `essai:vue/${jeton}`,

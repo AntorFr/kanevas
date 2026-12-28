@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { schemaCleParticipant } from './entree.js';
-import { LECTURES_SON, PRESENTATIONS_COMPTEUR, schemaBranche, schemaCalque, schemaGainDb, schemaJetDemande, schemaVue } from './types-fil.js';
+import { LECTURES_SON, PRESENTATIONS_COMPTEUR, schemaBranche, schemaCalque, schemaGainDb, schemaJetDemande, schemaVuePreparee } from './types-fil.js';
 
 /**
  * The elements of preparation of the core and the effects of an action (session model § 7.3, § 7.4).
@@ -159,7 +159,7 @@ export const schemaRappel = z.strictObject({ participant, titre, texte, moment: 
 
 /** The effects of the core, one strict object each, told apart by `effet` (§ 7.4). */
 export const schemasEffetsSocle = [
-  z.strictObject({ effet: z.literal('montrer'), vue: schemaVue }),
+  z.strictObject({ effet: z.literal('montrer'), vue: schemaVuePreparee }),
   z.strictObject({ effet: z.literal('calque'), calque: cle, pose: schemaCalque.nullable() }),
   z.strictObject({
     effet: z.literal('son'), lecture: z.enum(LECTURES_SON), son: cle,

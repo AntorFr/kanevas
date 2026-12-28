@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { ModuleSeance } from '../../../../../../src/outils/table/seance/contrat';
-import { ILSE, outilEssai, partieFil, preparationEssai } from '../../../../../../src/outils/table/seance/exemples/monde-fil';
+import { ILSE, PLAN, outilEssai, partieFil, preparationEssai } from '../../../../../../src/outils/table/seance/exemples/monde-fil';
 import type { Paquet } from '../../../../../../src/outils/table/seance/paquet';
 import { schemaVueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import { SEANCE_EXEMPLE as S } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
@@ -12,6 +12,7 @@ import { depotMemoire } from './depot-memoire';
 import { BAIL_COMMUN, paquetCommun } from './essai-commun';
 import { monterJeu } from './jeu';
 import { accesMoteur } from './moteur';
+import type { Changement } from './port';
 
 const lue = <T extends { rang: number }>(l: T) => { assert.ok(!('illisible' in l)); return l as T & { phrase: string; entree: { sorte: string } }; };
 
@@ -32,7 +33,7 @@ function outilDePage(): { outil: OutilSeance; demandes: () => number } {
     modules: () => modules,
     mesures: [{ nom: 'essai.perdus', libelle: 'Perdus', unite: '' }],
     genresParticipant: [{ genre: 'essai/heros', module: 'essai/heros', libelle: 'Héros', joueurs: true }, { genre: 'essai/figurant', module: 'essai/figurant', libelle: 'Figurant' }],
-    jets: o.jets!, genresEffet: [...o.genresEffet!],
+    jets: o.jets!, genresEffet: [...o.genresEffet!], vues: o.vues!,
     contexte: (part) => ({ nom: 'essai', part }),
   };
   return { outil: { outil: 'essai/outil', modules: {}, regles: async () => { demandes += 1; return regles; } }, demandes: () => demandes };
@@ -88,6 +89,30 @@ test('la page joue sur ce jeu : un geste d’un module de l’outil, une image m
   assert.match(phrases['table/socle:ouvrir']!, /^La séance est ouverte/);
   assert.match(phrases['table/fil:montrer']!, /montré/);
   assert.equal(phrases['essai/heros:vie'], 'Un héros est blessé.');
+});
+
+test('le dessin d’un outil suit le MJ en direct dans l’app : les joueurs reçoivent sa part publique, et rien n’est rangé', async () => {
+  const { outil } = outilDePage();
+  const depot = depotMemoire({ univers: 7, paquet: paquetEssai({ 'essai/outil': {} }), bail: BAIL_COMMUN });
+  const acces = accesMoteur({ depot, monter: (p) => monterJeu(p, [outil]) });
+  const changements: Changement[] = [];
+  acces.suivre((c) => changements.push(c));
+  const recue = () => { const v = depot.montree()!.vue.vue; return v.genre === 'outil' ? v.donnees : v.genre; };
+  await acces.montrerEnDirect(PLAN, { lieu: 'pont' });
+  assert.deepEqual(changements, [], 'nothing of it is on the screen');
+
+  await acces.commander([{ sorte: 'table/fil:montrer', forme: 1, donnees: { vue: { genre: 'outil', module: PLAN, reglages: { lieu: 'cale' } } } }]);
+  assert.deepEqual(recue(), { lieu: 'cale' });
+  const ranges = [depot.aRemonter().length, JSON.stringify(await acces.lireEtats())];
+  changements.length = 0;
+  await acces.montrerEnDirect(PLAN, { lieu: 'soute', note: 'la trappe' });
+  assert.deepEqual(recue(), { lieu: 'soute' });
+  assert.ok(!JSON.stringify(depot.montree()).includes('trappe'));
+  assert.deepEqual((await acces.lireVue()).vue, depot.montree()!.vue);
+  assert.deepEqual(changements, [{ versions: {}, seance: false, preparation: false, vue: true }]);
+  assert.deepEqual([depot.aRemonter().length, JSON.stringify(await acces.lireEtats())], ranges);
+  await acces.commander([{ sorte: 'table/fil:masquer', forme: 1, donnees: {} }]);
+  assert.equal(recue(), 'rien');
 });
 
 test('la page inscrit les règles du système : la séance d’exemple a tous ses modules', async () => {

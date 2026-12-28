@@ -27,6 +27,7 @@ import type { Lecture, ModuleSeance, Noms } from '../../../../../src/outils/tabl
 import type { Ecart } from '../../../../../src/outils/table/seance/ecarts';
 import type { Dit, Ordre } from '../../../../../src/outils/table/seance/entree';
 import { direFil, direSocle } from '../../../../../src/outils/table/seance/dire';
+import type { VueOutil } from '../../../../../src/outils/table/seance/effets';
 import type { ElementPaquet } from '../../../../../src/outils/table/seance/paquet';
 import type { VueTable } from '../../../../../src/outils/table/seance/types-fil';
 import { SWN_SEANCE } from '../../swn/seance/registre';
@@ -122,6 +123,8 @@ export interface ReglesOutil {
     preparer(l: Lecture<unknown>, cle: string, sujet: string, choix?: Record<string, string>): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> } | { refus: string };
   };
   contexte(part: unknown): unknown;
+  /** What it draws on the players' screen that is no episode (view of genre `outil`): the `vues` of the server, without `lire`. */
+  vues?: VueOutil[];
 }
 
 /**

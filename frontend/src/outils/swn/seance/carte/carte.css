@@ -18,6 +18,14 @@
 .ts-carte-haut > :where(h1) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--t-32)/44px var(--police-titre); letter-spacing: -.012em; text-shadow: var(--image-ombre-texte); pointer-events: none; }
 .ts-carte-haut > :where(span:empty) { flex: 1; pointer-events: none; }
 .ts-carte-cherche { width: 240px; }
+/* What the players do not read, among what they do: the colour of the GM, and the words after the name. */
+.ts-carte-vue :is(.gx-systeme.secret text, .gx-zone.secrete .gx-zone-nom, .cs-saut-dessin[data-secret] .cs-saut-titre) { fill: var(--mj); }
+.ts-carte-vue .cs-etiquette[data-secret] { color: var(--mj); }
+
+/* ---- Pointing, while the players see the map ---- */
+.ts-carte-pointer { position: absolute; z-index: 5; left: var(--e-4); bottom: var(--e-4); display: flex; align-items: center; gap: var(--e-2); max-width: calc(100% - 2 * var(--e-4) - var(--cible) - var(--e-3)); }
+.ts-carte :is(.ts-carte-ailleurs, .ts-carte-echec) { padding: 0 var(--e-3); border-radius: var(--rayon-champ); background: var(--s-bloc); color: var(--texte); font-size: var(--t-16); line-height: 44px; box-shadow: var(--r-flottant); }
+.ts-carte .ts-carte-echec { position: absolute; z-index: 6; top: 76px; left: var(--e-4); }
 
 /* ---- What is laid on the map ---- */
 .ts-carte-panneau { position: absolute; z-index: 6; top: 76px; right: var(--e-4); }

@@ -61,6 +61,7 @@ test('la vue demandée, par genre : un exemple accepté et un refusé', () => {
     carte: [{ genre: 'carte', carte: 'plan-du-port' }, { genre: 'carte', carte: '' }],
     episode: [{ genre: 'episode', episode: 'duel-du-quai' }, { genre: 'episode', module: 'essai/duel' }],
     artefact: [{ genre: 'artefact', artefact: 'tableau-des-scores', reglages: { titre: 'Régate' } }, { genre: 'artefact', artefact: 'tableau-des-scores' }],
+    outil: [{ genre: 'outil', module: 'essai/plan', reglages: { lieu: 'le-quai' } }, { genre: 'outil', module: 'essai', reglages: {} }],
   };
   for (const genre of GENRES_VUE) {
     assert.equal(schemaVue.safeParse(cas[genre][0]).success, true, genre);

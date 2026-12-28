@@ -414,6 +414,12 @@ export const schemaVuePour = z.strictObject({
 });
 
 /**
+ * `PUT /seances/:cle/direct` (§ 8.1, view of genre `outil`): what the drawing of `module` shows right now. `reglages` is read by the
+ * tool alone, as in the command `montrer`.
+ */
+export const schemaDirect = z.strictObject({ module: z.string().regex(MOTIF_CLE_MODULE), reglages: z.record(z.string(), z.unknown()) });
+
+/**
  * `GET /seances/:cle/vue` (§ 8.3): the view built for this reader, and what each module shows them IN ADDITION for the
  * participants they hold (`vuePour`). `pour` is a LIST indexed by what the reader may know (`{ module, qui?, donnees }`),
  * never by a space: a space carries the key of a participant or of an episode, which may name a secret (§ 8.2). `pour` is
@@ -537,6 +543,8 @@ export const ROUTES_SEANCE = [
   { methode: 'GET', chemin: '/orphelins', reponse: 'schemaOrphelinsLus' },
   /** `schemaLotCommandes` for a GM (answer `schemaLotReponse`), `schemaLotCommandesJoueur` for a player (`schemaLotReponseJoueur`). */
   { methode: 'POST', chemin: '/seances/:cle/commandes', corps: 'schemaLotCommandes', reponse: 'schemaLotReponse' },
+  /** What the drawing of a tool shows while the GM moves it: in memory, never journalled. On the session door alone, as the commands. */
+  { methode: 'PUT', chemin: '/seances/:cle/direct', corps: 'schemaDirect' },
   /** The view built for the reader; `?role=affichage` forces the view of a player (the table's screen), without `pour`. */
   { methode: 'GET', chemin: '/seances/:cle/vue', reponse: 'schemaVueLue' },
   /** One medium the view names by its token: bytes. */
