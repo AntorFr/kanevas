@@ -6,7 +6,7 @@ import {
   deplier, pvDeProfil, resoudreProfil, verifierProfil, type ArmeLue, type FauteProfil, type LectureResolution, type ProfilResolu,
 } from '../../../../../../src/outils/swn/seance/profil';
 import {
-  schemaFicheCombat, type ArmeSaisie, type CombatResolu, type Coque, type Equipage, type FicheCombat,
+  schemaFicheCombat, type AjustementsCoque, type ArmeSaisie, type CombatResolu, type Coque, type Equipage, type FicheCombat,
 } from '../../../../../../src/outils/swn/seance/types-combat';
 import { REQUIS_SANS_BASE, schemaProfil, type Profil } from '../../../../../../src/outils/swn/seance/types-profil';
 import type { GesteEffacer, UsagesElement } from './acces';
@@ -196,6 +196,19 @@ export function direCombat(f: FicheCombat): string {
 }
 export const direEquipage = (e: Equipage): string => (e.genre === 'joueurs' ? 'équipage : les joueurs' : `équipage${e.niveau ? ` (${e.niveau})` : ''} : ${e.pc} PC, compétence ${e.competence}`);
 
+/** What a session left on the sheet of a ship that follows a design, one sentence each. `conception`: its figures before that, once read. */
+export function direAjustements(a: AjustementsCoque, conception: CombatResolu | undefined): string[] {
+  const chiffre = (cle: 'ca' | 'armure' | 'vitesse' | 'pv', mot: string): string[] =>
+    (a[cle] === undefined ? [] : [`${mot} : ${a[cle]}${conception ? ` (conception : ${conception[cle] ?? 'aucune'})` : ''}`]);
+  const nomDe = (id: string): string => conception?.armes.find((x) => x.id === id)?.nom ?? id;
+  const arme = (x: Omit<ArmeSaisie, 'cle'>): string => [x.nom, x.degats, ...(x.perforant ? [`perforant ${x.perforant}`] : []), ...(x.traits ?? []).map((t) => t.replace(/_/g, ' '))].join(', ');
+  return [
+    ...chiffre('ca', 'CA'), ...chiffre('armure', 'Armure'), ...chiffre('vitesse', 'Vitesse'), ...chiffre('pv', 'PV au plus'),
+    ...Object.entries(a.armes ?? {}).map(([id, x]) => (x === null ? `Arme retirée : ${nomDe(id)}` : `Arme changée : ${nomDe(id)} (${arme(x)})`)),
+    ...(a.armes_en_plus ?? []).map((x) => `Arme en plus : ${arme(x)}`),
+  ];
+}
+
 const direFormule = (f: unknown): string => (typeof f === 'string' ? f : f && typeof f === 'object' ? `${(f as { des: string }).des} ${libelleValeur('par', (f as { par: string }).par)}` : '');
 type EffetDit = { t: string; formule?: unknown; nom?: string; dit?: string; profil?: string; nombre?: unknown; ressource?: string; delta?: number };
 const direEffet = (e: EffetDit): string => {
@@ -253,6 +266,7 @@ export function direManque(m: ManqueCombat): string {
     case 'arme_retiree': return `L’arme « ${m.cle} » n’est plus au catalogue des vaisseaux : elle ne tirera pas.`;
     case 'arme_sans_degats': return `L’arme « ${m.cle} » n’a pas de dégâts.`;
     case 'rang_moteur_inconnu': return 'Le rang du moteur est inconnu : un élément de la conception a quitté le catalogue.';
+    case 'ajustement_sans_arme': return `Un changement gardé d’une séance vise l’arme « ${m.cle} », que la conception n’a plus : il est ignoré.`;
     case 'bonus_sans_arme': return `L’équipage a un bonus pour « ${m.cle} », que ce vaisseau ne porte pas : il est ignoré.`;
   }
 }

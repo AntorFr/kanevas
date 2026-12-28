@@ -178,6 +178,7 @@ describe('Le report dans la vraie coquille (DOM réel)', { ...opts, timeout: 120
     assert.match(await p.getByRole('dialog').textContent(), /Rien à reporter pour Dorian Hale et Mina Ostrow\./);
     assert.match(await ecrire(p, 'Ilse Varn').textContent(), /6 lignes, 2 pour plus tard/);
     await verifier(p);
+    assert.equal(await p.locator('[role=dialog] .ts-principal').count(), 1, 'un seul bouton plein');
     await capturer(p, 'report');
     await p.evaluate("document.querySelector('.ts-panneau-corps').scrollTo(0, 1e6)");
     await capturer(p, 'report-bas');
@@ -197,6 +198,25 @@ describe('Le report dans la vraie coquille (DOM réel)', { ...opts, timeout: 120
     assert.deepEqual(serveur.recus.map((r) => [r.participant, r.choix.map((c) => (c.sorte === 'champ' ? c.choix : c.statut))]),
       [['pj.ilse-varn', ['difference', 'seance', 'seance', 'fiche', 'fait', 'ecarte', 'fait', 'defait']]]);
     assert.equal(await bloc(p, 'Ilse Varn').count(), 0);
+    // The ship: nothing is ticked, so nothing can be written until the GM ticks it, one line at a time.
+    const colibri = bloc(p, 'Le Colibri');
+    assert.equal(await colibri.locator('[role=checkbox][aria-checked=true]').count(), 0);
+    assert.equal(await ecrire(p, 'Le Colibri').isDisabled(), true);
+    const cocher = (ligne: string) => p.getByRole('checkbox', { name: `${ligne} : reporter`, exact: true }).click();
+    await cocher('CA');
+    await cocher('Coque');
+    await cocher('Coque');
+    await p.getByRole('button', { name: 'Brouilleur : garder la fiche', exact: true }).click();
+    assert.match(await ecrire(p, 'Le Colibri').textContent(), /2 lignes, 3 pour plus tard/);
+    assert.equal(await p.locator('[role=dialog] .ts-principal').count(), 1, 'un seul bouton plein');
+    await verifier(p);
+    await capturer(p, 'report-vaisseau');
+    await ecrire(p, 'Le Colibri').click();
+    await p.waitForSelector('[role=status]:has-text("Le Colibri : 2 lignes réglées.")');
+    assert.deepEqual(serveur.recus.at(-1)!.choix.map((c) => (c.sorte === 'champ' ? [c.chemin, c.choix] : c.statut)), [['/chiffres/ca', 'seance'], ['/systemes/brouilleur', 'fiche']]);
+    await choisir(p, 'Vitesse', 'Fiche : 2');
+    await cocher('Arme : Lance de fortune');
+    await cocher('Coque');
     await ecrire(p, 'Le Colibri').click();
     await p.waitForSelector('text=Rien à reporter pour Ilse Varn, Le Colibri, Dorian Hale et Mina Ostrow.');
     await verifier(p);

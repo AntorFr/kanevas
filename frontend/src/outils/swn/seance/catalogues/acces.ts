@@ -18,6 +18,8 @@ export interface FicheNommee { id: number; cle: string; titre: string; type: str
 export interface VueCombat {
   cle: string; nom: string; resume: string | null; version: number;
   donnees: FicheCombat; combat: CombatResolu | null; manques: ManqueCombat[]; perime: boolean;
+  /** The figures of the design before the changes a session left on the sheet; absent when there are none. */
+  sans_ajustements?: CombatResolu;
 }
 
 /** What an element is written with: its key, its texts, its data. */

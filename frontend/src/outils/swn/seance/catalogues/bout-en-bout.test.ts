@@ -378,6 +378,27 @@ describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM ré
     assert.deepEqual(erreurs, []);
   });
 
+  test('ce qu’une séance a changé d’un vaisseau issu d’une conception se lit sur sa fiche, et se rend à la conception', async () => {
+    const m = await monde();
+    const nue = { v: 1, coque: { source: 'conception', conception: m.orak.cle }, equipage: { genre: 'joueurs' } };
+    await m.importer({ vaisseaux_combat: [{ cle: 'le-vent', nom: 'Le Vent', donnees: nue }] });
+    const { ca, armes } = lireCombat(m.app.db, m.mj, m.u, 'le-vent').combat!;
+    const ajustements = { ca: ca + 2, armes: { [armes[0]!.id]: null }, armes_en_plus: [{ cle: 'harpon', nom: 'Harpon', degats: '1d8', perforant: 3 }] };
+    await m.importer({ vaisseaux_combat: [{ cle: 'le-vent', nom: 'Le Vent', donnees: { ...nue, coque: { ...nue.coque, ajustements } } }] });
+    const p = await ouvrir(m, '?onglet=vaisseaux&element=le-vent');
+    const cadre = p.getByRole('group', { name: 'Changé après une séance' });
+    await cadre.getByText(`CA : ${ca + 2} (conception : ${ca})`, { exact: true }).waitFor();
+    assert.deepEqual(await cadre.getByRole('listitem').allInnerTexts(), [`CA : ${ca + 2} (conception : ${ca})`, `Arme retirée : ${armes[0]!.nom}`, 'Arme en plus : Harpon, 1d8, perforant 3']);
+    if (process.env.CATALOGUES_CAPTURES) await p.screenshot({ path: join(process.env.CATALOGUES_CAPTURES, 'fiche-de-combat-ajustee.png'), animations: 'disabled' });
+    await bouton(p, 'Revenir aux chiffres de la conception').click();
+    await cadre.waitFor({ state: 'detached' });
+    await bouton(p, 'Enregistrer').click();
+    await p.getByText('Modifications non enregistrées').waitFor({ state: 'detached' });
+    assert.deepEqual(m.donnees('vaisseaux_combat', 'le-vent'), nue);
+    assert.equal(lireCombat(m.app.db, m.mj, m.u, 'le-vent').combat!.ca, ca);
+    assert.deepEqual(erreurs, []);
+  });
+
   test('un élément changé ailleurs entre-temps n’est pas écrasé', async () => {
     const m = await monde();
     const p = await ouvrir(m, '?onglet=vaisseaux&element=le-butor');
