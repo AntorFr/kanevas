@@ -19,7 +19,8 @@ delete process.env.DB_PATH;
 const { monterApp } = await import('../app-socle.js');
 const { registerAuthRoutes } = await import('./auth.js');
 const { registerInstanceRoutes } = await import('./instance.js');
-const monter = () => monterApp({ ouvertes: [registerAuthRoutes], gardees: [registerInstanceRoutes] });
+const { registerJetonsRoutes } = await import('./jetons.js');
+const monter = () => monterApp({ ouvertes: [registerAuthRoutes], gardees: [registerInstanceRoutes, registerJetonsRoutes] });
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 type Info = Record<string, unknown>;
@@ -263,5 +264,59 @@ test('une transaction ancienne sans fournisseur vaut le principal', async () => 
   etat.userinfo['idp.example'] = { preferred_username: 'anc' };
   const cb = await rappel(app, 'principal', `kanevas_oidc_tx=${ancien}`, state);
   assert.equal(cb.statusCode, 302);
+  await app.close();
+});
+
+test('(m) adresse encodée : la garde d’instance juge la route retenue ; second et principal sans parents → 404, réglages inchangés', async () => {
+  const app = await monter();
+  const admin = await connecter(app, 'principal', { preferred_username: 'chef', groups: ['parents'] });
+  const reglages = async () => (await app.inject({ url: '/api/instance/reglages', headers: { cookie: admin.cookie } }));
+  const avant = await reglages();
+  assert.equal(avant.statusCode, 200);
+  const autre = (avant.json() as { fichiersMaxMo: number }).fichiersMaxMo + 1;
+  const invite = await connecter(app, 'second', { email: 'i@x.org', groups: ['parents'] });
+  const membre = await connecter(app, 'principal', { preferred_username: 'membre', groups: ['autres'] });
+  for (const [qui, cookie] of [['second', invite.cookie], ['principal sans parents', membre.cookie]] as const) {
+    assert.ok(cookie, qui);
+    const headers = { cookie };
+    for (const url of ['/api/%69nstance/reglages', '/api/i%6Estance/reglages', '/%61pi/instance/reglages']) {
+      const lu = await app.inject({ method: 'GET', url, headers });
+      assert.equal(lu.statusCode, 404, `${qui} GET ${url}`);
+      assert.ok(!lu.body.includes('fichiersMaxMo'), `${qui} GET ${url}`);
+      const ecrit = await app.inject({ method: 'PUT', url, headers, payload: { fichiersMaxMo: autre } });
+      assert.equal(ecrit.statusCode, 404, `${qui} PUT ${url}`);
+    }
+    // Les jetons de l'instance passent par la même garde.
+    assert.equal((await app.inject({ url: '/api/%69nstance/jetons', headers })).statusCode, 404, `${qui} jetons`);
+    assert.equal((await app.inject({ method: 'HEAD', url: '/api/%69nstance/reglages', headers })).statusCode, 404, `${qui} HEAD`);
+  }
+  assert.deepEqual((await reglages()).json(), avant.json());
+  // L'admin passe, sous l'adresse ordinaire comme encodée (c'est la même route).
+  const encode = await app.inject({ url: '/api/%69nstance/reglages', headers: { cookie: admin.cookie } });
+  assert.equal(encode.statusCode, 200);
+  await app.close();
+});
+
+test('(n) email_verified en texte "false" vaut false : 401, aucune session, aucun compte créé (userinfo ou seul jeton d’identité)', async () => {
+  const app = await monter();
+  app.db.prepare("INSERT INTO comptes (username, email, cree_le) VALUES ('nina', 'n@x.org', '2026-01-01')").run();
+  for (const texte of ['false', 'FALSE', ' False ']) {
+    for (const [source, info, jeton] of [
+      ['userinfo', { email: 'n@x.org', email_verified: texte }, {}],
+      ['jeton d’identité', {}, { email: 'n@x.org', email_verified: texte }],
+    ] as const) {
+      const { cb, cookie } = await connecter(app, 'second', info, jeton);
+      assert.equal(cb.statusCode, 401, `${source} ${texte}`);
+      assert.equal(cookie, '', `${source} ${texte}`);
+      // Une adresse non vérifiée n'en crée pas davantage quand aucun compte ne la porte.
+      const neuf = await connecter(app, 'second', 'email' in info ? { ...info, email: 'z@x.org' } : {},
+        'email' in jeton ? { ...jeton, email: 'z@x.org' } : {});
+      assert.equal(neuf.cb.statusCode, 401, `${source} ${texte}, inconnu`);
+      assert.equal(nbComptes(app), 1, `${source} ${texte}`);
+    }
+  }
+  // Le texte "true" reste accepté.
+  const ok = await connecter(app, 'second', { email: 'n@x.org', email_verified: 'true' });
+  assert.equal(ok.cb.statusCode, 302);
   await app.close();
 });
