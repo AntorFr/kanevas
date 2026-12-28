@@ -22,7 +22,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
 - **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
   `-jouer`, `-monter` (`actions.ts`, `POST /:pid/actions`, marque `problemes`).
-  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 ; aucun texte du livre ; cache `resultat` par `enCache`.
+  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 ; aucun texte du livre ; `resultat` s'écrit par `enCache` seul.
   Reste : `creer`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
 - **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
 - **Suite lente** : le socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
