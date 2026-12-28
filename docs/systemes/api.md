@@ -32,6 +32,7 @@ A script (an import from Kanka or Éneria's base, an agent) holds a token create
 | B-110, B-111 | the precondition; nothing is removed by omission | [synchro](api/synchro.md) |
 | B-jeton-1, B-jeton-2 | cumulable permissions, editable after creation | [jetons](api/jetons.md) |
 | B-jeton-admin-1 | the level Administrateur, for the instance routes | [jetons](api/jetons.md) |
+| B-sans-systeme-2 | the token box offers only what the chosen universes admit, and shows the server's refusal | [jetons](api/jetons.md) |
 
 ## Journeys
 
@@ -40,6 +41,7 @@ A script (an import from Kanka or Éneria's base, an agent) holds a token create
 | P-10 | prepare then replay the Kanka import | [import](api/import.md) |
 | P-11 | create and revoke an API token | [jetons](api/jetons.md) |
 | P-jeton-unique-1 | one key for the galaxy and the sheets | [jetons](api/jetons.md) |
+| P-sans-systeme-1 | a battle map in a universe without a system, then a token for it | [outils](outils.md) |
 | — | change, share and cut a token (owner, admin) | [jetons](api/jetons.md) |
 | — | bring Kanevas up to date from the base | [synchro](api/synchro.md) |
 

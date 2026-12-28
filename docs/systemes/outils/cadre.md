@@ -4,7 +4,7 @@ The module declaration (`src/outils/declaration.ts`), the registry (`src/outils/
 
 ## What a tool is
 
-A **tool** is code, rules, data and an interface entry point, specific to a game system (AD-121 (module declaration)). A **module** groups one or more tools: the `swn` module carries `galaxie` and `vaisseaux`, which share the module's common settings. The core knows no module by name; it reads `modulesActifs()`.
+A **tool** is code, rules, data and an interface entry point, specific to a game system or valid for every game (`portee`, below; AD-121 (module declaration)). A **module** groups one or more tools: the `swn` module carries `galaxie` and `vaisseaux`, which share the module's common settings. The core knows no module by name; it reads `modulesActifs()`.
 
 A tool is identified by `module/outil` (`cle`). Three types, each a TypeScript contract the declaration's `type` selects (AD-122 (tool contracts)):
 
@@ -63,6 +63,8 @@ A game system has at most one **responsible** account (`systemes_jeu.responsable
 | the responsible (or any GM when there is none) | reads and writes (`exigerResponsable`) | as GM |
 | GM of an attached universe, not the responsible | reads; a write is `refuse` | reads and writes (`exigerMJ`) |
 | player, foreigner, instance administrator as such | `introuvable` | `introuvable` |
+
+While **no** universe is attached, the responsible's writes at system level are accepted by the routes, but nothing shows them: E-20 and the `GET` routes of a system's tools need a GM of an attached universe (`introuvable` for the responsible too). « reads » above starts once a universe is attached.
 
 A GM in Player mode has no write, like every service. `transfererResponsabilite(db, compteId, systemeId, versCompteId)` is called by the responsible (or any GM when none); the target must be a GM of an attached universe (`invalide`, `champ: 'compte'`); the former responsible keeps their GM role and loses the system level. The instance administrator has no content access and is never the responsible.
 
