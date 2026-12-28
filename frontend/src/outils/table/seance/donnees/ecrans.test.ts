@@ -110,9 +110,9 @@ test('le registre des écrans par module de séance : les phrases de chacun, la 
   assert.deepEqual(OUTILS_SEANCE.map((o) => [typeof o.regles, typeof o.candidats]), [['function', 'function']]);
   // Every module says its sentences; the three entities have the GM's sheet; the three episodes draw themselves on the players' screen,
   // and the race has a panel of its own.
-  assert.deepEqual(Object.keys(MODULES_SEANCE), ['table/fil', 'table/socle', 'swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course']);
+  assert.deepEqual(Object.keys(MODULES_SEANCE), ['table/fil', 'table/socle', 'swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course', 'swn/carte']);
   const ENTITES = ['swn/pj', 'swn/pnj', 'swn/vaisseau'];
-  const ATTENDUS: Record<string, string[]> = { 'swn/sol': ['phrases', 'vueJoueurs'], 'swn/espace': ['phrases', 'vueJoueurs'], 'swn/course': ['panneau', 'phrases', 'vueJoueurs'] };
+  const ATTENDUS: Record<string, string[]> = { 'swn/sol': ['phrases', 'vueJoueurs'], 'swn/espace': ['phrases', 'vueJoueurs'], 'swn/course': ['panneau', 'phrases', 'vueJoueurs'], 'swn/carte': ['vueJoueurs'] };
   for (const [cle, ecrans] of Object.entries(MODULES_SEANCE)) assert.deepEqual([cle, Object.keys(ecrans).sort()], [cle, ENTITES.includes(cle) ? ['panneau', 'phrases'] : (ATTENDUS[cle] ?? ['phrases'])]);
   // « Annulé : … » says again the gesture it takes back, in the words of the module that made it.
   const note = { modele: 'fil.noter', donnees: { texte: 'La grille est ouverte.' } };

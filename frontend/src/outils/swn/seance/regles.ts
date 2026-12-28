@@ -7,6 +7,7 @@ import { sol } from '../../../../../src/outils/swn/seance/sol';
 import { MESURES_VAISSEAU, MODULE_VAISSEAU, vaisseau, type EtatVaisseau } from '../../../../../src/outils/swn/seance/vaisseau';
 import type { ModuleSeance } from '../../../../../src/outils/table/seance/contrat';
 import type { ReglesOutil } from '../../table/seance/modules';
+import { vueCartePage } from './carte/vue-outil';
 
 /**
  * The pure rules of the game system, which the page runs itself when it plays without a connection (AD-seance-4): the same
@@ -25,5 +26,6 @@ export const reglesSwn: ReglesOutil = {
   ],
   joueurs: ({ genre, etat }) => (genre === MODULE_VAISSEAU ? (etat as EtatVaisseau | undefined)?.camp === 'joueurs' : undefined),
   jets: jetsSwn,
+  vues: [vueCartePage],
   contexte: (part) => part,
 };

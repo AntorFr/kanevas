@@ -37,6 +37,9 @@ test('les règles de la page sont celles du serveur, membre à membre', () => {
   // What the server brings that the page does not know would be missing without a word when it plays alone.
   assert.deepEqual([serveur.genresEffet, reglesSwn.genresEffet], [undefined, undefined]);
   assert.equal(reglesSwn.jets, serveur.jets);
+  // The same drawings on the players' screen, published by the same schemas.
+  const vues = (l: readonly { module: string; reglages: unknown; donnees: unknown }[] | undefined) => (l ?? []).map((v) => [v.module, v.reglages, v.donnees]);
+  assert.deepEqual(vues(reglesSwn.vues), vues(serveur.vues));
   const part = { catalogue: 1 };
   assert.equal(reglesSwn.contexte(part), serveur.contexte(part));
 });

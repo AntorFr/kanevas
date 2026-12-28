@@ -8,6 +8,7 @@ import {
   amorcerVaisseau, compterEtatsVaisseaux, compterRetraitsSeance, effacerEtatsVaisseaux, effacerRetraitsSeance, poserRetraitSeance,
   proposerReportVaisseau, reporterVaisseau, reserveVaisseaux, retraitsSeance, type LireCombats,
 } from '../../../services/swn/table-vaisseaux.js';
+import { vueCarteServeur } from '../../../services/swn/vue-carte.js';
 import type { DeclarationAide } from '../../declaration.js';
 import type { ModuleSeance } from '../../table/seance/contrat.js';
 import { outilsSeanceSwn } from './assistant.js';
@@ -97,6 +98,8 @@ export const swnSeance: DeclarationAide = {
     },
     // The rolls cited in a text: a skill of the loaded catalogue, for the characters alone.
     jets: jetsSwn,
+    // The star map shown to the players (`carte-montree.ts`).
+    vues: [vueCarteServeur],
     // What each episode is born of: an encounter (`swn/sol`), an engagement (`swn/espace`), a race (`swn/course`).
     genresElement: [genreRencontre, genreEngagement, genreCourse],
     // A ship is held by those aboard (`participants` of its module), an NPC by nobody.
