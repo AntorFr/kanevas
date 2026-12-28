@@ -1,11 +1,12 @@
 // The screens the addresses of the session of play answer with, rendered on the server (on the model of
 // `ecrans/table/vue.test.ts`), and the registry of the page per session module (`modules.ts`).
 //
-// The four addresses:
+// The five addresses:
 //   /univers/:id/outils/table/seance                    the list         the generic screen of a tool, then the entry of the tool
 //   /univers/:id/outils/table/seance/:cible             one session      the generic screen with a target, then the entry of the tool
 //   /univers/:id/outils/table/seance/:cible/jeu         the game screen  its own screen, a surface
 //   /univers/:id/outils/table/seance/:cible/affichage   the players'     its own screen, outside the frame
+//   /table                                              the home of the app, outside the frame: it names no universe
 //
 // The screens are EMPTY: each renders one root that says which screen it is (`data-ecran`) and which session the address
 // names (`data-seance`). The slice that fills a screen keeps both on its root; this test reads nothing else.
@@ -82,6 +83,17 @@ test('l’écran des joueurs répond par son écran, hors du cadre, sans ligne d
   assert.equal(d.ecran.chemin, modes.CHEMIN_SEANCE_AFFICHAGE);
   assert.deepEqual([d.nature, d.outil, d.modes], ['diffuser', undefined, undefined]);
   assert.match(rendre(`${BASE}/${CIBLE}/affichage`), new RegExp(`^<[a-z]+ [^>]*data-ecran="seance-affichage" data-seance="${CIBLE}"`));
+});
+
+test('l’accueil de l’app répond à sa propre adresse, hors du cadre, sans univers, sans ligne de menu ni mode', () => {
+  assert.equal(modes.CHEMIN_ACCUEIL_APP, '/table');
+  const d = reg.declarationDe(modes.CHEMIN_ACCUEIL_APP)!;
+  assert.equal(d.ecran.chemin, modes.CHEMIN_ACCUEIL_APP);
+  assert.deepEqual([d.nature, d.outil, d.modes, d.arbre], ['diffuser', undefined, undefined, false]);
+  assert.match(rendre(modes.CHEMIN_ACCUEIL_APP), /^<[a-z]+ [^>]*data-ecran="seance-accueil"/);
+  // No other screen answers under it, and it shadows no address of a universe.
+  assert.equal(reg.declarationDe('/table/autre'), undefined);
+  assert.equal(reg.declarationDe(`${BASE}/${CIBLE}/jeu`)!.ecran.chemin, modes.CHEMIN_SEANCE_JEU);
 });
 
 test('les deux modes nomment la séance par le même paramètre : le cadre remplit l’adresse de l’un avec les paramètres de l’autre', () => {

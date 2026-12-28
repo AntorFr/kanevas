@@ -41,7 +41,7 @@ test('plus spécifique gagne, comme le routeur : /outils/m/o n’est pas /:a/:b'
   assert.equal(reg.declarationDe('/univers/1/lieux/ma-fiche', registre)!.outil, 'base');
 });
 
-test('registre réel : E-30 et l’écran des joueurs d’une séance sont diffuser, aucun écran ne déclare sansCadre, nature n’est jamais autre chose', () => {
+test('registre réel : E-30, l’écran des joueurs d’une séance et l’accueil de l’app sont diffuser, aucun écran ne déclare sansCadre, nature n’est jamais autre chose', () => {
   const e30 = reg.declarationDe('/univers/1/outils/battlemap/cartes/5/affichage')!;
   assert.equal(e30.nature, 'diffuser');
   assert.equal(e30.ecran.nature, 'diffuser');
@@ -50,7 +50,7 @@ test('registre réel : E-30 et l’écran des joueurs d’une séance sont diffu
   const joueurs = reg.declarationDe('/univers/1/outils/table/seance/une-seance/affichage')!;
   assert.deepEqual([joueurs.nature, joueurs.ecran.nature, joueurs.outil], ['diffuser', 'diffuser', undefined]);
   assert.deepEqual(reg.ecrans.filter((e) => e.nature === 'diffuser').map((e) => e.chemin), [
-    '/univers/:id/outils/battlemap/cartes/:cid/affichage', '/univers/:id/outils/table/seance/:cible/affichage',
+    '/univers/:id/outils/battlemap/cartes/:cid/affichage', '/table', '/univers/:id/outils/table/seance/:cible/affichage',
   ]);
 });
 
