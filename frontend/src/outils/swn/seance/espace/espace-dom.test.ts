@@ -273,6 +273,20 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await fermerPage(p);
   });
 
+  test('un vaisseau dont l’image est carrée garde sa place dans l’ordre : son nom et sa classe se lisent', async () => {
+    const p = await combat();
+    // The box of the picture keeps its shape whatever the file is: a square one used to push the name out of the head.
+    const m = await p.evaluate(`(async () => {
+      const images = [...document.querySelectorAll('.ts-ordre-vaisseaux .ts-ordre-image img')];
+      const carre = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256"/></svg>');
+      await Promise.all(images.map((i) => { i.src = carre; return i.decode(); }));
+      return images.map((i) => { const b = i.closest('.ts-ordre-image').getBoundingClientRect(); return Math.round((b.width / b.height) * 10) / 10; });
+    })()`);
+    assert.ok(m.length >= 2);
+    assert.deepEqual([...new Set(m)], [1.6]);
+    await fermerPage(p);
+  });
+
   test('un tour des joueurs : on agit à son poste, on dit le total, on tire, on applique, on change, on annule', async () => {
     const p = await combat();
     await capturer(p, 'combat');
