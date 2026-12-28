@@ -5,28 +5,30 @@ Releases ; le plan et le différé dans le magasin.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0069, AD-51) et
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0070, AD-51) et
   frontend React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte (vue d'ensemble, modules, quatorze sous-systèmes, invariants
   transverses) ; chaque sous-système a sa page `docs/systemes/<nom>.md` et ses sous-pages, ses ADR dans `docs/adr/`
-  (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données : pages du
+  (un par `AD-n`, indexé dans `Decisions` de la page). Besoins, parcours, écrans et données : pages du
   sous-système (liste : `sous_systemes` de `.sdlc.yaml`). Maquettes : `docs/maquettes/` ; charte : `docs/charte.md` ;
   tests d'écran (règle, inventaire) : `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Lots non communs (AD-inventaire-1) : qui ajoute un test d'écran écrit sa ligne dans son commit. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : suite attestée et niveaux déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
-  `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
+  `tests-complets` sur le commit poussé.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles, `ffmpeg`/`ffprobe`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
-- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
+- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement : un changement de `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`, pas dans `main`) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc : `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
+  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc : `docs/systemes/socle/navigation.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la correspondance
   de la discussion `kanevas-docs-regime`.
 - **`kanevas-personnages`** (réunie ici avec la navigation, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
   `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
   Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
+- **Séance de jeu** (`epic/kanevas-table`, pas dans `main`), vague 0 : outils `table/seance` et `swn/seance`, migration 0070
+  (19 tables), contrats, noyau pur du journal, palette de la table. Ni service, ni porte, ni écran rempli. Doc : `outils/seance.md`.
 - **Doc de navigation en double** : `docs/systemes/outils/navigation*.md` (copie de `kanevas-personnages`, à retirer) ; `socle/navigation*.md` fait foi.
-- **Suite lente** : le jeu du socle entier a dépassé 120 min (`delai:` de `.sdlc.yaml` : 180 min) ; un jeu coupé par
+- **Suite lente** : le socle entier a dépassé 120 min (`delai:` : 180 min) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
@@ -43,8 +45,7 @@ Releases ; le plan et le différé dans le magasin.
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
 - Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
-  SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
-  de lecture du source refuse tout autre.
+  SQL. Chaque sous-système nomme ses écrivains uniques ; un test de lecture du source refuse tout autre.
 - **Sections** : `insererSection` et `poserContenu` écrivent seuls `contenu` ; une section gérée (`gere_par`) ne s'écrit que par
   `services/sections-gerees.ts`. Le contenu public (`contenu_public`) est calculé, jamais écrit à la main.
 - **Recherche et relations** : `listerFiches({recherche})` seule (AD-63) ; jamais d'écriture dans `recherche_*`. Une relation se
@@ -59,8 +60,7 @@ Releases ; le plan et le différé dans le magasin.
 - **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; aucun chiffre de lune ou
   d'anneau en double dans le GLSL, tout vient des constantes de `vue-3d.ts` : changer une constante, c'est refaire la planche
   (`scripts/planche-vue3d.mjs`), un test les garde.
-  `LUNES_MAX` = 24 (deux tableaux de textures, AD-vue3d-lunes-1) : un test compte les uniformes du shader (224 vecteurs
-  garantis), à surveiller si on le relève.
+  `LUNES_MAX` = 24 (AD-vue3d-lunes-1) : un test compte les uniformes du shader (224 vecteurs garantis).
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` travaille sur les unités UTF-16.
 - **Migrations** : un numéro se prend à la fusion de sa tranche (AD-51) ; `rm -rf dist` après un renumérotage.
 - **Node** : 20 est la cible (Dockerfile) ; `better-sqlite3` épinglé en `^12` (la 13 exige Node ≥ 22). Les pods de la chaîne
