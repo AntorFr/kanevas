@@ -12,7 +12,7 @@ import { useGestesRegie } from './gestes';
 import { VUE_VIDE, momentDe, type CalqueDuMoment, type Moment } from './modele';
 import './regie.css';
 
-const ONGLETS_DU_COMBAT: readonly CleOnglet[] = ['combat', 'vaisseaux', 'course'];
+const ONGLETS_DU_COMBAT: readonly CleOnglet[] = ['combat', 'course'];
 
 /**
  * The block of the moment. While an episode runs: its order shown to the players or not, and the alert. Outside of one: the
