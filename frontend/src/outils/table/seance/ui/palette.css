@@ -170,3 +170,25 @@
   --route-public: #5ad1c4; --route-private: #efe27a; --route-pirate: #ff6b6b; --route-autre: #a6a7b0;
   --rayon-item: 6px; --rayon-champ: 8px; --rayon-panneau: 12px;
 }
+
+/* What the players' screen draws OVER a picture (`joueurs/joueurs.css`): its inks and its shades do not depend on a theme, they must
+   be read on any image, across a room. Apart from `.ts-joueurs`, whose values are those of ui/tokens.css one for one. */
+.ts-vue-joueurs, .ts-affichage {
+  --j-fond: #000; --j-blanc: #fff; --j-encre: #f3f4fa; --j-clair: #c3ccff; --j-gris: #dfe3f6;
+  --j-plaque: rgba(8,10,20,.84); --j-plaque-bord: rgba(214,222,255,.34);
+  --j-texte-ombre: 0 .3cqh 1.6cqh rgba(4,5,12,.9),0 0 .5cqh rgba(4,5,12,.7);
+  --j-ciel: radial-gradient(120% 90% at 74% 58%,#16264f 0,#0a1024 42%,#04050c 80%); --j-astre: #fff; --j-astre-froid: #cfdcff;
+  --j-coin: radial-gradient(100% 100% at 0 0,rgba(8,10,20,.95) 0,rgba(8,10,20,.88) 62%,rgba(8,10,20,.45) 82%,transparent 100%);
+  --j-pied: linear-gradient(transparent,rgba(8,10,20,.78) 40%,rgba(8,10,20,.96) 74%);
+  --j-lisere: rgba(255,255,255,.92); --j-halo: rgba(195,204,255,.4); --j-halo-fort: rgba(170,184,255,.7); --j-lisere-file: rgba(255,255,255,.5); --j-silhouette: linear-gradient(#2a3154,#141930);
+  --j-annonce: linear-gradient(90deg,rgba(24,30,66,.97) 0,rgba(24,30,66,.95) 76%,transparent);
+  --j-alerte-teinte: radial-gradient(80% 88% at 50% 56%,#ffb0a4 20%,#e0382c 66%,#8a0a0c);
+  --j-alerte-faisceau: conic-gradient(from 0deg,transparent 0 42%,rgba(255,56,40,.5) 50%,transparent 58%);
+  --j-alerte-haut: linear-gradient(rgba(62,0,6,.96) 0,rgba(62,0,6,.88) 58%,transparent);
+  --j-alerte-mot: 0 0 3.4cqh #ff3b2c,0 .3cqh .8cqh rgba(40,0,0,.8);
+  --j-brique-basse: #f2b33d; --j-brique-haute: #e64740; --j-brique-rouge: #e5342b;
+  --j-brique-relief: linear-gradient(rgba(255,255,255,.34),transparent 16%,transparent 78%,rgba(0,0,0,.3)); --j-brique-bord: rgba(16,8,4,.55); --j-brique-lueur-rouge: rgba(255,60,44,.8);
+  --j-masque-cotes: linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); --j-masque-rond: radial-gradient(closest-side,#000,transparent);
+}
+/* One brick of a gauge: `--j-rang` (a percentage, laid on the brick) takes it from amber to red. */
+.ts-brique-joueurs { --j-b: color-mix(in srgb,var(--j-brique-haute) var(--j-rang),var(--j-brique-basse)); --j-b-lueur: color-mix(in srgb,var(--j-b) 55%,transparent); }
