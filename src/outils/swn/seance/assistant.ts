@@ -11,15 +11,15 @@ import { NATURE_PROFILS, schemaJsonProfil } from './types-profil.js';
 
 /**
  * The tools of the two catalogues of `swn/seance` (session model § 6.1, § 6.6, § 7.8), for the assistant and for the MCP door:
- * list, read, write, hide and withdraw a combat profile or the combat sheet of a ship. They prepare; none of them plays.
+ * list, read, write, hide, withdraw, delete and give back to the original a combat profile or the combat sheet of a ship. They prepare; none of them plays.
  * They compose the services and hold no SQL (AD-27). Account, universe and role are closed over, never a parameter, and so
  * is the level: a tool writes the universe, the elements of the game system come by the import.
  */
 
 /** The writing tools: a token that only reads does not list them. */
 export const OUTILS_SEANCE_SWN_ECRITURE = [
-  'swn_profil_poser', 'swn_profil_masquer', 'swn_profil_retirer',
-  'swn_vaisseau_combat_poser', 'swn_vaisseau_combat_masquer', 'swn_vaisseau_combat_retirer',
+  'swn_profil_poser', 'swn_profil_masquer', 'swn_profil_retirer', 'swn_profil_supprimer', 'swn_profil_original',
+  'swn_vaisseau_combat_poser', 'swn_vaisseau_combat_masquer', 'swn_vaisseau_combat_retirer', 'swn_vaisseau_combat_supprimer', 'swn_vaisseau_combat_original',
 ] as const;
 /** The reading ones. */
 export const OUTILS_SEANCE_SWN_LECTURE = [
@@ -32,16 +32,14 @@ const INTROUVABLE: Resultat = { ok: false, erreur: 'Introuvable.', code: 'introu
 function echec(e: unknown): Resultat {
   if (!(e instanceof ErreurService)) throw e;
   if (e.code === 'introuvable') return INTROUVABLE;
-  // The words of the screen are about a replaced element; the same refusal meets one the universe wrote itself.
-  const erreur = e.detail === 'element_remplace'
-    ? 'Cet élément est écrit pour l\'univers : il ne se retire pas, il se masque. Seul un élément du système se retire.' : e.message;
-  return { ok: false, erreur, code: e.detail ?? e.code, ...(e.champ ? { champ: e.champ } : {}) };
+  return { ok: false, erreur: e.message, code: e.detail ?? e.code, ...(e.champ ? { champ: e.champ } : {}) };
 }
 
 const PORTES: Outil['portes'] = ['assistant', 'mcp'];
 
 /** The services that reach the designs are loaded at the call: a static import closes a cycle (see `index.ts`). */
 const services = () => import('../../../services/swn/portes-seance.js');
+const suppression = () => import('../../../services/swn/suppression-catalogue.js');
 
 /**
  * A tool whose arguments are checked first and whose refusals come back in words. `publie` is the schema the agent is shown
@@ -75,6 +73,9 @@ const POSE = z.strictObject({
   cle, nom: z.string().min(1).max(200), donnees: z.record(z.string(), z.unknown()), version_lue: z.int().min(1).optional(),
   resume: texte(2_000), description: texte(20_000), source: texte(200), nom_en: texte(200),
 });
+/** An element to take out of the universe's catalogue. */
+const OTER = z.strictObject({ cle, version_lue: z.int().min(1), confirme: z.boolean().optional() });
+const EFFACER = 'Rien ne permet de revenir en arrière. `version_lue` : la version lue. Refusé (`element_utilise`) tant qu\'une séance à jouer ou un autre profil s\'en sert : le refus les nomme ; dites-le au MJ, et ne renvoyez avec `confirme: true` que sur son accord.';
 
 /** How a nature is said to an agent, and how one of its elements is read. */
 interface Sujet {
@@ -119,9 +120,22 @@ function outilsDe({ db, acteur, universId }: ContexteOutil, s: Sujet): { lecture
       z.strictObject({ cle, masque: z.boolean(), version_lue: z.int().min(1) }),
       (a) => { const e = masquerElement(db, acteur, universId, OUTIL_SEANCE, s.nature, a.cle, { masque: a.masque, version: a.version_lue }); return { cle: e.cle, nom: e.nom, masque: e.masque, version: e.version }; }),
     outil(`${s.prefixe}_retirer`,
-      `Retire de l'univers ${s.un} qui vient de son système de jeu, ou le reprend (\`retire: false\`). Le système n'est pas touché. Un élément écrit pour l'univers ne se retire pas : il se masque.`,
+      `Retire de l'univers ${s.un} qui vient de son système de jeu, ou le reprend (\`retire: false\`). Le système n'est pas touché. Un élément écrit pour l'univers ne se retire pas : il se masque, ou s'efface par \`${s.prefixe}_supprimer\` ou \`${s.prefixe}_original\`.`,
       z.strictObject({ cle, retire: z.boolean().optional() }),
-      ({ cle: c, retire = true }) => { retirerElement(db, acteur, universId, OUTIL_SEANCE, s.nature, c, { retire }); return { cle: c, retire }; }),
+      ({ cle: c, retire = true }) => {
+        try { retirerElement(db, acteur, universId, OUTIL_SEANCE, s.nature, c, { retire }); } catch (e) {
+          // The words of the screen are about a replaced element; the same refusal meets one the universe wrote itself.
+          if (!(e instanceof ErreurService) || e.detail !== 'element_remplace') throw e;
+          throw new ErreurService(e.code, 'Cet élément est écrit pour l\'univers : il ne se retire pas, il se masque ou s\'efface. Seul un élément du système se retire.', e.detail, e.champ);
+        }
+        return { cle: c, retire };
+      }),
+    outil(`${s.prefixe}_supprimer`,
+      `Supprime pour de bon ${s.un} écrit pour l'univers (\`origine\` : \`univers\`). ${EFFACER}`,
+      OTER, async (a) => { (await suppression()).supprimerElement(db, acteur, universId, s.nature, a.cle, { version: a.version_lue, confirme: a.confirme }); return { cle: a.cle, supprime: true }; }),
+    outil(`${s.prefixe}_original`,
+      `Efface la version que l'univers a de ${s.un} du système de jeu (\`origine\` : \`remplace\`) : l'original reprend sa place, visible, même s'il avait été masqué ou retiré. ${EFFACER}`,
+      OTER, async (a) => { (await suppression()).revenirOriginal(db, acteur, universId, s.nature, a.cle, { version: a.version_lue, confirme: a.confirme }); return { cle: a.cle, original: true }; }),
   ];
   return { lectures, ecritures };
 }

@@ -2,11 +2,12 @@ import { z } from 'zod';
 
 import type { Db } from '../../db/db.js';
 import { jsonCanonique } from '../../outils/catalogue-json.js';
-import type { CibleCatalogue, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
+import type { CibleCatalogue, DeclarationCatalogue, LigneCatalogue } from '../../outils/declaration.js';
 import { migrerFicheCombat, verifierFicheCombat } from '../../outils/swn/seance/combat-vaisseau.js';
 import { NATURE_VAISSEAUX_COMBAT, schemaFicheCombat, type ClasseVaisseau, type FicheCombat } from '../../outils/swn/seance/types-combat.js';
 import { resoudreFiche } from '../cles.js';
 import { ErreurService, introuvable } from '../erreurs.js';
+import type { StockageNature } from './catalogue-seance.js';
 
 // The combat sheets of the ships (session model § 6.6): the nature `vaisseaux_combat` of the catalogue of `swn/seance`, written
 // as the natures of the character tool are (`catalogue-personnages.ts`), through the same adapter contract, on its table of
@@ -70,7 +71,7 @@ function dejaLiee(db: Db, cible: CibleCatalogue, cle: string, fiche: string): st
 }
 
 /** The storage of the nature, without the withdrawals (`retraits`, `poserRetrait`), which the declaration of the tool adds. */
-export const stockageVaisseauxCombat: Omit<StockageCatalogue, 'retraits' | 'poserRetrait'> = {
+export const stockageVaisseauxCombat: StockageNature = {
   lister(db, cible, nature, page) {
     if (nature !== undefined) exigerNature(nature);
     let rows = toutes(db, cible).map(ligne);
@@ -128,6 +129,9 @@ export const stockageVaisseauxCombat: Omit<StockageCatalogue, 'retraits' | 'pose
   effacer(db, cible) {
     const o = proprietaire(cible);
     db.prepare(`DELETE FROM ${TABLE} WHERE proprietaire = ? AND ${o.colonne} = ?`).run(o.niveau, o.id);
+  },
+  supprimer(db, universId, cle) {
+    db.prepare(`DELETE FROM ${TABLE} WHERE proprietaire = 'univers' AND univers_id = ? AND cle = ?`).run(universId, cle);
   },
 };
 
