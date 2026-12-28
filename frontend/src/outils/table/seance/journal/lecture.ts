@@ -165,7 +165,11 @@ export function lieuDeScene(titres: Readonly<Record<string, string>>): (l: Ligne
 export interface JetDuJournal { cle: string; nom: string; jet: Jet; attendu: boolean }
 
 const texte = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
-const SORTE_COMPLETER = 'table/fil:jet_completer';
+/**
+ * An entry that completes a roll. The thread completes those of the notes; a module that rolls its own dice completes them by a
+ * command of the same name, which says which roll by the name that roll drew.
+ */
+const estComplement = (sorte: string): boolean => sorte.endsWith(':jet_completer');
 
 /**
  * Who rolled, and what for: « Teo Brandt, Réparation »; the dice alone for a free roll of the GM. A roll of another module has
@@ -181,6 +185,10 @@ function nomDuJet(l: LigneDite, jet: Jet): string {
   return qui === null ? quoi : `${qui}, ${quoi}`;
 }
 
+/** The sentence of a roll says its first total: once something was added, that total leaves the name, beside which stands the whole one. */
+const nomComplete = (nom: string, premier: Jet, jet: Jet): string =>
+  (jet.total !== premier.total && typeof premier.total === 'number' && nom.endsWith(`, ${premier.total}`) ? nom.slice(0, -`, ${premier.total}`.length) : nom);
+
 /** The rolls of the journal that count, the latest first: an undone one is no longer one of them (its line stays, struck out). */
 export function derniersJets(j: Journal, combien = 5): JetDuJournal[] {
   const out: JetDuJournal[] = [];
@@ -188,7 +196,7 @@ export function derniersJets(j: Journal, combien = 5): JetDuJournal[] {
   for (let i = j.lignes.length - 1; i >= 0 && out.length < combien; i--) {
     const l = j.lignes[i]!;
     if (!estDite(l) || !l.compte || !l.entree.jets?.length) continue;
-    if (l.entree.sorte === SORTE_COMPLETER) { suites.unshift(l); continue; }
+    if (estComplement(l.entree.sorte)) { suites.unshift(l); continue; }
     out.push(...jetsDe(l, suites));
   }
   return out.slice(0, combien);
@@ -200,6 +208,6 @@ export function jetsDe(l: LigneDite, suites: readonly LigneDite[] = []): JetDuJo
   const ajoute = (e: Entree): boolean => e.cause === l.entree.id || (typeof e.donnees.jet === 'string' && cles.includes(e.donnees.jet));
   return (l.entree.jets ?? []).map((premier, n) => {
     const jet = n === 0 ? jetComplet(premier, suites.filter((s) => ajoute(s.entree)).flatMap((s) => s.entree.jets ?? [])) : premier;
-    return { cle: `${l.entree.id}-${n}`, nom: nomDuJet(l, jet), jet, attendu: typeof jet.total !== 'number' };
+    return { cle: `${l.entree.id}-${n}`, nom: nomComplete(nomDuJet(l, jet), premier, jet), jet, attendu: typeof jet.total !== 'number' };
   });
 }

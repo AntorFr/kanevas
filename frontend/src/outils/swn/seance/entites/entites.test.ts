@@ -29,6 +29,7 @@ const L = await charger<typeof import('./lecture')>('./lecture.ts');
 const { gestesDe, surEntite, surFil } = await charger<typeof import('./gestes')>('./gestes.ts');
 const { memoireDe } = await charger<typeof import('./memoire')>('./memoire.ts');
 const { accesEssai, CONTEXTE_ESSAI } = await charger<typeof import('./essai-entites')>('./essai-entites.ts');
+const { allonger, derniersJets, JOURNAL_VIDE } = await charger<typeof import('../../../table/seance/journal/lecture')>('../../../table/seance/journal/lecture.ts');
 const { FournisseurMonde } = await charger<typeof import('./monde')>('./monde.tsx');
 const { ContexteCoquille } = await charger<typeof import('../../../table/seance/coquille/etat')>('../../../table/seance/coquille/etat.ts');
 const { FournisseurSeanceTenue, tenueFixe } = await charger<typeof import('../../../table/seance/donnees/contexte')>('../../../table/seance/donnees/contexte.tsx');
@@ -291,17 +292,24 @@ test('deux touches rapides s’additionnent : chaque geste écrit une différenc
 test('un jet montre ses dés sans verdict ; pour une compétence l’attribut s’ajoute après ; il s’annule', async () => {
   const a = await ouvrir();
   const g = gestesDe(a);
-  await g.jeter({ participant: ILSE, nom: 'Ilse Varn' }, 'Conduite', 'comp', { genre: 'competence', competence: 'conduite' }, { choisi: null, valeurs: [{ id: 'DEX', mod: 1 }] });
+  await g.jeter({ participant: ILSE, nom: 'Ilse Varn' }, 'Conduite', 'comp', { genre: 'competence', competence: 'conduite' }, [{ id: 'DEX', mod: 1 }, { id: 'FOR', mod: 0 }]);
   const { jet } = memoireDe(a).lire();
   const [j] = jet!.jets;
   assert.equal(j!.total, j!.des.filter((d) => d.garde).reduce((s, d) => s + d.valeur, 1));
   assert.match(mots(await rendre(a, { ouverte: ILSE })), new RegExp(`Ilse Varn · Conduite.* ${j!.total} .*Avec quel attribut`));
-  memoireDe(a).changer({ jet: { ...jet!, attribut: { ...jet!.attribut!, choisi: 'DEX' } } });
+  // Two touches at once write one attribute, not two.
+  await Promise.all([g.completer('DEX'), g.completer('FOR')]);
   const html = mots(await rendre(a, { ouverte: ILSE }));
   assert.match(html, new RegExp(` ${j!.total! + 1} .*\\+1 DEX`));
   assert.doesNotMatch(html, /réussi|raté !|échec/i);
+  // The journal says the same total as the sheet, whatever the choice; another one takes the place of the first.
+  const auJournal = async () => derniersJets(allonger(JOURNAL_VIDE, (await a.lireJournal()).lignes))[0]!;
+  assert.deepEqual([(await auJournal()).jet.total, (await auJournal()).nom], [j!.total! + 1, 'Ilse Varn : jet de Conduite']);
+  await g.completer('FOR');
+  assert.deepEqual([memoireDe(a).lire().jet!.attribut!.choisi!.id, (await auJournal()).jet.total, (await auJournal()).jet.sys!.attribut], ['FOR', j!.total, 'FOR']);
   await g.annuler(jet!.entree, jet!.nom);
   assert.equal(memoireDe(a).lire().jet, null);
+  assert.notEqual((await auJournal())?.nom, 'Ilse Varn : jet de Conduite', 'annulé, le jet et son attribut ne comptent plus');
   // An attack gives its two rolls; a save, what it must reach.
   await g.jeter({ participant: DORIAN, nom: 'Dorian Hale' }, 'Fusil d’assaut', 'combat', { genre: 'attaque', arme: 'Fusil d’assaut' });
   assert.deepEqual(memoireDe(a).lire().jet!.jets.map((x) => x.cle), ['toucher', 'degats']);

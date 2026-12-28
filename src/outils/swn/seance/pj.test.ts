@@ -5,15 +5,16 @@ import { test } from 'node:test';
 import { z } from 'zod';
 
 import { lecture, recevoir, type Seance } from '../../table/seance/appliquer.js';
-import { compter, estLue, mesureCompte } from '../../table/seance/compter.js';
+import { compter, entreeCompte, estLue, mesureCompte } from '../../table/seance/compter.js';
 import { refParticipant, verifierModuleSeance, type Commande, type Hasard, type ModuleSeance } from '../../table/seance/contrat.js';
+import { jetComplet } from '../../table/seance/dire.js';
 import type { Ecart } from '../../table/seance/ecarts.js';
 import type { Entree, PartPublique } from '../../table/seance/entree.js';
 import { assemblerRegles, FauteModule, type DecideurSocle } from '../../table/seance/frontiere.js';
 import { compterHasard, hasardRejoue } from '../../table/seance/hasard.js';
 import { hasardSeme, MODULES_ESSAI, Partie } from '../../table/seance/monde-noyau.js';
 import type { EtatFil } from '../../table/seance/types-fil.js';
-import { calculer, type Catalogue } from '../personnages/index.js';
+import { calculer, testCompetence, type Catalogue } from '../personnages/index.js';
 import { SEANCE_EXEMPLE } from './exemples/seance-exemple.js';
 import {
   BORNES_PV, durableConsommer, ecartsRafraichir, ecartStock, effortLibre, ficheDeSeance, inventaireDe, LIEUX, MESURES_PJ, modulePj, resteDe, schemaAmorcePj, schemaEtatPj,
@@ -375,6 +376,42 @@ test('le jet d\'un joueur se lit à la table, celui du MJ pour un personnage res
   assert.equal(p.ligne(p.jouer(pj('jet', { genre: 'initiative' }))).public, null);
 });
 
+test('l\'attribut choisi après les dés corrige le total du jet au journal, sans toucher à la fiche', () => {
+  const p = partie();
+  const e = entreeDe(p, p.jouer(pj('jet', { genre: 'competence', competence: 'visee' })));
+  assert.equal(e.cles!.length, 1, 'un jet sans caractéristique tire le nom qui le retrouvera');
+  const avant = etatDe(p);
+  const id = p.jouer(pj('jet_completer', { jet: e.cles![0], attribut: 'FOR' }));
+  const f = entreeDe(p, id);
+  const fiche = ficheDeSeance(etatDe(p), CTX);
+  assert.deepEqual([f.cause, f.ecarts, f.jets![0]!.bonus, etatDe(p)], [e.id, [], fiche.mods.FOR, avant]);
+  assert.equal(modulePj.dire(f.dit!, { [PJ]: 'Maëlle' }), 'Maëlle : FOR compté dans le jet, +1.');
+  // The same dice, with the attribute named before: the same total, and the share of the skill is still told.
+  const complet = jetComplet(e.jets![0]!, f.jets!);
+  const { bonus, total } = testCompetence(fiche, 'visee', 'FOR', [], () => 0);
+  assert.equal(complet.bonus, bonus.reduce((s, b) => s + b.valeur, 0));
+  assert.equal(complet.total! - e.jets![0]!.des!.filter((d) => d.garde).reduce((s, d) => s + d.valeur, 0), total - 2);
+  assert.deepEqual([complet.sys!.competence, complet.sys!.attribut, complet.sys!.bonus], ['visee', 'FOR', e.jets![0]!.sys!.bonus]);
+
+  // Changing one's mind replaces the first choice; undoing the roll takes both.
+  const autre = p.jouer({ ...pj('jet_completer', { jet: e.cles![0], attribut: 'CHA' }), remplace: id });
+  const comptes = () => p.seance.journal.filter(estLue).filter((l) => l.entree.sorte === 'swn/pj:jet_completer' && entreeCompte(compter(p.seance.journal), l)).map((l) => l.entree.id);
+  assert.deepEqual([comptes(), entreeDe(p, autre).jets![0]!.bonus], [[autre], fiche.mods.CHA]);
+  p.annuler(e.id);
+  assert.deepEqual(comptes(), []);
+  assert.equal(p.refus(pj('jet_completer', { jet: e.cles![0], attribut: 'FOR' })), 'jet_inconnu');
+});
+
+test('un jet qui a déjà sa caractéristique, ou dont le total est dit, n\'en attend pas d\'autre', () => {
+  const p = partie();
+  for (const d of [{ genre: 'competence', competence: 'visee', attribut: 'DEX' }, { genre: 'competence', competence: 'visee', total: 9 }, { genre: 'initiative' }]) {
+    assert.equal(entreeDe(p, p.jouer(pj('jet', d))).cles, undefined);
+  }
+  assert.equal(p.refus(pj('jet_completer', { jet: 'k7f2qd9a', attribut: 'DEX' })), 'jet_inconnu');
+  const [nom] = entreeDe(p, p.jouer(pj('jet', { genre: 'competence' }))).cles!;
+  for (const attribut of ['XYZ', 'toString']) assert.equal(p.refus(pj('jet_completer', { jet: nom, attribut })), 'attribut_inconnu');
+});
+
 // ── who may write
 
 test('un joueur ne joue que pour un personnage qu\'il tient, et seulement ses commandes', () => {
@@ -386,7 +423,7 @@ test('un joueur ne joue que pour un personnage qu\'il tient, et seulement ses co
   assert.equal(p.refus(pour(PSY, 'pv', { delta: -2 }), joueur), 'refuse');
   assert.equal(p.refus(pour(PJ, 'credits', { delta: 500 }), joueur), 'refuse');
   assert.equal(p.refus(pour(PJ, 'objet_ajouter', { nom: 'Trésor', qte: 1, lieu: 'pret' }), joueur), 'refuse');
-  assert.deepEqual(Object.entries(modulePj.commandes).filter(([, d]) => !d.joueur).map(([k]) => k), ['objet_ajouter', 'objet_retirer', 'credits']);
+  assert.deepEqual(Object.entries(modulePj.commandes).filter(([, d]) => !d.joueur).map(([k]) => k), ['objet_ajouter', 'objet_retirer', 'credits', 'jet_completer']);
   const c = (espace: string, qui?: string) => ({ espace, acteur: { role: 'joueur', porte: 'ecran', ...(qui ? { pour: qui } : {}) } }) as unknown as Commande;
   const verifier = (x: Commande) => modulePj.verifierJoueur!({} as never, x, [PJ]);
   assert.deepEqual([verifier(c(E, PJ)), verifier(c(E_PSY, PJ)), verifier(c(E_PSY, PSY)), verifier(c(E))], [true, false, false, false]);
@@ -488,6 +525,8 @@ test('chaque phrase se dit, avec ou sans nom, sans trou ni nom de code', () => {
     p.jouer(pj('credits', { delta: 30 })), ...['competence', 'initiative'].map((genre) => p.jouer(pj('jet', { genre }))),
     p.jouer(pj('jet', { genre: 'attaque', arme: 'pistolet-d-essai' })), p.jouer(pj('jet', { genre: 'sauvegarde', sauvegarde: 'physique' })), p.jouer(pj('jet', { genre: 'attribut', attribut: 'DEX' })),
   ];
+  const nom = p.ligne(p.jouer(pj('jet', { genre: 'competence', competence: 'visee' }))).entree.cles![0];
+  ids.push(p.jouer(pj('jet_completer', { jet: nom, attribut: 'SAG' })));
   for (const id of ids) {
     const l = p.ligne(id);
     const pub = l.public as { table: { modele: string; donnees: Record<string, unknown> } | null; soi?: Record<string, { modele: string; donnees: Record<string, unknown> }> } | null;
@@ -509,7 +548,7 @@ test('ce que l\'app a joué se relit tel quel, et le hasard inscrit redonne les 
   const r = recevoir(avant, REGLES, { bail: 'b1', n: 1, texte: JSON.stringify(entreeDe(p, id)), public: null, recuLe: '2030-01-10T00:00:00.000Z' });
   assert.deepEqual([r.refus, r.repli], [null, null]);
   assert.deepEqual(r.seance.etats[E]!.etat, etatDe(p));
-  for (const c of [pj('objet_deplacer', { ligne: '5', vers: 'bord', n: 1 }), pj('jet', { genre: 'attaque', arme: 'pistolet-d-essai' }), pj('jet', { genre: 'competence', competence: 'visee', attribut: 'DEX' })]) {
+  for (const c of [pj('objet_deplacer', { ligne: '5', vers: 'bord', n: 1 }), pj('jet', { genre: 'attaque', arme: 'pistolet-d-essai' }), pj('jet', { genre: 'competence', competence: 'visee', attribut: 'DEX' }), pj('jet', { genre: 'competence', competence: 'visee' })]) {
     const lu = lecture(p.seance.etats, REGLES, 'swn/pj') as never;
     const commande: Commande = { ...c, forme: 1, donnees: c.donnees as Record<string, unknown>, acteur: { role: 'mj', porte: 'app' }, ou: {} };
     const decide = (h: Hasard) => { const x = modulePj.decider(lu, commande, h); assert.ok('entrees' in x); return x.entrees; };
