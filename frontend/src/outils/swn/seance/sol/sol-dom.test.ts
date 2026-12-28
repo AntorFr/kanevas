@@ -383,7 +383,10 @@ describe('Les combats au sol dans la vraie coquille, joués par la page (DOM ré
     await touche(p, 'Faire entrer : Gardes du relais, 2').click();
     await jusqua(p, E, "Object.keys(s.lignes).length === 7");
     await touche(p, 'Tous les combats').click();
-    await touche(p, 'Remettre au départ : Embuscade au relais').click();
+    await touche(p, 'Autres gestes : Embuscade au relais').click();
+    await p.waitForSelector('[role=dialog]');
+    await verifier(p);
+    await touche(p, 'Le remettre au départ…').click();
     await p.waitForSelector('[role=dialog]');
     await verifier(p);
     await capturer(p, 'remettre');
@@ -396,7 +399,8 @@ describe('Les combats au sol dans la vraie coquille, joués par la page (DOM ré
     await p.waitForSelector('[role=alertdialog]');
     await verifier(p);
     await p.locator('[role=alertdialog]').getByRole('button', { name: 'Finir' }).click();
-    await touche(p, 'Rouvrir où il s’est arrêté : Embuscade au relais').click();
+    await touche(p, 'Autres gestes : Embuscade au relais').click();
+    await touche(p, 'Le rouvrir où il s’est arrêté').click();
     await p.waitForSelector('.ts-ordre');
     await fermerPage(p);
   });

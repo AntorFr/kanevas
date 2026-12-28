@@ -9,9 +9,8 @@ import { courseDe, etapeDe, fileCaisses, general, jetsAttendus } from '../../../
 import { SEANCE_EXEMPLE } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
 import { UNIVERS_EXEMPLE } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
 import { journalDe } from '../../../table/seance/journal/tenue';
-import { CONTEXTE_ESSAI } from '../entites/essai-entites';
 import type { Monde } from '../entites/lecture';
-import { COURSE_ESSAI, COURSE_JOUEE, accesCourse } from './essai-course';
+import { CONTEXTE_ESSAI, COURSE_ESSAI, COURSE_JOUEE, accesCourse } from './essai-course';
 import { lancerPuis, ouvrirPreparee, surCourse } from './gestes';
 import { courseMontree, coursesDe, etapesDuJournal, etatCourse, imageDe, lectureDe, nomDeCourseLibre } from './lecture';
 import { aRegler, ciblesDuTir, classement, conduite, effets, equipiers, etendue, faits, jetDeCourse, phases, postesDe, principal, rappels, recours, visee, type Course, type GesteCourse } from './modele';

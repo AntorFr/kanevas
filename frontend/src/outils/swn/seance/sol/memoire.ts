@@ -17,9 +17,10 @@ export type PanneauSol = { episode: string } & (
   | { genre: 'fiche'; qui: string }
   | { genre: 'ajouter' }
   | { genre: 'finir' }
-  | { genre: 'remettre' }
 );
-export type PanneauOuvert = PanneauSol | { genre: 'nouveau' };
+/** The panels of the list, of a fight of either kind. `cloture`: the entry that closed it, which taking back opens it again. */
+export type PanneauListe = { genre: 'nouveau' } | { genre: 'gerer'; episode: string; titre: string; cloture: string | null } | { genre: 'remettre'; episode: string };
+export type PanneauOuvert = PanneauSol | PanneauListe;
 
 export interface MemoireSol {
   /** The fight on the screen; `null`: the list. `undefined`: nothing was chosen yet, the screen shows the one under way. */
@@ -59,5 +60,5 @@ export function useMemoire(): MemoireSol & { tenue: TenueSol } {
   const tenue = memoireDe(useSeance().acces);
   return { ...useSyncExternalStore(tenue.abonner, tenue.lire, tenue.lire), tenue };
 }
-/** Opens a fight from another part of the screen, on someone when one is named. The caller then shows the tab. */
-export const ouvrirCombat = (acces: AccesSeance, episode: string, regarde: string | null = null): void => memoireDe(acces).changer({ episode, regarde, panneau: null });
+/** Opens a fight, on the ground or between ships, from another part of the screen, on someone when one is named. `null`: the list. The caller then shows the tab. */
+export const ouvrirCombat = (acces: AccesSeance, episode: string | null, regarde: string | null = null): void => memoireDe(acces).changer({ episode, regarde, panneau: null });

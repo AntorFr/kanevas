@@ -1,16 +1,12 @@
 import { Dices, Flag, HandMetal, LogOut, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
-import { useState } from 'react';
 
-import { espacesARemettre } from '../../../../../../src/outils/swn/seance/sol';
 import type { Camp } from '../../../../../../src/outils/swn/seance/pnj';
 import { surEntite } from '../entites/gestes';
 import { signe } from '../entites/lecture';
-import { useMonde } from '../entites/monde';
-import { ChampTable, ClavierNombre, Coche, PanneauTable, QuestionTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
+import { ClavierNombre, PanneauTable, QuestionTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { EtatsDe } from './commun';
 import { usePanneauSol, useVersLaFiche } from './crochets';
-import { surSocle, useGestesSol } from './gestes';
-import { espaceDe, improviser, nomDe } from './lecture';
+import { surSocle } from './gestes';
 import { useMemoire } from './memoire';
 import type { PropsDuCombat } from './panneau-coup';
 
@@ -58,27 +54,6 @@ export function PanneauReglages({ c, onFermer, qui }: PropsDuCombat & { qui: str
   );
 }
 
-/** A fight nobody prepared: a name, and the characters of the session are in it. */
-export function PanneauNouveau({ onFermer }: { onFermer: () => void }) {
-  const monde = useMonde();
-  const { faire, ouvert } = useGestesSol();
-  const { tenue } = useMemoire();
-  const [titre, setTitre] = useState('');
-  const creer = async () => {
-    const { episode, commande } = improviser(monde, titre.trim());
-    onFermer();
-    if (await faire(commande)) tenue.changer({ episode, regarde: null, saisie: null });
-  };
-  return (
-    <PanneauTable titre="Nouveau combat" sousTitre="Les personnages y sont déjà ; tu ajoutes qui est en face." largeur={520} onFermer={onFermer}>
-      <form className="ts-sol-panneau" onSubmit={(e) => { e.preventDefault(); if (titre.trim() !== '' && ouvert) void creer(); }}>
-        <ChampTable nom="Nom du combat" exemple="Son nom" valeur={titre} onChange={setTitre} maxLength={200} />
-        <ToucheTable variante="principal" taille="grande" large disabled={!ouvert || titre.trim() === ''} onClick={(e) => e.currentTarget.form?.requestSubmit()}>Créer le combat</ToucheTable>
-      </form>
-    </PanneauTable>
-  );
-}
-
 export function PanneauFinir({ c, onFermer }: PropsDuCombat) {
   const { tenue } = useMemoire();
   const adversaires = c.tous.filter((x) => x.camp === 'ennemi');
@@ -90,22 +65,5 @@ export function PanneauFinir({ c, onFermer }: PropsDuCombat) {
     </>}>
       <p>{total === 0 ? 'Personne en face.' : reste === 0 ? 'Plus aucun adversaire n’est debout.' : `${reste} adversaire${reste > 1 ? 's' : ''} sur ${total} encore debout.`} Il pourra être rouvert depuis la liste.</p>
     </QuestionTable>
-  );
-}
-
-/** Puts the fight back to its first round: what is ticked goes back, the rest keeps what it lost. */
-export function PanneauRemettre({ c, onFermer }: PropsDuCombat) {
-  const offerts = espacesARemettre(c.l, espaceDe(c.episode));
-  const [coches, setCoches] = useState(() => new Set(offerts.filter((x) => x.coche).map((x) => x.espace)));
-  const basculer = (espace: string) => setCoches((avant) => { const s = new Set(avant); if (!s.delete(espace)) s.add(espace); return s; });
-  const nom = (espace: string) => (espace === espaceDe(c.episode) ? 'Le combat : les rounds, l’ordre, les tirs' : nomDe(c.monde, espace.slice('entite:'.length)));
-  return (
-    <PanneauTable titre="Remettre le combat au départ" sousTitre={c.titre} largeur={560} onFermer={onFermer}>
-      <div className="ts-sol-panneau">
-        <p className="ts-petit">Tout ce qui est coché revient comme juste avant le premier round, initiatives comprises. Les personnages gardent ce qu’ils ont perdu, sauf si tu les coches.</p>
-        <div className="ts-sol-coches">{offerts.map((x) => <Coche key={x.espace} cochee={coches.has(x.espace)} onChange={() => basculer(x.espace)}>{nom(x.espace)}</Coche>)}</div>
-        <ToucheTable variante="principal" taille="grande" large icone={RotateCcw} disabled={!c.ouvert || coches.size === 0} onClick={() => { onFermer(); void c.faire(surSocle('remettre', { espaces: offerts.map((x) => x.espace).filter((e) => coches.has(e)), repere: 'debut' })); }}>Remettre au départ</ToucheTable>
-      </div>
-    </PanneauTable>
   );
 }

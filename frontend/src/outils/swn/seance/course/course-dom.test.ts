@@ -15,8 +15,7 @@ import { createServer, type ViteDevServer } from 'vite';
 
 import { SEANCE_EXEMPLE } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
 import { CLE_SEANCE_EXEMPLE, UNIVERS_EXEMPLE } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
-import { CONTEXTE_ESSAI } from '../entites/essai-entites';
-import { COURSE_ESSAI } from './essai-course';
+import { CONTEXTE_ESSAI, COURSE_ESSAI } from './essai-course';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -103,14 +102,14 @@ const erreurs: string[] = [];
 const CONTRE_CHASSEUR = JSON.parse(JSON.stringify(SEANCE_EXEMPLE.paquet), (cle, x: Any) => (x?.cle === 'canon-jumele' && Array.isArray(x.traits) ? { ...x, traits: ['flak', 'peu_maniable'] } : x)) as typeof SEANCE_EXEMPLE.paquet;
 
 /** The race of the example session on the reference tablet: 1366 × 1024, a finger for a pointer. */
-async function page(paquet = SEANCE_EXEMPLE.paquet): Promise<Any> {
+async function page(paquet = SEANCE_EXEMPLE.paquet, catalogue: unknown = CONTEXTE_ESSAI.personnages.catalogue): Promise<Any> {
   const contexte = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, colorScheme: 'light' });
   const p = await contexte.newPage();
   await p.route('**/api/**', (r: Any) => {
     const url = r.request().url();
     return r.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify(url.includes('/personnages/catalogue') ? CONTEXTE_ESSAI.personnages.catalogue
+      body: JSON.stringify(url.includes('/personnages/catalogue') ? catalogue
         : url.includes('/api/moi') ? { username: 'antor', groups: [], limites: { contenuSection: 1 } } : [{ id: UNIVERS_EXEMPLE, cle: 'essai', nom: 'Univers d’essai', description: '', role: 'mj' }]),
     });
   });
@@ -206,6 +205,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await touche(p, 'Ouvrir la course : La course du chenal').click();
     await p.waitForSelector('.ts-crs-preparation');
     await attendre(p, (e) => Object.keys(e.v).length === 5);
+    assert.equal(await p.getByText('introuvable').count(), 0, 'every skill is known: nothing is said');
     await verifier(p);
     await capturer(p, 'preparation');
     await p.getByRole('group', { name: 'Dé d’initiative du Colibri' }).getByRole('button', { name: '6', exact: true }).click();
@@ -240,7 +240,14 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await p.waitForSelector('.ts-crs-actif[aria-label="Le Colibri"]');
     await verifier(p);
     await capturer(p, 'actions');
-    await p.getByRole('radio', { name: 'Dorian', exact: true }).click();
+    // Who is aboard is a face: the actions under them are those of the one that is touched.
+    const aBord = p.getByRole('group', { name: 'Équipage : Le Colibri' }).getByRole('button');
+    assert.equal(await aBord.count(), 4);
+    for (const nom of ['Ilse Varn', 'Dorian Hale']) {
+      await aBord.filter({ hasText: nom }).click();
+      assert.equal(await aBord.filter({ hasText: nom }).getAttribute('aria-pressed'), 'true');
+      assert.equal(await p.getByRole('heading', { name: 'Artillerie', exact: true }).count(), nom === 'Dorian Hale' ? 1 : 0);
+    }
     await p.locator('.ts-acte:not(:disabled)').first().click();
     await p.waitForSelector('section[aria-label="À régler"]');
     await verifier(p);
@@ -293,6 +300,18 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await attendre(p, (e) => e.phase === 'preparation' && e.v.butor.pv === e.v.butor.pv_max);
     await p.locator('.ts-geste').getByRole('button', { name: 'Annuler', exact: true }).click();
     await attendre(p, (e) => e.phase === 'actions' && Object.keys(e.v.heron.crises).length === 1);
+    await fermerPage(p);
+  });
+
+  test('une compétence de poste que le catalogue ne connaît pas se dit, avant le départ', async () => {
+    const catalogue = structuredClone(CONTEXTE_ESSAI.personnages.catalogue);
+    catalogue.natures.competences = (catalogue.natures.competences as { cle: string }[]).filter((x) => x.cle !== 'tir') as never;
+    const p = await page(SEANCE_EXEMPLE.paquet, catalogue);
+    await ouvrir(p);
+    await p.waitForSelector('text=« tir » (Artillerie)');
+    assert.equal((await p.locator('.ts-crs-preparation [role=status]').allInnerTexts()).filter((x: string) => /pilotage|reparation|programmation|commandement/.test(x)).length, 0, 'only the one it does not know');
+    await verifier(p);
+    await capturer(p, 'competence-inconnue');
     await fermerPage(p);
   });
 

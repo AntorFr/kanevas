@@ -1,22 +1,26 @@
-import { Eye, EyeOff, HeartCrack, Hourglass, Rocket, Settings2, Sparkles, Swords, UserRound, type LucideIcon } from 'lucide-react';
+import { EyeOff, HeartCrack, Hourglass, Rocket, Settings2, Sparkles, Swords, UserRound, type LucideIcon } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import type { Lecture } from '../../../../../../src/outils/table/seance/contrat';
 import { espace, type ContexteEspace } from '../../../../../../src/outils/swn/seance/espace';
 import type { Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
+import { useCoquille } from '../../../table/seance/coquille/etat';
+import { useSeance } from '../../../table/seance/donnees/contexte';
 import { DesLibres, ActionPoste, ActionsPostes, Camp, CaseTable, Etiquette, Etiquettes, OrdreCombat, PastilleTable, ToucheTable, type FamilleTable, type SeparateurOrdre, type TeteOrdre } from '../../../table/seance/ui';
 import { lancerLibre } from '../../../table/seance/journal/des';
 import { JournalDeSeance } from '../../../table/seance/journal/journal';
 import { estDite } from '../../../table/seance/journal/lecture';
+import { AuxPostes } from '../entites/bord';
 import { PortraitDe } from '../entites/commun';
 import { NOMS_CLASSES, NOMS_POSTES, portraitDe } from '../entites/lecture';
 import { useMonde } from '../entites/monde';
-import { conclusionsDe, finir, gardeDe, nommer, roundsDe, surCombat, surFil, surNavire, useGestesCombat } from './gestes';
+import { PostesInconnus } from '../entites/postes-inconnus';
+import { conclusionsDe, finir, gardeDe, nommer, roundsDe, surCombat, surNavire, useGestesCombat } from './gestes';
 import {
   attentesDe, campDe, chiffresCombat, ditHors, ditQualites, estInstallation, horsJeu, membresDe, meneParJoueurs, nomDe, offresArmes, offresDuPoste, offresGenerales, ordre, poidsSur, premierMembre, sousNom,
   type Combat, type Offre, type OffreGenerale, type Poids,
 } from './lecture';
-import { useMemoireEspace } from './memoire';
+import { ouvrirVaisseau, useMemoireEspace } from './memoire';
 import { PanneauxCombat, type Panneau } from './panneaux';
 import { entreeAttente, suiteConclue } from './reglement';
 
@@ -86,7 +90,7 @@ function Poids({ s, v }: { s: Scene; v: string }) {
 }
 
 const Case = ({ famille, nom, valeur, sous, onToucher, disabled }: { famille: FamilleTable; nom: string; valeur: number; sous?: string; onToucher?: () => void; disabled?: boolean }) => (
-  <span className="ts-esp-case"><CaseTable famille={famille} seule nom={nom} valeur={valeur} onToucher={onToucher} disabled={disabled} geste="régler" /><span aria-hidden="true"><b>{nom}</b>{sous && <small>{sous}</small>}</span></span>
+  <span className="ts-esp-case"><CaseTable famille={famille} seule nom={nom} valeur={valeur} onToucher={onToucher} disabled={disabled} geste={onToucher && 'régler'} /><span aria-hidden="true"><b>{nom}</b>{sous && <small>{sous}</small>}</span></span>
 );
 
 /** The posts one acts from: a key per action. A price is paid when it is touched; one key too many is taken back by « Annuler ». */
@@ -148,6 +152,8 @@ const TOUS_LES_POSTES = ['artillerie', 'passerelle', 'ingenierie', 'comms'] as c
 function Carte({ s, v }: { s: Scene; v: string }) {
   const { c, gestes, ouvrir } = s;
   const monde = useMonde();
+  const { acces } = useSeance();
+  const { allerA } = useCoquille();
   const { membres: choisis, tenue } = useMemoireEspace();
   const f = chiffresCombat(c, v);
   const nom = nomDe(c, v);
@@ -169,7 +175,7 @@ function Carte({ s, v }: { s: Scene; v: string }) {
           <span className="ts-petit">{sousNom(c, v)}</span>
         </div>
         <div className="ts-esp-outils">
-          {!fixe && <ToucheTable icone={Rocket} marge="serree" onClick={() => tenue.changer({ lieu: { genre: 'fiche', vaisseau: v, retour: s.episode } })}>Fiche</ToucheTable>}
+          {!fixe && <ToucheTable icone={Rocket} marge="serree" onClick={() => { ouvrirVaisseau(acces, v, s.episode); allerA('vaisseaux'); }}>Fiche</ToucheTable>}
           <ToucheTable forme="icone" icone={Settings2} nom={`Régler ${nom} dans ce combat`} onClick={() => ouvrir({ genre: 'reglages', v })} />
         </div>
         {f.ca !== null && (
@@ -184,18 +190,10 @@ function Carte({ s, v }: { s: Scene; v: string }) {
       <Poids s={s} v={v} />
       {fin !== null ? <p className="ts-petit">Il ne joue plus. « Régler » le fait revenir, ou lui rend des points de coque.</p> : (
         <>
-          {membres.length > 0 && (
-            <div className="ts-esp-equipage" role="group" aria-label={`Équipage de ${nom}`}>
-              {membres.map((x) => (
-                <button key={x.cle} type="button" className="ts-esp-membre" aria-pressed={x.cle === choisi} onClick={() => tenue.changer({ membres: { ...choisis, [v]: x.cle } })}>
-                  <PortraitDe personne={{ nom: x.nom, portrait: portraitDe(monde, x.cle) }} taille="s" />
-                  <span><b>{x.nom}</b><small>{x.fait !== null ? 'A agi' : x.postes.map((p) => NOMS_POSTES[p]).join(', ') || 'Sans poste'}</small></span>
-                </button>
-              ))}
-            </div>
-          )}
+          <AuxPostes navire={nom} choisi={choisi} onChoisir={(cle) => tenue.changer({ membres: { ...choisis, [v]: cle } })}
+            membres={membres.map((x) => ({ cle: x.cle, nom: x.nom, portrait: portraitDe(monde, x.cle), dit: x.fait !== null ? 'A agi' : x.postes.map((p) => NOMS_POSTES[p]).join(', ') || 'Sans poste' }))} />
           {meneParJoueurs(c, v)
-            ? membre ? <Actions s={s} v={v} membre={membre.cle} postes={membre.postes} /> : <p className="ts-petit">Personne n’est à bord : « Fiche » le règle.</p>
+            ? membre ? <><PostesInconnus parmi={membre.postes} /><Actions s={s} v={v} membre={membre.cle} postes={membre.postes} /></> : <p className="ts-petit">Personne n’est à bord : « Fiche » le règle.</p>
             : <Actions s={s} v={v} membre={null} postes={fixe ? ['artillerie'] : TOUS_LES_POSTES} />}
         </>
       )}
@@ -212,24 +210,15 @@ function Carte({ s, v }: { s: Scene; v: string }) {
 /** What the rules propose and never do alone: a side is gone, a ship should not be there. */
 export const propositionsDe = (c: Combat, episode: string) => espace.propositions!(c.l as Lecture<ContexteEspace>, `episode:${episode}`);
 
-/** Whether the players' screen shows the order of this fight, and the key that shows it or takes it away. */
-export function MontrerOrdre({ s }: { s: Pick<Scene, 'episode' | 'gestes'> }) {
-  const { fil } = useMonde();
-  const montre = Object.values(fil.ecran.calques).some((x) => x.genre === 'episode' && x.episode === s.episode) || (fil.ecran.vue.genre === 'episode' && fil.ecran.vue.episode === s.episode);
-  const vue = fil.ecran.vue.genre === 'episode' && fil.ecran.vue.episode === s.episode;
-  const cle = Object.entries(fil.ecran.calques).find(([, x]) => x.genre === 'episode' && x.episode === s.episode)?.[0] ?? 'initiative';
-  const basculer = (): void => void s.gestes.jouer(vue ? surFil(fil.ecran.garde ? 'remettre_ecran' : 'masquer', {}) : surFil('calque', { calque: cle, pose: montre ? null : { genre: 'episode', episode: s.episode } }));
-  return <ToucheTable variante="table" choisie={montre} icone={montre ? EyeOff : Eye} disabled={!s.gestes.ouvert} onClick={basculer}>{montre ? 'Retirer l’ordre de l’écran des joueurs' : 'Montrer l’ordre aux joueurs'}</ToucheTable>;
-}
-
 /** The space fight under way: its order, the card of who plays or is looked at, the journal with what waits for an answer. */
-export function CombatEnCours({ episode, c }: { episode: string; c: Combat }) {
+export function CombatEnCours({ episode, c, onListe }: { episode: string; c: Combat; onListe: () => void }) {
   const { regardee, tenue } = useMemoireEspace();
   const gestes = useGestesCombat();
   const monde = useMonde();
   const [panneau, ouvrir] = useState<Panneau | null>(null);
   const s: Scene = { episode, c, gestes, ouvrir };
-  const v = regardee !== null && Object.hasOwn(c.e.vx, regardee) ? regardee : c.e.courant ?? ordre(c)[0]!;
+  const regarde = regardee?.episode === episode && Object.hasOwn(c.e.vx, regardee.v) ? regardee.v : null;
+  const v = regarde ?? c.e.courant ?? ordre(c)[0]!;
   const tetes = tetesDuCombat(s);
   const suivant = tetes.filter((t): t is TeteOrdre => 'nom' in t && !t.hors)[1];
   const conclus = useMemo(() => conclusionsDe(gestes.journal), [gestes.journal]);
@@ -237,10 +226,10 @@ export function CombatEnCours({ episode, c }: { episode: string; c: Combat }) {
   const finie = propositionsDe(c, episode)[0];
   return (
     <div className="ts-esp-combat">
-      <OrdreCombat titre={monde.fil.episodes[episode]?.titre ?? 'Combat spatial'} format="vaisseaux" round={c.e.round} aide="touche les PV pour les changer" onTous={() => tenue.changer({ lieu: { genre: 'tous' } })}
-        tetes={tetes} tour={c.e.courant ?? ''} regardee={regardee} onRegarder={(cle) => tenue.changer({ regardee: cle === c.e.courant ? null : cle })}
+      <OrdreCombat titre={monde.fil.episodes[episode]?.titre ?? 'Combat spatial'} format="vaisseaux" round={c.e.round} aide="touche les PV pour les changer" onTous={onListe}
+        tetes={tetes} tour={c.e.courant ?? ''} regardee={regarde} onRegarder={(cle) => tenue.changer({ regardee: cle === c.e.courant ? null : { episode, v: cle } })}
         suivant={{ ...(suivant ? { precision: suivant.nom } : {}), ...(gestes.ouvert ? {} : { raison: 'Pas maintenant' }), onToucher: () => { tenue.changer({ regardee: null }); void gestes.jouer(surCombat(episode, 'suivant', { depuis_pas: c.e.pas })); } }}
-        onAjouter={() => ouvrir({ genre: 'ajout' })} onFinir={() => { tenue.changer({ lieu: { genre: 'tous' }, regardee: null }); void gestes.jouer(finir(episode)); }} />
+        onAjouter={() => ouvrir({ genre: 'ajout' })} onFinir={() => { tenue.changer({ regardee: null }); onListe(); void gestes.jouer(finir(episode)); }} />
       {finie && <p className="ts-esp-mot" role="status">{espace.dire(finie.dit, {})}</p>}
       <div className="ts-esp-deux">
         <Carte s={s} v={v} />
@@ -250,7 +239,6 @@ export function CombatEnCours({ episode, c }: { episode: string; c: Combat }) {
             lieu={(l) => rounds.get(l.rang) ?? 'Avant ce combat'}
             habiller={(l) => (estDite(l.ligne) && l.ligne.compte ? suiteConclue(s, conclus, l.ligne) : undefined)}
             des={<DesLibres onLancer={(jet) => void gestes.jouer(lancerLibre(jet))} />} />
-          <MontrerOrdre s={s} />
         </div>
       </div>
       {panneau && <PanneauxCombat s={s} panneau={panneau} />}

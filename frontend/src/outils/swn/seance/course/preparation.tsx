@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { bonusInitiative, egalites, general } from '../../../../../../src/outils/swn/seance/course-regles';
 import { POSTES, type Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { NOMS_CLASSES, NOMS_POSTES, PJ, signe } from '../entites/lecture';
+import { PostesInconnus } from '../entites/postes-inconnus';
 import { BlocTable, ClavierNombre, OrdreEgalites, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { DeApp, ImageVaisseau, chiffresDe } from './commun';
 import { deNom } from './modele';
@@ -21,6 +22,7 @@ export function Preparation() {
   return (
     <div className="ts-crs-preparation">
       <div className="ts-crs-colonne">
+        {nous.length > 0 && <PostesInconnus />}
         {nous.map((k) => <Notre key={k} cle={k} />)}
         {absents.length > 0 && (
           <BlocTable famille="ident" titre="Pas encore engagés">

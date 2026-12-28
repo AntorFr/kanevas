@@ -15,17 +15,24 @@
 .ts-sol-nom :where(b) { font-weight: 600; overflow-wrap: anywhere; }
 
 /* ---- The list ---- */
-.ts-sol-combat { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-3) var(--e-4); padding: var(--e-4); }
-.ts-sol-combat + .ts-sol-combat { border-top: 1px solid var(--trait); }
-.ts-sol-en-cours::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); }
-.ts-sol-combat-mots { display: grid; align-content: center; gap: 4px; }
-.ts-sol-combat-mots > :where(.ts-petit) { display: flex; align-items: center; gap: 6px; }
-.ts-sol-combat-mots :where(h2) { font: 500 var(--t-24)/1.2 var(--police-titre); }
+.ts-sol-combats { display: grid; gap: 10px; }
+.ts-sol-combat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 14px var(--e-4); padding: var(--e-4) var(--e-4) var(--e-4) 20px; border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-sol-en-cours { box-shadow: inset 5px 0 0 var(--accent), var(--r-pose); }
+.ts-sol-combat-mots { display: grid; gap: 4px; min-width: 0; }
+.ts-sol-combat-mots > :where(.ts-petit) { display: flex; align-items: center; gap: 8px; }
+.ts-sol-combat-mots :where(h2) { font: 500 var(--t-26)/1.2 var(--police-titre); overflow-wrap: anywhere; }
 .ts-sol-combat-mots > :where(p) { display: flex; align-items: center; gap: var(--e-3); color: var(--texte-2); }
-.ts-sol-combat-touches { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: var(--ecart-h); min-width: 188px; }
-.ts-sol-faces { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: var(--e-3) var(--e-4); }
-.ts-sol-faces > :where(li) { width: 84px; display: grid; justify-items: center; gap: 5px; font-size: var(--t-14); line-height: 1.25; text-align: center; }
+.ts-sol-combat-touches { align-self: center; display: flex; align-items: center; gap: var(--ecart-l); }
+.ts-sol-faces, .ts-sol-personne { grid-column: 1 / -1; }
+.ts-sol-faces { display: flex; flex-wrap: wrap; gap: var(--e-3) 14px; }
+.ts-sol-faces > :where(li) { width: 84px; display: grid; gap: 5px; align-content: start; font-size: var(--t-14); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.ts-sol-face { position: relative; display: block; width: 84px; height: 64px; }
+.ts-sol-face > :where(.ts-camp) { display: block; width: 100%; height: 100%; border-radius: var(--rayon-item); }
+.ts-sol-face > :where(b) { position: absolute; right: 5px; bottom: 5px; padding: 1px 8px; border-radius: 99px; background: var(--voile); color: var(--blanc); font-size: var(--t-14); font-weight: 700; }
 .ts-sol-faces > :where(.ts-sol-reste) { align-self: center; color: var(--texte-2); }
+.ts-sol-genres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
+.ts-sol-genre { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 146px; padding: var(--e-3); }
+.ts-sol-genre :where(b) { font-size: var(--t-18); font-weight: 600; }
 
 /* ---- The preparation ---- */
 .ts-sol-deux { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: var(--e-3); align-items: start; }

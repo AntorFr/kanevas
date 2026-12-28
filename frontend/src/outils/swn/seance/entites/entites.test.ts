@@ -80,6 +80,9 @@ const SOURCES: [string, string][] = [
   ['memoire.ts', readFileSync(new URL('./memoire.ts', import.meta.url), 'utf8')],
   ['monde.tsx', readFileSync(new URL('./monde.tsx', import.meta.url), 'utf8')],
   ['personnages.tsx', readFileSync(new URL('./personnages.tsx', import.meta.url), 'utf8')],
+  ['bord.tsx', readFileSync(new URL('./bord.tsx', import.meta.url), 'utf8')],
+  ['postes-inconnus.tsx', readFileSync(new URL('./postes-inconnus.tsx', import.meta.url), 'utf8')],
+  ['vaisseau.css', readFileSync(new URL('./vaisseau.css', import.meta.url), 'utf8')],
   ['propres.tsx', readFileSync(new URL('./propres.tsx', import.meta.url), 'utf8')],
 ];
 const mots = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, '\'').replace(/\s+/g, ' ').trim();
@@ -177,9 +180,9 @@ test('la fiche d’un PNJ : ses chiffres, ce qu’il révèle, comment le jouer 
 test('la fiche d’un vaisseau : coque en case, systèmes, équipage par poste, ou réglé d’un bloc', async () => {
   const a = await ouvrir();
   const colibri = mots(await rendre(a, { panneau: COLIBRI }));
-  for (const m of ['Le Colibri', 'Frégate', 'sur 20', 'Canon jumelé', 'Moteurs', 'Baie de soin', 'Passerelle Ilse Varn', 'Artillerie Dorian Hale', 'Capitaine Ilse Varn']) assert.ok(colibri.includes(m), m);
+  for (const m of ['Le Colibri', 'Frégate', 'PV sur 20', 'Canon jumelé', 'Moteurs', 'Baie de soin', 'Ilse Varn Passerelle, Capitaine', 'Dorian Hale Artillerie']) assert.ok(colibri.includes(m), m);
   const mante = mots(await rendre(a, { panneau: MANTE }));
-  for (const m of ['Commandement', 'Écrans levés', 'Lance à ions +5 3d6 10 chauffe']) assert.ok(mante.includes(m) || mante.includes('Lance à ions chauffe +5 3d6 10'), `${m} : ${mante}`);
+  for (const m of ['PC par tour', 'à ses jets de 2d6', 'Lance à ions +5 · 3d6']) assert.ok(mante.includes(m), `${m} : ${mante}`);
 });
 
 test('tablette tournée vers les joueurs : la CA et les PV de chacun, − et + ; ni PNJ, ni fiche, ni note ; les panneaux ne rendent rien', async () => {

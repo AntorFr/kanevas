@@ -35,6 +35,9 @@ const { FournisseurMonde } = await charger<typeof import('../entites/monde')>('.
 const { ContexteCoquille } = await charger<typeof import('../../../table/seance/coquille/etat')>('../../../table/seance/coquille/etat.ts');
 const { FournisseurSeanceTenue, tenueFixe } = await charger<typeof import('../../../table/seance/donnees/contexte')>('../../../table/seance/donnees/contexte.tsx');
 const Vaisseaux = (await charger<typeof import('./vaisseaux')>('./vaisseaux.tsx')).default;
+const OngletCombat = (await charger<typeof import('../sol/combat')>('../sol/combat.tsx')).default;
+const LC = await charger<typeof import('../sol/liste-combats')>('../sol/liste-combats.ts');
+const MS = await charger<typeof import('../sol/memoire')>('../sol/memoire.ts');
 const VueJoueurs = (await charger<typeof import('./vue-joueurs')>('./vue-joueurs.tsx')).default;
 
 const [ILSE, DORIAN, TEO, MINA, COLIBRI, MANTE] = ['pj.ilse-varn', 'pj.dorian-hale', 'pj.teo-brandt', 'pj.mina-ostrow', 'vaisseau.le-colibri', 'vaisseau.la-mante'];
@@ -71,42 +74,87 @@ const pv = (c: Combat, v: string): number => L.chiffresCombat(c, v).pv!;
 const noms = (l: readonly { nom: string }[]): string[] => l.map((x) => x.nom);
 const dernier = <T>(o: Record<string, T>): string => Object.keys(o).at(-1)!;
 
-async function rendre(a: AccesSeance, quoi: { montrable?: boolean } = {}): Promise<string> {
-  const [seance, preparation, fil, monde] = await Promise.all([a.lireSeance(), a.lirePreparation(), a.lireFil(), mondeDe(a)]);
-  const coquille = { onglet: 'vaisseaux' as const, onglets: ['notes', 'vaisseaux'] as const, allerA: () => {}, panneau: null, ouvrir: () => {}, fermer: () => {}, montrable: quoi.montrable ?? false, rendreMontrable: () => {} };
+/** The tab « Combat », or the tab « Vaisseaux ». */
+async function rendre(a: AccesSeance, quoi: { montrable?: boolean; onglet?: 'combat' | 'vaisseaux'; ctx?: MondeLu['ctx'] } = {}): Promise<string> {
+  const onglet = quoi.onglet ?? 'combat';
+  const [seance, preparation, fil, lu] = await Promise.all([a.lireSeance(), a.lirePreparation(), a.lireFil(), mondeDe(a)]);
+  const monde = quoi.ctx === undefined ? lu : { ...lu, ctx: quoi.ctx };
+  const coquille = { onglet, onglets: ['notes', 'combat', 'vaisseaux'] as const, allerA: () => {}, panneau: null, ouvrir: () => {}, fermer: () => {}, montrable: quoi.montrable ?? false, rendreMontrable: () => {} };
   return renderToStaticMarkup(h(FournisseurSeanceTenue, { tenue: tenueFixe({ etat: 'ouverte', acces: a, seance, preparation, fil }) } as never,
-    h(ContexteCoquille.Provider, { value: coquille }, h(FournisseurMonde, { monde } as never, h(Vaisseaux)))));
+    h(ContexteCoquille.Provider, { value: coquille }, h(FournisseurMonde, { monde } as never, h(onglet === 'combat' ? OngletCombat : Vaisseaux)))));
 }
 
-test('l’onglet liste les combats de la scène en cours, les ouvre, et dit où chacun en est', async () => {
+const liste = (m: MondeLu) => LC.tousLesCombats(m).map((x) => [x.genre, x.episode ?? x.cle, x.statut]);
+test('l’onglet « Combat » mêle les combats au sol et en vaisseau, celui de la scène d’abord, et s’ouvre sur celui en cours', async () => {
   const { a, jouer, monde } = await partie();
-  let r = L.rencontresDe(await monde());
-  assert.deepEqual(r.ici.map((x) => [x.id, x.etat]), [['accrochage', 'finie']], 'celui que la séance a déjà joué');
-  assert.match(await rendre(a), /Rejouer/);
-  const cle = L.cleAOuvrir(await monde(), 'accrochage', (await a.lireSeance()).scenarios);
-  assert.equal(cle, EP);
-  await jouer(G.ouvrirPrepare(cle, 'accrochage'));
-  r = L.rencontresDe(await monde());
-  assert.deepEqual(r.ici.map((x) => [x.id, x.etat]), [['accrochage', 'finie'], [EP, 'preparation']]);
-  assert.deepEqual(noms(r.ici[1]!.engages).sort(), ['La Mante', 'Le Colibri']);
-  assert.equal(L.enCoursIci(r), null, 'un combat à préparer ne s’ouvre pas tout seul');
+  assert.deepEqual(liste(await monde()), [['espace', 'accrochage', 'fini'], ['sol', 'embuscade-au-relais', 'fini']], 'la scène en cours, puis les autres');
+  const html = await rendre(a);
+  for (const m of ['Rejouer : Accrochage dans le sillage', 'Rejouer : Embuscade au relais', 'En vaisseau', 'Au sol', 'Nouveau combat']) assert.ok(html.includes(m), m);
+  const x = LC.tousLesCombats(await monde())[0]!;
+  const { episode, commande } = LC.ouvrirCombatPrepare(await monde(), { genre: 'espace', element: x.element! }, (await a.lireSeance()).scenarios);
+  assert.equal(episode, EP);
+  await jouer(commande);
+  let l = LC.tousLesCombats(await monde());
+  assert.deepEqual([l.filter((y) => y.genre === 'espace').length, l[0]!.episode, l[0]!.statut], [1, EP, 'preparation'], 'une ligne par combat préparé : la dernière fois');
+  assert.deepEqual(noms(l[0]!.adversaires), ['La Mante'], 'en face, jamais le vaisseau des joueurs');
+  assert.equal(LC.combatEnCours(l), null, 'un combat à préparer ne s’ouvre pas tout seul');
   await jouer(cmd(EP, 'debuter'));
-  r = L.rencontresDe(await monde());
-  assert.equal(L.enCoursIci(r), EP);
+  assert.equal(LC.combatEnCours(LC.tousLesCombats(await monde())), EP);
   assert.match(await rendre(a), /Tour suivant/, 'l’onglet s’ouvre sur le combat en cours');
   await jouer(G.surFil('lancer', { scene: 'quai', mise_en_place: 'tout' }));
-  r = L.rencontresDe(await monde());
-  assert.deepEqual([r.ici.length, r.ailleurs.map((x) => x.id)], [0, [EP]], 'resté ouvert dans une autre scène, il se retrouve');
+  l = LC.tousLesCombats(await monde());
+  assert.deepEqual([l[0]!.episode, l[0]!.ici], [EP, false], 'resté ouvert dans une autre scène, il est en tête');
+  // The list, chosen by hand, holds until the tab is left.
+  MS.ouvrirCombat(a, null);
+  assert.match(await rendre(a), /Reprendre : Accrochage dans le sillage/);
 });
 
-test('une rencontre jamais ouverte se lit sur son élément, avec ses vaisseaux', async () => {
-  const { monde } = await partie();
+test('un combat en vaisseau jamais ouvert se lit sur son élément, avec qui sera en face', async () => {
+  const { monde } = await partie('quai');
   const m = await monde();
   const { accrochage: _joue, ...episodes } = m.fil.episodes;
-  const [r] = L.rencontresDe({ ...m, fil: { ...m.fil, episodes } }).ici;
-  assert.deepEqual([r!.episode, r!.etat, r!.element], [null, 'prete', 'accrochage']);
-  assert.ok(r!.engages.length >= 2);
+  const [r] = L.combatsEspace({ ...m, fil: { ...m.fil, episodes } });
+  assert.deepEqual([r!.episode, r!.statut, r!.element, r!.scene?.cle, noms(r!.adversaires)], [null, 'prepare', 'accrochage', 'sillage', ['La Mante']]);
   assert.equal(L.cleAOuvrir({ fil: { ...m.fil, episodes, scene: 'b.sillage' } }, 'accrochage', [{ position: 1, fiche: 'x', prefixe: 'b' }] as never), 'b.accrochage', 'le second scénario garde son préfixe');
+});
+
+test('deux combats en cours à la fois : la scène en cours tranche, sinon la liste', async () => {
+  const x = { genre: 'sol' as const, cle: 'a', element: null, episode: 'a', titre: 'A', scene: null, ici: false, statut: 'cours' as const, round: 1, adversaires: [] };
+  assert.equal(LC.combatEnCours([x, { ...x, cle: 'b', episode: 'b' }]), null);
+  assert.equal(LC.combatEnCours([x, { ...x, cle: 'b', episode: 'b', ici: true }]), 'b');
+});
+
+test('une compétence de poste inconnue du catalogue se dit, elle ne compte pas en silence', async () => {
+  const { a, c } = await combat();
+  assert.doesNotMatch(await rendre(a), /introuvable/, 'toutes connues : rien');
+  const { natures } = CONTEXTE_ESSAI.personnages.catalogue;
+  const sans = structuredClone(CONTEXTE_ESSAI);
+  sans.personnages.catalogue.natures.competences = (natures.competences as { cle: string }[]).filter((x) => x.cle !== 'pilotage' && x.cle !== 'tir') as never;
+  assert.equal((await c()).e.courant, COLIBRI);
+  M.memoireEspace(a).changer({ membres: { [COLIBRI]: ILSE } });
+  const carte = await rendre(a, { ctx: sans });
+  assert.match(carte, /Compétence introuvable au catalogue des personnages/);
+  assert.match(carte, /« pilotage » \(Passerelle\)/);
+  assert.doesNotMatch(carte, /« tir »/, 'sur la carte, seulement les postes de celui qu’on touche');
+  M.ouvrirVaisseau(a, COLIBRI);
+  assert.match(await rendre(a, { ctx: sans, onglet: 'vaisseaux' }), /« pilotage » \(Passerelle\), « tir » \(Artillerie\)/);
+});
+
+test('une seule coque : ce que le combat enlève se lit pareil dans la galerie, la fiche et la carte, et le vaisseau n’y est qu’une fois', async () => {
+  const { a, jouer, c, monde } = await combat();
+  await jouer(G.surNavire(MANTE, 'pv', { delta: -4 }), G.surNavire(MANTE, 'systeme', { id: 'lance-a-ions', etat: 'desactive' }));
+  assert.equal(pv(await c(), MANTE), 17);
+  const galerie = await rendre(a, { onglet: 'vaisseaux' });
+  assert.match(galerie, /<strong>17<\/strong> PV/);
+  assert.equal(galerie.match(/Ouvrir la fiche de La Mante"/g)?.length, 1);
+  assert.match(galerie, /En combat/);
+  M.ouvrirVaisseau(a, MANTE, EP);
+  const fiche = await rendre(a, { onglet: 'vaisseaux' });
+  assert.match(fiche, /value="17"/);
+  assert.match(fiche, /Revenir au combat/);
+  assert.match(fiche, /Accrochage dans le sillage/, 'la fiche d’un vaisseau du MJ dit dans quel combat il est');
+  assert.deepEqual(L.combatsAvec(await monde(), MANTE).map((x) => x.episode), [EP]);
+  assert.equal((await c()).navire(MANTE)!.systemes['lance-a-ions']!.etat, 'desactive');
 });
 
 test('finir laisse les dégâts, rouvrir reprend le combat, le départ remet l’adversaire à neuf', async () => {
@@ -116,6 +164,7 @@ test('finir laisse les dégâts, rouvrir reprend le combat, le départ remet l�
   const avant = pv(await c(), MANTE);
   await jouer(G.finir(EP));
   assert.equal((await monde()).fil.episodes[EP]!.statut, 'fini');
+  assert.equal(LC.tousLesCombats(await monde()).find((x) => x.episode === EP)!.tour, null, 'fini, ce n’est plus le tour de personne');
   const cloture = G.clotureDe(await journal(), EP)!;
   await jouer(G.surSocle('annuler', { cible: cloture }));
   assert.equal((await monde()).fil.episodes[EP]!.statut, 'en_cours');
@@ -344,21 +393,21 @@ test('un vaisseau improvisé à la table entre avec sa coque saisie, et se garde
   assert.deepEqual((({ pv: p, ca, armure, vitesse }) => [p, ca, armure, vitesse])(L.chiffresCombat(await c(), v)), [18, 13, 3, 2]);
   assert.equal(L.offresArmes(await c(), v).armes[0]!.arme.nom, 'Harpon');
   assert.equal((await c()).navire(v)!.source, null);
-  M.memoireEspace(a).changer({ regardee: v });
+  M.memoireEspace(a).changer({ regardee: { episode: EP, v: v! } });
   assert.match(await rendre(a), /Garder au catalogue/);
   const [e] = await jouer(G.surNavire(v, 'garder'));
   assert.match(JSON.stringify(e!.durables), /creer_fiche/, 'le bilan de la séance créera la fiche');
   assert.equal(G.gardeDe(await journal(), v), e!.id);
   await jouer(G.surSocle('annuler', { cible: e!.id }));
   assert.equal(G.gardeDe(await journal(), v), null, 'et on peut y renoncer');
-  M.memoireEspace(a).changer({ regardee: MANTE });
+  M.memoireEspace(a).changer({ regardee: { episode: EP, v: MANTE! } });
   assert.doesNotMatch(await rendre(a), /Garder au catalogue/, 'un vaisseau du catalogue y est déjà');
 });
 
 test('un combat improvisé s’ouvre vide dans la scène en cours et se compose ensuite', async () => {
   const { jouer, c, monde } = await partie('quai');
   await jouer(G.ouvrirImprovise('combat-spatial-1', 'Une rencontre'));
-  assert.deepEqual(L.rencontresDe(await monde()).ici.map((x) => [x.titre, x.etat, x.element]), [['Une rencontre', 'preparation', null]]);
+  assert.deepEqual(L.combatsEspace(await monde()).filter((x) => x.ici).map((x) => [x.titre, x.statut, x.element]), [['Une rencontre', 'preparation', null]]);
   await jouer(cmd('combat-spatial-1', 'composer', { ajouter: { source: { participant: COLIBRI }, camp: 'joueurs' } }));
   assert.deepEqual(L.ordre(await c('combat-spatial-1')), [COLIBRI]);
 });
@@ -432,15 +481,24 @@ test('la fiche détaillée et la carte de combat sont deux choses ; la fiche s�
   assert.match(carte, /aria-label="Carte de combat de Le Colibri"/);
   assert.match(carte, /Au lieu du poste/);
   M.ouvrirVaisseau(a, MANTE);
-  const fiche = await rendre(a);
+  const fiche = await rendre(a, { onglet: 'vaisseaux' });
   assert.match(fiche, /aria-label="Fiche de La Mante"/);
   assert.doesNotMatch(fiche, /Au lieu du poste|Tour suivant/);
-  M.memoireEspace(a).changer({ lieu: { genre: 'tous' } });
-  const liste = await rendre(a);
+  M.memoireEspace(a).changer({ fiche: null });
+  const liste = await rendre(a, { onglet: 'vaisseaux' });
   assert.match(liste, /aria-label="Ouvrir la fiche de Le Colibri"/);
   assert.match(liste, /aria-label="Ouvrir la fiche de La Mante"/);
   assert.match(liste, /Au catalogue/);
-  assert.equal((liste.match(/ts-principal/g) ?? []).length, 1, 'une seule touche pleine');
+  assert.doesNotMatch(liste, /Reprendre|Rejouer|Nouveau combat/, 'les combats sont dans « Combat »');
+  // Who flies it finds a ship as well as its name.
+  M.memoireEspace(a).changer({ recherche: 'dorian' });
+  const trouves = [...(await rendre(a, { onglet: 'vaisseaux' })).matchAll(/aria-label="Ouvrir la fiche de ([^"]+)"/g)].map((x) => x[1]);
+  assert.deepEqual(trouves, ['Le Colibri']);
+  // A sheet of the catalogue is read, never set.
+  M.memoireEspace(a).changer({ recherche: '', fiche: { catalogue: 'le-butor' } });
+  const lue = (await rendre(a, { onglet: 'vaisseaux' })).split('aria-label="Fiche de Le Butor"')[1]!;
+  assert.match(lue, /pas dans la séance/);
+  assert.doesNotMatch(lue, /<button|<input/);
 });
 
 test('les joueurs voient l’ordre et le nom de qui joue, aucun chiffre ; la tablette montrée non plus', async () => {
@@ -459,8 +517,11 @@ test('les joueurs voient l’ordre et le nom de qui joue, aucun chiffre ; la tab
   assert.match(dessin({ ...donnees, tour: null, a_suivre: true }), /À suivre/);
   assert.equal(dessin({ ...donnees, phase: 'preparation' }), '');
   const tablette = (await rendre(a, { montrable: true })).replace(/<[^>]+>/g, ' ');
-  assert.match(tablette, /Le Colibri/);
-  assert.doesNotMatch(tablette, /\d|PV|Mante/);
+  assert.match(tablette, /Au tour de Le Colibri/);
+  assert.doesNotMatch(tablette.replace('Round 1', ''), /\d|PV|Mante/);
+  const flotte = (await rendre(a, { montrable: true, onglet: 'vaisseaux' })).replace(/<[^>]+>/g, ' ');
+  assert.match(flotte, /Le Colibri/);
+  assert.doesNotMatch(flotte, /\d|PV|Mante/);
 });
 
 test('le journal du combat se range par round, et chaque conclusion garde sa ligne', async () => {

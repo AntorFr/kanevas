@@ -8,10 +8,10 @@ import { BlocTable, ChoixVisibilite, ClavierNombre, OrdreEgalites, Reglage, Touc
 import { NOMS_POSTES, PJ, portraitDe, signe } from '../entites/lecture';
 import { PortraitDe } from '../entites/commun';
 import { useMonde } from '../entites/monde';
+import { PostesInconnus } from '../entites/postes-inconnus';
 import { Image, propositionsDe, type Scene } from './combat';
 import { nommer, surCombat, surNavire, useGestesCombat } from './gestes';
 import { campDe, chiffresCombat, egalites, estInstallation, nomDe, ordre, type Combat } from './lecture';
-import { useMemoireEspace } from './memoire';
 import { PanneauxCombat, ditNavire, type Panneau } from './panneaux';
 
 const MANQUES = { combat_introuvable: 'sa fiche de combat est introuvable', coque_illisible: 'sa coque ne se lit pas', participant_absent: 'il n’est pas dans la séance', deja_engage: 'il est déjà dans ce combat' } as const;
@@ -50,10 +50,9 @@ function Initiative({ s, v }: { s: Scene; v: string }) {
 }
 
 /** The fight before it begins: who is there, who flies what, the initiatives, the ties. Nothing starts by itself. */
-export function PreparerCombat({ episode, c }: { episode: string; c: Combat }) {
+export function PreparerCombat({ episode, c, onListe }: { episode: string; c: Combat; onListe: () => void }) {
   const monde = useMonde();
   const gestes = useGestesCombat();
-  const { tenue } = useMemoireEspace();
   const [panneau, ouvrir] = useState<Panneau | null>(null);
   const s: Scene = { episode, c, gestes, ouvrir };
   const tous = ordre(c);
@@ -66,7 +65,7 @@ export function PreparerCombat({ episode, c }: { episode: string; c: Combat }) {
     <div className="ts-esp-preparer">
       <header>
         <div><h2>{monde.fil.episodes[episode]?.titre ?? 'Combat spatial'}</h2><span className="ts-petit">À préparer. Qui n’a pas d’initiative la lance au début.</span></div>
-        <ToucheTable icone={ArrowLeft} onClick={() => tenue.changer({ lieu: { genre: 'tous' } })}>Tous les combats</ToucheTable>
+        <ToucheTable icone={ArrowLeft} onClick={onListe}>Tous les combats</ToucheTable>
         <ToucheTable icone={Plus} onClick={() => ouvrir({ genre: 'ajout' })}>Ajouter un vaisseau</ToucheTable>
         <ToucheTable variante="principal" disabled={!gestes.ouvert || tous.length === 0} precision={tous.length === 0 ? 'aucun vaisseau' : undefined} onClick={() => void gestes.jouer(surCombat(episode, 'debuter'))}>Débuter le combat</ToucheTable>
       </header>
@@ -88,6 +87,7 @@ export function PreparerCombat({ episode, c }: { episode: string; c: Combat }) {
                 <ClavierNombre nom={`Le d8 de ${nomDe(c, v)}`} de={1} a={8} colonnes={8} hauteur={48} disabled={!gestes.ouvert} dit={(d) => `Dé ${d}`} onChoisir={(d) => void gestes.jouer(surCombat(episode, 'initiative', { vaisseau: v, de: d }))} />
                 <Initiative s={s} v={v} />
                 <Equipage s={s} v={v} />
+                <PostesInconnus />
               </BlocTable>
             );
           })}

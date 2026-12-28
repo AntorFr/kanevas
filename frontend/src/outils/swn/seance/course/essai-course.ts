@@ -9,7 +9,10 @@ import { monterJeu } from '../../../table/seance/donnees/jeu';
 import { accesMoteur } from '../../../table/seance/donnees/moteur';
 import type { AccesSeance } from '../../../table/seance/donnees/port';
 import type { OutilSeance } from '../../../table/seance/modules';
-import { OUTIL_ESSAI, paquetEssai } from '../entites/essai-entites';
+import { CONTEXTE_ESSAI as DE_POSTE, OUTIL_ESSAI, paquetEssai } from '../espace/essai-espace';
+
+/** The catalogue with the skills the posts of a ship roll: without them every post counts as untrained, and the screen says so. */
+export const CONTEXTE_ESSAI = DE_POSTE;
 
 export const COURSE_JOUEE = 'course-des-epaves';
 export const COURSE_ESSAI = 'course-du-chenal';

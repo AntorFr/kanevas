@@ -312,13 +312,15 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     await verifier(p);
     await capturer(p, 'vaisseau');
     // The space fight of the example names its captain: the post changes hands, and comes back.
-    await touche(p, 'Poste Capitaine : Ilse Varn, changer').click();
-    await p.waitForSelector('[role=dialog]');
+    await touche(p, 'Changer les postes de Le Colibri').click();
+    await p.waitForSelector('button[aria-label="Ilse Varn, Capitaine"][aria-pressed="true"]');
     await verifier(p);
-    await touche(p, 'Dorian Hale').click();
-    await p.waitForSelector('button[aria-label="Poste Capitaine : Dorian Hale, changer"]');
+    await touche(p, 'Dorian Hale, Capitaine').click();
+    await p.waitForSelector('button[aria-label="Dorian Hale, Capitaine"][aria-pressed="true"]');
+    await p.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).click();
+    await p.waitForSelector('.ts-nav-membre:has-text("Dorian Hale"):has-text("Capitaine")');
     await touche(p, 'Annuler').click();
-    await p.waitForSelector('button[aria-label="Poste Capitaine : Ilse Varn, changer"]');
+    await p.waitForSelector('.ts-nav-membre:has-text("Ilse Varn"):has-text("Capitaine")');
     await fermerPage(p);
   });
 
