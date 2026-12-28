@@ -138,12 +138,23 @@ export type EtatPaquet = z.infer<typeof schemaEtatPaquet>;
  * passes `schemaEntree`; an entry that could not be read is kept as it came and is not checked here (`repliEntreeIllisible`).
  * `public` is always a readable part or `null`: an uploaded public part that is not JSON, or that fails
  * `schemaPartPublique`, is filed as `null`, so that the entry is read by the GM alone.
+ *
+ * Two flags say what the server set aside (§ 11.4, step 3), so that the app counts as the server does:
+ *
+ * - `pliee: false`: the entry is filed but was never folded; none of its effects counts. ABSENT means folded: a row never
+ *   carries `pliee: true`, so that one journal has one print.
+ * - `sorte`: present only with the reserved kind, the COLUMN of an entry that could not be read; the entry of such a row is
+ *   whatever was received, and is never read as an entry, even when it happens to pass `schemaEntree`.
  */
 export const schemaLigneJournalPaquet = z.strictObject({
   rang: z.int().min(1),
   entree: z.unknown(),
   public: schemaPartPublique.nullable(),
+  pliee: z.literal(false).optional(),
+  sorte: z.literal(SORTE_ILLISIBLE).optional(),
 });
+/** One row of the journal of a package (§ 11.2). */
+export type LigneJournalPaquet = z.infer<typeof schemaLigneJournalPaquet>;
 
 /**
  * A ready start for someone who may walk in without notice (§ 4.2, § 11.2 `reserve`): `source` is the durable identity the

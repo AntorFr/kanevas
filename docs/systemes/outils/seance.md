@@ -40,7 +40,7 @@ Every schema is a strict zod: an unknown field is refused. A default the model s
 | `types-fil.ts` | the state of the thread (what the GM shows: view, layers, asked sound, counters, marks, finds, notes, displays), its eighteen commands, and the view built for the players' screen |
 | `elements.ts` | the twelve genres of element of preparation the core owns, an approach and its roll, the seven effects of an action, the setting-up of a scene |
 | `manifeste.ts` | the manifest of a display, what it keeps from the table, the messages between the page and its isolated frame |
-| `paquet.ts` | the package the app takes away and its published schema `kanevas:table/seance/paquet/1`, the lease, the upload and its answer, the refusals of taking away, the entry filed in place of one that could not be read |
+| `paquet.ts` | the package the app takes away and its published schema `kanevas:table/seance/paquet/1`, the lease, the upload and its answer, the refusals of taking away, the entry filed in place of one that could not be read, and how a row of the journal says that the server set it aside (never folded, or unreadable) |
 | `portes.ts` | the bodies and the answers of the doors: sessions, composition, elements in batch, preparation, journal and its side journals, batches of commands, the players' view; the names of the assistant's tools |
 
 | File (under `src/outils/swn/seance/`) | What it freezes |

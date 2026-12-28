@@ -4,10 +4,11 @@ import { test } from 'node:test';
 
 import { z } from 'zod';
 
+import { lireJournal } from './appliquer.js';
 import { MOTIF_SORTE } from './entree.js';
 import {
   HORS_EMPREINTE, ID_SCHEMA_PAQUET, REFUS_EMPORT, VERSION_FORMAT, entreeLisible, origineJournal, repliEntreeIllisible, schemaBail,
-  schemaBailDemande, schemaJsonPaquet, schemaPaquet, schemaRemontee, schemaRemonteeReponse,
+  schemaBailDemande, schemaJsonPaquet, schemaLigneJournalPaquet, schemaPaquet, schemaRemontee, schemaRemonteeReponse,
 } from './paquet.js';
 
 const SHA = 'c'.repeat(64);
@@ -127,4 +128,28 @@ test('une entrée illisible reste rangée : ses colonnes obligatoires viennent d
   assert.equal(entreeLisible('{"v":9}'), false);
   assert.equal(entreeLisible(JSON.stringify({ v: 1, id: 'a7.12', le: recuLe, sorte: 'table/fil:noter', forme: 1, regles: 1,
     acteur: { role: 'mj', porte: 'app' }, donnees: {}, ecarts: [], annulable: 'toujours' })), true);
+});
+
+test('une ligne du journal du paquet dit ce que le serveur a mis de côté : non pliée, ou illisible', () => {
+  const entree = { v: 1, id: 'a7.12', le: '2031-03-05T08:00:00.000Z', sorte: 'table/fil:noter', forme: 1, regles: 1,
+    acteur: { role: 'mj', porte: 'app' }, donnees: {}, ecarts: [], annulable: 'toujours' };
+  const lignes = [
+    { rang: 1, entree, public: null },
+    { rang: 2, entree: { ...entree, id: 'a7.13' }, public: null, pliee: false },
+    { rang: 3, entree: { ...entree, id: 'a7.14' }, public: null, pliee: false, sorte: 'table/socle:illisible' },
+    { rang: 4, entree: 'pas du json {', public: null, pliee: false, sorte: 'table/socle:illisible' },
+  ];
+  const p = schemaPaquet.parse(paquet({ journal: { dernier_rang: 4, entrees: lignes } }));
+  assert.deepEqual(p.journal.entrees, lignes);
+  const lu = lireJournal(p.journal.entrees);
+  assert.deepEqual(lu.map((l) => ('illisible' in l ? 'illisible' : l.pliee)), [true, false, 'illisible', 'illisible'],
+    'le noyau lit la ligne comme le serveur l\'a rangée');
+  const ligne = lignes[0]!;
+  assert.equal(schemaLigneJournalPaquet.safeParse({ ...ligne, pliee: true }).success, false, 'pliée se dit par l\'absence : une seule écriture');
+  assert.equal(schemaLigneJournalPaquet.safeParse({ ...ligne, sorte: 'table/fil:noter' }).success, false, 'seule la sorte réservée se dit ici');
+  assert.equal(schemaLigneJournalPaquet.safeParse({ ...ligne, refus: 'x' }).success, false, 'le refus ne descend pas');
+  const publie = schemaJsonPaquet as unknown as { properties: { journal: { properties: { entrees: { items: { properties: Record<string, unknown>; required: string[] } } } } } };
+  const ligneDuSchema = publie.properties.journal.properties.entrees.items;
+  assert.deepEqual(Object.keys(ligneDuSchema.properties).sort(), ['entree', 'pliee', 'public', 'rang', 'sorte']);
+  assert.equal(ligneDuSchema.required.includes('pliee') || ligneDuSchema.required.includes('sorte'), false);
 });
