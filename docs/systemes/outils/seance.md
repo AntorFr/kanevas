@@ -2,7 +2,7 @@
 
 Preparing a session and running it at the table: a journal of entries, state documents folded from it, a players' screen, play without a connection on the tablet. Two tools: the core `table/seance` (module `table`) and the rules of a game system, `swn/seance` (module `swn`). Code: `src/outils/table/` (declaration, activation rule, and the pure folder `seance/`), `src/outils/swn/seance/` (the rules side), `src/routes/import-table.ts` (the token door), `src/db/migrations/0070-seance.sql` (the tables `seance_*`).
 
-This page is a skeleton: it states what is frozen today — the two tools, the frontier between them, the contracts of the server and of the page, the pure core that folds the journal, and the four decisions. The services, the doors and the screens are written into it as they land.
+Stub mode sows an invented universe, « Les Confins d'essai » (`src/bouchon/semis/seance.ts`): a session ready to open, with three scenes, both kinds of fight and a race, and a second one still to be prepared.
 
 ## The two tools
 
@@ -183,7 +183,7 @@ Handing a participant to an account is not a tool: it gives a right. A write tha
 
 ## The report
 
-`GET` and `PUT …/seances/:cle/report` (`src/outils/table/seance/report.ts`, `src/outils/table/routes-report.ts`), over `services/table/report.ts`. The GM only, online, on a session no device holds, open or closed. Closing a session reports nothing.
+`GET` and `PUT …/seances/:cle/report` (`src/outils/table/seance/report.ts`, `src/outils/table/routes-report.ts`), over `services/table/report.ts`. The GM only, online, on a session no device holds, open or closed. Closing a session reports nothing. A token may report too, and the agent has a tool for it: reporting writes sheets after the game, it does not play; the journal keeps the author.
 
 - One write is for ONE participant: its sheet, the fate of its durable actions and the entry `table/socle:reporter` are one transaction. A gesture sent again is answered again and writes nothing.
 - `empreinte` is the print of the lines that were read. A sheet or a session that moved since answers 409 `report_perime`.
@@ -221,7 +221,7 @@ Nature `profils`, two levels. A profile inherits from a `base`: figures it does 
 
 One hull, one place: the card of a ship, the notes and the space fight read and write the document `entite:<ship>`; the race keeps its own copies. The combat sheet is frozen RESOLVED at the start. The figures in play come from three layers, the last that speaks wins: the sheet, what the encounter adjusts, what the GM sets. Those aboard hold the ship. The durable state (`swn_vaisseaux_etat`) is written by the report only, over the version read; no row means intact, and only what differs is stored.
 
-A ship has one set of figures. What the GM changes at the table (AC, armour, speed, hull at most, weapons, crew figures) and that differs from the sheet is a durable action, `regler_fiche` or `armer_fiche`: the report shows it as a line done by hand (`direDurable`), with what became of it since. A weapon to dodge belongs to an installation, never to a ship.
+A ship has one set of figures. What the GM changes at the table (AC, armour, speed, hull at most, weapons, crew figures) and that differs from the sheet is a durable action, `regler_fiche` or `armer_fiche`: the report offers each change as a line of its own and writes the ticked ones into the combat sheet. A design is never modified: on a hull taken from one, the change is an adjustment of the sheet. A weapon to dodge belongs to an installation, never to a ship.
 
 ### The combat sheets of ships
 
@@ -307,7 +307,7 @@ and `Entourage` (`donnees/entourage.ts`: adventures, members, what was played ap
 - One reading, `GET …/preparation`, plus the elements the session owns. Every write is followed by a new reading.
 - A refusal because somebody else wrote reads the session again under its message. An element changed elsewhere is not overwritten.
 - Under a lease the page reads and writes nothing; it offers to take the session back from the device (`emporter/rompre.tsx`).
-- The form of an element comes from its schema. A kind the page has no schema for is edited from the shape of its data, or as JSON.
+- The form of an element comes from its schema. An encounter, a space fight and a race have forms of their own: no key to type, no JSON. Another kind with no schema on the page is edited from the shape of its data, or as JSON.
 - Each `quoi` of a missing thing has a name, a remedy and a place to go (`REMEDES`, `textes.ts`), held by a test.
 - A participant is written back with the source that was read. One that comes from no sheet is named, and nothing is written.
 - « Ouvrir la séance » leads to the game screen, which opens the session.
@@ -353,7 +353,7 @@ The game screen is a shell (`coquille/`): the bar, the tabs, the centre, the rig
 
 `accueil/` is the first screen of the app. It reads the device only (`donnees/accueil.ts`, over the bridge); the site is asked for one thing, the sessions one may bring down. It never starts nor stops a sound, and never shows an image marked as a surprise. Its address is `/table` (`CHEMIN_ACCUEIL_APP`, `frontend/src/ecrans/seance-accueil.tsx`).
 
-`journal/` holds ONE reading of the journal per open session (`tenue.ts`): the whole of it once, then its tail after each signal. An undone line stays, struck out; the line of the undo carries « Rétablir ». The banner offers the way back for six seconds after each gesture of the GM. None of it is in the page while the tablet is shown to the players. The last roll floats over the centre only where no journal is in sight (`jetFlotte`): not in its panel, nor in the tabs « Combat », « Vaisseaux » and « Course ».
+`journal/` holds ONE reading of the journal per open session (`tenue.ts`): the whole of it once, then its tail after each signal. An undone line stays, struck out; the line of the undo carries « Rétablir ». A banner offers the way back for six seconds after a gesture of the GM; it covers no key, and where the journal is in sight its « Annuler » is enough. None of it is in the page while the tablet is shown to the players. The last roll floats over the centre only where no journal is in sight (`jetFlotte`): not in its panel, nor in the tabs « Combat », « Vaisseaux » and « Course ».
 
 ### Taking a session away and bringing it back
 
@@ -387,7 +387,7 @@ opening of a session.
 - Volumes belong to the device and are never written in the session. « Tout couper » in the game is a command of the
   session (`table/fil:sons_couper`), undone like any gesture.
 - A session that is prepared and never opened has no thread: its GM is offered « Ouvrir la séance », with what the
-  preparation still misses. The menu of the bar closes the session and reopens it; closing is not undone, it is reopened.
+  preparation still misses. The menu of the bar closes the session and reopens it; closing is not undone, it is reopened. Closing asks first, saying what is still open, and the sounds stop.
 - `/table` is the home of the app, outside the frame. Outside the app it answers « Page introuvable. » and reads nothing.
 - The gestures every part shares are in `gestes.ts` (`commandeFil`, `commandeSocle`, `direEchec`).
 
@@ -410,7 +410,7 @@ opening of a session.
 - The alert never blinks. `clignote: false` removes its two slow beams.
 - A display (artefact) lives in a sandboxed frame: scripts, never the same origin. It receives `kanevas.artefact` (`pour`, `reglages`, `etat`); only the copy of the GM is listened to, for a change of state. Its files come from a ZIP archive: AD-seance-5, [ad-seance-5](../../adr/ad-seance-5-a-display-runs-in-an-isolated-frame.md).
 - A field of a display follows a counter shown to the players, or what an episode publishes in its shape (`artefacts/publications.ts`). Its fields are shown in the order of the list `ordre` the deposit writes, never in that of an object.
-- The order of a fight is drawn by `OrdreJoueurs`, which knows no rule; the module of a fight calls it from its `vueJoueurs`.
+- The order of a fight is drawn by `OrdreJoueurs`, which knows no rule; the module of a fight calls it from its `vueJoueurs`. One order at a time: the last fight shown replaces the other.
 - Its colours are in `ui/palette.css` (`.ts-vue-joueurs`): they do not depend on the theme.
 
 ### The characters
@@ -427,7 +427,7 @@ opening of a session.
 
 ### The fights on the ground
 
-`frontend/src/outils/swn/seance/sol/` fills the tab « Combat », gives the panel `combat-sol` and draws `swn/sol` on the players' screen.
+The tab « Combat » opens both kinds of fight, on the ground and in space. `frontend/src/outils/swn/seance/sol/` draws the first, gives the panel `combat-sol` and draws `swn/sol` on the players' screen.
 
 - The tab lists the fights of the scene under way first, then the others. A prepared fight opens with one key, and plays again under a new key once it is over.
 - Nothing goes by itself: the app rolls the dice of the opponents, the GM says whom a shot goes to and how much it takes. What waits stands above the journal.
@@ -439,10 +439,11 @@ opening of a session.
 
 ### The ships and the space fight
 
-`frontend/src/outils/swn/seance/espace/` fills the tab « Vaisseaux » and draws `swn/espace` on the players' screen.
+`frontend/src/outils/swn/seance/espace/` draws the space fight, listed by the tab « Combat », and `swn/espace` on the
+players' screen. The tab « Vaisseaux » shows sheets, like « Personnages »: a gallery, then one ship in full page.
 
-- The tab lists the fights of the scene in play, prepared or opened, then the ships of the session and the combat sheets of
-  the catalogue. It opens by itself on the only fight under way in the scene.
+- The ships are those of the session and the combat sheets of the catalogue. The only fight under way in the scene opens
+  by itself.
 - The FIGHT card (figures of the moment, what weighs on the ship, what each post may do) and the DETAILED sheet
   (`entites/fiche-vaisseau`) are two things; the second is reached from the card and from the list.
 - A crew of NPCs is set as a whole, and the app rolls for it. A player's total is typed, or rolled by the app on demand.
@@ -467,7 +468,10 @@ opening of a session.
 
 ### The star map
 
-`frontend/src/outils/swn/seance/carte/` fills the tab « Carte » of the GM, read only.
+`frontend/src/outils/swn/seance/carte/` fills the tab « Carte » of the GM with the standard view of the map, read only.
+« Montrer aux joueurs » puts it on their screen, which then follows the GM's gestures; « Pointer » marks a place or a
+region. The players only see what is public in Kanevas: no list of hidden things, no choice place by place, no framed
+picture.
 
 - It reads one document, `PaquetCarte`: `contributions['swn/seance'].carte` of the package in the app,
   `GET …/outils/swn/seance/carte` on the site. After that nothing is asked of the server.
@@ -475,7 +479,6 @@ opening of a session.
 - A touch takes the nearest place within 30 px; when two are as close, the screen asks which one.
 - While the tablet is shown to the players, the map is computed again at their level: nothing of the GM is in the document.
   From a hidden system the screen goes back to the galaxy.
-- Showing the map on the players' screen and pointing on it are not written.
 
 ## Decisions
 
@@ -489,4 +492,4 @@ opening of a session.
 
 ## To be written with their slices
 
-Showing the star map on the players' screen and pointing on it; the preview of a display in the preparation; telling the app that a sheet changed on the site while the session is away; the counters and the trackers of the moment in the column; renaming or removing a fight, and an opponent made up without a profile.
+The preview of a display in the preparation; telling the app that a sheet changed on the site while the session is away; the counters and the trackers of the moment in the column; renaming or removing a fight, and an opponent made up without a profile.
