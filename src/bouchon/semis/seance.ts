@@ -224,7 +224,7 @@ const CATALOGUE_SEANCE = {
     },
   ],
   vaisseaux_combat: [
-    { cle: 'le-colibri', nom: 'Le Colibri', donnees: { v: 1, fiche: 'le-colibri', portrait: 'portrait-le-colibri', coque: { source: 'conception', conception: 'le-colibri' }, equipage: { genre: 'joueurs' } } },
+    { cle: 'le-colibri', nom: 'Le Colibri', donnees: { v: 1, fiche: 'le-colibri', portrait: 'portrait-le-colibri', coque: { source: 'conception', conception: 'le-colibri', ajustements: { vitesse: 3, armure: 5 } }, equipage: { genre: 'joueurs' } } },
     {
       cle: 'la-mante', nom: 'La Mante',
       donnees: {
