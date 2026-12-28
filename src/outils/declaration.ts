@@ -97,7 +97,7 @@ interface BaseOutil {
   cle: string;
   libelle: string;
   description: string;
-  /** Where the tool applies (AD-sans-systeme-1), read by `applicable` only. */
+  /** Where the tool applies (AD-sans-systeme-1); `applicable` alone decides it, `outilsOffrables` words the reason from it. */
   portee: 'tous' | 'avec-systeme' | { noms: string[] };
   dependances: string[];
   visibiliteParDefaut: { mj: boolean; joueur: boolean };
@@ -308,7 +308,7 @@ export function verifierDeclaration(module: DeclarationModule): void {
   outils.forEach((o) => visiter(o.cle));
 }
 
-/** The one reader of `portee`; `null` is a universe without a game system. */
+/** The one place that decides from `portee` whether a tool applies; `null` is a universe without a game system. */
 export function applicable(outil: DeclarationOutil, nomSysteme: string | null): boolean {
   const plier = (s: string) => s.trim().toLowerCase();
   if (outil.portee === 'tous') return true;

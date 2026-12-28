@@ -8,9 +8,10 @@ Resolution started from the universe's game system, so a universe without one ha
 
 ## Decision
 
-- `portee` has three values: `'tous'` (every universe, with or without a system), `'avec-systeme'` (a universe attached to a system, whichever it is), `{ noms }` (a system of one of these names). `applicable(outil, nomSysteme | null)` is its only reader.
+- `portee` has three values: `'tous'` (every universe, with or without a system), `'avec-systeme'` (a universe attached to a system, whichever it is), `{ noms }` (a system of one of these names). `applicable(outil, nomSysteme | null)` alone decides whether a tool applies; `outilsOffrables` also reads `portee`, to word the reason on the token box.
 - Every tool of the module `swn` declares `'avec-systeme'`: where it was offered it still is, and it is not offered in a universe without a system. `battlemap/*` and `essai/*` stay `'tous'`.
 - Without a system, resolution is the universe row, then the declared default; the system level is absent (`null`), never an empty one. No migration: `outils_univers` already holds the rows.
+- Detaching a system reopens nothing it had closed: the visibilities it set are copied into the universe's rows of the tools valid without a system that the universe enables. Universes detached without this copy are not caught up.
 - The space of a system (`espace_systeme_id`) is refused as a target before anything else: its `systeme_id` is `NULL` too.
 
 ## Rejected options

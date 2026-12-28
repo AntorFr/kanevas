@@ -115,7 +115,7 @@ The doors written by this lot are `src/routes/*-lot-outils.test.ts` and `src/ser
 | `src/e2e/outils-cadre-besoin.test.ts` | `etats : hors ligne, « Connexion perdue. » et toute commande d’écriture désactivée` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `etats : un enregistrement qui échoue rend la valeur d’avant, « Enregistrement impossible. » et « Réessayer »` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `etats : le chargement échoué du panneau dit « Impossible de charger les outils. » avec « Réessayer »` | affichage | — | gardé |
-| `src/e2e/outils-cadre-besoin.test.ts` | `etats : univers sans système de jeu → onglet Outils « Cet univers n’a pas de système de jeu. »` | affichage | — | gardé |
+| `src/e2e/outils-cadre-besoin.test.ts` | `etats : univers sans système de jeu → onglet Outils avec sa note et les outils valables pour tous les jeux` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `telephone : à 390 px une carte tient en une colonne sans défilement horizontal, cibles de 44 px` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `chargement : le code d’Essai A n’est demandé par personne avant l’écran de l’outil, jamais par Léa quand il est « MJ seul »` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `garde : Léa (Joueuse) n’a pas l’onglet, ni son adresse, ni son API, aux deux niveaux` | affichage | — | gardé |

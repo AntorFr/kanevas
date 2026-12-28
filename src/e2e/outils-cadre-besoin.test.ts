@@ -511,7 +511,7 @@ test('etats : le chargement échoué du panneau dit « Impossible de charger les
   await antor.getByRole('heading', { name: 'Essai A', level: 2 }).waitFor();
 });
 
-test('etats : univers sans système de jeu → onglet Outils « Cet univers n’a pas de système de jeu. »', { ...opts, timeout: 240000 }, async () => {
+test('etats : univers sans système de jeu → onglet Outils avec sa note et les outils valables pour tous les jeux', { ...opts, timeout: 240000 }, async () => {
   // B-sans-systeme-1, E-20 « Universe without a game system », at the screen. Its own server, without starting data: a fresh
   // universe « Brume » and a system to attach. Fails if the tab speaks of a system, keeps the third choice, loses the refusal
   // of a dependency or the way back to the default, or if an activated tool cannot be used from the bar.
