@@ -13,7 +13,8 @@ import { createContext, useCallback, useContext, useEffect, useState, useSyncExt
 
 import type { EtatFil } from '../../../../../../src/outils/table/seance/types-fil';
 import { accesDeLApp, accesDuSite } from './branchement';
-import { BALISE_APP, PORTES_APP, type PorteApp } from './contrat';
+import { porteDeLApp } from './choix';
+import type { PorteApp } from './contrat';
 import {
   ErreurAcces, ecritureOuverte, estErreurAcces,
   type AccesSeance, type Changement, type CodeErreurAcces, type EtatAcces, type EtatLu, type PreparationJouee, type SeanceJouee,
@@ -193,14 +194,8 @@ export type OuvreurAcces = (demande: DemandeAcces) => AccesSeance;
  */
 export const REALISATIONS: { site: OuvreurAcces | null; app: OuvreurAcces | null } = { site: accesDuSite, app: accesDeLApp };
 
-/**
- * Whose view the page runs in, read from the tag the app writes in `index.html` (`BALISE_APP`); `null` on the site, and
- * for a tag whose content is not a door of `PORTES_APP`.
- */
-export function porteDeLApp(doc: Pick<Document, 'querySelector'> | undefined = typeof document === 'undefined' ? undefined : document): PorteApp | null {
-  const contenu = doc?.querySelector(`meta[name="${BALISE_APP}"]`)?.getAttribute('content') ?? '';
-  return (PORTES_APP as readonly string[]).includes(contenu) ? (contenu as PorteApp) : null;
-}
+/** Whose view the page runs in (`choix.ts`), as the screens read it. */
+export { porteDeLApp };
 
 /**
  * The access of the game screen for this page. On the site: the server's. In the app, through the GM's door: the local
