@@ -2,11 +2,24 @@
 // session. One memory per access, gone with it: the shell unmounts a part when its tab goes, and the map is found again as left.
 import { useSyncExternalStore } from 'react';
 
+import type { Pointage } from '../../../../../../src/outils/swn/seance/carte-montree';
 import type { AccesSeance } from '../../../table/seance/donnees/port';
 import type { CleLieu, Hexagone } from './lieux';
 
 /** What is laid on the map. `zones`: those ticked or unticked by hand, by key; the others follow the map's own choice. */
 export interface Calques { noms: boolean; routes: boolean; etoiles: boolean; zones: Readonly<Record<string, boolean>> }
+
+/**
+ * What the finger of the GM left on the map, by place (`lieuDe`): a region stays on its own while he goes elsewhere; the mark of a
+ * place is one at a time. `n` counts the marks.
+ */
+export interface Doigts { regions: Readonly<Record<string, NonNullable<Pointage['region']>>>; repere: { lieu: string; x: number; y: number } | null; n: number }
+const AUCUN_DOIGT: Doigts = { regions: {}, repere: null, n: 0 };
+/** What is pointed at on this place; `null` when nothing is. */
+export function pointageDe({ regions, repere, n }: Doigts, lieu: string): Pointage | null {
+  const region = regions[lieu] ?? null, ici = repere?.lieu === lieu ? { n, x: repere.x, y: repere.y } : null;
+  return region || ici ? { region, repere: ici } : null;
+}
 
 export interface MemoireCarte {
   /** The id of the galaxy shown; `null`: the first one. */
@@ -15,10 +28,11 @@ export interface MemoireCarte {
   systeme: Hexagone | null;
   choisi: CleLieu | null;
   calques: Calques;
+  doigts: Doigts;
   /** The centre and the zoom of the galaxy, noted when it is left. */
   vue: { q: number; r: number; zoom: number } | null;
 }
-const DEPART: MemoireCarte = { galaxie: null, systeme: null, choisi: null, calques: { noms: true, routes: true, etoiles: true, zones: {} }, vue: null };
+const DEPART: MemoireCarte = { galaxie: null, systeme: null, choisi: null, calques: { noms: true, routes: true, etoiles: true, zones: {} }, doigts: AUCUN_DOIGT, vue: null };
 
 export interface TenueCarte {
   lire(): MemoireCarte;

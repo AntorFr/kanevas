@@ -1,5 +1,5 @@
-import { ArrowLeft, Layers, Search, X } from 'lucide-react';
-import { useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { ArrowLeft, Eraser, Eye, Layers, Pointer, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 
 import type { CoeurCarte } from '../../../../../../src/outils/swn/carte/coeur';
 import { lecteurCarte } from '../../../../../../src/outils/swn/carte/lecteur';
@@ -16,9 +16,13 @@ import { ContexteSourceCarte, type SourceCarte } from '../../galaxie/source-cart
 import type { InterieurSysteme, Selection, SortieSysteme, VueBlocs, VueGalaxie } from '../../galaxie/types';
 import './carte.css';
 import { useCarte } from './donnees';
+import { DoigtDuMj, useDoigt } from './doigt';
 import { FicheDuLieu, Rang } from './fiche';
 import { chercherLieux, cleEtoile, cleGalaxie, cleInterieure, ficheLieu, lieuDeLHexagone, lireCle, lireLieu, mondeCarte, viser, type CleLieu, type Hexagone, type Lieu, type MondeCarte, type Visee } from './lieux';
-import { useMemoireCarte, type Calques } from './memoire';
+import { pointageDe, useMemoireCarte, type Calques } from './memoire';
+import { tenirCadrage, useMontrerCarte, type MontrerCarte } from './montrer';
+import './pointage.css';
+import { DUREE_REPERE_MS } from './pointage';
 
 /** The maps fill the place they are given, as in the frame of a surface, and add no command to the row of that frame. */
 const CADRE: Surface = { noeuds: { modes: null, outil: null, panneaux: null, bandeaux: null, centre: null }, declarer: () => undefined };
@@ -47,6 +51,11 @@ const enSelection = (cle: CleLieu | null): Selection | null => {
 };
 const deSelection = (s: Selection | null): CleLieu | null => (s === null ? null
   : s.k === 'genere' ? cleEtoile(s) : s.k === 'route' ? cleGalaxie('route', s.id) : cleGalaxie(s.k, s.cle));
+
+/** A plan of its own: the galaxy, or one of its systems. */
+const lieuDe = (galaxie: number, systeme: Hexagone | null): string => (systeme ? `${galaxie}/${systeme.q},${systeme.r}` : `${galaxie}`);
+/** On the GM's map, after the name of what the players do not read. */
+const MARQUE_SECRET = ' · MJ seul';
 
 /** The middle of a zone, for the view to go there. */
 function milieuDe(m: MondeCarte, lieu: Lieu): Hexagone | null {
@@ -100,6 +109,8 @@ function EcranCarte({ coeur, galaxies }: { coeur: CoeurCarte; galaxies: readonly
   const doigt = useRef<{ bas: Point; haut: Point } | null>(null);
   /** Where the last touch was, in the width of the map: the card goes to the other side. */
   const [aDroite, setADroite] = useState(false);
+  const [cadrage] = useState(tenirCadrage);
+  const [pointe, setPointe] = useState(false);
 
   const galaxie = galaxies.find((g) => g.galaxie.id === memoire.galaxie) ?? galaxies.find((g) => g.galaxie.visible === 1) ?? galaxies[0]!;
   const mondes = useMemo(() => {
@@ -110,11 +121,31 @@ function EcranCarte({ coeur, galaxies }: { coeur: CoeurCarte; galaxies: readonly
   const monde = montrable ? mondes.joueur : mondes.mj;
   const source = useMemo(() => (monde ? sourceDe(monde) : null), [monde]);
 
+  const interieur = (memoire.systeme && monde?.interieur(memoire.systeme)) || null;
+  // A system or a place this level does not read is not there: the galaxy, and no card.
+  const systeme = interieur ? memoire.systeme : null;
+  const lieu = lieuDe(galaxie.galaxie.id, systeme);
+  const pointage = pointageDe(memoire.doigts, lieu);
+  const aux = useMontrerCarte({
+    coeur, galaxie, lieu, cadrage,
+    pose: { galaxie: galaxie.galaxie.id, systeme: systeme && { q: systeme.q, r: systeme.r }, choisi: memoire.choisi, calques: { ...calques, zones: { ...calques.zones } }, pointage },
+  });
+  const suivie = aux.montree && aux.empeche === null;
+  const enPointe = pointe && suivie && !montrable;
+  const doigts = useDoigt({
+    actif: enPointe, boite: vue, cadrage,
+    onPointe: (p) => tenue.changer({ doigts: 'repere' in p ? { ...memoire.doigts, repere: { lieu, ...p.repere }, n: memoire.doigts.n + 1 } : { ...memoire.doigts, regions: { ...memoire.doigts.regions, [lieu]: p.region } } }),
+  });
+  // The mark fades by itself on every screen; here it also leaves what the players are sent.
+  const { n, repere } = memoire.doigts;
+  useEffect(() => {
+    if (!repere) return;
+    const t = setTimeout(() => { const d = tenue.lire().doigts; if (d.n === n) tenue.changer({ doigts: { ...d, repere: null } }); }, DUREE_REPERE_MS);
+    return () => clearTimeout(t);
+  }, [n, repere, tenue]);
+
   if (!monde || !source) return <p className="ts-message">La carte n’est pas ouverte aux joueurs.</p>;
 
-  // A system or a place this level does not read is not there: the galaxy, and no card.
-  const interieur = memoire.systeme && monde.interieur(memoire.systeme);
-  const systeme = interieur ? memoire.systeme : null;
   const fiche = memoire.choisi === null ? null : ficheLieu(monde, memoire.choisi);
   const ici = systeme && lireLieu(monde, lieuDeLHexagone(monde, systeme));
 
@@ -142,12 +173,16 @@ function EcranCarte({ coeur, galaxies }: { coeur: CoeurCarte; galaxies: readonly
     tenue.changer({ systeme: null, choisi: cle });
   };
 
-  const appuyer = (e: PointerEvent) => { const p = { x: e.clientX, y: e.clientY }; doigt.current = { bas: p, haut: p }; };
-  const lever = (e: PointerEvent) => { if (doigt.current) doigt.current.haut = { x: e.clientX, y: e.clientY }; };
+  const effacer = () => { const { [lieu]: _region, ...regions } = memoire.doigts.regions; tenue.changer({ doigts: { ...memoire.doigts, regions, repere: null } }); };
+
+  const appuyer = (e: PointerEvent) => { if (doigts.appuyer(e)) { e.stopPropagation(); return; } const p = { x: e.clientX, y: e.clientY }; doigt.current = { bas: p, haut: p }; };
+  const glisser = (e: PointerEvent) => { if (doigts.glisser(e)) e.stopPropagation(); };
+  const lever = (e: PointerEvent) => { if (doigts.lever(e)) { e.stopPropagation(); return; } if (doigt.current) doigt.current.haut = { x: e.clientX, y: e.clientY }; };
   /** The finger is wide and the bodies are small: what is nearest is taken, before the map reads the click. */
   const toucher = (e: MouseEvent) => {
     const d = doigt.current;
     const cible = e.target as Element;
+    if (doigts.prendClic(cible)) { e.stopPropagation(); return; }
     if (e.detail === 0 || !d || Math.hypot(d.haut.x - d.bas.x, d.haut.y - d.bas.y) > 10 || cible.closest('.commandes-carte, .gx-echec, .cs-erreur')) return;
     const { x, y } = d.haut;
     const b = vue.current!.getBoundingClientRect();
@@ -171,12 +206,13 @@ function EcranCarte({ coeur, galaxies }: { coeur: CoeurCarte; galaxies: readonly
   const choisiIci = memoire.choisi === null ? null : lireCle(memoire.choisi);
   return (
     <div className="ts-carte">
-      <div className="ts-carte-vue" ref={vue} onPointerDownCapture={appuyer} onPointerUpCapture={lever} onClickCapture={toucher}>
+      <div className="ts-carte-vue" ref={vue} onPointerDownCapture={appuyer} onPointerMoveCapture={glisser} onPointerUpCapture={lever} onPointerCancelCapture={lever} onClickCapture={toucher}>
         <ContexteSurface.Provider value={CADRE}>
           <ContexteSourceCarte.Provider value={source}>
             {systeme && interieur ? (
               <FournisseurEdition key={`${monde.lecteur.niveau}-${galaxie.galaxie.id}-${systeme.q},${systeme.r}`} initial={interieur} base="" suffixe="">
-                <CarteSysteme interieur={interieur} base="" adresseVoisin="" suffixe="" modeEdition={false}
+                <CarteSysteme interieur={interieur} base="" adresseVoisin="" suffixe="" modeEdition={false} marqueSecret={MARQUE_SECRET} onVue={(r) => cadrage.poser(lieu, r)}
+                  voisinSecret={(q, r) => monde.repertoire.systemes.some((s) => s.q === q && s.r === r && s.secret === true)}
                   affichage={{ noms: calques.noms, orbites: true, heures: false, routes: calques.routes }}
                   selection={choisiIci?.sorte === 'astre' ? choisiIci.cle : null} onSelection={(c) => choisir(c === null ? null : cleInterieure('astre', systeme, c))}
                   selectionElement={choisiIci?.sorte === 'element' ? choisiIci.cle : null} onSelectionElement={(c) => choisir(c === null ? null : cleInterieure('element', systeme, c))}
@@ -187,10 +223,11 @@ function EcranCarte({ coeur, galaxies }: { coeur: CoeurCarte; galaxies: readonly
               <CarteHex key={`${monde.lecteur.niveau}-${galaxie.galaxie.id}`} base="" suffixe="" galaxie={monde.lecteur.galaxie() as VueGalaxie}
                 selection={enSelection(memoire.choisi)} onSelection={(s) => choisir(deSelection(s))} mesure={null} chemin={AUCUN} centrer={centrer}
                 onIntrouvable={rien} onVide={rien} exceptionsZones={calques.zones} noms={calques.noms} routes={calques.routes} generes={calques.etoiles}
-                onEntrer={(q, r) => entrer({ q, r })} vueInitiale={memoire.vue} vueCourante={vueCourante} />
+                onEntrer={(q, r) => entrer({ q, r })} vueInitiale={memoire.vue} vueCourante={vueCourante} marqueSecret={MARQUE_SECRET} onVue={(r) => cadrage.poser(lieu, r)} />
             )}
           </ContexteSourceCarte.Provider>
         </ContexteSurface.Provider>
+        {suivie && <DoigtDuMj key={lieu} boite={vue} cadrage={cadrage} lieu={lieu} pointage={pointage} trace={doigts.trace} />}
       </div>
 
       <header className="ts-carte-haut">
@@ -204,10 +241,24 @@ function EcranCarte({ coeur, galaxies }: { coeur: CoeurCarte; galaxies: readonly
               outils={panneau === 'cherche' ? <ToucheTable forme="icone" variante="fantome" icone={X} nom="Fermer la recherche" onClick={() => { setTexte(''); setPanneau(null); }} /> : undefined} />
           </div>
         )}
-        {!montrable && <ToucheTable icone={Layers} ouverte={panneau === 'calques'} onClick={() => { setLesquels(null); setPanneau(panneau === 'calques' ? null : 'calques'); }}>Calques</ToucheTable>}
+        {!montrable && <ToucheTable {...(systeme ? { forme: 'icone', nom: 'Calques' } : { children: 'Calques' })} icone={Layers} ouverte={panneau === 'calques'} onClick={() => { setLesquels(null); setPanneau(panneau === 'calques' ? null : 'calques'); }} />}
+        {!montrable && <ToucheMontrer aux={aux} onMontrer={() => { tenue.changer({ doigts: { ...memoire.doigts, regions: {}, repere: null } }); aux.montrer(); }} />}
       </header>
 
-      {fiche && !lesquels && (panneau === null || montrable) && (
+      {!montrable && aux.montree && (
+        <div className="ts-carte-pointer">
+          {aux.empeche ? <p className="ts-carte-ailleurs" role="status">{AILLEURS[aux.empeche]}</p> : (
+            <>
+              <ToucheTable variante="table" icone={Pointer} choisie={enPointe} disabled={!aux.ouvert} onClick={() => { setPanneau(null); setLesquels(null); setPointe(!pointe); }}>Pointer</ToucheTable>
+              {pointage?.region && <ToucheTable icone={Eraser} nom="Effacer la région entourée" onClick={effacer}>Effacer</ToucheTable>}
+              {enPointe && <p className="ts-carte-ailleurs">Touche un endroit, ou entoure une région.</p>}
+            </>
+          )}
+        </div>
+      )}
+      {!montrable && aux.echec && <p className="ts-carte-echec" role="alert">{aux.echec}</p>}
+
+      {fiche && !lesquels && !enPointe && (panneau === null || montrable) && (
         <FicheDuLieu key={fiche.lieu.cle} fiche={fiche} cote={aDroite ? 'gauche' : 'droite'} montrable={montrable} onFermer={() => choisir(null)} onEntrer={entrer} onChoisir={aller}
           ici={systeme !== null && fiche.lieu.hex?.q === systeme.q && fiche.lieu.hex.r === systeme.r} portrait={portraitDe(monde, fiche.entrer, systeme)} />
       )}
@@ -225,6 +276,18 @@ function EcranCarte({ coeur, galaxies }: { coeur: CoeurCarte; galaxies: readonly
       )}
     </div>
   );
+}
+
+const AILLEURS = {
+  systeme: 'Système secret : les joueurs gardent la dernière vue.',
+  galaxie: 'Carte fermée aux joueurs : ils gardent la dernière vue.',
+} as const;
+
+/** Top right: the map to the players, and back. What cannot be shown says why, in its place. */
+function ToucheMontrer({ aux, onMontrer }: { aux: MontrerCarte; onMontrer: () => void }) {
+  if (aux.montree) return <ToucheTable variante="table" icone={Eye} choisie disabled={!aux.ouvert} nom="Carte montrée aux joueurs : remettre l’écran d’avant" onClick={aux.remettre}>Montrée aux joueurs</ToucheTable>;
+  const raison = aux.empeche === 'systeme' ? 'Système secret' : aux.empeche === 'galaxie' ? 'Carte fermée aux joueurs' : undefined;
+  return <ToucheTable variante="table" icone={Eye} choisie={false} disabled={!aux.ouvert || raison !== undefined} precision={raison} onClick={onMontrer}>Montrer aux joueurs</ToucheTable>;
 }
 
 /** What the search finds at each letter; nothing typed, the systems. */

@@ -1,0 +1,23 @@
+/* What the GM points at, over a map: one sheet for his screen and for the players'. The colours are those of the players' screen. */
+.ts-doigt { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.ts-doigt-anneau { fill: none; stroke: var(--j-lisere); stroke-width: 4; filter: drop-shadow(0 0 6px var(--j-halo-fort)); }
+.ts-doigt-coeur { fill: var(--j-blanc); }
+.ts-doigt-onde { fill: none; stroke: var(--j-lisere); stroke-width: 3; opacity: 0; animation: ts-doigt-onde 1s ease-out 3; }
+.ts-doigt-suite { animation-delay: .35s; animation-iteration-count: 2; }
+.ts-doigt-repere { animation: ts-doigt-part .4s ease 2.6s both; }
+.ts-doigt-region { fill: var(--j-halo); fill-opacity: .45; stroke: var(--j-lisere); stroke-width: var(--ts-doigt-trait); stroke-linejoin: round; stroke-dasharray: calc(3 * var(--ts-doigt-trait)) calc(2 * var(--ts-doigt-trait)); filter: drop-shadow(0 0 5px var(--j-halo-fort)); }
+.ts-doigt-trace { fill: none; stroke: var(--j-lisere); stroke-width: var(--ts-doigt-trait); stroke-linecap: round; stroke-linejoin: round; }
+.ts-doigt-calme * { animation: none; }
+@keyframes ts-doigt-onde { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes ts-doigt-part { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-doigt * { animation: none; } }
+
+/* ---- The players' map: laid out at one size, drawn at that of the screen, so that the preview is the television made small ---- */
+.ts-carte-joueurs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ts-carte-joueurs > :where(div) { position: absolute; top: 0; left: 0; display: flex; transform-origin: 0 0; isolation: isolate; --haut: 0px; --h-pastille: 0px; --h-pied: 0px; --bord-ecran: 0px; }
+.ts-carte-joueurs > :where(div) > :where(:not(.ts-doigt)) { flex: 1 1 auto; min-width: 0; }
+.ts-carte-joueurs :is(.commandes-carte, .gx-etiquette, .gx-chargement, .cs-etat, .cs-erreur) { display: none; }
+.ts-carte-joueurs .gx-zone-nom { font-size: 24px !important; }
+.ts-carte-joueurs .cs-etiquette { font-size: 13px; }
+/* The map is laid out small for its names to be large: the marks of the stations would cover the planets. */
+.ts-carte-joueurs .cs-element { scale: .68; }
