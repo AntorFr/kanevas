@@ -80,7 +80,7 @@ export function PvDuNiveau({ pv, fait, relancer, n }: { pv: PvNiveau; fait: bool
           </div>
           {!connu && (
             <Bouton
-              variante="achat" petit ecrit icone={Dices} enCours={n.enCours === 'poser_des_pv'} disabled={n.enCours !== null}
+              variante="achat" petit ecrit icone={Dices} enCours={n.enCours === 'poser_des_pv'} disabled={n.inerte}
               onClick={() => void n.agir({ geste: 'poser_des_pv', niveau: pv.niveau, des: jet() })}
             >
               Lancer pour moi
@@ -98,7 +98,7 @@ export function PvDuNiveau({ pv, fait, relancer, n }: { pv: PvNiveau; fait: bool
         </Bouton>
         {relancer && connu && (
           <Bouton
-            variante="mj" petit ecrit icone={Dices} enCours={n.enCours === 'relancer'} disabled={n.enCours !== null}
+            variante="mj" petit ecrit icone={Dices} enCours={n.enCours === 'relancer'} disabled={n.inerte}
             onClick={() => void n.agir({ geste: 'relancer', jet: { type: 'pv_niveau', niveau: pv.niveau }, des: jet() })}
           >
             Relancer

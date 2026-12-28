@@ -36,7 +36,7 @@ export function BoutonsNiveau({ vue, n }: { vue: VuePersonnage; n: Niveau }) {
   return (
     <>
       {passer && (
-        <Bouton variante="principal" ecrit className="pj-cmd" enCours={n.enCours === 'passer_niveau'} disabled={n.enCours !== null} onClick={() => void n.agir({ geste: 'passer_niveau' })}>
+        <Bouton variante="principal" ecrit className="pj-cmd" enCours={n.enCours === 'passer_niveau'} disabled={n.inerte} onClick={() => void n.agir({ geste: 'passer_niveau' })}>
           Passer au niveau {f.niveau + 1}
         </Bouton>
       )}
@@ -104,7 +104,7 @@ export function BandeauNiveau({ vue, n }: { vue: VuePersonnage; n: Niveau }) {
           libelle: `Annuler le passage au niveau ${niveau}`,
           onAnnuler: () => setConfirme(true),
           enCours: n.enCours === 'annuler_niveau',
-          attente: n.enCours !== null,
+          attente: n.inerte,
         }}
         alerte={n.horsLigne || n.echec ? <AlertesNiveau n={n} /> : undefined}
       />

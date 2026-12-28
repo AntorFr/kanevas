@@ -28,17 +28,23 @@ export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string) 
   const [ouvert, setOuvert] = useState(() => vue.droits.monter && vue.options !== null && (vue.fiche.etapes ?? []).some((e) => !e.fait));
   const [enCours, setEnCours] = useState<string | null>(null);
   const [echec, setEchec] = useState<EchecNiveau | null>(null);
-  /** A write of the level got no answer: its message shows even with the banner closed. */
-  const [sansReponse, setSansReponse] = useState(false);
-  const perdue = useConnexionPerdue();
+  /**
+   * A write of the level got no answer. Only the `online` event or a read of the view that succeeds lifts it: the application's
+   * probe of /healthz says the server answers, not that the character can be read (E-45 « States »).
+   */
+  const [coupe, setCoupe] = useState(false);
+  const reseau = useConnexionPerdue();
+  const perdue = reseau || coupe;
   const occupe = useRef(false);
   const version = useRef(vue.version);
   version.current = vue.version;
   const base = `/api/univers/${universId}/outils/swn/personnages/${vue.id}`;
 
   useEffect(() => {
-    if (!perdue) setSansReponse(false);
-  }, [perdue]);
+    const rendre = () => setCoupe(false);
+    window.addEventListener('online', rendre);
+    return () => window.removeEventListener('online', rendre);
+  }, []);
 
   const refuser = useCallback(() => {
     signaler({ k: 'refus' });
@@ -60,7 +66,7 @@ export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string) 
       const statut = e instanceof ErreurApi ? e.statut : -1;
       if (statut === 409) signaler({ k: 'conflit' });
       else if (statut === 403 || statut === 404) refuser();
-      else if (statut === 0) setSansReponse(true);
+      else if (statut === 0) setCoupe(true);
       else if (statut === 400) setEchec({ k: 'module', texte: (e as ErreurApi).message });
       else setEchec({ k: 'serveur', action });
     } finally {
@@ -71,9 +77,16 @@ export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string) 
 
   /** « Vérifier la connexion »: the view read again; a failure changes nothing, the messages stay. */
   const verifier = useCallback(() => {
-    lire<VuePersonnage>(`${base}${suffixe}`).then(adopter, (e: unknown) => {
-      if (e instanceof ErreurApi && e.statut === 404) refuser();
-    });
+    lire<VuePersonnage>(`${base}${suffixe}`).then(
+      (v) => {
+        setCoupe(false);
+        adopter(v);
+      },
+      (e: unknown) => {
+        if (e instanceof ErreurApi && e.statut === 404) refuser();
+        else setCoupe(true);
+      },
+    );
   }, [base, suffixe, adopter, refuser]);
 
   return {
@@ -84,7 +97,10 @@ export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string) 
       setEchec(null);
     },
     enCours, echec, perdue,
-    horsLigne: perdue && (ouvert || sansReponse),
+    /** No other write of the level may leave: one is in flight, or the connection is lost. */
+    inerte: enCours !== null || perdue,
+    /** The level's own messages: always after a write with no answer, else with the banner open. */
+    horsLigne: coupe || (reseau && ouvert),
     agir, verifier,
   };
 }

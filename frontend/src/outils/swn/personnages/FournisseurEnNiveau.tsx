@@ -12,7 +12,7 @@ export const points = (n: number) => `${n} pt${n > 1 ? 's' : ''}`;
 function Achat({ n, action, libelle, objet }: { n: Niveau; action: ActionNiveau; libelle: string; objet: string }) {
   return (
     <Bouton
-      variante="achat" petit ecrit aria-label={`${libelle}, ${objet}`} enCours={n.enCours === cleAction(action)} disabled={n.enCours !== null}
+      variante="achat" petit ecrit aria-label={`${libelle}, ${objet}`} enCours={n.enCours === cleAction(action)} disabled={n.inerte}
       onClick={() => void n.agir(action)}
     >
       {libelle}
@@ -28,7 +28,7 @@ function Annuler({ n, action, objet, raison }: { n: Niveau; action: ActionNiveau
       {raison && <span id={id} className="pj-raison">{raison}</span>}
       <Bouton
         variante="fantome" petit ecrit className="pj-annuler" aria-label={`annuler, ${objet}`} aria-describedby={raison ? id : undefined}
-        enCours={n.enCours === cleAction(action)} disabled={raison !== null || n.enCours !== null} onClick={() => void n.agir(action)}
+        enCours={n.enCours === cleAction(action)} disabled={raison !== null || n.inerte} onClick={() => void n.agir(action)}
       >
         annuler
       </Bouton>
@@ -81,7 +81,8 @@ export function FournisseurEnNiveau({ vue, n, actif, children }: { vue: VuePerso
                 </span>
               </>
             )}
-            {!offre.ok && !dernier && <span className="pj-raison">{offre.raison}</span>}
+            {/* A broken level gives its problem on every option, the ones it bought included. */}
+            {dernier ? rompu && <span className="pj-raison">{rompu}</span> : !offre.ok && <span className="pj-raison">{offre.raison}</span>}
           </div>
         ) : null;
         return { sous, nouveau: faits.length > 0 };
@@ -91,6 +92,8 @@ export function FournisseurEnNiveau({ vue, n, actif, children }: { vue: VuePerso
         const faits = achetes('competence', cle);
         const dernier = faits[faits.length - 1];
         const nom = offre?.nom ?? vue.fiche.competences.find((c) => c.cle === cle)?.nom ?? cle;
+        // Under what this level bought, only a broken level says why nothing more is offered.
+        const motif = dernier ? rompu : offre && !offre.ok ? offre.raison : undefined;
         const action = offre || dernier ? (
           <>
             {dernier && <Annuler n={n} action={{ geste: 'annuler_achat', type: 'competence', id: cle }} objet={nom} raison={dernier.ok ? null : dernier.raison ?? null} />}
@@ -100,7 +103,7 @@ export function FournisseurEnNiveau({ vue, n, actif, children }: { vue: VuePerso
                 libelle={`${offre.actuel === undefined ? 'apprendre' : '+1'} · ${points(offre.a_payer ?? offre.cout ?? 0)}`}
               />
             )}
-            {offre && !offre.ok && !dernier && <span className="pj-raison">{offre.raison}</span>}
+            {motif && <span className="pj-raison">{motif}</span>}
           </>
         ) : null;
         return { action, nouveau: faits.length > 0, neuf: faits.length > 0, cout: offre ? detailCout(offre, o.points.reste_expert) : null };
