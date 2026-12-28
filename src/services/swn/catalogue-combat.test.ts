@@ -97,7 +97,7 @@ test('changer la conception change la fiche résolue à la lecture suivante', ()
 test('un chiffre de coque en plus d’une conception, un chiffre d’équipage chez des joueurs : refusés avec leur champ', () => {
   const m = monde();
   const r = m.poser([element('a', { coque: { ...surConception(m.orak.cle), pv: 40 } }), element('b', { equipage: { genre: 'joueurs', pc: 2 } })]);
-  assert.deepEqual(r.refus.map((x) => [x.cle, x.champ, x.raison]), [['a', 'pv', 'champ inconnu'], ['b', 'pc', 'champ inconnu']]);
+  assert.deepEqual(r.refus.map((x) => [x.cle, x.champ, x.raison]), [['a', 'donnees.coque.pv', 'champ inconnu'], ['b', 'donnees.equipage.pc', 'champ inconnu']]);
   assert.deepEqual(l.listerFichesCombat(m.db, m.antor, m.u), []);
 });
 

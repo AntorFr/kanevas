@@ -15,7 +15,7 @@
 // │ `swn/course` follow the EXTRACTS of the session model (§ 4.1, § 5.3 to § 5.5, § 6.5, § 7.5) and nothing more. The  │
 // │ slice that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists them for a test to read.             │
 // │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and   │
-// │ the resolved ones (`schemaCombatResolu`); the NPCs (`swn/pnj`) and the ships (`FIXES_EXEMPLE`), and their commands. │
+// │ the resolved ones (`schemaCombatResolu`); the NPCs (`swn/pnj`), the ships (`FIXES_EXEMPLE`), and their commands.   │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 import type { ElementPaquet } from '../../../table/seance/paquet.js';
 import {
