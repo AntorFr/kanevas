@@ -1,0 +1,60 @@
+/* The map in session: it fills the centre, and what is laid on it (its bar, its card, its panels) sits where the validated design puts
+   it. No colour is written here: palette.css holds those of the table, tokens.css those of the night map. */
+.ts-carte { position: relative; box-sizing: border-box; min-height: 0; overflow: hidden; background: var(--s-ecran); }
+.ts-carte :where(ul, h1, h3, p), .ts-carte-fiche :where(h2) { margin: 0; padding: 0; list-style: none; }
+/* Inside the map the frame's measures are nil: the bar and the foot of the frame are not over it, the shell already stops there. */
+.ts-carte-vue { position: absolute; inset: 0; isolation: isolate; display: flex; --haut: 0px; --h-pastille: 0px; --h-pied: 0px; --bord-ecran: 16px; }
+.ts-carte-vue > :where(*) { flex: 1 1 auto; min-width: 0; }
+.ts-carte-vue .en-surface .cc-haut-droite { top: auto; right: 16px; bottom: 16px; }
+.ts-carte-vue .commandes-carte .bouton-icone { width: var(--cible); height: var(--cible); min-height: var(--cible); }
+/* Read at arm's length: no name of the galaxy is under 14 px, where the zoom writes them down to 8. */
+.ts-carte-vue .gx-systeme text { font-size: 14px !important; }
+.ts-carte-vue .gx-zone-nom { font-size: 16px !important; }
+.ts-carte-vue .gx-etiquette { font-size: var(--t-14); }
+
+/* ---- The bar over the map ---- */
+.ts-carte-haut { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: var(--e-3); padding: var(--e-4); background: linear-gradient(var(--voile), transparent); pointer-events: none; }
+.ts-carte-haut > :where(*) { pointer-events: auto; flex: none; }
+.ts-carte-haut > :where(h1) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--t-32)/44px var(--police-titre); letter-spacing: -.012em; text-shadow: var(--image-ombre-texte); pointer-events: none; }
+.ts-carte-haut > :where(span:empty) { flex: 1; pointer-events: none; }
+.ts-carte-cherche { width: 240px; }
+
+/* ---- What is laid on the map ---- */
+.ts-carte-panneau { position: absolute; z-index: 6; top: 76px; right: var(--e-4); }
+.ts-carte-trouves { width: 440px; }
+.ts-carte-calques { width: 340px; }
+.ts-carte-lequel { position: absolute; z-index: 6; width: 300px; }
+.ts-carte :is(.ts-carte-panneau, .ts-carte-lequel) > .ts-bloc { box-shadow: var(--r-flottant); }
+.ts-carte-panneau .ts-carte-defile { max-height: 700px; }
+.ts-carte :is(.ts-carte-panneau, .ts-carte-lequel) :is(ul, .ts-carte-defile) { box-sizing: border-box; padding: var(--e-2); }
+.ts-carte-panneau .ts-carte-note { padding: var(--e-2) var(--e-4) 0; }
+.ts-carte-panneau .ts-carte-note:last-child { padding-bottom: var(--e-3); }
+.ts-carte-calques .ts-carte-defile { display: grid; justify-items: start; }
+.ts-carte-calques :where(section) { width: 100%; }
+.ts-carte :where(h3) { padding: var(--e-2) 0 2px; color: var(--texte-2); font: 500 var(--t-14)/1.4 var(--police-texte); }
+.ts-carte-calques :where(h3) { padding-inline: 9px; }
+.ts-carte-zone { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); padding-right: var(--e-2); }
+.ts-carte-defile { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+
+.ts-carte-rang { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); width: 100%; min-height: 56px; padding: 4px 10px; text-align: left; }
+.ts-carte-rang > :where(span:first-child) { min-width: 0; display: grid; line-height: 1.3; overflow-wrap: anywhere; }
+.ts-carte-rang :where(b) { color: var(--texte); font-weight: 500; font-size: var(--t-16); }
+.ts-carte-rang :where(small) { color: var(--texte-2); font-size: var(--t-14); }
+.ts-carte-note { color: var(--texte-2); font-size: var(--t-16); line-height: 1.4; }
+
+/* ---- The card of a place ---- */
+.ts-carte-fiche { position: absolute; z-index: 5; top: 76px; box-sizing: border-box; width: 372px; max-height: calc(100% - 92px); display: flex; flex-direction: column; border-radius: var(--rayon-panneau); overflow: hidden; background: var(--s-bloc); box-shadow: var(--r-flottant); }
+.ts-carte-gauche { left: var(--e-4); }
+/* The zoom stays in reach beside it. */
+.ts-carte-droite { right: calc(var(--e-4) + var(--cible) + var(--e-3)); }
+.ts-carte-portrait { flex: none; height: 150px; display: grid; align-content: center; overflow: hidden; }
+.ts-carte-portrait .rg-portrait-cadre { border: 0; border-radius: 0; }
+.ts-carte-fiche > :where(header) { flex: none; display: flex; align-items: flex-start; gap: var(--e-2); padding: 12px 6px 12px 14px; }
+.ts-carte-fiche > :where(header) > :where(div) { flex: 1; min-width: 0; }
+.ts-carte-fiche > :where(header) :where(h2) { font: 500 var(--t-26)/1.15 var(--police-titre); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ts-carte-fiche > :where(header) :where(p) { margin-top: 2px; color: var(--texte-2); font-size: var(--t-14); line-height: 1.4; }
+.ts-carte-fiche > :where(header) > :where(.ts-pastille) { margin-top: 9px; }
+.ts-carte-fiche > :where(.ts-carte-defile) { display: flex; flex-direction: column; gap: var(--e-3); padding: 2px 14px 14px; }
+.ts-carte-fiche > :where(.ts-carte-defile) > :where(*) { flex: none; }
+.ts-carte-fiche .ts-carte-rang { margin-inline: -10px; width: calc(100% + 20px); min-height: 48px; }
+.ts-carte-lecture { display: grid; justify-items: start; gap: var(--e-2); font: 400 var(--t-18)/1.42 var(--police-lecture); white-space: pre-line; overflow-wrap: anywhere; }
