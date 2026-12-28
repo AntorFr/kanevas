@@ -32,10 +32,13 @@ export interface DesPrepares { des: string; garder?: { n: number; sens: 'haut' |
  * What one active tool brings to the thread: what the core already reads of it (`ApportOutil`), its cited rolls and its
  * effects. The members have the names and the types of its contribution. `joueurs: true` marks a kind of participant that
  * the players PLAY: the thread names the others in no public part and gives them no name on the players' screen, since it
- * cannot tell an opponent from an ally.
+ * cannot tell an opponent from an ally. `joueurs(participant)` says it of ONE participant, for a kind both sides use (a
+ * ship is the players' or their opponents'): its answer wins over the mark of the kind; `undefined` leaves the mark to say.
  */
 export interface OutilFil extends ApportOutil {
   genresParticipant: readonly { genre: string; module: string; joueurs?: true }[];
+  joueurs?(participant: { cle: string; genre: string; etat: unknown }): boolean | undefined;
+  rafraichir?(participant: { cle: string; genre: string; espace: string; etat: unknown; amorce: unknown }, contexte: unknown): Ecart[];
   jets?: {
     verifier(cle: string, ctx: unknown): boolean;
     candidats(l: Lecture<unknown>, cle: string): { participant: string; bonus: number }[];
@@ -127,9 +130,17 @@ export const nomFichier = (p: PreparationFil, cle: string): string => de(p.fichi
 /** The module of an episode among the tools. */
 const moduleDe = (p: PreparationFil, cle: string): ModuleSeance | undefined => p.outils?.flatMap((o) => [...o.modules]).find((m) => m.cle === cle);
 
-/** Whether the players play this participant: its tool marked its kind (`joueurs`). */
-export const coteJoueurs = (p: PreparationFil, genre: string): boolean =>
-  p.outils?.some((o) => o.genresParticipant.some((g) => g.genre === genre && g.joueurs === true)) ?? false;
+/**
+ * Whether the players play this participant. Its tool says it of the participant itself when it can (`joueurs(participant)`,
+ * from the state of its entity: `etat` is `undefined` before the entity is born); else the mark of its kind holds (`joueurs: true`).
+ */
+export function coteJoueurs(p: PreparationFil, qui: { cle: string; genre: string }, etat: unknown): boolean {
+  for (const o of p.outils ?? []) {
+    const genre = o.genresParticipant.find((g) => g.genre === qui.genre);
+    if (genre) return o.joueurs?.({ cle: qui.cle, genre: qui.genre, etat }) ?? genre.joueurs === true;
+  }
+  return false;
+}
 
 /**
  * The name the table knows a participant by OUTSIDE an episode: its `pid`, or `null` when it must not be named (§ 3.2,
@@ -140,7 +151,7 @@ export function nomPublic(l: Lecture<unknown>, p: PreparationFil, cle: string): 
   const fil = l.etat<EtatFil>('fil');
   const qui = de(fil?.participants, cle);
   if (!fil || !qui || qui.retire) return null;
-  let montre = coteJoueurs(p, qui.genre);
+  let montre = coteJoueurs(p, { cle, genre: qui.genre }, l.etat(`entite:${cle}`));
   for (const [k, e] of Object.entries(fil.episodes)) {
     if (e.statut !== 'en_cours') continue;
     const etat = l.etat(`episode:${k}`);

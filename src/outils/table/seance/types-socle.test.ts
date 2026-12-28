@@ -23,7 +23,7 @@ test('chaque commande du socle refuse un champ inconnu', () => {
     episode_creer: { cle: 'duel-du-quai', module: 'essai/duel', element: 'duel-du-quai' },
     episode_clore: { cle: 'duel-du-quai' },
     rafraichir: { participants: ['j.antor'] },
-    reporter: { participant: 'j.antor', choix: [{ sorte: 'champ', chemin: '/niveau', choix: 'seance' }] },
+    reporter: { participant: 'j.antor', choix: [{ v: 1, sorte: 'champ', chemin: '/niveau', choix: 'seance' }] },
     annuler: { cible: 'a7.12' }, retablir: { cible: 'a7.13' },
     remettre: { espaces: ['episode:duel-du-quai'], repere: 'debut' },
     corriger: { espace: 'entite:j.antor', chemin: '/niveau', delta: 1 },

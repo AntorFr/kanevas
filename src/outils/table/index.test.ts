@@ -51,6 +51,17 @@ test('swn/seance dépend des personnages et des vaisseaux, et apporte ses trois 
   assert.equal(swn.outils.at(-1)!.cle, 'swn/seance', 'inscrit après les outils dont il dépend');
 });
 
+test('SWN dit d’un vaisseau s’il est celui des joueurs par son camp, et relit les fiches des personnages et des vaisseaux', () => {
+  const s = swn.outils.find((o) => o.cle === 'swn/seance')!.seance!;
+  const cote = (genre: string, etat: unknown) => s.joueurs!({ cle: 'x', genre, etat });
+  assert.deepEqual([cote('swn/vaisseau', { camp: 'joueurs' }), cote('swn/vaisseau', { camp: 'adversaires' }), cote('swn/vaisseau', undefined)], [true, false, false]);
+  assert.deepEqual([cote('swn/pj', {}), cote('swn/pnj', {})], [undefined, undefined], 'pour eux, la marque du genre');
+  // A frozen profile is never read again; a kind it does not bring neither.
+  const relu = (genre: string) => s.rafraichir!({ cle: 'x', genre, espace: 'entite:x', etat: {}, amorce: {} }, undefined);
+  assert.deepEqual([relu('swn/pnj'), relu('swn/inconnu')], [[], []]);
+  assert.throws(() => relu('swn/vaisseau'), 'une amorce de vaisseau qui ne tient pas son schéma est une faute');
+});
+
 test('un vaisseau ne s’amorce qu’une fois le lecteur des fiches de combat posé, et c’est lui qui est appelé', () => {
   const s = swn.outils.find((o) => o.cle === 'swn/seance')!.seance!;
   const db = openDb(':memory:');

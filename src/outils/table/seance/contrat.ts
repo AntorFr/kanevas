@@ -39,6 +39,9 @@ export const MOTIF_NOM_COMMANDE = /^[a-z][a-z0-9_]*$/;
  * - `participants`, `vues` (episode): who is in, and how the table sees each of them.
  * - `vue` is what the table sees: BUILT, never the GM's state minus fields. `vuePour` is what a player sees in addition,
  *   for the participants they hold.
+ * - `schemaVue` (episode): the schema of what `vue` returns, PUBLISHED by the module (§ 8.2). The players' screen takes
+ *   what this schema reads and nothing else: a view its schema refuses is dropped whole and reported to the GM, and so is
+ *   the view of a module that publishes no schema. A module that shows nothing (`vue` returns `null`) needs none.
  * - `publie`: named public data, with a schema, that a display may follow (§ 7.7, § 8.2).
  * - `dire` makes the sentence of the journal, the same on the screen and for an agent (§ 3.8).
  * - `propositions`: what the app suggests and never applies alone.
@@ -65,6 +68,7 @@ export interface ModuleSeance<E = unknown, C = unknown> {
   participants?(etat: E): string[];
   vues?(etat: E): Record<string, VueParticipant>;
   vue(etat: E, l: Lecture<C>): unknown;
+  schemaVue?: z.ZodType;
   vuePour?(etat: E, l: Lecture<C>, tenus: readonly string[]): unknown;
   publie?: Record<string, DonneePubliee<E, C>>;
   dire(dit: Dit, noms: Noms): string;
@@ -101,6 +105,12 @@ export interface DonneePubliee<E = unknown, C = unknown> {
  * NO field of arbitration (§ 10.3). `public`: strict schemas of the two public parts; without it the entry has none.
  * `anciennes`: readers of older shapes of `donnees`, to READ old entries; nothing is ever rewritten.
  *
+ * `suit`: this command FOLLOWS an entry it names by a DRAWN NAME, not by an entry id (§ 7.6: a roll completed after it was
+ * made). `champ` is the field of its data that carries the name; `sortes` are the kinds of the entries that may have drawn
+ * it. When the sender names no `cause`, the core finds the last entry of one of these kinds whose `cles` hold that name and
+ * hands its id to the module as `Commande.cause`: nobody has to read an entry id in the journal, and a player never
+ * receives one. A name no such entry drew leaves `cause` absent; the module then refuses.
+ *
  * What a `public` schema must hold (§ 3.2; no check of the core can): no figure the table does not see; the roll of an
  * opponent never goes into a public part; for a target the reader does not hold, never the amount lost, only what the
  * table sees. The amount goes into `soi`, for the one who holds the target. Participants are named there as the table
@@ -112,6 +122,7 @@ export interface DefCommande {
   joueur?: true;
   public?: { table?: z.ZodType; soi?: z.ZodType };
   anciennes?: Record<number, (donnees: unknown) => unknown>;
+  suit?: { champ: string; sortes: readonly string[] };
 }
 
 /**
@@ -130,8 +141,9 @@ export interface CheminOuvert {
  * schema, who acts, where, and the space aimed at when the module owns several (an entity, an episode).
  *
  * `ou` is composed by the core (`schemaOu`). `remplace` and `cause` are the entry ids the sender named
- * (`schemaCommandeEnvoyee`), already checked by the core: the module copies them on the entry it decides. It is the ONLY way
- * a module learns an entry id: it never reads the journal.
+ * (`schemaCommandeEnvoyee`), already checked by the core: the module copies them on the entry it decides. `cause` is also
+ * what the core found by a drawn name when the command says which entry it follows (`DefCommande.suit`). It is the ONLY
+ * way a module learns an entry id: it never reads the journal.
  */
 export interface Commande {
   sorte: string;
@@ -493,11 +505,16 @@ export const schemaLigneReport = z.discriminatedUnion('sorte', [
 /** One line the report shows the GM (§ 4.5). */
 export type LigneReport = z.infer<typeof schemaLigneReport>;
 
-/** The GM's choice for one line of the report (§ 4.5): a value for a field; for a durable action, what became of it. */
+/** The version of the shape of a choice of the report, the field `v` of every `ChoixReport`. */
+export const VERSION_CHOIX_REPORT = 1;
+/**
+ * The GM's choice for one line of the report (§ 4.5): a value for a field; for a durable action, what became of it. It
+ * carries `v`, the version of its own shape: a choice is filed in the entry `table/socle:reporter` and read again later.
+ */
 export const schemaChoixReport = z.discriminatedUnion('sorte', [
-  z.strictObject({ sorte: z.literal('champ'), chemin: z.string().regex(/^(\/[^/]+)+$/), choix: z.enum(CHOIX_CHAMP_REPORT) }),
+  z.strictObject({ v: z.literal(VERSION_CHOIX_REPORT), sorte: z.literal('champ'), chemin: z.string().regex(/^(\/[^/]+)+$/), choix: z.enum(CHOIX_CHAMP_REPORT) }),
   z.strictObject({
-    sorte: z.literal('durable'), entree: z.string().regex(MOTIF_ID_ENTREE), n: z.int().min(1),
+    v: z.literal(VERSION_CHOIX_REPORT), sorte: z.literal('durable'), entree: z.string().regex(MOTIF_ID_ENTREE), n: z.int().min(1),
     statut: z.enum(['fait', 'ecarte', 'defait']),
   }),
 ]);
@@ -562,9 +579,16 @@ export function verifierModuleSeance(module: ModuleSeance): string[] {
     for (const [forme, lire] of Object.entries(def.anciennes ?? {})) {
       if (!/^[1-9][0-9]*$/.test(forme) || Number(forme) >= def.forme || !estFonction(lire)) dire(`command ${nom}: invalid older shape « ${forme} »`);
     }
+    if (def.suit !== undefined) {
+      const champ = estStrict(def.schema) ? (def.schema.shape as Record<string, unknown>)[def.suit.champ] : undefined;
+      const sortes = Array.isArray(def.suit.sortes) ? def.suit.sortes : [];
+      if (champ === undefined) dire(`command ${nom}: \`suit\` names a field its schema does not have`);
+      if (sortes.length === 0 || sortes.some((x) => typeof x !== 'string' || !MOTIF_SORTE.test(x))) dire(`command ${nom}: \`suit\` names no kind of entry`);
+    }
   }
   if (joueur && !estFonction(m.verifierJoueur)) dire('a `joueur` command needs `verifierJoueur`');
   if (m.role === 'episode' && !estFonction(m.naitre)) dire('an episode module needs `naitre`');
+  if (m.schemaVue !== undefined && !(m.schemaVue instanceof z.ZodType)) dire('`schemaVue` must be a zod schema');
   const durables = Object.entries((m.durables !== null && typeof m.durables === 'object' ? m.durables : {}) as Record<string, DefDurable>);
   if (m.durables !== undefined && (m.durables === null || typeof m.durables !== 'object')) dire('`durables` must be an object');
   if (durables.length > 0 && m.role !== 'entite') dire('only an entity module declares durable actions');

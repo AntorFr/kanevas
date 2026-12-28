@@ -2,9 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { lecture } from './appliquer.js';
+import type { Ecart } from './ecarts.js';
 import type { Entree } from './entree.js';
 import { DORIAN, EMBUSCADE, ILSE, MINA, VENUS, VIGILES, fil, partieFil, preparationEssai, reglesFil } from './exemples/monde-fil.js';
 import { Partie } from './monde-noyau.js';
+import { ecartsRafraichir } from './socle.js';
 import type { EtatFil } from './types-fil.js';
 
 const etat = (p: Partie): EtatFil => p.etat<EtatFil>('fil');
@@ -102,4 +105,33 @@ test('rafraîchir et reporter écrivent ce que l\'appelant a lu, pour les seuls 
   const r = joue(p, 'reporter', { participant: ILSE, choix: [] }, { ecarts: [vie(ILSE, 1)], durables: [] });
   assert.equal(r.annulable, 'jamais');
   assert.throws(() => joue(p, 'reporter', { participant: ILSE, choix: [] }), /needs what its caller read/);
+});
+
+test('rafraîchir : chaque outil tourne en écarts la fiche relue de son participant, et ce qui ne change rien ne s\'écrit pas', () => {
+  const p = partieFil();
+  const l = lecture(p.seance.etats, p.regles, 'table/socle');
+  const vus: unknown[] = [];
+  const outil = {
+    genresParticipant: [{ genre: 'essai/heros', module: 'essai/heros' }],
+    rafraichir: (q: { cle: string; genre: string; espace: string; etat: unknown; amorce: unknown }, contexte: unknown): Ecart[] => {
+      vus.push([q.cle, q.genre, contexte]);
+      const { vie } = q.amorce as { vie: number };
+      return [
+        { espace: q.espace, chemin: '/derive/vie_max', g: 'nombre', delta: vie - (q.etat as { derive: { vie_max: number } }).derive.vie_max },
+        { espace: q.espace, chemin: '/titres', g: 'valeur', apres: [] },
+      ];
+    },
+  };
+  const fraiches = { [ILSE]: { vie: 12 }, [MINA]: { vie: 10 }, 'pj.personne': { vie: 3 } };
+  const ecarts = ecartsRafraichir(l, [outil], (genre) => `contexte de ${genre}`, fraiches);
+  assert.deepEqual(ecarts, [{ espace: `entite:${ILSE}`, chemin: '/derive/vie_max', g: 'nombre', delta: 2 }]);
+  assert.deepEqual(vus, [[ILSE, 'essai/heros', 'contexte de essai/heros'], [MINA, 'essai/heros', 'contexte de essai/heros']], 'un inconnu n\'est pas demandé');
+  // The list goes as it is into the command, and sheets that did not move refuse it.
+  assert.deepEqual(joue(p, 'rafraichir', { participants: [ILSE, MINA] }, ecarts).ecarts, ecarts);
+  const rien = ecartsRafraichir(lecture(p.seance.etats, p.regles, 'table/socle'), [outil], () => null, { [ILSE]: { vie: 12 } });
+  assert.deepEqual(rien, []);
+  const refuse = p.essayer(p.socle('rafraichir', { participants: [ILSE] }), {}, { apport: rien });
+  assert.ok('refus' in refuse && refuse.refus.code === 'rien_de_neuf');
+  // A tool that provides no such function reads nothing again.
+  assert.deepEqual(ecartsRafraichir(l, [{ genresParticipant: outil.genresParticipant }], () => null, fraiches), []);
 });

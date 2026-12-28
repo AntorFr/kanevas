@@ -80,6 +80,15 @@ A document whose `etat` is `null` does not exist: its creation was undone. Its r
 | `dire.ts` | the sentences of the journal, made when reading; an entry carries the titles it needs |
 | `vue.ts` | what the players' screen receives, BUILT (`construireVue`); a piece that holds a hidden name is dropped whole and reported to the GM |
 
+Four things a tool or a caller relies on:
+
+- **The piece of an episode has a schema.** An episode module publishes the schema of what `vue` returns (`ModuleSeance.schemaVue`). `construireVue` parses the piece with it: a piece that is not `null` and has no schema, or does not hold it, is dropped and reported to the GM, like a piece that holds a hidden name.
+- **Whose side a participant is on.** The mark of its kind (`joueurs: true`) holds unless its tool says it of the participant itself: `joueurs({ cle, genre, etat })` answers from the state of the entity, and `undefined` leaves the mark (`coteJoueurs` in `effets.ts`). A ship is the players' while its state says so.
+- **A sheet read again.** `table/socle:rafraichir` receives deltas in `apport`. The caller reads the sheet of each participant named (`amorcer`), and the tool turns it into deltas (`rafraichir(participant, contexte)`); `ecartsRafraichir` in `socle.ts` calls it and leaves out what changes nothing. On the server `apportRafraichir` (`src/services/table/jouer.ts`) does the reading; a sheet that no longer reads refuses with `fiche_illisible`.
+- **An entry followed by a drawn name.** A command may follow an entry it names by a drawn name instead of an entry id (`DefCommande.suit`): the core finds the last entry of the kinds given whose names hold it, and hands its id as `cause`. `table/fil:jet_completer` completes a roll that way.
+
+A choice of the report says the version of its shape (`v: 1`, `VERSION_CHOIX_REPORT`).
+
 Counters, marks and displays exist from the opening (a counter starts at 0): undoing a gesture, in any order, takes away nothing of what the others wrote. What is added to the preparation afterwards is created by its first gesture, undone only as the last one. Sounds are ASKED in the state (music, backgrounds) or leave as an order (one-shot): nothing plays here.
 
 ## The preparation

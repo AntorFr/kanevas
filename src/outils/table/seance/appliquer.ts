@@ -342,6 +342,16 @@ class Cycle {
     return this.jouerModule(module, nom, c, mere, profondeur);
   }
 
+  /** The id of the last entry of one of these kinds that drew this name (`cles`) and still counts; none when no such entry does. */
+  entreeDuNom(nom: unknown, sortes: readonly string[]): string | undefined {
+    if (typeof nom !== 'string') return undefined;
+    for (let i = this.seance.journal.length - 1; i >= 0; i -= 1) {
+      const l = this.seance.journal[i]!;
+      if (estLue(l) && sortes.includes(l.entree.sorte) && l.entree.cles?.includes(nom) && entreeCompte(this.compte, l)) return l.entree.id;
+    }
+    return undefined;
+  }
+
   // ---- A command of a module.
 
   jouerModule(cle: string, nom: string, c: Recue, mere: string | undefined, profondeur: number): string {
@@ -354,6 +364,11 @@ class Cycle {
     const episode = this.episodeDe(espace);
     if (module.role === 'episode' && this.fil?.episodes[episode!]?.statut === 'fini') {
       refuser('episode_fini', 'Cet épisode est fini. Pour le reprendre, annulez sa clôture.');
+    }
+    // A command that follows an entry by a drawn name (`DefCommande.suit`): the core finds the entry, nobody cites its id.
+    if (c.cause === undefined && def.suit !== undefined) {
+      const suivie = this.entreeDuNom(donnees[def.suit.champ], def.suit.sortes);
+      if (suivie !== undefined) c = { ...c, cause: suivie };
     }
     if (c.cause !== undefined) this.compteEncore(c.cause, 'cause');
     const ou = this.ou(episode);

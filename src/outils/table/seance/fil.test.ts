@@ -239,16 +239,22 @@ test('jet cité à la table : il attend dans l\'état, et son total le retire', 
   assert.equal(joue(p, 'jet_cite', { jet: { cle: 'persuasion', seuil: 9 }, sujet: MINA, lance: 'table', total: 7 }).jets![0]!.total, 7);
 });
 
-test('un jet déjà fait se complète par son entrée, sans rien changer à l\'état', () => {
+test('un jet déjà fait se complète par son nom tiré : le socle retrouve l\'entrée, sans rien changer à l\'état', () => {
   const p = auQuai();
   const e = joue(p, 'jet_cite', { jet: { cle: 'reparation', seuil: 8 }, sujet: TEO, lance: 'app' });
   const avant = etat(p);
-  assert.equal(p.refus(fil('jet_completer', { jet: e.cles![0], bonus: 2 })), 'jet_inconnu');
-  const f = joue(p, 'jet_completer', { jet: e.cles![0], bonus: 2 }, { cause: e.id });
+  // The caller names the roll by its drawn name alone: no entry id, the core finds the entry that drew it.
+  const f = joue(p, 'jet_completer', { jet: e.cles![0], bonus: 2 });
   assert.deepEqual([f.cause, f.ecarts, f.jets![0]!.bonus], [e.id, [], 2]);
   assert.equal(dit(p, f), 'Jet complété, bonus ajouté +2.');
   assert.deepEqual(etat(p), avant);
-  assert.equal(p.refus(fil('jet_completer', { jet: e.cles![0] }, { cause: e.id })), 'sans_effet');
+  assert.equal(p.refus(fil('jet_completer', { jet: e.cles![0] })), 'sans_effet');
+  // The entry id still names it, as before; a name nobody drew names no roll.
+  assert.equal(joue(p, 'jet_completer', { jet: e.cles![0], bonus: 1 }, { cause: e.id }).cause, e.id);
+  assert.equal(p.refus(fil('jet_completer', { jet: 'k7f2qd9a', bonus: 2 })), 'jet_inconnu');
+  // An entry that no longer counts is not found by its name.
+  p.annuler(e.id);
+  assert.equal(p.refus(fil('jet_completer', { jet: e.cles![0], bonus: 2 })), 'jet_inconnu');
 });
 
 test('un joueur ne lance que pour qui il tient, et ne dit que le total qu\'on attend de lui', () => {

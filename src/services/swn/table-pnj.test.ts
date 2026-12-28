@@ -55,7 +55,7 @@ const ligne = (m: Monde, p: ParticipantAReporter, chemin: string) => {
 const reporter = (m: Monde, e: EtatPnj, choix: ChoixReport[], source: string | null = 'rhea'): EtatPnj =>
   plier(e, schemaResultatReport.parse(T.reporterPnj(m.db, m.mj, m.u, participant(e, source), choix)).ecarts);
 const PV = '/membres/m1/pv';
-const champ = (chemin: string, choix: 'seance' | 'fiche' | 'difference'): ChoixReport => ({ sorte: 'champ', chemin, choix });
+const champ = (chemin: string, choix: 'seance' | 'fiche' | 'difference'): ChoixReport => ({ v: 1, sorte: 'champ', chemin, choix });
 const rangees = (m: Monde) => m.db.prepare('SELECT cle, forme, etat, version FROM swn_pnj_etats ORDER BY cle').all() as { cle: string; forme: number; etat: string; version: number }[];
 
 test('sans état gardé, un PNJ part intact ; le départ nomme son profil et passe le schéma du module', () => {
@@ -122,7 +122,7 @@ test('un choix qui ne correspond à aucune ligne n\'écrit rien, même après un
   const e = jouer(naitre(m, { profil: 'rhea' }), 'pv', { delta: -9 });
   assert.equal(code(() => reporter(m, e, [champ(PV, 'seance'), champ('/membres/m2/pv', 'seance')])), 'choix_inconnu');
   assert.equal(code(() => reporter(m, e, [champ('/objets', 'difference')])), 'choix_inconnu');
-  assert.equal(code(() => reporter(m, e, [{ sorte: 'durable', entree: 'srv.1', n: 1, statut: 'fait' }])), 'choix_inconnu');
+  assert.equal(code(() => reporter(m, e, [{ v: 1, sorte: 'durable', entree: 'srv.1', n: 1, statut: 'fait' }])), 'choix_inconnu');
   assert.deepEqual(rangees(m), []);
 });
 
@@ -142,14 +142,14 @@ test('un improvisé n\'a que des actions durables ; `creer_fiche` en fait un pro
   const action = { type: 'creer_fiche', cle: 'docker', nom: 'Le docker' };
   const p = participant(e, null, [durable(action)]);
   assert.deepEqual(proposer(m, p), [{ sorte: 'durable', entree: 'srv.7', n: 1, libelle: 'Ranger « Le docker » au catalogue des profils', statut: 'a_faire', action, jouable: true }]);
-  const r = T.reporterPnj(m.db, m.mj, m.u, p, [{ sorte: 'durable', entree: 'srv.7', n: 1, statut: 'fait' }]);
+  const r = T.reporterPnj(m.db, m.mj, m.u, p, [{ v: 1, sorte: 'durable', entree: 'srv.7', n: 1, statut: 'fait' }]);
   assert.deepEqual(r, { ecarts: [], durables: [{ entree: 'srv.7', n: 1, statut: 'fait', resultat: { profil: 'docker' } }] });
   const { nom, donnees } = lireElement(m.db, m.u, OUTIL_SEANCE, 'profils', 'docker');
   const profil = donnees.donnees as Record<string, unknown>;
   assert.deepEqual([nom, profil.base, profil.dv, profil.ca, profil.attaque, profil.pv_fixe], ['Le docker', undefined, 3, 11, 4, undefined]);
   assert.equal(naitre(m, { profil: 'docker', nombre: 1 }).derive.pv_max, 14);
-  assert.equal(code(() => T.reporterPnj(m.db, m.mj, m.u, p, [{ sorte: 'durable', entree: 'srv.7', n: 1, statut: 'fait' }])), 'profil_existe');
-  assert.equal(T.reporterPnj(m.db, m.mj, m.u, p, [{ sorte: 'durable', entree: 'srv.7', n: 1, statut: 'ecarte' }]).durables[0]!.resultat, null);
+  assert.equal(code(() => T.reporterPnj(m.db, m.mj, m.u, p, [{ v: 1, sorte: 'durable', entree: 'srv.7', n: 1, statut: 'fait' }])), 'profil_existe');
+  assert.equal(T.reporterPnj(m.db, m.mj, m.u, p, [{ v: 1, sorte: 'durable', entree: 'srv.7', n: 1, statut: 'ecarte' }]).durables[0]!.resultat, null);
 });
 
 test('rejoint et mort se listent, le MJ les fait à la main', () => {
@@ -157,7 +157,7 @@ test('rejoint et mort se listent, le MJ les fait à la main', () => {
   const p = participant(naitre(m, { profil: 'rhea' }), 'rhea', [durable({ type: 'rejoint' }), { ...durable({ type: 'mort' }), n: 2 }]);
   const lignes = proposer(m, p).filter((l) => l.sorte === 'durable');
   assert.deepEqual(lignes.map((l) => [l.libelle, l.jouable]), [['Rhea Maddox rejoint l\'équipage', false], ['Rhea Maddox est mort', false]]);
-  assert.deepEqual(T.reporterPnj(m.db, m.mj, m.u, p, [{ sorte: 'durable', entree: 'srv.7', n: 2, statut: 'fait' }]).durables, [{ entree: 'srv.7', n: 2, statut: 'fait', resultat: null }]);
+  assert.deepEqual(T.reporterPnj(m.db, m.mj, m.u, p, [{ v: 1, sorte: 'durable', entree: 'srv.7', n: 2, statut: 'fait' }]).durables, [{ entree: 'srv.7', n: 2, statut: 'fait', resultat: null }]);
 });
 
 test('un état gardé illisible est dit, jamais pris pour un PNJ intact ; un profil retiré sort de la réserve', () => {

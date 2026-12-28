@@ -118,6 +118,12 @@ export interface ContributionSeance {
    * them a line in the directory and a counter of their own; without the mark it says nothing of them.
    */
   genresParticipant: { genre: string; module: string; libelle: string; joueurs?: true }[];
+  /**
+   * Whether the players play THIS participant, for a kind both sides use: a ship is the players' or their opponents', which
+   * its state says, not its kind. `etat` is the state of its entity, `undefined` before it is born. A boolean wins over the
+   * mark of the kind; `undefined` leaves `joueurs: true` of the kind to say. Pure: it runs in the page too.
+   */
+  joueurs?(participant: { cle: string; genre: string; etat: unknown }): boolean | undefined;
   /** The genres of element of preparation it brings (§ 7.5): a strict schema, a shape version, and its migration. */
   genresElement: {
     genre: string; libelle: string; forme: number; schema: z.ZodObject;
@@ -143,6 +149,12 @@ export interface ContributionSeance {
   lies(db: Db, universId: number, compteId: number): { genre: string; source: string }[];
   /** Reads the durable sheet through the owning tool's functions, with the actor's rights, and returns the start (§ 4.2). */
   amorcer(db: Db, acteur: Acteur, universId: number, demande: { genre: string; source: string }): unknown;
+  /**
+   * The deltas that bring a durable sheet READ AGAIN during the play into the entity of one participant (§ 4.3,
+   * `table/socle:rafraichir`): `etat` is the state of its entity, `amorce` what `amorcer` returns today, `contexte` what
+   * `contexte` built. Pure. Nothing to write is `[]`; a tool whose sheets never change in play does not provide it.
+   */
+  rafraichir?(participant: { cle: string; genre: string; espace: string; etat: unknown; amorce: unknown }, contexte: unknown): Ecart[];
   /** Ready starts for those who may walk in without notice (§ 4.2). */
   reserve(db: Db, acteur: Acteur, universId: number): { genre: string; source: string; nom: string; amorce: unknown }[];
   /** This tool's share of the package: resolved catalogue, settings. Read only (§ 11.2 `contributions`). */
@@ -297,6 +309,7 @@ const seance = z.strictObject({
   })),
   genresEffet: z.array(z.strictObject({ effet: z.string().regex(MOTIF_CLE_MODULE), schema: schemaStrict, appliquer: fonction })).optional(),
   jets: z.strictObject({ verifier: fonction, candidats: fonction, preparer: fonction }).optional(),
+  joueurs: fonction.optional(), rafraichir: fonction.optional(),
   lies: fonction, amorcer: fonction, reserve: fonction, descendre: fonction, contexte: fonction,
   proposerReport: fonction, reporter: fonction,
 });

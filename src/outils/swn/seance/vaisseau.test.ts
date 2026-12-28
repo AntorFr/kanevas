@@ -341,7 +341,7 @@ test('rafraîchir : la fiche relue pose ses maximums et ses systèmes, sans touc
 // ---- The report.
 
 const chemins = (l: { chemin: string; proposition: string }[]): Record<string, string> => Object.fromEntries(l.filter((x) => x.proposition !== 'rien').map((x) => [x.chemin, x.proposition]));
-const choix = (...l: [string, 'seance' | 'fiche' | 'difference'][]): Extract<ChoixReport, { sorte: 'champ' }>[] => l.map(([chemin, c]) => ({ sorte: 'champ', chemin, choix: c }));
+const choix = (...l: [string, 'seance' | 'fiche' | 'difference'][]): Extract<ChoixReport, { sorte: 'champ' }>[] => l.map(([chemin, c]) => ({ v: 1, sorte: 'champ', chemin, choix: c }));
 
 test('le report : les quatre lignes du tableau, et la différence seulement pour un nombre', () => {
   const p = seance();

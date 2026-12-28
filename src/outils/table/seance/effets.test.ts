@@ -6,7 +6,7 @@ import { lecture } from './appliquer.js';
 import type { ElementLu } from './contrat.js';
 import { appliquerEcart } from './ecarts.js';
 import {
-  avancer, calquer, compter, couperSons, elementDe, fauteDeSchema, jetonMedia, jouerEffets, miseEnPlaceDe, montrer, nomPublic, preparationDuPaquet, reglerArtefact, sonner,
+  avancer, calquer, compter, coteJoueurs, couperSons, elementDe, fauteDeSchema, jetonMedia, jouerEffets, miseEnPlaceDe, montrer, nomPublic, preparationDuPaquet, reglerArtefact, sonner,
   type Fait, type PreparationFil,
 } from './effets.js';
 import { EMBUSCADE, ILSE, MINA, VIGILES, DORIAN, partieFil, preparationEssai } from './exemples/monde-fil.js';
@@ -181,6 +181,28 @@ test('nom public : les joueurs sont nommés, un adversaire ne l\'est que montré
   assert.equal(nom(VIGILES), null);
   partie.jouer(partie.socle('participant_retirer', { cle: DORIAN }));
   assert.equal(nom(DORIAN), null);
+});
+
+test('côté joueurs : l\'outil le dit du participant lui-même quand il le peut, sinon la marque de son genre vaut', () => {
+  const [outil] = P.outils!;
+  const figurant = { cle: VIGILES, genre: 'essai/figurant' };
+  const heros = { cle: DORIAN, genre: 'essai/heros' };
+  assert.deepEqual([coteJoueurs(P, heros, undefined), coteJoueurs(P, figurant, undefined)], [true, false]);
+  const vus: unknown[] = [];
+  const dit = preparationEssai({ outils: [{ ...outil!, joueurs: (q) => { vus.push(q); return q.genre === 'essai/figurant' ? (q.etat as { allie?: boolean } | undefined)?.allie : undefined; } }] });
+  assert.equal(coteJoueurs(dit, figurant, { allie: true }), true, 'un figurant que son état dit allié');
+  assert.equal(coteJoueurs(dit, figurant, { allie: false }), false);
+  assert.equal(coteJoueurs(dit, figurant, undefined), false, 'avant sa naissance, la marque du genre');
+  assert.equal(coteJoueurs(dit, heros, { allie: false }), true, 'l\'outil ne dit rien : la marque du genre');
+  assert.deepEqual(vus[0], { cle: VIGILES, genre: 'essai/figurant', etat: { allie: true } });
+  assert.equal(coteJoueurs(dit, { cle: 'x', genre: 'autre/genre' }, {}), false);
+  // The public name follows it, outside an episode: a participant its tool says is the players' own is named.
+  const partie = partieFil();
+  partie.jouer(partie.socle('episode_creer', { cle: EMBUSCADE, module: 'essai/duel', element: EMBUSCADE }));
+  partie.jouer(partie.socle('episode_clore', { cle: EMBUSCADE }));
+  const l = lecture(partie.seance.etats, partie.regles, 'table/fil');
+  assert.equal(nomPublic(l, P, VIGILES), null);
+  assert.equal(nomPublic(l, preparationEssai({ outils: [{ ...outil!, joueurs: () => true }] }), VIGILES), partie.pid(VIGILES));
 });
 
 test('un schéma de manifeste qui ne se lit pas ne laisse rien passer', () => {

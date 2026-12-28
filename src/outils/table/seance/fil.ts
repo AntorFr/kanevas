@@ -64,7 +64,11 @@ const COMMANDES: Record<keyof typeof schemasCommandesFil, DefCommande> = {
   compteur: { forme: 1, schema: schemasCommandesFil.compteur, public: { table: schemaPublicCompteur } },
   jet_cite: { forme: 1, schema: schemasCommandesFil.jet_cite, public: { table: schemaPublicJet } },
   jet_libre: { forme: 1, schema: schemasCommandesFil.jet_libre, joueur: true, public: { table: schemaPublicJet } },
-  jet_completer: { forme: 1, schema: schemasCommandesFil.jet_completer, joueur: true, public: { table: schemaPublicJet } },
+  // What completes a roll names it by the name the roll drew: the core finds its entry, nobody cites an entry id.
+  jet_completer: {
+    forme: 1, schema: schemasCommandesFil.jet_completer, joueur: true, public: { table: schemaPublicJet },
+    suit: { champ: 'jet', sortes: [`${MODULE_FIL}:jet_cite`] },
+  },
 };
 
 // ---- Dice.
@@ -141,12 +145,12 @@ function nommerCalque(p: PreparationFil, etat: EtatFil, calque: Calque): string 
 const avecSautes = (joues: EffetsJoues): Record<string, unknown> => (joues.sautes.length > 0 ? { sautes: joues.sautes } : {});
 
 /** Whether the roll of this participant may be told to the table: its player rolled it, or the players play it. */
-const jetLisible = (p: PreparationFil, etat: EtatFil, c: Commande, qui: string): boolean =>
-  c.acteur.role === 'joueur' || coteJoueurs(p, de(etat.participants, qui)?.genre ?? '');
+const jetLisible = (p: PreparationFil, l: Lecture<unknown>, etat: EtatFil, c: Commande, qui: string): boolean =>
+  c.acteur.role === 'joueur' || coteJoueurs(p, { cle: qui, genre: de(etat.participants, qui)?.genre ?? '' }, l.etat(`entite:${qui}`));
 
 /** The public part of a roll, `null` when the table must not know of it. */
 function publierJet(p: PreparationFil, l: Lecture<unknown>, etat: EtatFil, c: Commande, qui: string | undefined, libelle: string, jet: Pick<Jet, 'des' | 'total' | 'source'>): PartLue | null {
-  if (qui === undefined || !jetLisible(p, etat, c, qui)) return null;
+  if (qui === undefined || !jetLisible(p, l, etat, c, qui)) return null;
   const sujet = nomPublic(l, p, qui);
   if (sujet === null || typeof jet.total !== 'number') return null;
   const lu: JetPublic = { des: jet.des ?? null, total: jet.total, source: jet.source, sujet };
@@ -346,7 +350,8 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
         dit: { modele: 'fil.jet_complete', donnees: { qui: attente.sujet, libelle, total: d.total, seuil: attente.jet.seuil, source: 'table' } },
       });
     }
-    // A roll already made is known by its entry alone: the module never reads the journal, so the command must name it.
+    // A roll already made is known by its entry alone. The module never reads the journal: the core found the entry by the
+    // drawn name (`suit`) and handed it as `cause`; without it, no cited roll that still counts drew this name.
     if (c.cause === undefined) return refus('jet_inconnu', 'Ce jet n’attend rien.', 'jet');
     if (d.total === undefined && Object.keys(ajout).length === 0) return refus('sans_effet', 'Rien à ajouter à ce jet.');
     return ecrire(c, {
@@ -373,7 +378,8 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
      */
     vide: (amorce) => {
       const { sel, participants = [] } = schemaAmorceFil.parse(amorce);
-      const joueurs = participants.filter((x) => coteJoueurs(p, x.genre)).map((x) => x.cle);
+      // Nobody has a state yet: a participant whose side only its state tells (a ship) gets no counter of its own here.
+      const joueurs = participants.filter((x) => coteJoueurs(p, x, undefined)).map((x) => x.cle);
       return {
         sel, scene: null, scenes_lancees: [], soirees: {}, participants: {}, episodes: {},
         ecran: { vue: { genre: 'rien' }, calques: {}, garde: null, vus: {} },

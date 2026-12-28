@@ -100,6 +100,13 @@ test('un genre de participant peut dire que les joueurs le jouent ; la marque es
   refus(contribution({ genresParticipant: [{ ...heros, joueur: true } as never] }), /joueur/);
 });
 
+test('un outil peut dire d\'un participant qu\'il est du côté des joueurs, et relire sa fiche ; ce sont des fonctions ou rien', () => {
+  verifierDeclaration(jeu(contribution({ joueurs: () => undefined, rafraichir: () => [] })));
+  verifierDeclaration(jeu(contribution()));
+  refus(contribution({ joueurs: true as never }), /joueurs/);
+  refus(contribution({ rafraichir: [] as never }), /rafraichir/);
+});
+
 test('un effet apporté porte son propre littéral, et ne reprend pas un nom du socle', () => {
   const appliquer = () => ({ ecarts: [] });
   refus(contribution({ genresEffet: [{ effet: 'jeu/lumiere', schema: z.strictObject({ effet: z.literal('jeu/brume') }), appliquer }] }), /does not carry its own literal/);

@@ -7,7 +7,7 @@ import {
   CLE_EPISODE_MAX, FAUTES_DE_CODE, MARGE_REJEU, MAX_COMMANDES_LOT, REFUS_CLE_TROP_LONGUE, cleEpisode, clesEpisodeTropLongues,
   estRefParticipant, refParticipant, schemaChoixReport, schemaCommandeEnvoyee, schemaCommandeJoueur,
   schemaEpisodeCreer, schemaLigneReport, schemaParticipantAReporter, schemaResultatReport, schemasCeQuiCompte,
-  verifierModuleSeance, type Commande, type Decision, type ModuleSeance, type Naissance, type Proposition,
+  VERSION_CHOIX_REPORT, verifierModuleSeance, type Commande, type Decision, type ModuleSeance, type Naissance, type Proposition,
 } from './contrat.js';
 
 interface Jauge { niveau: number; qui: string | null }
@@ -90,6 +90,18 @@ test('une clé, un rôle, une version, une fonction ou un chemin hors contrat so
   assert.equal(brut({ cle: 'x', role: 'y', commandes: null, chemins: null }).length, 4, 'toutes les fautes, pas la première');
 });
 
+test('le schéma de la vue est un schéma zod ; une commande qui suit une entrée nomme un champ de son schéma et des sortes', () => {
+  const brut = (plus: object) => verifierModuleSeance({ ...jauge(), ...plus } as ModuleSeance);
+  assert.deepEqual(brut({ schemaVue: z.strictObject({ niveau: z.int() }) }), []);
+  assert.match(brut({ schemaVue: { niveau: 'entier' } })[0]!, /`schemaVue` must be a zod schema/);
+  const schema = z.strictObject({ jet: z.string() });
+  const fautes = (suit: unknown) => verifierModuleSeance(jauge({ commandes: { completer: { forme: 1, schema, suit } as never } }));
+  assert.deepEqual(fautes({ champ: 'jet', sortes: ['essai/jauge:monter'] }), []);
+  assert.match(fautes({ champ: 'entree', sortes: ['essai/jauge:monter'] })[0]!, /names a field its schema does not have/);
+  assert.match(fautes({ champ: 'jet', sortes: [] })[0]!, /names no kind of entry/);
+  assert.match(fautes({ champ: 'jet', sortes: ['Monter'] })[0]!, /names no kind of entry/);
+});
+
 test('refParticipant marque l\'instance que le socle sait retrouver dans un schéma de commande', () => {
   const schema = jauge().commandes.monter!.schema;
   assert.equal(estRefParticipant(schema.shape.qui.unwrap()), true);
@@ -148,9 +160,13 @@ test('le report : un participant, ses lignes, les choix du MJ et le résultat', 
   assert.equal(schemaLigneReport.safeParse({ ...champ, proposition: 'fusion' }).success, false);
   assert.equal(schemaLigneReport.safeParse({ sorte: 'durable', entree: 'a7.12', n: 1, libelle: 'Une lampe', statut: 'a_faire',
     action: {}, jouable: false }).success, true);
-  assert.equal(schemaChoixReport.safeParse({ sorte: 'champ', chemin: '/niveau', choix: 'difference' }).success, true);
-  assert.equal(schemaChoixReport.safeParse({ sorte: 'durable', entree: 'a7.12', n: 1, statut: 'ecarte' }).success, true);
-  assert.equal(schemaChoixReport.safeParse({ sorte: 'durable', entree: 'a7.12', n: 1, statut: 'a_faire' }).success, false);
+  assert.equal(schemaChoixReport.safeParse({ v: 1, sorte: 'champ', chemin: '/niveau', choix: 'difference' }).success, true);
+  assert.equal(schemaChoixReport.safeParse({ v: 1, sorte: 'durable', entree: 'a7.12', n: 1, statut: 'ecarte' }).success, true);
+  assert.equal(schemaChoixReport.safeParse({ v: 1, sorte: 'durable', entree: 'a7.12', n: 1, statut: 'a_faire' }).success, false);
+  // A choice says the version of its shape: one written before, or for another shape, is refused.
+  assert.equal(VERSION_CHOIX_REPORT, 1);
+  assert.equal(schemaChoixReport.safeParse({ sorte: 'champ', chemin: '/niveau', choix: 'difference' }).success, false);
+  assert.equal(schemaChoixReport.safeParse({ v: 2, sorte: 'durable', entree: 'a7.12', n: 1, statut: 'ecarte' }).success, false);
   assert.equal(schemaResultatReport.safeParse({ ecarts: [{ espace: 'j.antor', chemin: '/reperes/niveau', g: 'valeur', avant: 2, apres: 3 }],
     durables: [{ entree: 'a7.12', n: 1, statut: 'fait', resultat: { objet: 'lampe' } }] }).success, true);
 });

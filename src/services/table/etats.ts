@@ -35,8 +35,11 @@ export interface Lie { genre: string; source: string }
 export interface Moteur {
   /** The rules the session plays by today. Called inside the transaction. */
   regles(db: Db, acteur: Acteur, seance: LigneSeance): Regles;
-  /** What the commands of the core read outside (`LectureSocle.apport`): the starts of an opening, sheets read again. */
-  apport?(db: Db, acteur: Acteur, seance: LigneSeance, lue: Seance, commandes: readonly CommandeEnvoyee[]): unknown;
+  /**
+   * What the commands of the core read outside (`LectureSocle.apport`): the starts of an opening, sheets read again. `regles`
+   * are the rules this batch plays by, already built.
+   */
+  apport?(db: Db, acteur: Acteur, seance: LigneSeance, lue: Seance, commandes: readonly CommandeEnvoyee[], regles: Regles): unknown;
   /** Whom an account holds through the links of the tools, read at every request (§ 10.2). */
   lies?(db: Db, universId: number, compteId: number): readonly Lie[];
   /** The sentence of an entry (§ 3.8), `null` when nobody can say it. When absent, the module of the entry says it (`dire`), and an entry of the core has none. */

@@ -8,9 +8,11 @@ import {
 } from '../../../services/swn/table-vaisseaux.js';
 import type { DeclarationAide } from '../../declaration.js';
 import type { ModuleSeance } from '../../table/seance/contrat.js';
-import { CLE_PJ, MESURES_PJ, modulePj } from './pj.js';
+import { CLE_PJ, MESURES_PJ, ecartsRafraichir as rafraichirPj, modulePj, type ContextePj, type EtatPj } from './pj.js';
 import { MODULE_PNJ, pnj } from './pnj.js';
-import { MESURES_VAISSEAU, MODULE_VAISSEAU, vaisseau } from './vaisseau.js';
+import {
+  MESURES_VAISSEAU, MODULE_VAISSEAU, ecartsRafraichir as rafraichirVaisseau, schemaAmorceVaisseau, vaisseau, type EtatVaisseau,
+} from './vaisseau.js';
 
 /**
  * The reader of the combat sheets of the ships (`lireCombats` of `services/swn/lecture-combat.ts`), handed over once the
@@ -65,6 +67,15 @@ export const swnSeance: DeclarationAide = {
       { genre: MODULE_PNJ, module: MODULE_PNJ, libelle: 'PNJ' },
       { genre: MODULE_VAISSEAU, module: MODULE_VAISSEAU, libelle: 'Vaisseau' },
     ],
+    // A ship is the players' while its state says so (one of theirs aboard makes it theirs); the other kinds follow their mark.
+    joueurs: ({ genre, etat }) => (genre === MODULE_VAISSEAU ? (etat as EtatVaisseau | undefined)?.camp === 'joueurs' : undefined),
+    // A sheet changed during the play: a character and a ship read it again. The profile of an NPC is frozen when it comes in
+    // (session model § 6.5): nothing of it is ever read again.
+    rafraichir: ({ genre, espace, etat, amorce }, contexte) => {
+      if (genre === CLE_PJ) return rafraichirPj(espace, etat as EtatPj, amorce, contexte as ContextePj);
+      if (genre === MODULE_VAISSEAU) return rafraichirVaisseau(espace, etat as EtatVaisseau, schemaAmorceVaisseau.parse(amorce));
+      return [];
+    },
     genresElement: [],
     // A ship is held by those aboard (`participants` of its module), an NPC by nobody.
     lies: (db, universId, compteId) => personnagesLies(db, universId, compteId),

@@ -1,12 +1,16 @@
 import { randomBytes } from 'node:crypto';
 
 import type { Db } from '../../db/db.js';
-import { appliquerLot, type Applique, type Auteur, type Seance } from '../../outils/table/seance/appliquer.js';
+import type { ContributionSeance } from '../../outils/declaration.js';
+import { appliquerLot, lecture, type Applique, type Auteur, type Seance } from '../../outils/table/seance/appliquer.js';
 import { bascules, estLue, type Ligne, type LigneLue } from '../../outils/table/seance/compter.js';
 import { REFUS_JOUEUR, type CommandeEnvoyee, type ElementLu, type Hasard, type ModuleSeance, type Refus } from '../../outils/table/seance/contrat.js';
+import type { Ecart } from '../../outils/table/seance/ecarts.js';
 import { MODULE_SOCLE, PLUME_SERVEUR, type PorteActeur } from '../../outils/table/seance/entree.js';
-import { assemblerRegles, type DecideurSocle } from '../../outils/table/seance/frontiere.js';
+import { assemblerRegles, type DecideurSocle, type Regles } from '../../outils/table/seance/frontiere.js';
 import type { StatutSeance } from '../../outils/table/seance/paquet.js';
+import { ecartsRafraichir } from '../../outils/table/seance/socle.js';
+import type { EtatFil } from '../../outils/table/seance/types-fil.js';
 import { schemaLotCommandes, schemaLotCommandesJoueur, type LotReponse } from '../../outils/table/seance/portes.js';
 import { roleDe, vueMJ } from '../droits.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
@@ -165,9 +169,10 @@ export function jouerDedans(
 
   const le = moteur.maintenant?.() ?? new Date().toISOString();
   const auteur: Auteur = { compte: acteur.compteId, role: mj ? 'mj' : 'joueur', porte: options.porte ?? 'ecran', tenus: tenus.map((t) => t.cle) };
-  const r = appliquerLot(avant, moteur.regles(db, acteur, seance), auteur, commandes, {
+  const regles = moteur.regles(db, acteur, seance);
+  const r = appliquerLot(avant, regles, auteur, commandes, {
     plume: PLUME_SERVEUR, dernierN: journal ? dernierN(db, journal.id, PLUME_SERVEUR) : 0, le, hasard: moteur.hasard ?? HASARD_SERVEUR,
-    apport: mj ? moteur.apport?.(db, acteur, seance, avant, commandes) : undefined,
+    apport: mj ? moteur.apport?.(db, acteur, seance, avant, commandes, regles) : undefined,
   });
   if ('refus' in r) throw mj ? refusDuJeu(r.refus, r.commande) : refusJoueur();
   const applique: Applique = r;
@@ -222,7 +227,40 @@ function auxYeuxDuMj(db: Db, acteur: Acteur, seance: LigneSeance): Acteur {
 }
 
 /**
- * The engine of the server: the rules of every active tool that contributes, with the core's own. The context of a tool (its
+ * The `apport` of `table/socle:rafraichir` (§ 4.3), `undefined` when the batch holds no such command: the durable sheet of each
+ * participant named is read again by its tool (`amorcer`, with the eyes of a GM), and the tool itself turns it into deltas
+ * (`ContributionSeance.rafraichir`, through `ecartsRafraichir` of the core). An improvised participant has no sheet, and a
+ * tool that provides no `rafraichir` has nothing to read again: both are skipped. A sheet that no longer reads refuses the
+ * gesture (`fiche_illisible`), naming the participant.
+ */
+export function apportRafraichir(
+  db: Db, demandeur: Acteur, seance: LigneSeance, lue: Seance, commandes: readonly CommandeEnvoyee[], regles: Regles,
+  outils: readonly ContributionSeance[] = contributionsActives(db, seance.univers_id).map((o) => o.seance),
+): Ecart[] | undefined {
+  const commande = aPlat(commandes).find((c) => c.sorte === `${MODULE_SOCLE}:rafraichir`);
+  if (!commande) return undefined;
+  const acteur = auxYeuxDuMj(db, demandeur, seance);
+  const l = lecture(lue.etats, regles, MODULE_SOCLE);
+  const fil = l.etat<EtatFil>('fil');
+  const nommes = Array.isArray(commande.donnees.participants) ? commande.donnees.participants.filter((x): x is string => typeof x === 'string') : [];
+  const fraiches: Record<string, unknown> = {};
+  for (const cle of new Set(nommes)) {
+    const p = fil && Object.hasOwn(fil.participants, cle) ? fil.participants[cle] : undefined;
+    const outil = p && outils.find((o) => o.genresParticipant.some((g) => g.genre === p.genre));
+    if (!p?.source || !outil?.rafraichir) continue;
+    try {
+      fraiches[cle] = outil.amorcer(db, acteur, seance.univers_id, { genre: p.genre, source: p.source.cle });
+    } catch (e) {
+      if (!(e instanceof ErreurService)) throw e;
+      throw new ErreurService('conflit', `La fiche de ${p.nom} ne se lit plus : ${e.message}`, 'fiche_illisible', cle);
+    }
+  }
+  return ecartsRafraichir(l, outils, (genre) => regles.systeme(regles.genres.get(genre) ?? ''), fraiches);
+}
+
+/**
+ * The engine of the server: the rules of every active tool that contributes, with the core's own. Whatever the core's own
+ * `apport` is, the one of a refresh is made here (`apportRafraichir`): a batch carries one command with an `apport` at most. The context of a tool (its
  * catalogue, its settings) is built the first time one of its modules asks for it, then kept for that batch.
  */
 export function moteurDesOutils(socle: SocleDuMoteur): Moteur {
@@ -252,7 +290,8 @@ export function moteurDesOutils(socle: SocleDuMoteur): Moteur {
       return { ...regles, systeme: (module) => contextes.get(module)?.() };
     },
     lies: (db, universId, compteId) => contributionsActives(db, universId).flatMap(({ seance }) => seance.lies(db, universId, compteId)),
-    ...(socle.apport ? { apport: socle.apport } : {}),
+    apport: (db, acteur, seance, lue, commandes, regles) =>
+      apportRafraichir(db, acteur, seance, lue, commandes, regles) ?? socle.apport?.(db, acteur, seance, lue, commandes, regles),
     ...(socle.phrase ? { phrase: socle.phrase } : {}),
   };
 }

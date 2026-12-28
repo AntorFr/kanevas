@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { REFUS_CLE_TROP_LONGUE, schemaResultatReport, type Commande, type Decision, type Refus } from './contrat.js';
-import { de, poser } from './effets.js';
-import { schemaEcart, type Ecart } from './ecarts.js';
+import { REFUS_CLE_TROP_LONGUE, schemaResultatReport, type Commande, type Decision, type Lecture, type Refus } from './contrat.js';
+import { de, poser, type OutilFil } from './effets.js';
+import { lireChemin, schemaEcart, type Ecart } from './ecarts.js';
 import { ANNULABLES_IMPOSES, CLE_PARTICIPANT_MAX, MODULE_SOCLE, schemaCleParticipant, type Annulable } from './entree.js';
 import type { DecideurSocle, LectureSocle } from './frontiere.js';
 import type { AmorceFil } from './fil.js';
@@ -24,6 +24,35 @@ export const schemaApportOuvrir = z.array(schemaParticipantAjouter);
 export const schemaApportRafraichir = z.array(schemaEcart);
 /** `apport` of `reporter` (§ 4.5): what the tool answered once the sheet was written. */
 export const schemaApportReporter = schemaResultatReport;
+
+/** Whether a delta would change nothing in this state: the same value already there, or a difference of zero. */
+function sansEffet(etat: unknown, e: Ecart): boolean {
+  if (e.g === 'nombre') return e.delta === 0;
+  if (e.g !== 'valeur') return false;
+  const la = lireChemin(etat, e.chemin);
+  return JSON.stringify(la ?? null) === JSON.stringify(e.apres ?? null) && (la === undefined) === (e.apres === undefined);
+}
+
+/**
+ * The `apport` of `rafraichir` (§ 4.3), made from the sheets the caller read again: `fraiches` gives, by participant key,
+ * what `amorcer` of its tool returns TODAY. Each tool turns the fresh start of its participant into deltas
+ * (`ContributionSeance.rafraichir`), with its own context (`contexte`, by kind of participant). A participant whose tool
+ * provides no such function, or that has no state, writes nothing; a delta that changes nothing is left out, so that sheets
+ * that did not move give an empty list, which the command refuses (`rien_de_neuf`).
+ */
+export function ecartsRafraichir(
+  l: Pick<Lecture<unknown>, 'etat' | 'participant'>, outils: readonly Pick<OutilFil, 'genresParticipant' | 'rafraichir'>[],
+  contexte: (genre: string) => unknown, fraiches: Readonly<Record<string, unknown>>,
+): Ecart[] {
+  return Object.entries(fraiches).flatMap(([cle, amorce]) => {
+    const genre = l.participant(cle)?.genre;
+    const espace = `entite:${cle}`;
+    const etat = l.etat(espace);
+    const outil = genre === undefined ? undefined : outils.find((o) => o.genresParticipant.some((g) => g.genre === genre));
+    if (genre === undefined || etat === undefined || !outil?.rafraichir) return [];
+    return outil.rafraichir({ cle, genre, espace, etat, amorce }, contexte(genre)).filter((e) => !sansEffet(etat, e));
+  });
+}
 
 /** An entry carries 64 drawn names at most: the salt of the session, then one per participant. */
 const MAX_OUVERTURE = 63;

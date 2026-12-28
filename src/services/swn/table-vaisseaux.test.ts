@@ -64,7 +64,7 @@ const aReporter = (etat: EtatVaisseau, durables: ParticipantAReporter['durables'
   ({ cle: 'vaisseau.essai', genre: 'swn/vaisseau', source: etat.source?.cle ?? null, espace, etat, durables });
 const proposer = (m: Monde, p: ParticipantAReporter) => T.proposerReportVaisseau(m.db, A(m.antor), m.u1, p);
 const reporter = (m: Monde, p: ParticipantAReporter, choix: ChoixReport[]) => T.reporterVaisseau(m.db, A(m.antor), m.u1, p, choix, LE);
-const champ = (chemin: string, choix: 'seance' | 'fiche' | 'difference'): ChoixReport => ({ sorte: 'champ', chemin, choix });
+const champ = (chemin: string, choix: 'seance' | 'fiche' | 'difference'): ChoixReport => ({ v: 1, sorte: 'champ', chemin, choix });
 const lireEtat = (m: Monde) => T.lireEtatVaisseau(m.db, A(m.antor), m.u1, 'le-colibri');
 const poserEtat = (m: Monde, etat: DurableVaisseau, version: number | null) => T.poserEtatVaisseau(m.db, A(m.antor), m.u1, 'le-colibri', etat, version, LE);
 
@@ -149,7 +149,7 @@ test('le report : les actions durables se listent, se cochent, et un choix qui n
   assert.deepEqual(lignes.map((l) => (l.sorte === 'durable' ? [l.entree, l.statut, l.jouable, l.libelle] : l)), [
     ['srv.3', 'a_faire', false, 'Créer la fiche de combat de « Le Butor »'], ['srv.5', 'a_defaire', false, 'Créer la fiche de combat de « Le Butor »'],
   ]);
-  const choisir = (n: number, statut: 'fait' | 'ecarte' | 'defait'): ChoixReport => ({ sorte: 'durable', entree: `srv.${n}`, n: 1, statut });
+  const choisir = (n: number, statut: 'fait' | 'ecarte' | 'defait'): ChoixReport => ({ v: 1, sorte: 'durable', entree: `srv.${n}`, n: 1, statut });
   assert.deepEqual(reporter(m, p, [choisir(3, 'ecarte'), choisir(5, 'defait')]), {
     ecarts: [], durables: [{ entree: 'srv.3', n: 1, statut: 'ecarte', resultat: null }, { entree: 'srv.5', n: 1, statut: 'defait', resultat: null }],
   });

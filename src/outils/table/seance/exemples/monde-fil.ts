@@ -34,6 +34,7 @@ const duel: ModuleSeance<Duel> = {
     const alias = Object.assign({}, ...Object.values(fil.episodes).map((e) => e.alias)) as Record<string, string>;
     return { liste: Object.entries(etat.lignes).filter(([, v]) => v !== 'cache').map(([cle, v]) => ({ qui: v === 'portrait' ? fil.participants[cle]!.pid : alias[cle]! })) };
   },
+  schemaVue: z.strictObject({ liste: z.array(z.strictObject({ qui: z.string() })) }),
   publie: {
     classement: { schema: z.array(z.strictObject({ nom: z.string(), points: z.int() })), lire: (etat) => [{ nom: 'Premiers', points: etat.tour }] },
     texte: { schema: z.string(), lire: () => 'une donnée d’une autre forme' },

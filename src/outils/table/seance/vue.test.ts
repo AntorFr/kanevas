@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { z } from 'zod';
+
 import { jetonMedia, type PreparationFil } from './effets.js';
 import { DORIAN, EMBUSCADE, ILSE, MINA, VIGILES, fil, outilEssai, partieFil, preparationEssai, reglesFil } from './exemples/monde-fil.js';
 import { ARTEFACT_EXEMPLE, ELEMENTS_SOCLE_EXEMPLE } from './exemples/seance-exemple.js';
@@ -101,7 +103,7 @@ test('un module qui laisse passer un secret perd sa pièce entière, et le MJ le
     'une panne': () => { throw new Error('panne'); },
   };
   for (const [nom, donnees] of Object.entries(secrets)) {
-    const outil = outilEssai({ duel: { vue: () => donnees(p) } });
+    const outil = outilEssai({ duel: { vue: () => donnees(p), schemaVue: z.unknown() } });
     const prep = { ...P, outils: [outil] };
     const p: Partie = duel(partieFil(prep));
     calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE });
@@ -113,8 +115,31 @@ test('un module qui laisse passer un secret perd sa pièce entière, et le MJ le
   assert.deepEqual(construireVue(entrees(p0)).fautes, []);
 });
 
+test('la pièce d\'un épisode passe par le schéma que son module publie : sans schéma ou hors de lui, elle est écartée et le MJ le sait', () => {
+  const montre = (plus: Parameters<typeof outilEssai>[0]) => {
+    const prep = { ...P, outils: [outilEssai(plus)] };
+    const p = duel(partieFil(prep));
+    voir(p, DORIAN, 'portrait');
+    montrer(p, { genre: 'episode', episode: EMBUSCADE });
+    return { v: construireVue(entrees(p, prep)), p };
+  };
+  const bon = montre({});
+  assert.deepEqual(bon.v.fautes, []);
+  assert.equal(bon.v.vue.vue.genre, 'episode');
+  assert.ok(JSON.stringify(bon.v.vue.vue).includes(`{"qui":"${bon.p.pid(DORIAN)}"}`));
+  const sans = montre({ duel: { schemaVue: undefined } });
+  assert.deepEqual(sans.v.vue.vue, { genre: 'rien' });
+  assert.match(sans.v.fautes.join(' '), /publishes no schema of what it shows/);
+  const hors = montre({ duel: { schemaVue: z.strictObject({ liste: z.array(z.strictObject({ nom: z.string() })) }) } });
+  assert.deepEqual(hors.v.vue.vue, { genre: 'rien' });
+  assert.match(hors.v.fautes.join(' '), /shows what its schema does not hold/);
+  // A module that shows nothing needs no schema: its piece is empty, not a fault.
+  const rien = montre({ duel: { schemaVue: undefined, vue: () => null } });
+  assert.deepEqual([rien.v.vue.vue, rien.v.fautes], [{ genre: 'episode', module: 'essai/duel', donnees: null }, []]);
+});
+
 test('un nom à trait d\'union ou à parenthèses se reconnaît aussi', () => {
-  const prep = { ...P, outils: [outilEssai({ duel: { vue: () => ({ texte: 'Voici Jean-Luc (dit [X]).' }) } })] };
+  const prep = { ...P, outils: [outilEssai({ duel: { vue: () => ({ texte: 'Voici Jean-Luc (dit [X]).' }), schemaVue: z.strictObject({ texte: z.string() }) } })] };
   const p = duel(partieFil(prep));
   calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE });
   assert.equal(vue(p, prep).calques.ordre?.genre, 'episode');

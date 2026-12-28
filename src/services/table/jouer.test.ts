@@ -9,7 +9,8 @@ const { schemaLotReponse } = await import('../../outils/table/seance/portes.js')
 const { poserModules } = await import('../../outils/registre.js');
 const { lireDocuments, rangerDocuments, seanceParCle } = await import('./etats.js');
 const { journalDeSeance, lireJournalSeance } = await import('./journal.js');
-const { HASARD_SERVEUR, jouer, jouerDedans, moteurDesOutils } = await import('./jouer.js');
+const { HASARD_SERVEUR, apportRafraichir, jouer, jouerDedans, moteurDesOutils } = await import('./jouer.js');
+const { ErreurService } = await import('../erreurs.js');
 const { contributionsActives } = await import('./gardes.js');
 const { MondeJournal, refusDe } = await import('./monde-journal.js');
 type Monde = InstanceType<typeof MondeJournal>;
@@ -320,4 +321,51 @@ test('deux séances du même univers ne se touchent pas', () => {
   m.jouer({ sorte: 'essai/heros:vie', pour: 'j.antor', donnees: { delta: -1 } });
   assert.equal(lireJournalSeance(m.db, journalDeSeance(m.db, id)!.id).length, 1);
   assert.equal((lireDocuments(m.db, id)['entite:j.antor']!.etat as any).vie, 10);
+});
+
+test('rafraîchir : le service relit la fiche de chaque participant nommé par son outil, qui en fait les écarts', () => {
+  const lues: unknown[] = [];
+  const fiches: Record<string, { vie: number } | null> = { antor: { vie: 10 }, lise: { vie: 9 } };
+  const outil = {
+    genresParticipant: [{ genre: 'essai/heros', module: 'essai/heros', libelle: 'Héros' }],
+    amorcer: (_db: unknown, acteur: { compteId: number }, univers: number, quoi: { genre: string; source: string }) => {
+      lues.push([acteur.compteId, univers, quoi]);
+      const fiche = fiches[quoi.source];
+      if (!fiche) throw new ErreurService('introuvable', 'Cette fiche n’existe plus.');
+      return fiche;
+    },
+    rafraichir: (q: { espace: string; etat: unknown; amorce: unknown }, contexte: unknown) => {
+      assert.deepEqual(contexte, { nom: 'essai' }, 'le contexte du système de l’outil');
+      return [{ espace: q.espace, chemin: '/derive/vie_max', g: 'nombre' as const, delta: (q.amorce as { vie: number }).vie - (q.etat as { derive: { vie_max: number } }).derive.vie_max }];
+    },
+  } as never;
+  const m: Monde = new MondeJournal({ moteur: {
+    apport: (db, acteur, seance, lue, commandes, regles) => apportRafraichir(db, acteur, seance, lue, commandes, regles, [outil])
+      ?? (commandes.some((c) => c.sorte.endsWith(':ouvrir')) ? HEROS_ESSAI.map((h) => ({ ...h, source: { outil: 'essai/heros', cle: h.cle.slice(2), id: null } })) : undefined),
+  } });
+  m.ouvrir();
+  assert.deepEqual(lues, [], 'une autre commande ne relit rien');
+  const r = m.socle('rafraichir', { participants: ['j.antor', 'j.lise', 'j.lise'] });
+  assert.deepEqual(lues, [[m.antor, m.u, { genre: 'essai/heros', source: 'antor' }], [m.antor, m.u, { genre: 'essai/heros', source: 'lise' }]]);
+  assert.deepEqual(r.entrees[0]!.entree.ecarts, [{ espace: 'entite:j.lise', chemin: '/derive/vie_max', g: 'nombre', delta: 3 }]);
+  assert.equal(etat(m, 'entite:j.lise').derive.vie_max, 9);
+  replieComme(m);
+  // A sheet that no longer reads refuses the gesture, and names the participant.
+  fiches.antor = null;
+  const avant = m.photo();
+  const refus = refusDe(() => m.socle('rafraichir', { participants: ['j.antor'] }));
+  assert.deepEqual([refus.code, refus.detail, refus.champ], ['conflit', 'fiche_illisible', 'j.antor']);
+  assert.match(refus.message, /La fiche de Antor ne se lit plus/);
+  assert.deepEqual(m.photo(), avant);
+});
+
+test('le moteur du serveur fait lui-même l’apport d’un rafraîchissement, quel que soit celui du socle', () => {
+  const m = new MondeJournal().ouvrir();
+  const moteur = moteurDesOutils({ preparer: () => ({ fil: MODULES_ESSAI.fil }), apport: () => 'celui du socle' });
+  const regles = m.moteur.regles(m.db, { compteId: m.antor }, m.seance);
+  const lue = { etats: lireDocuments(m.db, m.seance.id), journal: [] };
+  const apport = (sorte: string) => moteur.apport!(m.db, { compteId: m.antor }, m.seance, lue as never, [{ sorte, forme: 1, donnees: { participants: ['j.lise'] } }] as never, regles);
+  // No active tool brings a refresh in this universe: nothing is read again, and the list is empty.
+  assert.deepEqual(apport('table/socle:rafraichir'), []);
+  assert.equal(apport('table/socle:ouvrir'), 'celui du socle');
 });

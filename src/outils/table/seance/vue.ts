@@ -160,7 +160,17 @@ export function construireVue(e: EntreesVue): VueConstruite {
     // A prepared episode may be on the screen before it is opened: nothing to show yet, and nothing wrong.
     if (!module || !lm || etat === undefined) return null;
     try {
-      const donnees = JSON.parse(JSON.stringify(module.vue(etat, lm) ?? null)) as unknown;
+      const brut = JSON.parse(JSON.stringify(module.vue(etat, lm) ?? null)) as unknown;
+      // A module that shows nothing publishes nothing. What it shows leaves only through the schema it published (§ 8.2).
+      if (brut === null) return { genre: 'episode', module: module.cle, donnees: null };
+      if (module.schemaVue === undefined) { fautes.push(`${ou}: ${module.cle} publishes no schema of what it shows`); return null; }
+      const lu = module.schemaVue.safeParse(brut);
+      if (!lu.success) {
+        const i = lu.error.issues[0]!;
+        fautes.push(`${ou}: ${module.cle} shows what its schema does not hold: /${i.path.join('/')} ${i.message}`);
+        return null;
+      }
+      const donnees = JSON.parse(JSON.stringify(lu.data ?? null)) as unknown;
       const vu = secret(donnees);
       if (vu === null) return { genre: 'episode', module: module.cle, donnees };
       fautes.push(`${ou}: ${module.cle} would show ${vu}`);
@@ -231,7 +241,7 @@ export function construireVue(e: EntreesVue): VueConstruite {
   const nommer = (ref: string): boolean => {
     for (const [cle, x] of Object.entries(fil.participants)) {
       const alias = Object.values(fil.episodes).some((ep) => ep.alias[cle] === ref);
-      if (x.pid === ref && !['cache', 'silhouette'].includes(vues.get(cle) ?? '')) annuaire[ref] = { nom: coteJoueurs(p, x.genre) ? x.nom : null, media: portrait(cle) };
+      if (x.pid === ref && !['cache', 'silhouette'].includes(vues.get(cle) ?? '')) annuaire[ref] = { nom: coteJoueurs(p, { cle, genre: x.genre }, l.etat(`entite:${cle}`)) ? x.nom : null, media: portrait(cle) };
       else if (alias && vues.get(cle) !== 'cache') annuaire[ref] = { nom: null, media: null };
     }
     return false;
