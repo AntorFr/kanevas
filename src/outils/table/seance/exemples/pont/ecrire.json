@@ -5,11 +5,11 @@
   "version": 2,
   "entrees": [
     {
-      "rang": 75,
+      "rang": 80,
       "n": 3,
       "id": "b3.3",
-      "entree": "{\"v\":1,\"id\":\"b3.3\",\"le\":\"2027-03-06T21:56:24.000Z\",\"sorte\":\"swn/pj:pv\",\"forme\":1,\"regles\":1,\"acteur\":{\"compte\":3,\"role\":\"mj\",\"pour\":\"pj.mina-ostrow\",\"porte\":\"app\"},\"ou\":{\"soiree\":1,\"scene\":\"sillage\"},\"donnees\":{\"delta\":-3},\"ecarts\":[{\"espace\":\"entite:pj.mina-ostrow\",\"chemin\":\"/jeu/pv_actuels\",\"g\":\"nombre\",\"delta\":-3,\"bornes\":[0,{\"chemin\":\"/derive/pv_max\"}]}],\"dit\":{\"modele\":\"swn.pj.pv\",\"donnees\":{\"qui\":\"pj.mina-ostrow\",\"delta\":-3,\"reste\":8}},\"mesures\":[{\"nom\":\"swn.pv_perdus\",\"valeur\":3,\"cible\":\"pj.mina-ostrow\",\"ecart\":0}],\"annulable\":\"toujours\"}",
-      "public": "{\"v\":1,\"ref\":\"a57189z0\",\"table\":{\"modele\":\"swn.pj.touche\",\"donnees\":{\"qui\":\"0lm3tvui\"}},\"soi\":{\"pj.mina-ostrow\":{\"modele\":\"swn.pj.pv\",\"donnees\":{\"delta\":-3,\"reste\":8}}}}"
+      "entree": "{\"v\":1,\"id\":\"b3.3\",\"le\":\"2027-03-06T21:59:32.000Z\",\"sorte\":\"swn/pj:pv\",\"forme\":1,\"regles\":1,\"acteur\":{\"compte\":3,\"role\":\"mj\",\"pour\":\"pj.mina-ostrow\",\"porte\":\"app\"},\"ou\":{\"soiree\":1,\"scene\":\"sillage\"},\"donnees\":{\"delta\":-3},\"ecarts\":[{\"espace\":\"entite:pj.mina-ostrow\",\"chemin\":\"/jeu/pv_actuels\",\"g\":\"nombre\",\"delta\":-3,\"bornes\":[0,{\"chemin\":\"/derive/pv_max\"}]}],\"dit\":{\"modele\":\"swn.pj.pv\",\"donnees\":{\"qui\":\"pj.mina-ostrow\",\"delta\":-3,\"reste\":8}},\"mesures\":[{\"nom\":\"swn.pv_perdus\",\"valeur\":3,\"cible\":\"pj.mina-ostrow\",\"ecart\":0}],\"annulable\":\"toujours\"}",
+      "public": "{\"v\":1,\"ref\":\"acwxgdmr\",\"table\":{\"modele\":\"swn.pj.touche\",\"donnees\":{\"qui\":\"0lm3tvui\"}},\"soi\":{\"pj.mina-ostrow\":{\"modele\":\"swn.pj.pv\",\"donnees\":{\"delta\":-3,\"reste\":8}}}}"
     }
   ],
   "etats": {

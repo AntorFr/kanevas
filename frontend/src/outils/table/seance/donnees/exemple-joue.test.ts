@@ -25,13 +25,16 @@ const SUR_APPAREIL = S.suite.gestes.flatMap((g) => g.lignes) as Ligne[];
 const TOUT = [...EN_LIGNE, ...SUR_APPAREIL];
 const lue = (l: LigneJournal) => { assert.ok(!('illisible' in l)); return l; };
 
-/** The entries one gesture wrote: the mother the command became, and what the core or the module wrote with it. */
+/**
+ * The entries one gesture wrote: the mother the command became, and what the core or the module wrote with it. A gesture that
+ * names its cause in the one before it is the next command, not a daughter.
+ */
 function gestes(lots: readonly CommandeEnvoyee[][], lignes: readonly Ligne[]): { commandes: CommandeEnvoyee[]; lignes: Ligne[] }[] {
   let i = 0;
-  return lots.map((commandes) => {
+  return lots.map((commandes, n) => {
     const debut = i;
     i += 1;
-    while (i < lignes.length && lignes[i]!.entree.cause === lignes[debut]!.entree.id && lignes[i]!.entree.sorte === 'table/socle:participant_ajouter') i += 1;
+    while (i < lignes.length && lignes[i]!.entree.cause === lignes[debut]!.entree.id && lignes[i]!.entree.sorte !== lots[n + 1]?.[0]!.sorte) i += 1;
     assert.equal(lignes[debut]!.entree.sorte, commandes[0]!.sorte);
     return { commandes, lignes: lignes.slice(debut, i) };
   });
@@ -48,11 +51,12 @@ function rejeu() {
   let des: { faces: number; valeur: number }[] = [];
   const decider = (_l: Pick<Lecture, 'etat'>, hasard: Hasard, imposes: Readonly<Record<string, string | undefined>> = {}): { entrees: EntreeDecidee[] } | { refus: Refus } => ({
     entrees: courant.map(({ entree, public: part }) => {
-      const { v: _v, id: _id, le: _le, acteur: _acteur, vues: _vues, cles, ou, ...reste } = entree;
+      const { v: _v, id: _id, le: _le, acteur: _acteur, vues: _vues, cause, cles, ou, ...reste } = entree;
       for (const _ of (entree.jets ?? []).flatMap((j) => j.des ?? [])) hasard.reel();
       for (const _ of cles ?? []) hasard.cle();
       return {
-        ...reste, annulable: (imposes[entree.sorte.split(':')[1]!] ?? entree.annulable) as Entree['annulable'],
+        // The core names the mother of a daughter: a module never does.
+        ...reste, ...(cause === undefined || cause === courant[0]!.entree.id ? {} : { cause }), annulable: (imposes[entree.sorte.split(':')[1]!] ?? entree.annulable) as Entree['annulable'],
         ...(ou?.repere === undefined ? {} : { ou: { repere: ou.repere } }), ...(part && 'table' in part ? { public: { table: part.table, ...(part.soi ? { soi: part.soi } : {}) } } : {}),
       } as EntreeDecidee;
     }),
@@ -65,7 +69,7 @@ function rejeu() {
   const cheminsDe = (cle: string): ModuleSeance['chemins'] => TOUT.flatMap(({ entree }) => {
     const [auteur = ''] = entree.sorte.split(':');
     return entree.ecarts.filter((e) => e.chemin !== '' && moduleDe(e.espace) === cle && auteur !== cle)
-      .map((e) => (auteur === 'table/socle' ? { chemin: e.chemin, g: e.g, mj: true as const } : { chemin: e.chemin, g: e.g, par: role(auteur) }));
+      .map((e) => (entree.sorte === 'table/socle:episode_creer' ? { chemin: e.chemin, g: e.g, par: 'episode' as const } : auteur === 'table/socle' ? { chemin: e.chemin, g: e.g, mj: true as const } : { chemin: e.chemin, g: e.g, par: role(auteur) }));
   });
   const module = (cle: string): ModuleSeance => ({
     cle, role: role(cle), regles: 1, forme: 1, chemins: cheminsDe(cle),
@@ -76,8 +80,9 @@ function rejeu() {
     naitre: () => {
       const [mere, ...filles] = courant;
       const [ligne, etat] = mere!.entree.ecarts as { apres: unknown }[];
+      const reglages = mere!.entree.ecarts.slice(2);
       return {
-        etat: etat!.apres, titre: (ligne!.apres as { titre: string }).titre,
+        etat: etat!.apres, ...(reglages.length > 0 ? { ecarts: reglages } : {}), titre: (ligne!.apres as { titre: string }).titre,
         // Those the episode takes in without giving them birth: the names of its row that no daughter bears.
         deja: Object.keys((ligne!.apres as { alias: Record<string, string> }).alias).filter((cle) => !filles.some((f) => f.entree.donnees.cle === cle)),
         participants: filles.map(({ entree: { donnees: d } }) => ({ cle: d.cle, module: d.genre, genre: d.genre, nom: d.nom, amorce: d.amorce, portee: d.portee, source: d.source }) as never),

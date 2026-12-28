@@ -15,7 +15,7 @@ import { schemaEtatFil, schemaOrdreSon, schemaVueTable, schemasCommandesFil, typ
 import { schemasCommandesSocle } from '../../../table/seance/types-socle.js';
 import { schemaCombatResolu, schemaFicheCombat } from '../types-combat.js';
 import { REQUIS_SANS_BASE, schemaProfil } from '../types-profil.js';
-import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, FIXES_EXEMPLE, PROFILS_EXEMPLE, PROVISOIRE_EXEMPLE, SEANCE_EXEMPLE as S } from './seance-exemple.js';
+import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, FIXES_EXEMPLE, GENRES_FIXES_EXEMPLE, PROFILS_EXEMPLE, PROVISOIRE_EXEMPLE, SEANCE_EXEMPLE as S } from './seance-exemple.js';
 
 const parJson = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const fil = (etats: typeof S.paquet.etats): EtatFil => schemaEtatFil.parse(etats.fil?.etat);
@@ -116,7 +116,7 @@ test('les douze genres du socle ont chacun un élément, et chaque élément du 
   assert.deepEqual([...vus].sort(), [...GENRES_SOCLE].sort());
   const cles = S.paquet.elements.map((e) => e.cle);
   assert.equal(new Set(cles).size, cles.length, 'aucune clé d’élément en double');
-  assert.deepEqual(S.paquet.elements.filter((e) => !socle.has(e.genre)).map((e) => e.genre).sort(), [...PROVISOIRE_EXEMPLE.genres].sort());
+  assert.deepEqual(S.paquet.elements.filter((e) => !socle.has(e.genre)).map((e) => e.genre).sort(), [...PROVISOIRE_EXEMPLE.genres, ...GENRES_FIXES_EXEMPLE].sort());
 });
 
 test('chaque scène a sa mise en place, une seule ; ses sons et ses fichiers sont dans la liste des médias', () => {
@@ -137,7 +137,7 @@ test('les gestes tels qu’envoyés passent le zod de l’envoi ; ceux du socle 
   };
   const lots = [...S.commandes, ...S.suite.commandes];
   const meres = [...S.lignes, ...S.suite.lignes].filter((l) => !('illisible' in l) && l.entree.cause === undefined).length;
-  assert.equal(lots.length, meres + 2, 'un lot par geste ; deux gestes nomment leur cause dans un autre geste');
+  assert.equal(lots.length, meres + 6, 'un lot par geste ; deux gestes du socle et quatre du combat spatial nomment leur cause dans un autre geste');
   assert.ok(lots.every((lot) => lot.length === 1));
   for (const lot of lots) for (const c of lot) schemaCommandeEnvoyee.parse(c);
   const duSocle = new Set<string>();

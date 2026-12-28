@@ -362,7 +362,8 @@ test('les exemples racontent une seule partie : sa clé, ses versions, ses rangs
 
   const partie = schemaPartieLocale.parse((json(lus.reponses['lire-partie.json']!) as { partie: unknown }).partie);
   assert.equal(partie.cle, clePartie(partie.univers, partie.seance, partie.plume));
-  assert.deepEqual([partie.version, partie.dernier_n, partie.rang_depart, partie.dernier_rang, partie.rang_remonte, partie.a_remonter], [4, 4, 72, 76, 72, 4]);
+  const depart = S.paquet.journal.dernier_rang;
+  assert.deepEqual([partie.version, partie.dernier_n, partie.rang_depart, partie.dernier_rang, partie.rang_remonte, partie.a_remonter], [4, 4, depart, depart + 4, depart, 4]);
   assert.equal(partie.dernier_rang, partie.rang_depart + partie.dernier_n);
 
   // A gesture is sent at the version the party has, and answered with the next one.
@@ -370,7 +371,7 @@ test('les exemples racontent une seule partie : sa clé, ses versions, ses rangs
     assert.equal((json(lus.reponses[nom]!) as { version: number }).version, (json(lus.messages[nom]!) as { version: number }).version + 1, nom);
   }
   const journal = json(lus.reponses['lire-journal.json']!) as { entrees: { rang: number; origine: string }[]; dernier_rang: number };
-  assert.deepEqual(journal.entrees.map((l) => [l.rang, l.origine]), [[71, 'paquet'], [72, 'paquet'], [73, 'ici'], [74, 'ici'], [75, 'ici'], [76, 'ici']]);
+  assert.deepEqual(journal.entrees.map((l) => [l.rang, l.origine]), [[depart - 1, 'paquet'], [depart, 'paquet'], ...[1, 2, 3, 4].map((n) => [depart + n, 'ici'])]);
   assert.equal(journal.dernier_rang, partie.dernier_rang);
 });
 

@@ -5,10 +5,10 @@
   "version": 3,
   "entrees": [
     {
-      "rang": 76,
+      "rang": 81,
       "n": 4,
       "id": "b3.4",
-      "entree": "{\"v\":1,\"id\":\"b3.4\",\"le\":\"2027-03-06T21:57:11.000Z\",\"sorte\":\"table/fil:noter\",\"forme\":1,\"regles\":1,\"acteur\":{\"compte\":3,\"role\":\"mj\",\"porte\":\"app\"},\"ou\":{\"soiree\":1,\"scene\":\"sillage\"},\"donnees\":{\"texte\":\"Fin de la première étape : reprendre à la carcasse du cargo.\"},\"cles\":[\"8u1a2l6i\"],\"ecarts\":[{\"espace\":\"fil\",\"chemin\":\"/notes/n-8u1a2l6i\",\"g\":\"valeur\",\"apres\":{\"texte\":\"Fin de la première étape : reprendre à la carcasse du cargo.\",\"scene\":\"sillage\",\"soiree\":1}}],\"dit\":{\"modele\":\"fil.noter\",\"donnees\":{\"note\":\"n-8u1a2l6i\"}},\"annulable\":\"toujours\"}",
+      "entree": "{\"v\":1,\"id\":\"b3.4\",\"le\":\"2027-03-06T22:00:19.000Z\",\"sorte\":\"table/fil:noter\",\"forme\":1,\"regles\":1,\"acteur\":{\"compte\":3,\"role\":\"mj\",\"porte\":\"app\"},\"ou\":{\"soiree\":1,\"scene\":\"sillage\"},\"donnees\":{\"texte\":\"Fin de la première étape : reprendre à la carcasse du cargo.\"},\"cles\":[\"8u1a2l6i\"],\"ecarts\":[{\"espace\":\"fil\",\"chemin\":\"/notes/n-8u1a2l6i\",\"g\":\"valeur\",\"apres\":{\"texte\":\"Fin de la première étape : reprendre à la carcasse du cargo.\",\"scene\":\"sillage\",\"soiree\":1}}],\"dit\":{\"modele\":\"fil.noter\",\"donnees\":{\"note\":\"n-8u1a2l6i\"}},\"annulable\":\"toujours\"}",
       "public": null
     }
   ],
