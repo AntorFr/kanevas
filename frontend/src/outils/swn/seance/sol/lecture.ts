@@ -4,6 +4,7 @@ import type { CommandeEnvoyee, Lecture, Proposition } from '../../../../../../sr
 import { GENRE_RENCONTRE, type LigneRencontre, type Rencontre } from '../../../../../../src/outils/swn/seance/elements-sol';
 import type { Fiche } from '../../../../../../src/outils/swn/personnages/types';
 import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
+import { MOTIF_DES_PROFIL } from '../../../../../../src/outils/swn/seance/types-profil';
 import { debout, empechement, membresDe, profilEnJeu, type EtatPnj } from '../../../../../../src/outils/swn/seance/pnj';
 import {
   CLE_SOL, estPj, ordreDe, peutJouer, pnjEnCombat, quiSuit, reglementApresReaction, seuilDeMoral, sol, tousDansLOrdre, type ContexteSol, type EtatSol, type Tir,
@@ -308,6 +309,21 @@ function grenadeDuCatalogue(m: Pick<Monde, 'ctx'>, id: string | null): { degats:
   const d = (m.ctx?.personnages.catalogue.natures.equipement ?? []).find((x) => x.cle === id)?.donnees as Record<string, unknown> | undefined;
   if (!d || !(d.grenade === 'explosive' || d.grenade === 'paralysante' || d.grenade === 'fumigene' || (d.sans_jet === true && typeof d.degats === 'string'))) return null;
   return { degats: typeof d.degats === 'string' ? d.degats : null };
+}
+/** What one may put in the hands of an NPC: the weapons of the catalogue whose damage is dice, without what is thrown. */
+export const armesAuCatalogue = (m: Pick<Monde, 'ctx'>): { cle: string; nom: string; degats: string }[] =>
+  (m.ctx?.personnages.catalogue.natures.equipement ?? []).flatMap((x) => {
+    const { degats } = x.donnees as { degats?: unknown };
+    return typeof degats === 'string' && MOTIF_DES_PROFIL.test(degats) && !grenadeDuCatalogue(m, x.cle) ? [{ cle: x.cle, nom: x.nom, degats }] : [];
+  }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+/** A formula written with keys: « 2d8+3 ». */
+export const degatsEcrits = ({ nombre, faces, bonus }: { nombre: number; faces: number; bonus: number }): string => `${nombre}d${faces}${bonus === 0 ? '' : bonus > 0 ? `+${bonus}` : bonus}`;
+/** A key for something written at the table, that nothing there has yet. */
+export function cleLibre(nom: string, prises: readonly string[]): string {
+  const base = cleDeLigne(nom.normalize('NFD').replace(/\p{M}/gu, '')).replace(/-+$/, '');
+  let cle = base;
+  for (let n = 2; prises.includes(cle); n += 1) cle = `${base}-${n}`;
+  return cle;
 }
 /** The grenades a character has at hand. */
 export const grenadesDuPj = (m: Monde, etat: EtatPj): { ligne: string; nom: string; qte: number; degats: string | null }[] =>

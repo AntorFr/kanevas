@@ -6,6 +6,7 @@ import { useMemoire, type PanneauSol } from './memoire';
 import { useCombat } from './crochets';
 import { PanneauAjouter } from './panneau-ajouter';
 import { PanneauCibles, PanneauPv } from './panneau-coup';
+import { PanneauFiche } from './panneau-fiche';
 import { PanneauFinir, PanneauNouveau, PanneauReglages, PanneauRemettre } from './panneau-reglages';
 import { PanneauZone } from './panneau-zone';
 import './sol.css';
@@ -19,6 +20,7 @@ function DuCombat({ p, onFermer }: { p: PanneauSol; onFermer: () => void }) {
     case 'pv': return <PanneauPv {...commun} qui={p.qui} membre={p.membre} />;
     case 'zone': return <PanneauZone key={p.attente} {...commun} nom={p.attente} />;
     case 'reglages': return <PanneauReglages {...commun} qui={p.qui} />;
+    case 'fiche': return <PanneauFiche key={p.qui} {...commun} qui={p.qui} />;
     case 'ajouter': return <PanneauAjouter {...commun} />;
     case 'finir': return <PanneauFinir {...commun} />;
     case 'remettre': return <PanneauRemettre {...commun} />;

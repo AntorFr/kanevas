@@ -333,6 +333,36 @@ describe('Les combats au sol dans la vraie coquille, joués par la page (DOM ré
     await fermerPage(p);
   });
 
+  test('les chiffres d’un groupe en jeu : sa CA, une arme écrite à la main, une du catalogue, un objet, puis tout revient', async () => {
+    const p = await combat('.ts-sol-carte', [...EN_COURS, sol('donner_la_main', { a: GARDES })]);
+    const G = `entite:${GARDES}`;
+    await p.locator('.ts-sol-carte').getByRole('button', { name: /^Réglages/ }).click();
+    await touche(p, 'Ses chiffres et ses armes').click();
+    await p.waitForSelector('.ts-sol-fiche');
+    await touche(p, 'Ajouter un : CA de Gardes du relais').click();
+    await jusqua(p, G, 's.reglages.ca === 14');
+    await p.getByRole('textbox', { name: 'Nom de l’arme' }).fill('Épée de cérémonie');
+    await touche(p, 'Ajouter un : Combien de dés').click();
+    await p.locator('.ts-sol-des').getByRole('button', { name: 'd8' }).click();
+    await touche(p, 'Ajouter un : Bonus aux dégâts de l’arme').click();
+    await verifier(p);
+    await capturer(p, 'fiche');
+    await touche(p, 'Lui donner').click();
+    const e = await jusqua(p, G, "s.armes['epee-de-ceremonie']");
+    assert.deepEqual([e.armes['epee-de-ceremonie'].degats, e.armes['epee-de-ceremonie'].toucher], ['2d8+1', 1]);
+    await p.getByRole('button', { name: /^Lui donner : / }).first().click();
+    await jusqua(p, G, 'Object.keys(s.armes).length === 2');
+    await p.getByRole('textbox', { name: 'Un objet qu’il porte' }).fill('Une clé de soute');
+    await touche(p, 'Ajouter').last().click();
+    await jusqua(p, G, "s.objets['une-cle-de-soute']");
+    await touche(p, 'Retirer : Matraque').click();
+    await jusqua(p, G, 'Object.values(s.armes).includes(null)');
+    await touche(p, /^Comme au départ/).click();
+    await jusqua(p, G, 'Object.keys(s.armes).length === 0 && s.reglages.ca === undefined');
+    await verifier(p);
+    await fermerPage(p);
+  });
+
   test('un combat que rien n’a préparé : un nom, et il est ouvert avec les personnages', async () => {
     const p = await combat('.ts-sol-combat');
     await touche(p, 'Nouveau combat').click();

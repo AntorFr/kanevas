@@ -13,7 +13,7 @@ import { surEntite } from '../entites/gestes';
 import { CONTEXTE_REPONSE, avecContexte, jouerSol } from './essai-sol';
 import { gestesDe, surSocle, surSol } from './gestes';
 import {
-  aRegleDeNouveau, actionsDe, cleDeLigne, armesDuPj, bandeDe, capacitesDuPj, ciblesDe, combatsDe, combattantDe, espaceDe, etatSol, ficheDuPj, grenadesDuPj, improviser, lectureDe, ligneDeCloture, ligneDuReglement, montrableDe,
+  aRegleDeNouveau, actionsDe, armesAuCatalogue, cleDeLigne, cleLibre, degatsEcrits, armesDuPj, bandeDe, capacitesDuPj, ciblesDe, combatsDe, combattantDe, espaceDe, etatSol, ficheDuPj, grenadesDuPj, improviser, lectureDe, ligneDeCloture, ligneDuReglement, montrableDe,
   moralDuJournal, ouvrirRencontre, propositionsDe, roundsDuJournal, suivantDe, tirsARegler, type Profils,
 } from './lecture';
 import { profilsLus } from './profils';
@@ -327,6 +327,13 @@ test('sauvegarde et compétence d’un groupe : un dé par membre debout, ou le 
   await t.jouer(s('test', { qui: gardes, genre: 'competence' }));
   assert.equal(resultats(), 1, 'the squad rolls its skill once');
   t.arreter();
+});
+
+test('une arme écrite à la main : sa formule, et une clé que rien ne porte encore', () => {
+  assert.deepEqual([{ nombre: 2, faces: 8, bonus: 3 }, { nombre: 1, faces: 6, bonus: 0 }, { nombre: 1, faces: 4, bonus: -1 }].map(degatsEcrits), ['2d8+3', '1d6', '1d4-1']);
+  assert.deepEqual([cleLibre('Épée longue !', []), cleLibre('Épée longue', ['epee-longue', 'epee-longue-2']), cleLibre('???', [])], ['epee-longue', 'epee-longue-3', 'groupe']);
+  assert.ok(armesAuCatalogue({ ctx: CONTEXTE_ESSAI }).length > 0);
+  assert.ok(armesAuCatalogue({ ctx: CONTEXTE_ESSAI }).every((a) => a.cle !== 'grenade'), 'what is thrown is not a weapon to hold');
 });
 
 test('ce qu’un groupe sait faire : ses tirs, ses actions, et pourquoi une action est épuisée', async () => {

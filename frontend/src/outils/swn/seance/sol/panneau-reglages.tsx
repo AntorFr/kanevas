@@ -1,4 +1,4 @@
-import { Dices, Flag, HandMetal, LogOut, RotateCcw, UserRound } from 'lucide-react';
+import { Dices, Flag, HandMetal, LogOut, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useState } from 'react';
 
 import { espacesARemettre } from '../../../../../../src/outils/swn/seance/sol';
@@ -8,7 +8,7 @@ import { signe } from '../entites/lecture';
 import { useMonde } from '../entites/monde';
 import { ChampTable, ClavierNombre, Coche, PanneauTable, QuestionTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { EtatsDe } from './commun';
-import { useVersLaFiche } from './crochets';
+import { usePanneauSol, useVersLaFiche } from './crochets';
 import { surSocle, useGestesSol } from './gestes';
 import { espaceDe, improviser, nomDe } from './lecture';
 import { useMemoire } from './memoire';
@@ -19,6 +19,7 @@ const ETATS = [['sonne', 'Sonné'], ['en_feu', 'En feu'], ['a_couvert', 'À couv
 /** Everything one may change about someone of the fight, whatever the app thinks: the GM is never stuck. */
 export function PanneauReglages({ c, onFermer, qui }: PropsDuCombat & { qui: string }) {
   const versLaFiche = useVersLaFiche();
+  const panneau = usePanneauSol();
   const x = c.tous.find((y) => y.cle === qui);
   if (!x) return null;
   const cours = c.etat.phase === 'cours';
@@ -48,6 +49,7 @@ export function PanneauReglages({ c, onFermer, qui }: PropsDuCombat & { qui: str
         <div className="ts-sol-choix ts-sol-suites">
           {cours && c.etat.courant !== qui && !x.hors && <ToucheTable icone={HandMetal} disabled={!c.ouvert} onClick={() => { onFermer(); faire(c.sur('donner_la_main', { a: qui })); }}>Lui donner le tour</ToucheTable>}
           <ToucheTable icone={UserRound} onClick={() => versLaFiche(qui)}>Sa fiche</ToucheTable>
+          {!x.pj && <ToucheTable icone={SlidersHorizontal} onClick={() => panneau({ genre: 'fiche', episode: c.episode, qui })}>Ses chiffres et ses armes</ToucheTable>}
           {!x.pj && <ToucheTable icone={RotateCcw} precision="sauf ses PV" disabled={!c.ouvert} onClick={() => { onFermer(); faire(surEntite('swn/pnj', 'comme_au_depart', qui, {})); }}>Comme au départ</ToucheTable>}
           <ToucheTable icone={LogOut} disabled={!c.ouvert} onClick={() => { onFermer(); faire(c.sur('presence', { qui, present: false })); }}>Sort du combat</ToucheTable>
         </div>

@@ -13,6 +13,8 @@ export type PanneauSol = { episode: string } & (
   | { genre: 'pv'; qui: string; membre?: string }
   | { genre: 'zone'; attente: string }
   | { genre: 'reglages'; qui: string }
+  /** The figures, weapons and objects of an NPC, as they are in play. */
+  | { genre: 'fiche'; qui: string }
   | { genre: 'ajouter' }
   | { genre: 'finir' }
   | { genre: 'remettre' }

@@ -112,6 +112,15 @@
 .ts-sol-offerts > :where(li + li) { border-top: 1px solid var(--trait); }
 .ts-sol-offerts > :where(li) > :where(.ts-sol-nom) { flex: 1; }
 .ts-sol-offerts > :where(li) > :where(.ts-touche) { flex: none; }
+.ts-sol-offerts-bas { max-height: 180px; }
+.ts-sol-fiche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--e-4) 28px; }
+.ts-sol-fiche :where(.ts-sol-reglages-deux) { flex-wrap: nowrap; }
+.ts-sol-fiche :where(b) { font-weight: 600; }
+.ts-sol-formule { font: 800 var(--t-22)/1.1 var(--police-texte); font-variant-numeric: tabular-nums; }
+.ts-sol-des { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ecart-h); }
+.ts-sol-ecrire { display: flex; align-items: center; gap: var(--ecart-h); }
+.ts-sol-ecrire > :where(.ts-champ) { flex: 1; }
+.ts-sol-ecrire > :where(.ts-touche) { flex: none; }
 .ts-sol-coches { display: grid; }
 .ts-sol-zone { margin: 0; padding: 0; list-style: none; }
 .ts-sol-zone > :where(li) { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 330px; align-items: center; gap: var(--e-3); min-height: 66px; padding: 5px 0; border-top: 1px solid var(--trait); }
