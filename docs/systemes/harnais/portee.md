@@ -162,7 +162,10 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/web-publie-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/services/assistant/elements-source-scan.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/assistant/outils-sons.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/battlemap-assets.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
+| `src/services/battlemap-cartes.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/battlemap-direction-annuler.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/battlemap-tables.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/cles.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
 | `src/services/comptes-admin-vu.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/fichiers-droits.test.ts` | It names a folder that holds `src/services/images/connexion-codex.test.ts`. |
@@ -171,8 +174,11 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/historique.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
 | `src/services/inventaire-ecritures.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/jetons-systemes-source.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/jetons.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/markdown-pellicule.test.ts` | Seeds the whole stub world, or mounts the whole application: imports `src/bouchon/depart.ts`. |
 | `src/services/outils-assistant-lot-outils.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/outils-retrait.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
+| `src/services/propositions.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/references-fichier.test.ts` | It names a folder that holds `src/services/images/connexion-codex.test.ts`. |
 | `src/services/sons-ecrivain.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/sons-mesures.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
@@ -187,6 +193,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/swn/lisibilite.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/swn/personnages.test.ts` | It names a folder that holds `src/app-socle.test.ts`. |
 | `src/services/swn/reglages.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/table/journal.test.ts` | Scans every source of `src/services/table/`: narrowing it would weaken what it proves. |
 | `src/wasm/battlemap-regles.test.ts` | Scans every source of `src/` and `frontend/src/`. |
 | `src/wasm/coeur.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/wasm/essai-construite.test.ts` | Serves the built application: every change of the build chooses it. |

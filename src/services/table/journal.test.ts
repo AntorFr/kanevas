@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 process.env.NODE_ENV = 'test';
 const { recevoir } = await import('../../outils/table/seance/appliquer.js');
@@ -311,9 +309,9 @@ test('la séance d’exemple rangée se relit ligne pour ligne', () => {
 
 // ---- The source: one folder touches the tables, one file each of those of the journal.
 test('source : les tables du journal ne sont écrites que par journal.ts, les états que par etats.ts ; effacer passe par donnees.ts', () => {
-  const dossier = fileURLToPath(new URL('.', import.meta.url));
-  const sources = Object.fromEntries(readdirSync(dossier).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && statSync(join(dossier, f)).isFile() && !f.startsWith('monde-'))
-    .map((f) => [f, readFileSync(join(dossier, f), 'utf8')]));
+  const dossier = 'src/services/table';
+  const sources = Object.fromEntries(readdirSync(dossier).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !f.startsWith('monde-'))
+    .map((f) => [f, readFileSync(`src/services/table/${f}`, 'utf8')]));
   const ecrivains = (table: string) => Object.entries(sources).filter(([, s]) => new RegExp(`(INSERT (OR \\w+ )?INTO|UPDATE|DELETE FROM) ${table}\\b`).test(s)).map(([f]) => f).sort();
   for (const t of ['seance_entrees', 'seance_annulations', 'seance_remises', 'seance_durables']) assert.deepEqual(ecrivains(t), ['journal.ts'], t);
   // The service of the sessions may take the journal away with the session.
