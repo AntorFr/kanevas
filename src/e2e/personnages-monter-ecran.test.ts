@@ -242,17 +242,25 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
 
   it('seule la route est coupée : les messages restent tant que la lecture échoue, « Vérifier la connexion » rend le niveau', async () => {
     const id = poser([{ niveau: 2 }], 2);
-    const { page, ctx } = await ouvre('Léa', id);
+    // Mira: her « Menu du MJ » has an entry that shows whether the application believes the connection is back.
+    const { page, ctx } = await ouvre('Mira', id);
     await bandeau(page, 2).waitFor();
     const coupe = new RegExp(`/outils/swn/personnages/${id}(/actions)?$`);
     await page.route(coupe, (route: Any) => (route.request().resourceType() === 'document' ? route.continue() : route.abort()));
     await bouton(page, /^(\+1|apprendre) · \d pts?, Furtivité$/).click();
     const perdue = page.getByText('Connexion perdue — rien n\'a été enregistré.');
     await perdue.waitFor();
+    const lecture = page.waitForEvent('requestfailed', (r: Any) => r.method() === 'GET');
     await bouton(page, 'Vérifier la connexion').click();
-    // Longer than the application's own probe of /healthz: the read of the view still fails.
-    await page.waitForTimeout(4500);
+    await lecture;
+    // The application's probe of /healthz then gives the connection back, while the read of the view still fails.
+    await bouton(page, 'Menu du MJ').click();
+    const libre = page.getByRole('menuitemcheckbox', { name: /Modification libre/ });
+    await libre.and(page.locator('[aria-disabled="true"]')).waitFor();
+    await libre.and(page.locator(':not([aria-disabled])')).waitFor();
+    await page.keyboard.press('Escape');
     assert.equal(await perdue.count(), 1, 'the message stays while the read of the view fails');
+    assert.equal(await bouton(page, /^(\+1|apprendre) · \d pts?, Furtivité$/).isDisabled(), true);
     await page.unroute(coupe);
     await bouton(page, 'Vérifier la connexion').click();
     await perdue.waitFor({ state: 'detached' });
@@ -351,7 +359,8 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
   });
 
   it('personnage rompu sous « Modification libre » : aucun achat, chaque option dit le problème ; annulé, la marque redevient verte', async () => {
-    const id = poser([NIVEAU2, NIVEAU3], 7);
+    const achats = [...NIVEAU3.achats, { type: 'attribut', id: 'FOR' }];
+    const id = poser([NIVEAU2, { ...NIVEAU3, achats }], 7);
     base((db) => {
       db.prepare('UPDATE swn_personnages SET libre = 1 WHERE id = ?').run(id);
       const c = db.prepare("SELECT donnees FROM swn_catalogue_competences WHERE univers_id = ? AND cle = 'bagarre'").get(univers) as Any;
@@ -367,6 +376,8 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
     await bandeau(page, 3).waitFor();
     assert.equal(await bouton(page, /^(\+1|apprendre) · /).count(), 0);
     await ligne(page, 'Conduite').getByText(probleme).waitFor();
+    // The six attributes too, the one this level raised included.
+    assert.equal(await page.locator('.pj-achat-l').filter({ hasText: probleme }).count(), 6);
     const muettes = await page.getByRole('list', { name: 'Compétences' }).getByRole('listitem').filter({ hasNotText: probleme }).allInnerTexts();
     await bouton(page, 'Annuler le passage au niveau 3').click();
     await bouton(page, 'Annuler le niveau').click();
