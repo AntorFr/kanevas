@@ -389,4 +389,260 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
     assert.deepEqual(muettes, [], 'skill rows that do not give the problem as their reason');
     await ctx.close();
   });
+
+  // « Talents et classe » at a level and the free techniques (kanevas-personnages-monter-talents).
+  const carte = (page: Any, nom: string) => page.getByRole('article', { name: nom, exact: true });
+  const cartes = (page: Any) => page.getByRole('article');
+  const etape = (page: Any, niveau: number, nom: string, etat: 'fait' | 'à faire') =>
+    bandeau(page, niveau).getByRole('listitem').filter({ hasText: new RegExp(`${nom}.*, ${etat}`) });
+  const aFaire = (page: Any) => page.getByRole('tab', { name: /Talents et classe.*à faire/ });
+  const PSY = {
+    classe: 'medium', niveaux: [],
+    creation: { methode: 'import', instantane: { niveau: 1, attributs: { FOR: 10, DEX: 10, CON: 10, INT: 10, SAG: 10, CHA: 10 }, competences: { resonance: 0 }, talents: [], techniques: [], pv_max: 6 } },
+  };
+  /** Changes entries of the universe's talents for the time of `corps`, the server reading them at each request. */
+  const avecTalents = async (changes: Record<string, Any>, corps: () => Promise<void>) => {
+    const avant = base((db) => Object.entries(changes).map(([cle, c]) => {
+      const l = db.prepare('SELECT donnees FROM swn_catalogue_talents WHERE univers_id = ? AND cle = ?').get(univers, cle) as Any;
+      db.prepare('UPDATE swn_catalogue_talents SET donnees = ? WHERE univers_id = ? AND cle = ?').run(JSON.stringify({ ...JSON.parse(l.donnees), ...c }), univers, cle);
+      return [cle, l.donnees] as const;
+    }));
+    try { await corps(); } finally {
+      base((db) => { for (const [cle, d] of avant) db.prepare('UPDATE swn_catalogue_talents SET donnees = ? WHERE univers_id = ? AND cle = ?').run(d, univers, cle); });
+    }
+  };
+  /** Serves the view of `id` as `change` rewrites it. */
+  const inventer = async (page: Any, id: number, change: (vue: Any) => void) => {
+    await page.route(`**${API(id)}`, async (route: Any) => {
+      const reponse = await route.fetch();
+      const vue = await reponse.json();
+      change(vue);
+      await route.fulfill({ response: reponse, json: vue });
+    });
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+  };
+  const offre = (nom: string, plus: Any = {}) => ({
+    id: nom.toLowerCase().replaceAll(' ', '-'), nom, niveau: 1, type: 'non_combat', competence: null, bonus: [], nouveau: true, texte: `Ce que fait ${nom}.`, resume: null, description: null, ...plus,
+  });
+  const sansDefilement = async (page: Any, quoi: string) =>
+    assert.ok(await page.evaluate(() => { const d = (globalThis as Any).document.documentElement; return d.scrollWidth <= d.clientWidth; }), `sideways scroll: ${quoi}`);
+
+  it('Léa achète, prend Sportif par le lien « choisir », lance ses PV, finit : niveau 2, et la page rechargée ne rouvre rien', async () => {
+    const id = poser([], 2);
+    const { page, ctx } = await ouvre('Léa', id);
+    await bouton(page, 'Passer au niveau 2').click();
+    const b = bandeau(page, 2);
+    await b.waitFor();
+    await aFaire(page).waitFor();
+    await bouton(page, /^(\+1|apprendre) · \d pts?, Furtivité$/).click();
+    await etape(page, 2, 'Les points de compétence', 'fait').waitFor();
+    await etape(page, 2, 'Un talent', 'à faire').getByRole('button', { name: /choisir/ }).click();
+    await page.getByText('niveau 2 : un talent à prendre').waitFor();
+    for (const nom of ['Coriace', 'Tireur d\'élite']) await carte(page, nom).getByText('✓ pris au niveau 1').waitFor();
+    await carte(page, 'Sportif').getByRole('button', { name: /^Prendre/ }).click();
+    await carte(page, 'Sportif').getByText('✓ pris au niveau 2').waitFor();
+    await etape(page, 2, 'Un talent', 'fait').waitFor();
+    await aFaire(page).waitFor({ state: 'detached' });
+    assert.equal(await carte(page, 'Beau parleur').count(), 0, 'the other offers leave');
+    assert.equal(await cartes(page).first().getAttribute('aria-labelledby'), await carte(page, 'Sportif').getAttribute('aria-labelledby'), 'the talent taken comes first');
+    await bouton(page, 'Choisir un autre talent').click();
+    await carte(page, 'Beau parleur').getByRole('button', { name: /^Prendre/ }).click();
+    await carte(page, 'Beau parleur').getByText('✓ pris au niveau 2').waitFor();
+    assert.equal(await carte(page, 'Sportif').count(), 0);
+    await bouton(page, 'Choisir un autre talent').click();
+    await carte(page, 'Sportif').getByRole('button', { name: /^Prendre/ }).click();
+    await carte(page, 'Sportif').getByText('✓ pris au niveau 2').waitFor();
+    await page.getByRole('tab', { name: 'Fiche' }).click();
+    await bouton(page, 'Lancer pour moi').click();
+    await etape(page, 2, 'Points de vie', 'fait').waitFor();
+    await bouton(page, 'C\'est fini').click();
+    await b.waitFor({ state: 'detached' });
+    await page.getByText(/· niveau 2$/).waitFor();
+    await bouton(page, 'Changer les choix du niveau 2').waitFor();
+    await page.reload();
+    await bouton(page, 'Changer les choix du niveau 2').waitFor();
+    assert.equal(await b.count(), 0);
+    await page.getByRole('tab', { name: 'Talents et classe' }).click();
+    await page.getByRole('list', { name: 'Talents', exact: true }).getByText('Sportif').waitFor();
+    assert.equal(await cartes(page).count(), 0);
+    await ctx.close();
+  });
+
+  it('psychique inventé : « Prendre gratuitement » coche l’étape, « Retirer » la décoche ; la discipline annulée, tout disparaît', async () => {
+    const id = poser([], 2, PSY);
+    const { page, ctx } = await ouvre('Léa', id);
+    await bouton(page, 'Passer au niveau 2').click();
+    await bandeau(page, 2).waitFor();
+    await page.getByRole('tab', { name: 'Pouvoirs psy' }).click();
+    await bouton(page, /^\+1 · \d pts?, Résonance$/).click();
+    await etape(page, 2, 'Une technique gratuite', 'à faire').getByRole('button', { name: /choisir/ }).click();
+    await page.getByRole('heading', { name: /^Technique gratuite — une à prendre en Résonance$/ }).waitFor();
+    await aFaire(page).waitFor();
+    const prendre = bouton(page, /^Prendre gratuitement, /).first();
+    const technique = (await prendre.getAttribute('aria-label')).replace('Prendre gratuitement, ', '');
+    await prendre.click();
+    await etape(page, 2, 'Une technique gratuite', 'fait').waitFor();
+    assert.equal(await bouton(page, /^Prendre gratuitement, /).count(), 0);
+    await bouton(page, `Retirer, ${technique}`).click();
+    await etape(page, 2, 'Une technique gratuite', 'à faire').waitFor();
+    await bouton(page, `Prendre gratuitement, ${technique}`).click();
+    await etape(page, 2, 'Une technique gratuite', 'fait').waitFor();
+    await page.getByRole('tab', { name: 'Pouvoirs psy' }).click();
+    const liste = page.getByRole('list', { name: 'Techniques', exact: true });
+    await liste.getByRole('listitem').filter({ hasText: technique }).waitFor();
+    await bouton(page, 'annuler, Résonance').click();
+    await etape(page, 2, 'Une technique gratuite', 'fait').waitFor({ state: 'detached' });
+    assert.equal(await etape(page, 2, 'Une technique gratuite', 'à faire').count(), 0);
+    assert.equal(await bouton(page, `annuler, ${technique}`).count(), 0);
+    await page.getByRole('tab', { name: 'Talents et classe' }).click();
+    await page.getByText('niveau 2 : un talent à prendre').waitFor();
+    assert.equal(await page.getByRole('heading', { name: /^Technique gratuite/ }).count(), 0);
+    const vue = await (await page.request.get(API(id))).json();
+    assert.ok(!vue.fiche.techniques.some((t: Any) => t.nom === technique), 'the free technique left the sheet');
+    await ctx.close();
+  });
+
+  it('onglet « Pouvoirs psy » : « Acheter » une technique, puis l’annuler', async () => {
+    const id = poser([], 2, { ...PSY, creation: { ...PSY.creation, instantane: { ...PSY.creation.instantane, competences: { resonance: 1 } } } });
+    const { page, ctx } = await ouvre('Léa', id);
+    await bouton(page, 'Passer au niveau 2').click();
+    await bandeau(page, 2).waitFor();
+    await page.getByRole('tab', { name: 'Pouvoirs psy' }).click();
+    const acheter = bouton(page, /^Acheter · \d pts?, /).first();
+    const technique = (await acheter.getAttribute('aria-label')).replace(/^Acheter · \d pts?, /, '');
+    await acheter.click();
+    await bouton(page, `annuler, ${technique}`).click();
+    await bouton(page, `annuler, ${technique}`).waitFor({ state: 'detached' });
+    await bouton(page, new RegExp(`^Acheter · \\d pts?, ${technique}$`)).waitFor();
+    await ctx.close();
+  });
+
+  it('une carte demande sa compétence avant « Prendre », le talent pris dit « +3 points vers » et peut changer de compétence', async () => {
+    await avecTalents({ 'beau-parleur': { competence_bonus: ['conduite', 'furtivite'] } }, async () => {
+      const id = poser([{ niveau: 2 }], 2);
+      const { page, ctx } = await ouvre('Léa', id);
+      await page.getByRole('tab', { name: /Talents et classe/ }).click();
+      const c = carte(page, 'Beau parleur');
+      const prendre = c.getByRole('button', { name: /^Prendre/ });
+      await prendre.waitFor();
+      assert.equal(await prendre.isDisabled(), true);
+      await c.getByRole('combobox').selectOption('conduite');
+      await prendre.click();
+      await c.getByText('+3 points vers Conduite').waitFor();
+      await bouton(page, 'Choisir un autre talent').click();
+      await c.getByRole('combobox').selectOption('furtivite');
+      const ecrite = page.waitForResponse((r: Any) => r.url().endsWith(`${API(id)}/actions`));
+      await prendre.click();
+      assert.equal((await (await ecrite).json()).fiche.talents.find((t: Any) => t.cle === 'beau-parleur').bonus, 'furtivite', 'the route took the new skill');
+      // The new choice is taken: its card says it, the other offers leave again.
+      await c.getByText('+3 points vers Furtivité').waitFor();
+      await carte(page, 'Sportif').waitFor({ state: 'detached' });
+      await ctx.close();
+    });
+  });
+
+  it('un talent tenu qui peut monter n’a qu’une carte, marquée et avec « Prendre » ; « Monter un talent » ne montre qu’elle', async () => {
+    await avecTalents({ coriace: { niveau_2: 'Deux points de vie de plus par niveau' } }, async () => {
+      const id = poser([{ niveau: 2 }], 2);
+      const { page, ctx } = await ouvre('Léa', id);
+      await page.getByRole('tab', { name: /Talents et classe/ }).click();
+      const c = carte(page, 'Coriace');
+      await c.getByText('✓ pris au niveau 1').waitFor();
+      assert.equal(await c.count(), 1);
+      await page.getByRole('radio', { name: 'Monter un talent' }).click();
+      assert.equal(await cartes(page).count(), 1);
+      await c.getByRole('button', { name: /^Prendre/ }).click();
+      await c.getByText('✓ pris au niveau 2').waitFor();
+      await ctx.close();
+    });
+  });
+
+  it('vue inventée : filtre sans carte, 40 cartes et un nom de 60 caractères sans défilement de côté', async () => {
+    const id = poser([{ niveau: 2 }], 2);
+    const long = 'Maître des interminables négociations interstellaires avancé'.padEnd(60, 'x').slice(0, 60);
+    const { page, ctx } = await ouvre('Léa', id);
+    await inventer(page, id, (vue) => {
+      vue.options.talents.permis = [offre(long), ...Array.from({ length: 39 }, (_, i) => offre(`Talent ${i + 1}`))];
+      vue.options.talents.exclus = [offre('Refusé', { raison: 'réservé aux psychiques' })];
+      vue.fiche.talents = [];
+    });
+    await page.getByRole('tab', { name: /Talents et classe/ }).click();
+    await carte(page, long).waitFor();
+    assert.equal(await cartes(page).count(), 41);
+    await carte(page, 'Refusé').getByText('réservé aux psychiques').waitFor();
+    assert.equal(await carte(page, 'Refusé').getByRole('button', { name: /^Prendre/ }).count(), 0);
+    for (const width of [834, 700]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await sansDefilement(page, `40 cards at ${width}`);
+    }
+    await page.getByRole('radio', { name: 'Combat', exact: true }).click();
+    await page.getByText('Aucun talent de ce genre à prendre.').waitFor();
+    assert.equal(await cartes(page).count(), 0);
+    await page.getByRole('radio', { name: 'Tous' }).click();
+    await carte(page, long).waitFor();
+    await ctx.close();
+  });
+
+  it('vue inventée : deux techniques gratuites dues, et le pouvoir du Psychique sauvage', async () => {
+    const id = poser([{ niveau: 2 }], 2);
+    const choix = (nom: string, plus: Any = {}) => ({ id: nom, nom, discipline: 'Résonance', id_discipline: 'resonance', niveau: 1, choisie: false, ok: true, resume: null, description: null, ...plus });
+    const { page, ctx } = await ouvre('Léa', id);
+    await inventer(page, id, (vue) => {
+      vue.options.gratuites = { dues: 2, par_discipline: { resonance: 2 }, choisies: ['Écho'], choix: [choix('Écho', { choisie: true, ok: false }), choix('Onde')], retraits: [{ id: 'Écho', ok: true }] };
+    });
+    await page.getByRole('tab', { name: /Talents et classe/ }).click();
+    await page.getByRole('heading', { name: 'Techniques gratuites — 2 à prendre en Résonance' }).waitFor();
+    await bouton(page, 'Retirer, Écho').waitFor();
+    await bouton(page, 'Prendre gratuitement, Onde').waitFor();
+    await page.unroute(`**${API(id)}`);
+    await inventer(page, id, (vue) => {
+      vue.options.gratuites = { dues: 1, par_discipline: { '*': 1 }, choisies: [], choix: [choix('Onde')], retraits: [] };
+    });
+    await page.getByRole('tab', { name: /Talents et classe/ }).click();
+    await page.getByRole('heading', { name: 'Pouvoir du Psychique sauvage — une à prendre', exact: true }).waitFor();
+    await bouton(page, 'Prendre gratuitement, Onde').waitFor();
+    await ctx.close();
+  });
+
+  it('sous pointeur grossier, talents et technique gratuite : 44 px, rien de recouvert, quatre étapes en deux rangées à 834 et 700 px', async () => {
+    const id = poser([], 2, PSY);
+    const mira = await ouvre('Mira', id);
+    await bouton(mira.page, 'Passer au niveau 2').click();
+    await bandeau(mira.page, 2).waitFor();
+    await bouton(mira.page, /^\+1 · \d pts?, Résonance$/).click();
+    await bandeau(mira.page, 2).getByText('Une technique gratuite').waitFor();
+    await mira.ctx.close();
+    for (const theme of ['light', 'dark'] as const) {
+      for (const [largeur, plafond] of [[834, 230], [700, 270]] as const) {
+        const { page, ctx } = await ouvre('Léa', id, { hasTouch: true, isMobile: true, colorScheme: theme, viewport: { width: largeur, height: 1000 } });
+        const b = bandeau(page, 2);
+        await b.waitFor();
+        await page.getByRole('tab', { name: /Talents et classe/ }).click();
+        await bouton(page, /^Prendre gratuitement, /).first().waitFor();
+        assert.equal(await b.getByRole('listitem').count(), 4);
+        const h = (await b.boundingBox()).height;
+        assert.ok(h <= plafond, `banner ${h} px at ${largeur}`);
+        const commandes = page.locator('.carte-talent button, .carte-talent select, .pj-gratuites button, .pj-filtres [role="radio"], .bandeau-etapes button');
+        const petites = await commandes.evaluateAll((es: Any[]) => es.map((e) => ({ nom: e.getAttribute('aria-label') ?? e.textContent, h: e.getBoundingClientRect().height }))
+          .filter((x) => x.h < 44));
+        assert.deepEqual(petites, [], `${largeur} px`);
+        await sansDefilement(page, `${largeur} px`);
+        // Scrolled to its end, nothing covers a command of the page.
+        await page.evaluate(() => { const w = globalThis as Any; w.scrollTo(0, w.document.documentElement.scrollHeight); });
+        const couvertes = await commandes.evaluateAll((es: Any[]) => es.filter((e) => {
+          const w = globalThis as Any;
+          const r = e.getBoundingClientRect();
+          const haut = w.document.querySelector('.bandeau-etapes').getBoundingClientRect().bottom;
+          if (e.closest('.bandeau-etapes') === null && r.top < haut) return false;
+          if (r.bottom > w.innerHeight || r.top < 0) return false;
+          const vu = w.document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return vu !== null && vu !== e && !e.contains(vu);
+        }).map((e) => e.getAttribute('aria-label') ?? e.textContent));
+        assert.deepEqual(couvertes, [], `${largeur} px, end of page`);
+        await capture(page, `talents-psy-${largeur}-${theme}`);
+        await ctx.close();
+      }
+    }
+  });
 });
