@@ -59,6 +59,7 @@ import { rassemblerCoquille } from '/src/outils/table/seance/coquille/registre.t
 import { FournisseurSeanceTenue, tenirSeance } from '/src/outils/table/seance/donnees/contexte.tsx';
 import { accesEssai } from '/src/outils/swn/seance/entites/essai-entites.ts';
 import { useEtats } from '/src/outils/table/seance/donnees/contexte.tsx';
+import { journalDe } from '/src/outils/table/seance/journal/tenue.ts';
 import PanneauVaisseau from '/src/outils/swn/seance/entites/fiche-vaisseau.tsx';
 
 const { paquet, bail, univers } = window.__essai;
@@ -68,6 +69,7 @@ const enLigne = { mode: 'serveur', connexion: 'direct' };
 const acces = new URLSearchParams(location.search).get('acces') === 'serveur' ? { ...local, etat: () => enLigne } : local;
 await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 'relais', mise_en_place: 'tout' } }]);
 window.__acces = acces;
+window.__journalLu = () => journalDe(acces).lire().pret;
 const tenue = tenirSeance(() => acces);
 // The panel of a ship, where the part « Vaisseaux » would put it: the core gives it its document.
 function Vaisseau() {
@@ -124,6 +126,8 @@ async function page(options: { onglet?: string; attendre?: string; catalogue?: b
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
   await p.goto(`${base}${JEU}?onglet=${options.onglet ?? 'personnages'}${options.enLigne ? '&acces=serveur' : ''}`);
   await p.waitForSelector(options.attendre ?? '.ts-ent-carte .ts-ent-ca');
+  // The banner offers the way back of what is done after its first reading: a finger is never that quick, a test is.
+  await p.waitForFunction('window.__journalLu()');
   await p.evaluate('document.fonts.ready');
   return p;
 }
@@ -368,6 +372,17 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     const retour = await p.evaluate('history.state.usr.retour');
     assert.equal(retour.libelle, 'la séance');
     assert.match(retour.adresse, /\/jeu\?onglet=personnages/);
+    // Back on the sheet that was left, not on the gallery. The page is loaded anew first: on the site the way back makes another
+    // access of the session, and what the screen remembered went with the first one.
+    await p.reload();
+    await p.waitForSelector('#fiche-de-l-outil', { state: 'attached' });
+    await p.goBack();
+    await p.getByRole('link', { name: 'Fiche complète' }).waitFor();
+    assert.match(await p.locator('.ts-ent-defile').innerText(), /Ilse Varn/);
+    assert.equal(await p.locator('.ts-ent-carte').count(), 0);
+    // Taken once: the gallery stays open when one goes there.
+    await touche(p, 'Tous les personnages').click();
+    await p.waitForSelector('.ts-ent-carte');
     await fermerPage(p);
     const app = await page();
     await ouvrir(app, 'Ilse Varn');
