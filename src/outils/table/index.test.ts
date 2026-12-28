@@ -77,13 +77,14 @@ test('un vaisseau ne s’amorce qu’une fois le lecteur des fiches de combat po
   assert.deepEqual(demandes, [['le-colibri']]);
 });
 
-test('les routes du module table sont chargées par import différé, et ne posent encore aucune adresse', () => {
+test('les routes du module table sont chargées par import différé, et toutes sous l’adresse de la séance', () => {
   assert.equal(typeof table.routes, 'function');
   const adresses: string[] = [];
-  const app = new Proxy({}, { get: (_cible, verbe) => (adresse: string) => { adresses.push(`${String(verbe)} ${adresse}`); } });
+  const app = { route: ({ url }: { url: string }) => { adresses.push(url); }, addHook: () => {} };
   const garde = () => async () => {};
   const porte = porteSession(garde as never);
   assert.equal(porte.racine, '/api/univers/:id/outils/table');
   enregistrerTable(app as never, porte);
-  assert.deepEqual(adresses, []);
+  assert.ok(adresses.length > 0);
+  assert.deepEqual(adresses.filter((a) => !a.startsWith('/api/univers/:id/outils/table/seance/')), []);
 });
