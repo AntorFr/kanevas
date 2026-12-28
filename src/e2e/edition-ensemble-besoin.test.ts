@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, rx, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, rx, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-edition-ensemble';
 
@@ -24,7 +24,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
   const base = () => `/api/univers/${univers}/outils/swn/galaxie/galaxies/${gid}/interieur`;
   const adr = (q: number, r: number) => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${q}/${r}`;
   const ouvrir = async (compte: string, q: number, r: number, largeur = 1280) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: 900 });
     const ecritures: Any[] = [];
     c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url() }); });
@@ -39,7 +39,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-edition-ens-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;

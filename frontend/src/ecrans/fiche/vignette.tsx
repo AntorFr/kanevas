@@ -10,9 +10,27 @@ import { MarqueOrigine } from './marque-personnalise';
 import type { Fiche } from './types';
 import { StatutAventure } from './statut';
 
-/** Address of the illustration of a sheet; the token makes a replaced image reload and a kept one cache. */
-export const adresseIllustration = (universId: number | string, fichierId: number, jeton: string) =>
-  `/api/univers/${universId}/fichiers/${fichierId}?v=${encodeURIComponent(jeton)}`;
+/** An illustration the browser can draw: a file of the library or the live image of a body. */
+export type IllustrationImage = Extract<NonNullable<Fiche['illustration']>, { jeton: string } | { vivante: true }>;
+
+/** The image of an illustration, if it has one (never the closed, waiting or orphan states). */
+export const illustrationImage = (ill: Fiche['illustration'] | undefined): IllustrationImage | null =>
+  ill && ('jeton' in ill || 'vivante' in ill) ? ill : null;
+
+/** Side asked of a live image: twice the displayed height, up to the next multiple of 64, within 64..2048. */
+export const coteImage = (hauteur: number): number => Math.max(64, Math.min(2048, Math.ceil((2 * hauteur) / 64) * 64));
+
+/**
+ * The one address of an illustration image. A file: the token makes a replaced image reload and a kept one cache.
+ * A live image: the body's route with the side it is drawn at (`cote`, see `coteImage`).
+ */
+export function adresseIllustration(universId: number | string, ill: IllustrationImage, cote = 2048): string {
+  if ('vivante' in ill) return `${ill.adresse}?cote=${cote}`;
+  return `/api/univers/${universId}/fichiers/${ill.id}?v=${encodeURIComponent(ill.jeton)}`;
+}
+
+/** Key that changes when the image does (a file's token, a live image's address): resets a « broken image » memo. */
+export const cleImage = (ill: IllustrationImage): string => ('vivante' in ill ? ill.adresse : ill.jeton);
 
 /** The first letter of a title, article set aside (« Le Gué-aux-Saules » → « G »). */
 export function initiale(titre: string): string {
@@ -92,6 +110,8 @@ function Repli({ fiche }: { fiche: Fiche }) {
   );
 }
 
+const HAUTEUR_CARTE = 220;
+
 /** A card of the grid of E-8: a link to the sheet, thumbnail (or fallback), title, PJ / PNJ for a character. */
 export function CarteFiche({ universId, fiche, gestion = false, onChange }: {
   universId: number | string;
@@ -100,8 +120,8 @@ export function CarteFiche({ universId, fiche, gestion = false, onChange }: {
   onChange?: (fiche: Fiche) => void;
 }) {
   const { types } = useTypes();
-  const ill = fiche.illustration && 'jeton' in fiche.illustration ? fiche.illustration : null;
-  const jeton = ill?.jeton;
+  const ill = illustrationImage(fiche.illustration);
+  const jeton = ill ? cleImage(ill) : undefined;
   const [ko, setKo] = useState<string>();
   const mjSeul = useMJSeul(fiche);
   const image = jeton !== undefined && ko !== jeton;
@@ -111,7 +131,7 @@ export function CarteFiche({ universId, fiche, gestion = false, onChange }: {
       <span className={`vue${classeDisparu(marque)}`}>
         {image ? (
           <img
-            src={adresseIllustration(universId, ill!.id, jeton)}
+            src={adresseIllustration(universId, ill!, coteImage(HAUTEUR_CARTE))}
             alt=""
             width={600}
             height={450}

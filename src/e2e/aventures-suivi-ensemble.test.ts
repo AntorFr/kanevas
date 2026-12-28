@@ -516,7 +516,7 @@ describe('kanevas-scenarios-suivi : du schéma précédent à la fiche de l’av
       }
     }
     const p = await ouvrir(antor, '/univers/1');
-    const barre = p.getByRole('navigation', { name: 'Navigation principale' });
+    const barre = p.getByRole('complementary', { name: 'Arbre', exact: true });
     await barre.getByRole('link', { name: 'Comptes-rendus', exact: true }).waitFor();
     await barre.getByRole('link', { name: 'Aventures', exact: true }).waitFor();
     assert.equal(await barre.getByRole('link', { name: /^Campagnes?$/ }).count(), 0);
@@ -541,7 +541,7 @@ describe('kanevas-scenarios-suivi : du schéma précédent à la fiche de l’av
     await declencheur(p, 'La Couronne brisée', 'En cours').waitFor();
     await p.getByRole('region', { name: 'Préparation' }).getByRole('checkbox', { name: 'Statistiques du Gardien' }).waitFor();
     await p.getByRole('region', { name: 'Comptes-rendus' }).getByRole('button', { name: 'Nouveau compte-rendu' }).waitFor();
-    const barre = p.getByRole('navigation', { name: 'Navigation principale' });
+    const barre = p.getByRole('complementary', { name: 'Arbre', exact: true });
     await barre.getByRole('link', { name: 'Comptes-rendus', exact: true }).waitFor();
     assert.equal(await barre.getByRole('link', { name: 'Aventures', exact: true }).count(), 0, 'plus d’entrée dans la barre');
     await capture(p, 'type-desactive-fiche');
@@ -571,7 +571,7 @@ describe('kanevas-scenarios-suivi : du schéma précédent à la fiche de l’av
     const types2 = p.waitForResponse((r) => /\/api\/univers\/[^/]+\/types$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET');
     await p.goto('/univers/1');
     await types2;
-    await p.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Aventures', exact: true }).waitFor();
+    await p.getByRole('complementary', { name: 'Arbre', exact: true }).getByRole('link', { name: 'Aventures', exact: true }).waitFor();
     await p.close();
   });
 

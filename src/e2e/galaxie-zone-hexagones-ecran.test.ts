@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-zone-hexagones';
 
@@ -37,29 +37,45 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
   let adresse = '';
   let base = '';
   let cle800 = '';
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const api = async (compte: string, method: string, path: string, data?: Any) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     const r = await c.page.request.fetch(path, { method, data });
     const corps = await r.json().catch(() => null);
     await c.ctx.close();
     return { status: r.status(), corps };
   };
   const ouvre = async (compte: string, w = 1280, h = 900) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: w, height: h });
     return c;
   };
   const zoneEl = (page: Any, cle: string) => page.locator(`g[data-zone="${cle}"]`);
-  // A point of the page that hits the fill of the zone: scan the bounding box of its fill.
+  // A point of the page painted by the fill, well away from the outline (B-118: the fill takes no pointer, so it is asked by geometry).
   const pointSurPlein = async (page: Any, cle: string) => page.evaluate((k: string) => {
-    const el = document.querySelector(`g[data-zone="${k}"] path.gx-zone-plein`)!;
+    const el = document.querySelector(`g[data-zone="${k}"] path.gx-zone-plein`) as SVGPathElement;
     const b = el.getBoundingClientRect();
     const svg = document.querySelector('svg.gx-svg')!.getBoundingClientRect();
+    const inv = el.getScreenCTM()!.inverse();
     for (let y = Math.max(b.y, svg.y + 5); y < Math.min(b.bottom, svg.bottom - 5); y += 6) {
       for (let x = Math.max(b.x, svg.x + 5); x < Math.min(b.right, svg.right - 5); x += 6) {
-        // well inside the fill (3 px from its edge) : a click on a hexagon border would pick the neighbour hexagon
-        if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]].every(([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!) === el)) return { x, y };
+        if ([[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10], [10, 10], [-10, -10], [10, -10], [-10, 10]].every(([dx, dy]) => el.isPointInFill(new DOMPoint(x + dx!, y + dy!).matrixTransform(inv)))
+          && [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([dx, dy]) => !['circle', 'text', 'line', 'polyline', 'path', 'g'].includes(document.elementFromPoint(x + dx!, y + dy!)?.tagName.toLowerCase() ?? 'g')) // nothing under the tap: no system, star or route (the map is full height now)
+          && ![[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].some(([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!)?.classList.contains('gx-zone-bord'))) return { x, y };
+      }
+    }
+    return null;
+  }, cle);
+  // A point of the outline (its clickable band) inside the map's frame; on the full-height map the bands of the two loops can overlap at a vertex, any band of the zone selects it.
+  const pointSurContour = async (page: Any, cle: string) => page.evaluate((k: string) => {
+    const svg = document.querySelector('svg.gx-svg')!.getBoundingClientRect();
+    for (const el of document.querySelectorAll(`g[data-zone="${k}"] .gx-zone-bord`) as unknown as SVGPolylineElement[]) {
+      const m = el.getScreenCTM()!;
+      for (let i = 0; i < el.points.numberOfItems; i++) {
+        const v = el.points.getItem(i);
+        const q = new DOMPoint(v.x, v.y).matrixTransform(m);
+        if (q.x > svg.x + 30 && q.x < svg.right - 30 && q.y > svg.y + 30 && q.y < svg.bottom - 30 && document.elementFromPoint(q.x, q.y)?.closest(`g[data-zone="${k}"] .gx-zone-bord`)) return { x: q.x, y: q.y };
       }
     }
     return null;
@@ -69,7 +85,7 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
     const dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-gzh-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -92,12 +108,21 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
       assert.equal(await zoneEl(page, cle800).locator('polygon').count(), 0, 'aucun polygone par hexagone');
       const d = await zoneEl(page, cle800).locator('path.gx-zone-trait').getAttribute('d');
       assert.equal((d!.match(/M/g) ?? []).length, 2, 'bord : contour extérieur (avec encoche) + île, rien entre les hexagones');
-      assert.equal(await zoneEl(page, cle800).locator('path.gx-zone-plein').evaluate((e: Any) => getComputedStyle(e).fill !== 'none'), true, 'remplie');
+      // carte-allure: the tint and the outline are drawn on the canvas; the SVG path of the fill only holds the geometry (fill none, no pointer): the click below checks it is the whole zone
       await hors(page, `01-zone-800-${w}`);
       const p = await pointSurPlein(page, cle800);
-      assert.ok(p, 'un point du remplissage est cliquable');
+      assert.ok(p, 'un point du remplissage, loin du contour');
       await page.mouse.click(p.x, p.y);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const panneau = page.getByRole('region', { name: 'Zone sélectionnée' });
+      assert.equal(await panneau.count(), 0, 'le vide d’une zone ne sélectionne rien (B-118)');
+      // the point is read again before each tap: a tap right after the previous one can be taken for a double tap that moves the view
+      for (let essai = 0; essai < 5 && (await panneau.count()) === 0; essai++) {
+        const c = await pointSurContour(page, cle800);
+        assert.ok(c, 'un point du contour est cliquable');
+        await page.mouse.click(c.x, c.y);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      }
       await panneau.waitFor();
       await panneau.getByText('Hexagones', { exact: true }).waitFor();
       await panneau.getByText('800', { exact: true }).waitFor();
@@ -170,7 +195,7 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
     await page.goto(adresse);
     await zoneEl(page, secrete).waitFor();
     assert.equal(await zoneEl(page, secrete).evaluate((e: Any) => e.classList.contains('secrete')), true);
-    assert.notEqual(await zoneEl(page, secrete).locator('path.gx-zone-trait').evaluate((e: Any) => getComputedStyle(e).strokeDasharray), 'none', 'bord en tirets');
+    // carte-allure: the dashed outline of a secret zone is no longer an SVG stroke (the canvas draws the outlines); the group keeps its class « secrete » (checked above)
     await hors(page, '06-antor-mj-secrete');
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();

@@ -20,7 +20,7 @@ import { assurerCompte } from './comptes.js';
 import { ErreurService } from './erreurs.js';
 import { creerFiche, supprimerFiche } from './fiches.js';
 import { ajouterMembre } from './membres.js';
-import { fondCarteMaxMo, lireReglage, poserReglage } from './reglages.js';
+import { fichiersMaxMo, lireReglage, poserReglage } from './reglages.js';
 import { ajouterSection, changerAudience } from './sections.js';
 import { creerUnivers } from './univers.js';
 
@@ -225,15 +225,15 @@ test('lecture : le MJ lit texte, version, cleOrigine ; le texte d’une carte ne
   assert.equal(v.html, '');
 });
 
-test('reglages : fondCarteMaxMo 75 par défaut, valeur posée, valeur hors bornes ignorée', () => {
+test('reglages : fichiersMaxMo 75 par défaut, valeur posée, valeur hors bornes ignorée', () => {
   const m = monde();
-  assert.equal(fondCarteMaxMo(m.db), 75);
-  poserReglage(m.db, 'fond_carte_max_mo', '120', m.antor.id);
-  assert.equal(fondCarteMaxMo(m.db), 120);
-  assert.equal(lireReglage(m.db, 'fond_carte_max_mo'), '120');
+  assert.equal(fichiersMaxMo(m.db), 75);
+  poserReglage(m.db, 'fichiers_max_mo', '120', m.antor.id);
+  assert.equal(fichiersMaxMo(m.db), 120);
+  assert.equal(lireReglage(m.db, 'fichiers_max_mo'), '120');
   for (const x of ['0', '501', '-3', '1.5', 'abc', '']) {
-    poserReglage(m.db, 'fond_carte_max_mo', x, null);
-    assert.equal(fondCarteMaxMo(m.db), 75, x);
+    poserReglage(m.db, 'fichiers_max_mo', x, null);
+    assert.equal(fichiersMaxMo(m.db), 75, x);
   }
   assert.equal(lireReglage(m.db, 'inconnu'), null);
 });

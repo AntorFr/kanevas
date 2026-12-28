@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const servers: Server[] = [];
 after(() => servers.forEach((s) => s.stop()));
@@ -16,7 +17,7 @@ const cat = (version: string, modifications: Any[]): Any => ({
 });
 
 async function monde() {
-  const srv = await startServer();
+  const srv = await startServer(undefined, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const r = await fetch(`${srv.base}/connexion-bouchon`, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'compte=antor' });
   const cookie = (r.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');

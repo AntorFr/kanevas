@@ -7,9 +7,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { assurerCompte } = await import('../services/comptes.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -28,7 +28,7 @@ const noms = (r: { json(): { comptes: { username: string }[] } }) => r.json().co
 
 // Lame d'Ébène : antor (MJ) et lea (joueuse) ; teo et mira existent, sans univers ; admin n'a aucun rôle.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   await connecter(app, 'teo');

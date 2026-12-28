@@ -78,8 +78,8 @@ describe('socle_liste : ce qu’un changement peut atteindre', () => {
 
   test('une documentation seule n’appelle aucun écran et reste loin de toute la suite', () => {
     retour();
-    writeFileSync(join(clone, 'docs/tests-ecran/note-ensemble-socle.md'), 'une note\n');
-    git('add', 'docs/tests-ecran/note-ensemble-socle.md');
+    writeFileSync(join(clone, 'docs/guides/tests-ecran/note-ensemble-socle.md'), 'une note\n');
+    git('add', 'docs/guides/tests-ecran/note-ensemble-socle.md');
     commit();
     const r = socle(base);
     assert.equal(r.status, 0, r.stderr);

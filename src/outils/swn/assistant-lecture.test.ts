@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+
+const { semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
 const { viderCacheBlocs } = await import('../../services/swn/cache-blocs.js');
 const { plagesDe } = await import('./regles/forme.js');
 const { poserActivation } = await import('../../services/outils.js');
@@ -21,7 +22,7 @@ const CACHE = { q: 41, r: -7 };
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
@@ -42,7 +43,7 @@ function monde() {
   const lisible = fiche('Port public', true);
   const cachee = fiche('Port du MJ', false);
   const poser = (c: { q: number; r: number }, nom: string, secret: boolean) => db.prepare(
-    "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)")
+    "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)")
     .run(g, univers, `s${c.q}`, nom, c.q, c.r, secret ? 1 : 0).lastInsertRowid as number;
   const sid = poser(DEF, 'Port défini', false);
   const astre = (cle: string, genre: string, type: string, o: Record<string, unknown>) => db.prepare(
@@ -181,7 +182,7 @@ test('outil désactivé : absent du catalogue de chacun', () => {
 
 test('source : ni SQL ni nom de table swn_ (hors le nom des outils) dans assistant*.ts', () => {
   for (const f of ['assistant.ts']) {
-    const src = readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8');
+    const src = readFileSync(fileURLToPath(new URL(`./${f}`, import.meta.url)), 'utf8');
     assert.equal(/\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|SELECT\s)/i.test(src), false, 'SQL');
     assert.equal(/\bswn_(astres|formations|elements|systemes|galaxies|routes|zones|reglages|aspects)\b/.test(src), false, 'table');
   }

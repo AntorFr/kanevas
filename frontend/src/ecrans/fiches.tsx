@@ -347,4 +347,4 @@ function FenetreCreation({
   );
 }
 
-export default { chemin: '/univers/:id/fiches/:type', composant: ListeFiches } satisfies Ecran;
+export default { chemin: '/univers/:id/fiches/:type', composant: ListeFiches, arbre: true, outil: 'base' } satisfies Ecran;

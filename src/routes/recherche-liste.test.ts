@@ -10,15 +10,15 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 const { migrate, openDb } = await import('../db/db.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
 async function monde() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const lame = (app.db.prepare("SELECT id FROM univers WHERE nom = ?").get("Lame d'Ébène") as { id: number }).id;
   const fid = (t: string) => (app.db.prepare('SELECT id FROM fiches WHERE titre = ?').get(t) as { id: number }).id;
   const cookies = new Map<string, string>();

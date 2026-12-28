@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for `src/e2e/recherche-ensemble-verif.test.ts` (docs/tests-ecran/lot-outils.md): the assistant searching by alias for
+// Doors of the lot « outils » for `src/e2e/recherche-ensemble-verif.test.ts` (docs/guides/tests-ecran/lot-outils.md): the assistant searching by alias for
 // a player, and the import of aliases and labels (creee / inchangee, warning, a set edited in Kanevas not overwritten), in-process (no browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

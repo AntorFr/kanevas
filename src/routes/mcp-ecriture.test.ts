@@ -7,7 +7,7 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { cleDeUnivers } = await import('../services/cles.js');
@@ -20,7 +20,7 @@ const ECRITURE = { tous: true, niveauTous: 'ecriture' };
 const LECTURE = { tous: true, niveauTous: 'lecture' };
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const id = (n: string) => trouverCompte(app.db, n)!.id;

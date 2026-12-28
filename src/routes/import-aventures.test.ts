@@ -5,14 +5,14 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { changerStatutFiche } = await import('../services/fiches.js');
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const auth = { authorization: `Bearer ${JETON_BOUCHON}` };
   const base = `/api/import/v1/univers/${u.id}`;

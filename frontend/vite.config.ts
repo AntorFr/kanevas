@@ -6,5 +6,7 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [react()],
   build: { outDir: '../dist/public', emptyOutDir: true },
+  // The core's render worker is a module worker (it imports the core's glue and its .wasm, carte-allure).
+  worker: { format: 'es' },
   server: { proxy: { '/api': 'http://localhost:3001' } },
 });

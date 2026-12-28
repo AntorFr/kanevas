@@ -10,8 +10,9 @@ import { after, describe, it } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
+const { battlemap } = await import('../outils/battlemap/index.js');
 const { creerJeton, listerOutilsProposables } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -24,8 +25,8 @@ type Server = {
   offerts: (compte: string, universId: number) => Any[];
 };
 async function startServer(_env?: Record<string, string>): Promise<Server> {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi(avecCarteSpatiale({ modules: [battlemap] }));
+  semerMondeApi(app.db, SEMIS_CARTE_SPATIALE);
   await app.listen({ port: 0, host: '127.0.0.1' });
   const port = (app.server.address() as { port: number }).port;
   const idDe = (c: string) => trouverCompte(app.db, c)!.id;
@@ -497,7 +498,7 @@ describe('B-65 jeton à portée d’outil', () => {
     for (const outils of [['essai/a'], ['essai/inconnu']]) {
       assert.throws(() => m.srv.jeton('antor', m.E, { nom: 'x', dureeJours: 7, outils }), (e: Any) => e.champ === 'outils', outils.join());
     }
-    assert.deepEqual(m.srv.offerts('antor', m.E).map((o) => o.cle), ['essai/g', 'swn/galaxie', 'swn/vaisseaux', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
+    assert.deepEqual(m.srv.offerts('antor', m.E).map((o) => o.cle), ['essai/g', 'swn/galaxie', 'swn/vaisseaux', 'swn/personnages', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
     const kanka = (await m.antor('GET', '/api/univers')).json.find((u: Any) => u.nom === 'Essai Kanka').id;
     assert.deepEqual(m.srv.offerts('antor', kanka), [], 'no system, nothing offered');
   });

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 
-import { semerBouchon } from '../bouchon/depart.js';
+import { semerMonde } from '../routes/monde-semis.js';
 import { migrate, openDb } from '../db/db.js';
 import { ajouterFichier, effacerFichier, fichierLisible, lireLignes, modifierFichier } from './fichiers.js';
 import { ecrireContenu, lireSection } from './sections.js';
@@ -47,7 +47,7 @@ test('aucune écriture de fichiers* ni de l’illustration hors de src/services/
 function base() {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db, { essai: false });
   const c = (n: string) => (db.prepare('SELECT id FROM comptes WHERE username = ?').get(n) as { id: number }).id;
   const univers = (db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number }).id;
   const section = (fiche: string, titre: string) =>

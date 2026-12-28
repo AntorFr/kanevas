@@ -15,7 +15,7 @@ export const battlemapGeneration: DeclarationGenerateur = {
   cle: 'battlemap/generation', parJeton: true, libelle: 'Génération', description: 'Génère des assets de battle map par lots dans le style de l’univers.',
   type: 'generateur', portee: 'tous', dependances: ['battlemap/assets'],
   visibiliteParDefaut: { mj: true, joueur: false }, usages: [{ nom: 'concevoir', mjSeul: true }], reglages: {},
-  ecran: { libelle: 'Génération', icone: 'Sparkles' },
+  ecran: { libelle: 'Génération', icone: 'Sparkles', phrase: "Générer des assets dans le style de l'univers", groupe: 'fonction' },
   disponible: () => choisirAdaptateur().nom !== 'aucun',
   outilsAssistant: outilsGeneration,
   donnees: {
@@ -38,7 +38,7 @@ export const battlemapAssets: DeclarationAide = {
   cle: 'battlemap/assets', parJeton: true, libelle: 'Bibliothèque', description: 'Les assets de la battle map et sa direction artistique.',
   type: 'aide', portee: 'tous', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
-  ecran: { libelle: 'Bibliothèque', icone: 'Images' },
+  ecran: { libelle: 'Bibliothèque d\'images', icone: 'Images', phrase: 'Les assets de la battle map et sa direction artistique', groupe: 'fonction' },
   outilsAssistant: outilsAssets,
   donnees: {
     compter(db, portee) {
@@ -72,7 +72,7 @@ export const battlemapCartes: DeclarationCarte = {
       niveau: 'univers', forme: { type: 'booleen' }, defaut: true,
     },
   },
-  ecran: { libelle: 'Cartes', icone: 'Map' },
+  ecran: { libelle: 'Cartes', icone: 'Map', phrase: 'Composer une battle map et la jouer', groupe: 'univers' },
   cartes: (db, acteur, universId) => cartesComposees(db, acteur, universId),
   outilsAssistant: outilsCartes,
   creation: {

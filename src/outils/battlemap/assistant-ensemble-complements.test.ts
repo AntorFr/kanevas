@@ -20,17 +20,17 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserVisibilite } = await import('../../services/outils.js');
 const { catalogueDe } = await import('../../services/assistant/catalogue.js');
 
 const HUIT = ['bm_appliquer_commandes', 'bm_competence', 'bm_creer_carte', 'bm_ecrire_direction', 'bm_lancer_lot', 'bm_lire_carte', 'bm_lire_direction', 'bm_lister_assets'];
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
-  await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-comp-')));
+  const app = await monterOutils('battlemap');
+  assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+  await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-comp-')));
   const one = (sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
   const E = one('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const mj = one("SELECT id FROM comptes WHERE username = 'antor'").id as number;

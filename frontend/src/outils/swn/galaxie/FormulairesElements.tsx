@@ -7,6 +7,7 @@ import { EchecForm, CadreForm, ChampsPlace, cleNouvelle, useCoeurPret, useEnvoi,
 import {
   ajouterElementSysteme, deplacerElementSysteme, lireCatalogueElements, modifierElementSysteme, type CatalogueElements,
 } from './ecriture';
+import { aspectEnvoye } from './aspect-envoye';
 import { lireEchecElement, MESSAGES_ELEMENT } from './echec-element';
 import { useEdition } from './Edition';
 import { SelecteurAspect } from './SelecteurAspect';
@@ -35,7 +36,7 @@ const etatNeuf = (premiereCouleur: string): EtatElement => ({
   nom: '', genre: 'vaisseau', description: '', icone: 'vaisseau', couleur: premiereCouleur, iconeChoisie: false, touche: false,
 });
 
-function lire(e: EtatElement) {
+function lire(e: EtatElement, lu?: ElementSysteme['aspect']) {
   const nd = [...e.description].length;
   const erreurs = {
     nom: e.nom.trim() === '' ? (e.touche ? MESSAGES_ELEMENT.nom : undefined) : [...e.nom.trim()].length > NOM_MAX ? `${NOM_MAX} caractères au plus.` : undefined,
@@ -44,7 +45,7 @@ function lire(e: EtatElement) {
   const ok = e.nom.trim() !== '' && [...e.nom.trim()].length <= NOM_MAX && nd <= DESCRIPTION_MAX;
   return {
     erreurs, ok,
-    corps: { nom: e.nom.trim(), genre: e.genre, description: e.description, aspect: { icone: e.icone, couleur: e.couleur } },
+    corps: { nom: e.nom.trim(), genre: e.genre, description: e.description, aspect: aspectEnvoye(lu, e.genre, e.icone, e.couleur) },
   };
 }
 
@@ -78,7 +79,7 @@ export function FormulaireModifierElement({ element, onFermer }: { element: Elem
   const [etat, setEtat] = useState(() => etatDe(element));
   const catalogue = useCatalogue();
   const envoi = useEnvoi(onFermer, (e) => lireEchecElement(e));
-  const l = lire({ ...etat, touche: true });
+  const l = lire({ ...etat, touche: true }, element.aspect);
   const inchange = etat.nom.trim() === element.nom && etat.genre === element.genre && etat.description === (element.description ?? '')
     && etat.icone === element.aspect.icone && etat.couleur === element.aspect.couleur;
   const enregistrer = () => {
@@ -99,14 +100,15 @@ export function FormulaireModifierElement({ element, onFermer }: { element: Elem
 // « Déplacer » (orbit and hour) and « Poser sur un astre »
 
 export function FormulaireDeplacerElement({ element, onFermer }: { element: ElementSysteme; onFermer: () => void }) {
-  const { place, adopter } = useEdition();
+  const { place, adopter, noterDeplacement } = useEdition();
   const coeurPret = useCoeurPret();
   const p = usePlace(element.orbite ?? 0, element.heure, coeurPret);
   const envoi = useEnvoi(onFermer, (e) => lireEchecElement(e));
   const idLigne = useId();
   const enregistrer = () => void envoi.envoyer(
     (jeton) => deplacerElementSysteme(place, element.cle, { ...jeton, version: element.version ?? 1, ...p.corps() }),
-    (i) => { adopter(i); onFermer(); }, `${nomElement(element)} déplacé.`,
+    (i) => { adopter(i); noterDeplacement(element.cle, 'element', { orbite: element.orbite, heure: element.heure, sur: element.sur }, i); onFermer(); }, '', // said by the status line of the map, with its undo (AD-modes-4)
+
   );
   return (
     <CadreForm titre={`Déplacer ${nomElement(element)}`} ouvreur="deplacer" envoi={envoi} pret={p.pret} onEnvoyer={enregistrer} onFermer={onFermer}>

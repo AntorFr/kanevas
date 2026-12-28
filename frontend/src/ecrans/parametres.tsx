@@ -509,4 +509,4 @@ function Parametres() {
   );
 }
 
-export default { chemin: '/univers/:id/parametres', composant: Parametres } satisfies Ecran;
+export default { chemin: '/univers/:id/parametres', composant: Parametres, outil: 'parametres' } satisfies Ecran;

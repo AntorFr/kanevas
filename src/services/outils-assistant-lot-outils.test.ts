@@ -19,13 +19,13 @@ process.env.NODE_ENV = 'test';
 
 async function monde() {
   const { openDb, migrate } = await import('../db/db.js');
-  const { semerBouchon } = await import('../bouchon/depart.js');
+  const { semerMonde } = await import('../routes/monde-semis.js');
   const { assurerCompte } = await import('../services/comptes.js');
   const { catalogueDe } = await import('../services/assistant/catalogue.js');
   const outils = await import('../services/outils.js');
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db);
   const id = (nom: string) => assurerCompte(db, nom).id;
   const un = (nom: string) => (db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as { id: number }).id;
   const sys = (db.prepare("SELECT id FROM systemes_jeu WHERE nom = 'Système d''essai'").get() as { id: number }).id;

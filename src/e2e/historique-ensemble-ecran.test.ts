@@ -10,7 +10,7 @@ import { after, before, describe, test } from 'node:test';
 
 import Database from 'better-sqlite3';
 
-import { type Any, attendre, connecte, launch, playwright, startServer, type Server } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, ouvrirMenuUnivers, playwright, startServer, type Server } from './harnais.test.js';
 
 const SHOTS = process.env.CAPTURES_DIR ?? '/tmp/kanevas-historique-ensemble-shots';
 const DOSSIER = mkdtempSync(join(tmpdir(), 'kanevas-hist-ens-'));
@@ -352,7 +352,8 @@ describe('kanevas-synchro-historique, E-24 Historique de l’univers', () => {
     await lea.goto(`/univers/${UCLE}/fiche/${f}`);
     await lea.getByRole('heading', { level: 1, name: 'Vue par la joueuse' }).waitFor();
     await attendre(lea);
-    assert.equal(await lea.getByRole('link', { name: 'Historique' }).count(), 0);
+    assert.equal(await (await ouvrirMenuUnivers(lea)).getByRole('link', { name: 'Historique' }).count(), 0);
+    await lea.keyboard.press('Escape');
     const menu = lea.getByRole('button', { name: /^Autres actions sur/ });
     if ((await menu.count()) > 0) {
       await menu.first().click();
@@ -370,12 +371,14 @@ describe('kanevas-synchro-historique, E-24 Historique de l’univers', () => {
     await antor.goto(`/univers/${UCLE}/fiche/${f}`);
     await antor.getByRole('heading', { level: 1, name: 'Pour la bascule' }).waitFor();
     await attendre(antor);
-    assert.ok((await antor.getByRole('link', { name: 'Historique' }).count()) > 0, 'en mode MJ, l’entrée est là');
+    assert.ok((await (await ouvrirMenuUnivers(antor)).getByRole('link', { name: 'Historique' }).count()) > 0, 'en mode MJ, l’entrée est là');
+    await antor.keyboard.press('Escape');
     await antor.getByRole('radiogroup', { name: /Mode d.affichage/ }).getByRole('radio', { name: 'Joueur' }).check({ force: true });
     await antor.getByText(/Mode Joueur : vous voyez ce que voit un joueur\./).waitFor();
     await antor.screenshot({ path: `${SHOTS}/e24-mode-joueur-barre.png`, fullPage: true });
     try {
-      assert.equal(await antor.getByRole('link', { name: 'Historique' }).count(), 0);
+      assert.equal(await (await ouvrirMenuUnivers(antor)).getByRole('link', { name: 'Historique' }).count(), 0);
+      await antor.keyboard.press('Escape');
     } finally {
       await antor.getByRole('radiogroup', { name: /Mode d.affichage/ }).getByRole('radio', { name: 'MJ' }).check({ force: true });
     }

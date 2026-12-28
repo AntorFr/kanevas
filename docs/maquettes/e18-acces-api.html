@@ -20,13 +20,13 @@
 <style>
 /* =====================================================================================
    MAQUETTE — E-18 Accès par API (MJ), kanevas-import.
-   Illustre docs/ecrans.md, « Détail des écrans de kanevas-import (cadrage) » › « E-18 Accès par
+   Illustre docs/systemes/api.md, « Détail des écrans de kanevas-import (cadrage) » › « E-18 Accès par
    API (MJ) » : l'introduction et l'adresse de base à copier ; le panneau « Jetons » (une ligne
    par jeton, actifs puis révoqués et expirés, « Révoquer » au survol, visible au toucher) ; la
    boîte « Nouveau jeton » (Nom, Durée, « Créer le jeton », puis le jeton montré une fois,
    « Copier », « J'ai copié le jeton ») ; la boîte « Révoquer » ; le panneau « Lots d'import »
    (date, jeton, état, compteurs ; une ligne se déplie sur ses refus et avertissements) ; les
-   états vide et connexion perdue. Parcours P-10 et P-11 (docs/parcours.md).
+   états vide et connexion perdue. Parcours P-10 et P-11 (docs/systemes/api.md).
    Cadre, tokens et composants : e09-fiche.html et docs/charte.md (icône `key-round`).
    Barre latérale de Lame d'Ébène (P-13) : « Cartes » puis « Médiathèque » (`images`, E-19) ; Lore =
    types activés — CoF Mini désactive Vaisseau et Note, Lame d'Ébène force Vaisseau : « Vaisseaux » et
@@ -641,7 +641,7 @@ body:not(.etat-vide) [data-vide] { display: none; }
   <div class="adresse">
     <span class="lib" id="lib-adresse">Adresse de base</span>
     <div class="copie">
-      <code class="valeur chasse" id="adresse" aria-labelledby="lib-adresse">https://kanevas.berard.me/api/import/v1/univers/7</code>
+      <code class="valeur chasse" id="adresse" aria-labelledby="lib-adresse">https://kanevas.&lt;domaine&gt;/api/import/v1/univers/7</code>
       <button class="bouton" data-copier="adresse" aria-label="Copier l'adresse de base"><svg class="i p" aria-hidden="true"><use href="#i-copy"/></svg>Copier</button>
     </div>
   </div>

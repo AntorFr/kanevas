@@ -13,10 +13,9 @@ process.env.FRONTEND_DIR = racine;
 delete process.env.DB_PATH;
 mkdirSync(join(racine, 'assets'), { recursive: true });
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
     method: 'POST',
@@ -28,7 +27,7 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const etranger = await connecter(app, 'teo');
@@ -167,6 +166,28 @@ test('302 : adresse numérique → adresse lisible ; clé hors type → /fiche/<
   await w.app.close();
 });
 
+test('404 : une adresse numérique illisible répond l’application, la même pour fiche réelle, illisible et inconnue (P-48, AD-146)', async () => {
+  const w = await monter();
+  const f = await w.creer('lieu', 'Les Docks');
+  await w.sec(f.id, 'texte', true);
+  const secret = await w.creer('lieu', 'Crypte');
+  await w.sec(secret.id, 'mj', false);
+  const get = (h: { cookie: string }, url: string) => w.app.inject({ url, headers: h });
+  const reponses = [
+    await get(w.etranger, `/univers/${w.u.id}/fiche/${f.id}`),
+    await get(w.etranger, `/univers/${w.u.id}/fiche/999999`),
+    await get(w.lea, `/univers/${w.u.id}/fiche/${secret.id}`),
+    await get(w.lea, `/univers/${w.u.id}/fiche/999999`),
+  ];
+  for (const r of reponses) {
+    assert.equal(r.statusCode, 404);
+    assert.ok(r.body.includes('SHELL'));
+    assert.equal(r.headers.location, undefined);
+    assert.equal(r.body, reponses[0]!.body);
+  }
+  await w.app.close();
+});
+
 test('univers : le MJ change l’identifiant, l’ancien mène encore à l’univers ; 409, 400 ; joueuse refusée', async () => {
   const w = await monter();
   const autre = (await w.req(w.antor, 'POST', '/api/univers', { nom: 'Autre monde' })).json();
@@ -217,8 +238,8 @@ test('univers : un non-membre qui nomme l’univers par clé ou par id a la mêm
 });
 
 test('import : une clé sans lettre est un 400 invalide champ cle ; la clé d’une fiche née dans Kanevas la met à jour sans doublon', async () => {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const w = { app, req: (h: { cookie: string }, method: 'GET' | 'POST', url: string, payload?: object) => app.inject({ method, url, headers: h, payload }) };
   const u = w.app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const put = (cle: string, payload: object) =>
