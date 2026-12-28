@@ -7,7 +7,8 @@ import {
   schemaElementsPoser, schemaJournalAnnexeLu, schemaJournalDemande, schemaJournalDemandeJoueur, schemaJournalJoueur,
   schemaJournalLu, schemaJournalRegler, schemaJournauxAnnexesLus, schemaLigneJournal,
   schemaLotCommandes, schemaLotCommandesJoueur, schemaLotReponseJoueur, schemaRapportElements, schemaScenariosPoser,
-  schemaScenesPoser, schemaSeanceLue, schemaSeancePoser, schemaVueLue,
+  ROUTES_SEANCE, SIGNAUX_FLUX, schemaEtatLu, schemaEtatsDemande, schemaEtatsLus, schemaJeuLu, schemaOrphelinsLus, schemaParticipantPreparation, schemaPreparation,
+  schemaReserveLue, schemaScenePreparation, schemaScenesPoser, schemaSeanceLue, schemaSeancePoser, schemaVersionsLues, schemaVueLue,
 } from './portes.js';
 
 const EMPREINTE = '0123456789abcdef0123456789abcdef';
@@ -139,7 +140,7 @@ test('les journaux annexes : la liste, la lecture par le paramètre journal, les
 test('une ligne du journal : lisible avec sa phrase, ou illisible avec son refus, sans rien d\'inventé', () => {
   const entree = { v: 1, id: 'a7.12', le: '2031-03-04T20:15:00.000Z', sorte: 'table/fil:noter', forme: 1, regles: 1,
     acteur: { role: 'mj', porte: 'app' }, donnees: { texte: 'x' }, ecarts: [], annulable: 'toujours' };
-  const lisible = { rang: 12, entree, compte: true, pourquoi: null, noms: {}, phrase: 'Une note.' };
+  const lisible = { rang: 12, entree, compte: true, pourquoi: null, refus: null, noms: {}, phrase: 'Une note.' };
   assert.equal(schemaLigneJournal.safeParse(lisible).success, true);
   assert.equal(schemaLigneJournal.safeParse({ ...lisible, entree: { v: 1 } }).success, false, 'une entrée qui ne tient pas l\'enveloppe n\'est pas une ligne lisible');
   const illisible = { rang: 13, illisible: true, entree: 'pas du json {', refus: 'enveloppe illisible', recu_le: '2031-03-05T08:00:00.000Z' };
@@ -170,4 +171,72 @@ test('séance emportée : la séance relue porte l\'appareil et la date du bail'
   const lue = schemaSeanceLue.parse(seance);
   assert.deepEqual([lue.bail?.appareil, lue.bail?.pris_le], ['Tablette de la table', '2031-03-04T19:05:00.000Z']);
   assert.equal(schemaSeanceLue.safeParse({ ...seance, bail: null }).success, true);
+});
+
+test('la préparation lue dit la fiche d\'une scène, qui tient un participant, et porte la réserve', () => {
+  const scene = { cle: 'quai', position: 0, titre: 'Le quai 9', fiche: 'la-balise', section: 'le-quai', html: '', sons: [], fichiers: [] };
+  assert.equal(schemaScenePreparation.safeParse(scene).success, true);
+  assert.equal(schemaScenePreparation.safeParse({ ...scene, fiche: null, section: null }).success, true, 'une scène sans texte');
+  const { fiche: _fiche, ...sansFiche } = scene;
+  assert.equal(schemaScenePreparation.safeParse(sansFiche).success, false);
+  const p = { cle: 'heros.ilse-varn', pid: 'n7x00000001', genre: 'jeu/heros', nom: 'Ilse Varn' };
+  assert.equal(schemaParticipantPreparation.safeParse({ ...p, confie: 12 }).success, true);
+  assert.equal(schemaParticipantPreparation.safeParse({ ...p, confie: null }).success, true);
+  assert.equal(schemaParticipantPreparation.safeParse(p).success, false, 'personne se dit, il ne se tait pas');
+  assert.equal(schemaParticipantPreparation.safeParse({ ...p, confie: 0 }).success, false);
+  const reserve = [{ genre: 'jeu/heros', source: 'noor-castellan', nom: 'Noor Castellan', amorce: { vie: 10 } }];
+  assert.equal(schemaReserveLue.safeParse({ reserve }).success, true);
+  assert.equal(schemaReserveLue.safeParse({ reserve: [{ ...reserve[0], nom: '' }] }).success, false);
+  assert.deepEqual(Object.keys(schemaPreparation.shape), ['seance', 'scenarios', 'scenes', 'elements', 'participants', 'reserve', 'manques']);
+});
+
+test('les états lus ont leur schéma : module, forme, version, état, alerte, par espace', () => {
+  const fil = { module: 'table/fil', forme: 1, version: 4, etat: { scene: null }, alerte: null };
+  assert.equal(schemaEtatLu.safeParse(fil).success, true);
+  assert.equal(schemaEtatLu.safeParse({ ...fil, alerte: 'Le module refuse cet état.' }).success, true);
+  assert.equal(schemaEtatLu.safeParse({ ...fil, version: 0 }).success, false);
+  assert.equal(schemaEtatLu.safeParse({ ...fil, pli: {} }).success, false, 'ni base du pli, ni départ');
+  assert.equal(schemaEtatsLus.safeParse({ etats: { fil, 'entite:j.antor': { ...fil, module: 'essai/heros' } } }).success, true);
+  assert.equal(schemaEtatsLus.safeParse({ etats: { ['x'.repeat(129)]: fil } }).success, false, 'un espace tient dans sa colonne');
+  assert.equal(schemaEtatsDemande.safeParse({ espaces: 'fil,entite:j.antor' }).success, true);
+  assert.equal(schemaEtatsDemande.safeParse({}).success, true);
+  assert.equal(schemaEtatsDemande.safeParse({ espace: 'fil' }).success, false);
+});
+
+test('une ligne lisible dit le refus qui l\'a mise de côté, ou « null » quand elle a été pliée', () => {
+  const entree = { v: 1, id: 'a7.12', le: '2031-03-04T20:15:00.000Z', sorte: 'table/fil:noter', forme: 1, regles: 1,
+    acteur: { role: 'mj', porte: 'app' }, donnees: { texte: 'x' }, ecarts: [], annulable: 'toujours' };
+  const ligne = { rang: 12, entree, compte: false, pourquoi: null, refus: 'The space entite:j.personne does not exist.', noms: {}, phrase: 'Une note.' };
+  assert.equal(schemaLigneJournal.safeParse(ligne).success, true);
+  assert.equal(schemaLigneJournal.safeParse({ ...ligne, refus: null, compte: true }).success, true);
+  const { refus: _refus, ...sans } = ligne;
+  assert.equal(schemaLigneJournal.safeParse(sans).success, false);
+  assert.equal(schemaLigneJournal.safeParse({ ...ligne, refus: 'x'.repeat(501) }).success, false);
+});
+
+test('ce qui change, ce qui ouvre l\'écran de jeu et les orphelins de l\'univers ont leur forme', () => {
+  const versions = { versions: { fil: 4, 'episode:quai': 0 }, seance: 2, bail: 'b3', preparation: 'a1' };
+  assert.equal(schemaVersionsLues.safeParse(versions).success, true);
+  assert.equal(schemaVersionsLues.safeParse({ ...versions, bail: null }).success, true);
+  assert.equal(schemaVersionsLues.safeParse({ ...versions, seance: 0 }).success, false);
+  const seance = { cle: 'soir', titre: 'Le soir', serie: '', statut: 'ouverte', ouverture: 'participants', version: 2, ouverte_le: '2030-01-09T20:00:00.000Z', close_le: null, bail: null };
+  const jeu = { role: 'mj', seance, scenarios: [{ position: 0, fiche: 'la-balise', prefixe: '' }], modules: [{ cle: 'table/fil', regles: 1, forme: 1 }] };
+  assert.equal(schemaSeanceLue.safeParse(seance).success, true);
+  assert.equal(schemaJeuLu.safeParse(jeu).success, true);
+  assert.equal(schemaJeuLu.safeParse({ ...jeu, role: 'affichage' }).success, false);
+  const orphelin = { id: 4, genre: 'orphelin', origine: 'seance-inconnue:c4:' + 'a'.repeat(32), dernier_rang: 3, cree_le: '2030-01-10T09:00:00.000Z', regle_le: null };
+  assert.equal(schemaOrphelinsLus.safeParse({ journaux: [orphelin] }).success, true);
+  assert.equal(schemaOrphelinsLus.safeParse({ orphelins: [orphelin] }).success, false);
+  assert.deepEqual([...SIGNAUX_FLUX], ['maj', 'battement']);
+});
+
+test('les routes de la séance sont nommées une fois chacune, la réserve et les orphelins compris', () => {
+  const noms = ROUTES_SEANCE.map((r) => `${r.methode} ${r.chemin}`);
+  assert.equal(new Set(noms).size, noms.length);
+  for (const attendue of ['GET /seances/:cle/reserve', 'GET /orphelins', 'GET /seances/:cle/jeu', 'GET /seances/:cle/etats', 'GET /seances/:cle/versions', 'GET /seances/:cle/flux',
+    'GET /seances/:cle/vue/medias/:jeton', 'GET /seances/:cle/vue/artefacts/:artefact/*', 'GET /artefacts/:cle/fichiers/*',
+    'DELETE /seances/:cle/elements/:element', 'DELETE /scenarios/:fiche/elements/:element', 'DELETE /artefacts/:cle']) {
+    assert.ok(noms.includes(attendue), attendue);
+  }
+  for (const r of ROUTES_SEANCE) assert.match(r.chemin, /^\/(seances|scenarios|artefacts|orphelins)(\/|$)/);
 });

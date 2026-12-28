@@ -863,7 +863,7 @@ function commandesEnvoyees(lignes: readonly Ligne[]): CommandeEnvoyee[][] {
 function lignesLues(lignes: readonly Ligne[], toutes: readonly Ligne[]): LigneJournal[] {
   const motifs = neComptentPlus(toutes);
   return lignes.map((l) => ({
-    rang: l.rang, entree: l.entree, compte: !motifs.has(l.entree.id), pourquoi: motifs.get(l.entree.id) ?? null, noms: l.noms, phrase: l.phrase,
+    rang: l.rang, entree: l.entree, compte: !motifs.has(l.entree.id), pourquoi: motifs.get(l.entree.id) ?? null, refus: null, noms: l.noms, phrase: l.phrase,
   }));
 }
 

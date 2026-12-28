@@ -1,14 +1,12 @@
-import { z } from 'zod';
-
 import type { Db } from '../../db/db.js';
-import { schemaReserve, type ElementPaquet } from '../../outils/table/seance/paquet.js';
-import type { Preparation } from '../../outils/table/seance/portes.js';
+import type { ElementPaquet } from '../../outils/table/seance/paquet.js';
+import type { Preparation, ReserveLue } from '../../outils/table/seance/portes.js';
 import type { LectureSon } from '../../outils/table/seance/types-fil.js';
 import type { Acteur } from '../types.js';
 import { citations } from './elements.js';
 import { contributionsActives, exigerPreparation, ligneSeance } from './gardes.js';
 import { fichierConnu, lireMatiere, manquesDe, sectionDeScene, sonConnu, type Matiere } from './manques.js';
-import { lireSeance, participantsDe, scenariosLus, type LigneScene } from './seances.js';
+import { lireSeance, participantsDe, scenariosLus, type LigneScene, type ParticipantSeance } from './seances.js';
 
 /**
  * The preparation of a session read at once (session model § 7.8), and the reserve of those who may walk in (§ 4.2). Read
@@ -58,7 +56,9 @@ function sceneLue(db: Db, acteur: Acteur, universId: number, m: Matiere, s: Lign
     const f = fichiers.has(cle) ? null : fichierConnu(db, acteur, universId, cle);
     if (f) fichiers.set(cle, { cle, adresse: `/api/univers/${universId}/fichiers/${f.id}?v=${encodeURIComponent(f.jeton)}`, nom: f.nom });
   }
-  return { cle: s.cle, position: s.position, titre: s.titre, section: sectionDeScene(m, s), html: vue?.html ?? '', sons: [...sons.values()], fichiers: [...fichiers.values()] };
+  const ficheId = m.sections.find((x) => x.id === s.section_id)?.ficheId;
+  const fiche = ficheId === undefined ? null : m.scenarios.find((x) => x.fiche_id === ficheId)?.fiche_cle ?? null;
+  return { cle: s.cle, position: s.position, titre: s.titre, fiche, section: sectionDeScene(m, s), html: vue?.html ?? '', sons: [...sons.values()], fichiers: [...fichiers.values()] };
 }
 
 /** The whole preparation of a session (`GET /seances/:cle/preparation`). A GM outside player mode, or `introuvable`. */
@@ -70,26 +70,25 @@ export function lirePreparation(db: Db, acteur: Acteur, universId: number, cle: 
     scenes: m.scenes.map((s) => sceneLue(db, acteur, universId, m, s)),
     elements: m.elements,
     participants: m.participants.map(({ source: _source, ...p }) => p),
+    reserve: reserveDe(db, acteur, universId, m.participants),
     manques: manquesDe(db, acteur, universId, m),
   };
 }
 
-/** `GET /seances/:cle/reserve`: the ready starts of those who may walk in without notice (§ 4.2). */
-export const schemaReserveLue = z.strictObject({ reserve: z.array(schemaReserve) });
-/** The reserve of a session, read online. */
-export type ReserveLue = z.infer<typeof schemaReserveLue>;
+/** What the active tools hold in reserve, less those who are already in the session: one sheet read per character. */
+function reserveDe(db: Db, acteur: Acteur, universId: number, participants: readonly ParticipantSeance[]): ReserveLue['reserve'] {
+  const presents = new Set(participants.map((p) => JSON.stringify([p.genre, p.source])));
+  return contributionsActives(db, universId).flatMap((o) => o.seance.reserve(db, acteur, universId))
+    .filter((r) => !presents.has(JSON.stringify([r.genre, r.source])))
+    .map(({ genre, source, nom, amorce }) => ({ genre, source, nom, amorce }));
+}
 
 /**
- * Who may walk in without notice, each with a start ready to play (§ 4.2): what the active tools hold in reserve, less those
- * who are already in the session. Apart from the preparation because it reads one sheet per character: a screen asks for it when
- * it opens « Ajouter quelqu'un ». A GM outside player mode, or `introuvable`.
+ * Who may walk in without notice, each with a start ready to play (§ 4.2, `schemaReserveLue`). The preparation carries the
+ * same lines; this reading alone serves a screen that opens « Ajouter quelqu'un » without reading everything again. A GM
+ * outside player mode, or `introuvable`.
  */
 export function lireReserve(db: Db, acteur: Acteur, universId: number, cle: string): ReserveLue {
   exigerPreparation(db, acteur, universId);
-  const presents = new Set(participantsDe(db, ligneSeance(db, universId, cle).id).map((p) => JSON.stringify([p.genre, p.source])));
-  return {
-    reserve: contributionsActives(db, universId).flatMap((o) => o.seance.reserve(db, acteur, universId))
-      .filter((r) => !presents.has(JSON.stringify([r.genre, r.source])))
-      .map(({ genre, source, nom, amorce }) => ({ genre, source, nom, amorce })),
-  };
+  return { reserve: reserveDe(db, acteur, universId, participantsDe(db, ligneSeance(db, universId, cle).id)) };
 }

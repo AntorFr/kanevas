@@ -2,13 +2,12 @@
 // server plays; this file only carries. A change is known from ONE light reading, `…/versions`, asked at each signal of the
 // stream and at each turn of the fallback, so that a page follows the same way with or without a stream.
 //
-// The addresses the contracts do not name yet (`portes.ts`) are gathered in `adressesSeance`.
+// Every address is one of the routes the contracts name (`ROUTES_SEANCE` in `portes.ts`): `adressesSeance` gathers them.
 import type { z } from 'zod';
 
 import type { CommandeEnvoyee, Hasard } from '../../../../../../src/outils/table/seance/contrat';
-import type { ScenarioSeance, VersionModule } from '../../../../../../src/outils/table/seance/paquet';
 import type {
-  LotReponse, Preparation, RapportElements, SeanceLue, VueLue, schemaArtefactsLus, schemaElementsLus, schemaJournalLu, schemaManquesLus, schemaSeancesLues,
+  JeuLu, LotReponse, Preparation, RapportElements, VersionsLues, VueLue, schemaArtefactsLus, schemaElementsLus, schemaJournalLu, schemaManquesLus, schemaSeancesLues,
 } from '../../../../../../src/outils/table/seance/portes';
 import type { EtatFil } from '../../../../../../src/outils/table/seance/types-fil';
 import { appeler } from '../../../../api';
@@ -22,7 +21,7 @@ import { erreurDuRefus } from './refus';
 
 const seg = encodeURIComponent;
 
-/** Every address of the session, from its universe. Those marked « named here » are not in `portes.ts`. */
+/** Every address of the session, from its universe: each is a route of `ROUTES_SEANCE`. */
 export const adressesSeance = (univers: number) => {
   const racine = `/api/univers/${univers}/outils/table/seance`;
   const seance = (cle: string): string => `${racine}/seances/${seg(cle)}`;
@@ -30,40 +29,35 @@ export const adressesSeance = (univers: number) => {
   return {
     seances: (curseur?: string) => `${racine}/seances${curseur === undefined ? '' : `?curseur=${seg(curseur)}`}`,
     seance,
-    /** Named here. `{ role, seance, scenarios, modules }`: what the game screen opens with (`SeanceJouee`). */
+    /** `schemaJeuLu`: what the game screen opens with (`SeanceJouee`). */
     jeu: (cle: string) => `${seance(cle)}/jeu`,
-    /** Named here. `{ etats: { "<space>": EtatLu } }`; `espaces`, separated by commas, asks only for those. */
+    /** `schemaEtatsLus`; `espaces`, separated by commas, asks only for those. */
     etats: (cle: string, espaces?: readonly string[]) => `${seance(cle)}/etats${espaces === undefined ? '' : `?espaces=${espaces.map(seg).join(',')}`}`,
-    /** Named here. `VersionsLues`: what says that something changed. */
+    /** `schemaVersionsLues`: what says that something changed. */
     versions: (cle: string) => `${seance(cle)}/versions`,
-    /** Named here. The stream: `maj` on opening and at each change, `battement` every 20 s. `affichage` forces the view of a player. */
+    /** The stream: `maj` on opening and at each change, `battement` every 20 s. `affichage` forces the view of a player. */
     flux: (cle: string, affichage = false) => `${seance(cle)}/flux${affichage ? '?role=affichage' : ''}`,
     preparation: (cle: string) => `${seance(cle)}/preparation`,
+    reserve: (cle: string) => `${seance(cle)}/reserve`,
     manques: (cle: string) => `${seance(cle)}/manques`,
     journal: (cle: string) => `${seance(cle)}/journal`,
     commandes: (cle: string) => `${seance(cle)}/commandes`,
     composition: (cle: string, quoi: 'scenarios' | 'scenes' | 'participants') => `${seance(cle)}/${quoi}`,
     confie: (cle: string, participant: string) => `${seance(cle)}/participants/${seg(participant)}/confie`,
-    vue: (cle: string) => `${seance(cle)}/vue`,
+    vue: (cle: string, affichage = false) => `${seance(cle)}/vue${affichage ? '?role=affichage' : ''}`,
     mediaVue: (cle: string, jeton: string) => `${seance(cle)}/vue/medias/${seg(jeton)}`,
-    /** Named here. One file of the display the view shows. */
+    /** One file of the display the view shows. */
     artefactVue: (cle: string, artefact: string, chemin: string) => `${seance(cle)}/vue/artefacts/${seg(artefact)}/${chemin.split('/').map(seg).join('/')}`,
     elements: (p: PorteurElements) => `${porteur(p)}/elements`,
     element: (p: PorteurElements, cle: string) => `${porteur(p)}/elements/${seg(cle)}`,
     artefacts: `${racine}/artefacts`,
     artefact: (cle: string) => `${racine}/artefacts/${seg(cle)}`,
-    /** Named here. One file of the archive of a display, for the GM. */
+    /** One file of the archive of a display, for the GM. */
     fichierArtefact: (cle: string, chemin: string) => `${racine}/artefacts/${seg(cle)}/fichiers/${chemin.split('/').map(seg).join('/')}`,
   };
 };
 
-/**
- * What `GET …/versions` answers: the version of every state document (one whose creation was undone included), the version of
- * the header and who holds the lease, and any text that changes with the preparation (a print, a counter).
- */
-export interface VersionsLues { versions: Record<string, number>; seance: number; bail: string | null; preparation: string }
-/** What `GET …/jeu` answers. */
-export interface JeuLu { role: 'mj' | 'joueur'; seance: SeanceLue; scenarios: ScenarioSeance[]; modules: VersionModule[] }
+export type { JeuLu, VersionsLues };
 
 /** What a test replaces: the client of the API, the stream, the chance of the tokens. */
 export interface Reseau {
@@ -125,8 +119,8 @@ const preparationJouee = (p: Preparation, artefacts: ArtefactJoue[]): Preparatio
   scenes: p.scenes.map((s) => ({
     ...s, sons: s.sons.map(({ adresse, ...x }) => ({ ...x, media: adresse })), fichiers: s.fichiers.map(({ adresse, ...x }) => ({ ...x, media: adresse })),
   })),
-  // The server amorces the one who walks in by itself: nobody waits in a reserve online.
-  elements: p.elements, participants: p.participants, reserve: [], artefacts, manques: p.manques,
+  // The reserve says who may walk in; the server starts the one who does by itself.
+  elements: p.elements, participants: p.participants, reserve: p.reserve, artefacts, manques: p.manques,
 });
 
 // ───────────────────────────────────────────────────────────── the GM, in play
@@ -224,7 +218,7 @@ export function accesVueHttp(univers: number, cle: string, reseau: Reseau = {}):
   const api = client(reseau);
   const abonnes = new Set<() => void>();
   let derniere: string | null = null;
-  const lire = (): Promise<VueLue> => api<VueLue>('GET', `${a.vue(cle)}?role=affichage`);
+  const lire = (): Promise<VueLue> => api<VueLue>('GET', a.vue(cle, true));
   const lien = suivi(a.flux(cle, true), async () => {
     // The fallback reads again and again: the screen is told only when what it shows is another view.
     const texte = JSON.stringify(await lire());

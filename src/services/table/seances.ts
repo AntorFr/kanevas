@@ -295,12 +295,12 @@ export function poserScenes(db: Db, acteur: Acteur, universId: number, cle: stri
 // ───────────────────────────────────────────────────────────── who is expected
 
 type ParticipantLu = z.infer<typeof schemaParticipantPaquet>;
-/** A participant as the preparation needs it: how it is read, and the source its tool understands. */
-export type ParticipantSeance = ParticipantLu & { source: string | null };
+/** A participant as the preparation needs it: how it is read, the source its tool understands, and the account it was handed to. */
+export type ParticipantSeance = ParticipantLu & { source: string | null; confie: number | null };
 
 /** The participants of a session that were not removed, in the order they entered. */
 export const participantsDe = (db: Db, seanceId: number): ParticipantSeance[] =>
-  db.prepare('SELECT cle, pid, genre, nom, source_cle AS source FROM seance_participants WHERE seance_id = ? AND retire = 0 ORDER BY rowid').all(seanceId) as ParticipantSeance[];
+  db.prepare('SELECT cle, pid, genre, nom, source_cle AS source, compte_id AS confie FROM seance_participants WHERE seance_id = ? AND retire = 0 ORDER BY rowid').all(seanceId) as ParticipantSeance[];
 
 /** The first word of the key of a participant: the last part of its kind (`jeu/heros` gives `heros`). */
 export const debutDeCle = (genre: string): string => slug(genre.split('/').at(-1)!).replace(/^[^a-z]+/, '') || 'p';

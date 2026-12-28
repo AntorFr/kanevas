@@ -6,7 +6,7 @@ import { MOTIF_NOM_TIRE, MOTIF_SORTE, schemaEntree, schemaPartPublique, schemaPa
 import { schemaFichierArtefact } from './manifeste.js';
 import {
   OUVERTURES_SEANCE, schemaBail, schemaElementPaquet, schemaEmpreinte, schemaEnteteSeance, schemaManque, schemaParticipantPaquet,
-  schemaScenarioSeance,
+  schemaReserve, schemaScenarioSeance, schemaVersionModule,
 } from './paquet.js';
 import { LECTURES_SON, schemaGainDb, schemaVueTable } from './types-fil.js';
 
@@ -166,11 +166,15 @@ export const schemaElementsLus = z.strictObject({ elements: z.array(schemaElemen
 /**
  * A scene of the preparation read online (§ 7.8 `GET /seances/:cle/preparation`): the rendered HTML, its sounds and its
  * files. Each is fetched at `adresse`: a GET hashes nothing, the print of a medium belongs to the package.
+ *
+ * `fiche` is the key of the scenario sheet the scene comes from, as `PUT …/scenes` takes it: a page that writes the list
+ * again gives it back without guessing it from a prefix. `null` when the scene has no text, or when its sheet is gone.
  */
 export const schemaScenePreparation = z.strictObject({
   cle: cleCourte,
   position: z.int().min(0),
   titre: z.string().min(1).max(200),
+  fiche: cleFiche.nullable(),
   section: cleFiche.nullable(),
   html: z.string(),
   sons: z.array(z.strictObject({
@@ -180,19 +184,36 @@ export const schemaScenePreparation = z.strictObject({
 });
 
 /**
+ * A participant of the preparation read online: as the package lists it, and WHO HOLDS IT for this session. `confie` is the
+ * account the GM handed it to (`PUT …/participants/:participant/confie`, § 10.2), `null` when it was handed to nobody. The
+ * link of a sheet to its player is not said here: it belongs to the tool.
+ */
+export const schemaParticipantPreparation = schemaParticipantPaquet.extend({ confie: z.int().min(1).nullable() });
+
+/**
  * `GET /seances/:cle/preparation` (§ 7.8): everything at once. GM outside player mode, and nobody else: for any other
- * reader the elements do not exist.
+ * reader the elements do not exist. `reserve` is who may walk in without notice (§ 4.2), each with a start ready to play:
+ * the same lines as `GET /seances/:cle/reserve`.
  */
 export const schemaPreparation = z.strictObject({
   seance: schemaSeanceLue,
   scenarios: z.array(schemaScenarioSeance),
   scenes: z.array(schemaScenePreparation),
   elements: z.array(schemaElementPaquet),
-  participants: z.array(schemaParticipantPaquet),
+  participants: z.array(schemaParticipantPreparation),
+  reserve: z.array(schemaReserve),
   manques: z.array(schemaManque),
 });
 /** The whole preparation of a session, read online (§ 7.8). */
 export type Preparation = z.infer<typeof schemaPreparation>;
+
+/**
+ * `GET /seances/:cle/reserve` (§ 4.2): the reserve alone, for a screen that opens « Ajouter quelqu'un » without reading
+ * the whole preparation again. GM outside player mode.
+ */
+export const schemaReserveLue = z.strictObject({ reserve: z.array(schemaReserve) });
+/** The reserve of a session, read online. */
+export type ReserveLue = z.infer<typeof schemaReserveLue>;
 
 /** `GET /seances/:cle/manques` (§ 7.8): what would keep from playing. */
 export const schemaManquesLus = z.strictObject({ manques: z.array(schemaManque) });
@@ -239,6 +260,7 @@ const ligneLue = z.strictObject({
   entree: schemaEntree,
   compte: z.boolean(),
   pourquoi: z.enum(MOTIFS_NE_COMPTE_PLUS).nullable(),
+  refus: z.string().max(500).nullable(),
   noms: z.record(z.string(), z.string()),
   phrase: z.string(),
 });
@@ -253,7 +275,9 @@ const ligneIllisible = z.strictObject({
  * One line of the journal as the GM or an agent reads it (§ 3.8), one of two cases.
  *
  * - The entry reads: the entry, whether it COUNTS (else why), the names of the participants it cites, and its sentence,
- *   made by the module's `dire`.
+ *   made by the module's `dire`. `refus` is `null` for an entry that was folded; for one the server filed WITHOUT folding
+ *   it (§ 11.4: it read, and the rules refused it), it is the reason kept with the row. Such an entry never counts, and
+ *   `pourquoi` stays `null`: nothing undid it.
  * - The entry is UNREADABLE (§ 11.4, step 3: an uploaded entry whose envelope fails its schema stays filed): `illisible`,
  *   the entry AS STORED (any JSON; a text when what came was not JSON), the `refus` that says why it was not folded, and
  *   when it was received. It never counts, cites nobody and has no sentence: none of these fields is made up.
@@ -295,6 +319,12 @@ export type JournalAnnexe = z.infer<typeof schemaJournalAnnexe>;
 
 /** `GET /seances/:cle/journaux` (§ 11.4): the branches and the orphans of the session, oldest first. GM outside player mode. */
 export const schemaJournauxAnnexesLus = z.strictObject({ journaux: z.array(schemaJournalAnnexe) });
+
+/**
+ * `GET /orphelins` (§ 11.4), at the level of the UNIVERSE: the orphans no session of the server lists, because the session
+ * their device played is unknown here (never created, or deleted). Oldest first. GM outside player mode.
+ */
+export const schemaOrphelinsLus = z.strictObject({ journaux: z.array(schemaJournalAnnexe) });
 
 /**
  * `GET /seances/:cle/journaux/:journal` (§ 11.4 « Le MJ voit les deux journaux et les deux états »): the annex journal and the
@@ -364,6 +394,113 @@ export const schemaVueLue = z.strictObject({
 });
 /** The view a reader receives online (§ 8.3). */
 export type VueLue = z.infer<typeof schemaVueLue>;
+
+/**
+ * One state document as read (§ 4.1, § 11.2 `etats`): the module that owns it, the shape of `etat` TODAY (an older one is
+ * brought to it in memory, reading writes nothing), its version (it grows by one at each write: the guard of `attendus`),
+ * the state itself and `alerte`, the reason why its module refuses it today (`null` when it accepts it). `etat` is checked
+ * by the schema of its module, never here.
+ */
+export const schemaEtatLu = z.strictObject({
+  module: z.string().regex(MOTIF_CLE_MODULE),
+  forme: z.int().min(1),
+  version: z.int().min(1),
+  etat: z.unknown(),
+  alerte: z.string().nullable(),
+});
+/** One state document, read. */
+export interface EtatLu<E = unknown> extends Omit<z.infer<typeof schemaEtatLu>, 'etat'> { etat: E }
+
+/** The query of `GET /seances/:cle/etats`: `espaces`, the spaces asked, separated by commas; absent, every space. */
+export const schemaEtatsDemande = z.strictObject({ espaces: z.string().min(1).max(8000).optional() });
+/**
+ * `GET /seances/:cle/etats` (§ 4.1): the state documents by space. A space asked that does not exist is absent from the
+ * answer. GM outside player mode; for anyone else the states do not exist (§ 10.1).
+ */
+export const schemaEtatsLus = z.strictObject({ etats: z.record(schemaEspace, schemaEtatLu) });
+
+/**
+ * `GET /seances/:cle/versions`: the ONE light reading that says something changed. The version of every state document
+ * (one whose creation was undone included), the version of the header, the pen of the active lease (`null` without one),
+ * and a text that changes whenever the preparation does (a print, a counter: compared, never read). GM outside player mode.
+ */
+export const schemaVersionsLues = z.strictObject({
+  versions: z.record(schemaEspace, z.int().min(0)),
+  seance: z.int().min(1),
+  bail: z.string().nullable(),
+  preparation: z.string().max(200),
+});
+/** What says that something changed. */
+export type VersionsLues = z.infer<typeof schemaVersionsLues>;
+
+/**
+ * `GET /seances/:cle/jeu`: what the game screen opens with. `role` is `mj` for a GM outside player mode, `joueur` for
+ * anyone else the session is open to; `modules` are the rules and shape versions the session is played with.
+ */
+export const schemaJeuLu = z.strictObject({
+  role: z.enum(['mj', 'joueur']),
+  seance: schemaSeanceLue,
+  scenarios: z.array(schemaScenarioSeance),
+  modules: z.array(schemaVersionModule),
+});
+/** What the game screen opens with. */
+export type JeuLu = z.infer<typeof schemaJeuLu>;
+
+/** The two signals of the stream `GET /seances/:cle/flux`: `maj` on opening and at each change, `battement` every 20 s. */
+export const SIGNAUX_FLUX = ['maj', 'battement'] as const;
+
+/**
+ * EVERY route of the session, under `RACINE_SEANCE` (and the same under `RACINE_SEANCE_JETON`), named once: the server lays
+ * them, the page calls them (`adressesSeance` in the page's `http.ts`, held to this table by its test). `corps` is what a
+ * write reads, `reponse` what the route answers; a route that answers bytes (a medium, a file, a stream) has neither.
+ * The package, the lease and the upload have their own routes, named with their shapes in `paquet.ts`.
+ */
+export const ROUTES_SEANCE = [
+  { methode: 'GET', chemin: '/seances', reponse: 'schemaSeancesLues' },
+  { methode: 'GET', chemin: '/seances/:cle', reponse: 'schemaSeanceLue' },
+  { methode: 'PUT', chemin: '/seances/:cle', corps: 'schemaSeancePoser', reponse: 'schemaSeanceLue' },
+  { methode: 'DELETE', chemin: '/seances/:cle' },
+  { methode: 'PUT', chemin: '/seances/:cle/scenarios', corps: 'schemaScenariosPoser', reponse: 'schemaSeanceLue' },
+  { methode: 'PUT', chemin: '/seances/:cle/scenes', corps: 'schemaScenesPoser', reponse: 'schemaSeanceLue' },
+  { methode: 'PUT', chemin: '/seances/:cle/participants', corps: 'schemaParticipantsPoser', reponse: 'schemaSeanceLue' },
+  { methode: 'PUT', chemin: '/seances/:cle/participants/:participant/confie', corps: 'schemaConfier' },
+  { methode: 'GET', chemin: '/scenarios/:fiche/elements', reponse: 'schemaElementsLus' },
+  { methode: 'PUT', chemin: '/scenarios/:fiche/elements', corps: 'schemaElementsPoser', reponse: 'schemaRapportElements' },
+  { methode: 'DELETE', chemin: '/scenarios/:fiche/elements/:element' },
+  { methode: 'GET', chemin: '/seances/:cle/elements', reponse: 'schemaElementsLus' },
+  { methode: 'PUT', chemin: '/seances/:cle/elements', corps: 'schemaElementsPoser', reponse: 'schemaRapportElements' },
+  { methode: 'DELETE', chemin: '/seances/:cle/elements/:element' },
+  { methode: 'GET', chemin: '/seances/:cle/preparation', reponse: 'schemaPreparation' },
+  { methode: 'GET', chemin: '/seances/:cle/reserve', reponse: 'schemaReserveLue' },
+  { methode: 'GET', chemin: '/seances/:cle/manques', reponse: 'schemaManquesLus' },
+  { methode: 'GET', chemin: '/artefacts', reponse: 'schemaArtefactsLus' },
+  { methode: 'PUT', chemin: '/artefacts/:cle', corps: 'schemaArtefactPoser', reponse: 'schemaArtefactLu' },
+  { methode: 'DELETE', chemin: '/artefacts/:cle' },
+  /** One file of the archive of a display, for the GM: bytes. `*` is the path of the file in the archive. */
+  { methode: 'GET', chemin: '/artefacts/:cle/fichiers/*' },
+  /** What the game screen opens with. */
+  { methode: 'GET', chemin: '/seances/:cle/jeu', reponse: 'schemaJeuLu' },
+  /** Query `schemaEtatsDemande`. */
+  { methode: 'GET', chemin: '/seances/:cle/etats', reponse: 'schemaEtatsLus' },
+  { methode: 'GET', chemin: '/seances/:cle/versions', reponse: 'schemaVersionsLues' },
+  /** The stream (`SIGNAUX_FLUX`); `?role=affichage` follows the view of a player, whoever reads. */
+  { methode: 'GET', chemin: '/seances/:cle/flux' },
+  /** Query `schemaJournalDemande` for a GM, `schemaJournalDemandeJoueur` for a player (who receives `schemaJournalJoueur`). */
+  { methode: 'GET', chemin: '/seances/:cle/journal', reponse: 'schemaJournalLu' },
+  { methode: 'GET', chemin: '/seances/:cle/journaux', reponse: 'schemaJournauxAnnexesLus' },
+  { methode: 'GET', chemin: '/seances/:cle/journaux/:journal', reponse: 'schemaJournalAnnexeLu' },
+  { methode: 'PUT', chemin: '/seances/:cle/journaux/:journal/regle', corps: 'schemaJournalRegler', reponse: 'schemaJournalAnnexe' },
+  /** The orphans of sessions the server does not know, at the level of the universe. */
+  { methode: 'GET', chemin: '/orphelins', reponse: 'schemaOrphelinsLus' },
+  /** `schemaLotCommandes` for a GM (answer `schemaLotReponse`), `schemaLotCommandesJoueur` for a player (`schemaLotReponseJoueur`). */
+  { methode: 'POST', chemin: '/seances/:cle/commandes', corps: 'schemaLotCommandes', reponse: 'schemaLotReponse' },
+  /** The view built for the reader; `?role=affichage` forces the view of a player (the table's screen), without `pour`. */
+  { methode: 'GET', chemin: '/seances/:cle/vue', reponse: 'schemaVueLue' },
+  /** One medium the view names by its token: bytes. */
+  { methode: 'GET', chemin: '/seances/:cle/vue/medias/:jeton' },
+  /** One file of the display the view shows: bytes. `*` is the path of the file in the archive. */
+  { methode: 'GET', chemin: '/seances/:cle/vue/artefacts/:artefact/*' },
+] as const satisfies readonly { methode: 'GET' | 'PUT' | 'POST' | 'DELETE'; chemin: string; corps?: string; reponse?: string }[];
 
 /** The MCP tools of the session (§ 7.8). None plays: an agent prepares and reads back, it does not lead. */
 export const OUTILS_MCP_SEANCE = [

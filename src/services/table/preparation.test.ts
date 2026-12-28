@@ -9,7 +9,8 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { emporter, erreur, monde, poserFil } = await import('./monde-essai.js');
-const { lirePreparation, lireReserve, schemaReserveLue } = await import('./preparation.js');
+const { lirePreparation, lireReserve } = await import('./preparation.js');
+const { schemaReserveLue } = await import('../../outils/table/seance/portes.js');
 const { poserElements } = await import('./elements.js');
 const S = await import('./seances.js');
 const { schemaPreparation } = await import('../../outils/table/seance/portes.js');
@@ -53,8 +54,18 @@ test('tout est lu d’un coup : texte rendu, sons et fichiers avec leur adresse,
   ecrireContenu(m.db, m.mj.compteId, m.u, m.balise.id, m.balise.sections[0]!.id, 'Le quai est **vide**.', version.version);
   const p = schemaPreparation.parse(lirePreparation(m.db, m.mj, m.u, 'soir'));
   assert.deepEqual([p.seance.version, p.scenarios.map((s) => s.prefixe), p.elements.map((e) => e.cle)], [4, ['', 'dette'], ['alarme', 'ronde', 'proche']]);
-  assert.deepEqual(p.participants.map((x) => [x.cle, x.nom, Object.keys(x).sort()]), [['heros.ilse-varn', 'Ilse Varn', ['cle', 'genre', 'nom', 'pid']]]);
+  assert.deepEqual(p.participants.map((x) => [x.cle, x.nom, Object.keys(x).sort()]), [['heros.ilse-varn', 'Ilse Varn', ['cle', 'confie', 'genre', 'nom', 'pid']]]);
+  // Who holds a participant: nobody, then the account it was handed to.
+  assert.equal(p.participants[0]!.confie, null);
+  S.confierParticipant(m.db, m.mj, m.u, 'soir', 'heros.ilse-varn', { compteId: m.joueuse.compteId });
+  assert.equal(lirePreparation(m.db, m.mj, m.u, 'soir').participants[0]!.confie, m.joueuse.compteId);
+  // The reserve comes with the rest: the same lines as its own reading.
+  assert.deepEqual(p.reserve, lireReserve(m.db, m.mj, m.u, 'soir').reserve);
+  assert.deepEqual(p.reserve.map((r) => r.source), ['noor-castellan']);
   const [quai, relais, autre, pause] = p.scenes;
+  // The sheet a scene comes from, as the list of scenes takes it back: the second scenario is named by its own key.
+  assert.deepEqual([quai!.fiche, relais!.fiche, pause!.fiche], [m.balise.cle, m.balise.cle, null]);
+  assert.deepEqual(autre!.fiche, p.scenarios[1]!.fiche);
   assert.deepEqual([quai!.section, relais!.section, autre!.section, pause!.section], ['le-quai', 'le-relais', 'dette.le-quai', null], 'deux sections de même clé ne se confondent pas');
   assert.match(quai!.html, /<strong>vide<\/strong>/);
   const son = (cle: string) => `/api/univers/${m.u}/sons/${cle}/fichier`;

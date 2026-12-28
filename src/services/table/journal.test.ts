@@ -6,7 +6,7 @@ process.env.NODE_ENV = 'test';
 const { recevoir } = await import('../../outils/table/seance/appliquer.js');
 const { compter } = await import('../../outils/table/seance/compter.js');
 const { repliEntreeIllisible, origineJournal } = await import('../../outils/table/seance/paquet.js');
-const { schemaJournalAnnexeLu, schemaJournalJoueur, schemaJournalLu, schemaJournauxAnnexesLus } = await import('../../outils/table/seance/portes.js');
+const { schemaJournalAnnexeLu, schemaJournalJoueur, schemaJournalLu, schemaJournauxAnnexesLus, schemaOrphelinsLus } = await import('../../outils/table/seance/portes.js');
 const { SEANCE_EXEMPLE } = await import('../../outils/swn/seance/exemples/seance-exemple.js');
 const { lireDocuments } = await import('./etats.js');
 const J = await import('./journal.js');
@@ -195,6 +195,47 @@ test('une entrée illisible garde sa ligne, son texte et son refus, et n’arrê
   assert.deepEqual(lireMj(m, { sorte: 'table/socle:illisible' }).lignes.map((l) => l.rang), [3, 4]);
   assert.deepEqual(lireMj(m, { episode: 'quai' }).lignes, []);
   assert.throws(() => J.rangerLignes(m.db, id(m), [{ ligne: { rang: 6, illisible: true } }], { compteId: null, recuLe: LE }), /needs its fallback/);
+});
+
+test('une entrée lisible mise de côté sans être pliée dit pourquoi ; une entrée pliée ne dit rien', () => {
+  const m = new MondeJournal().ouvrir();
+  let s = lireSeance(m.db, m.seance);
+  const regles = m.moteur.regles(m.db, { compteId: m.antor }, m.seance);
+  const ailleurs = texte(2, { ecarts: [{ espace: 'entite:j.personne', chemin: '/vie', g: 'nombre', delta: -1 }] });
+  for (const r of [recue(1), recue(2, ailleurs)]) {
+    const re = recevoir(s, regles, r);
+    m.db.transaction(() => rangerJeu(m.db, m.seance, { avant: s, apres: re.seance, lignes: [re], touches: re.touches, compteChange: re.compteChange }, { compteId: m.antor, recuLe: LE }))();
+    s = re.seance;
+  }
+  const lu = lireMj(m);
+  assert.ok(schemaJournalLu.safeParse(lu).success);
+  const [ouverture, pliee, ecartee] = lu.lignes as any[];
+  assert.deepEqual([ouverture.refus, pliee.refus, pliee.compte], [null, null, true]);
+  assert.deepEqual([ecartee.entree.id, ecartee.compte, ecartee.pourquoi], ['b1.2', false, null]);
+  assert.equal(typeof ecartee.refus, 'string');
+  assert.ok(ecartee.refus.length > 0, 'la raison gardée avec la ligne');
+  assert.equal(ecartee.refus, J.lireRangees(m.db, id(m))[2]!.refus);
+});
+
+test('les orphelins qu’aucune séance ne liste se lisent au niveau de l’univers, pour un MJ hors mode joueur', () => {
+  const m = new MondeJournal().ouvrir();
+  const mj = { compteId: m.antor };
+  assert.deepEqual(J.listerOrphelins(m.db, mj, m.u), { journaux: [] });
+  annexe(m);
+  const connu = annexe(m, 'orphelin', null);
+  const perdu = annexe(m, 'orphelin', null, 'seance-inconnue', 'c4');
+  const voisin = annexe(m, 'orphelin', null, 'la-balise-bis');
+  const liste = J.listerOrphelins(m.db, mj, m.u);
+  assert.ok(schemaOrphelinsLus.safeParse(liste).success);
+  assert.deepEqual(liste.journaux.map((j) => [j.id, j.genre, j.origine.split(':')[0]]), [[perdu.id, 'orphelin', 'seance-inconnue'], [voisin.id, 'orphelin', 'la-balise-bis']],
+    'ni la branche, ni l’orphelin que sa séance liste déjà');
+  assert.ok(J.listerAnnexes(m.db, m.moteur, mj, m.u, m.cle).journaux.some((j) => j.id === connu.id));
+  // The session created afterwards takes its orphan back: it leaves the list of the universe.
+  m.creerSeance('la-balise-bis');
+  assert.deepEqual(J.listerOrphelins(m.db, mj, m.u).journaux.map((j) => j.id), [perdu.id]);
+  for (const acteur of [{ compteId: m.lea }, { compteId: m.zoe }, { compteId: m.antor, modeJoueur: true }]) {
+    assert.equal(refusDe(() => J.listerOrphelins(m.db, acteur, m.u)).code, 'introuvable');
+  }
 });
 
 test('une entrée illisible au nom déjà pris est gardée sous un nom libre', () => {

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 process.env.NODE_ENV = 'test';
 const { reglesEssai } = await import('../../outils/table/seance/monde-noyau.js');
+const { schemaEtatsLus } = await import('../../outils/table/seance/portes.js');
 const { lecteurDe, lireDocuments, lireEtats, rangerDocuments, statutDuJournal, suivreParticipants, tenusDe } = await import('./etats.js');
 const { MondeJournal, refusDe } = await import('./monde-journal.js');
 type Monde = InstanceType<typeof MondeJournal>;
@@ -24,6 +25,7 @@ test('le MJ lit les états, tous ou ceux qu’il demande ; un espace absent n’
   const tous = lireEtats(m.db, m.moteur, { compteId: m.antor }, m.u, m.cle);
   assert.deepEqual(Object.keys(tous).sort(), ['entite:j.antor', 'entite:j.lise', 'entite:quai.vigiles', 'episode:quai', 'fil']);
   assert.deepEqual(Object.keys(tous.fil!).sort(), ['alerte', 'etat', 'forme', 'module', 'version'], 'ni base du pli, ni départ');
+  assert.ok(schemaEtatsLus.safeParse({ etats: tous }).success, 'la forme déclarée aux portes');
   assert.deepEqual(Object.keys(lireEtats(m.db, m.moteur, { compteId: m.antor }, m.u, m.cle, ['fil', 'episode:absent'])), ['fil']);
 });
 

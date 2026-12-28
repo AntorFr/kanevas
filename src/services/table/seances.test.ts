@@ -174,7 +174,7 @@ test('les participants attendus : clé courte, identifiant public tiré, et ceux
   const heros = (source: string, nom?: string) => ({ genre: 'jeu/heros', source, ...(nom ? { nom } : {}) });
   poser(1, [heros('ilse-varn'), heros('fiche:Été'), heros('été', 'Un autre'), heros('x'.repeat(200))]);
   const lus = S.participantsDe(m.db, id(m, 'soir'));
-  lus.forEach(({ source: _s, ...p }) => schemaParticipantPaquet.parse(p));
+  lus.forEach(({ source: _s, confie, ...p }) => { schemaParticipantPaquet.parse(p); assert.equal(confie, null, 'confié à personne'); });
   assert.deepEqual(lus.map((p) => [p.cle, p.nom]).slice(0, 3), [['heros.ilse-varn', 'Ilse Varn'], ['heros.ete', 'fiche:Été'], ['heros.ete-2', 'Un autre']]);
   assert.equal(new Set(lus.map((p) => p.pid)).size, 4);
   S.confierParticipant(m.db, m.mj, m.u, 'soir', 'heros.ilse-varn', { compteId: m.lea });

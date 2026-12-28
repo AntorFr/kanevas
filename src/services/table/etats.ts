@@ -6,6 +6,7 @@ import { MODULE_SOCLE, type Entree } from '../../outils/table/seance/entree.js';
 import { documentDe, type Etats, type Regles } from '../../outils/table/seance/frontiere.js';
 import type { Tenu } from '../../outils/table/seance/joueur.js';
 import type { EtatPaquet, OuvertureSeance, StatutSeance } from '../../outils/table/seance/paquet.js';
+import type { EtatLu } from '../../outils/table/seance/portes.js';
 import type { EtatFil } from '../../outils/table/seance/types-fil.js';
 import { roleDe, vueMJ } from '../droits.js';
 import { introuvable } from '../erreurs.js';
@@ -85,8 +86,8 @@ export function rangerDocuments(db: Db, seanceId: number, etats: Etats, touches:
   }
 }
 
-/** A document as the one who leads reads it. */
-export interface EtatLu { module: string; forme: number; version: number; etat: unknown; alerte: string | null }
+/** A document as the one who leads reads it (`schemaEtatLu` of the doors). */
+export type { EtatLu };
 
 /**
  * The states of a session, for a GM outside player mode; for anyone else they do not exist (§ 10.1). An older shape is

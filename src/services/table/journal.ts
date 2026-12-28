@@ -18,6 +18,7 @@ import type { EtatFil } from '../../outils/table/seance/types-fil.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 import type { Acteur } from '../types.js';
 import { lecteurDe, lireDocuments, type LigneSeance, type Moteur } from './etats.js';
+import { exigerPreparation } from './gardes.js';
 
 /**
  * The journals of the session of play (session model § 2.3, § 3): the only reader and writer of `seance_journaux`,
@@ -250,7 +251,10 @@ export function lireJournalMj(db: Db, moteur: Moteur, acteur: Acteur, universId:
     if (!estLue(l)) { retenues.push({ rang: l.rang, illisible: true, entree: r.entree, refus: r.refus ?? '', recu_le: r.recu_le }); continue; }
     const motif = pourquoi(compte, l);
     const cites = nomsCites(l.entree, noms);
-    retenues.push({ rang: l.rang, entree: l.entree, compte: entreeCompte(compte, l) && motif === null, pourquoi: motif, noms: cites, phrase: phraseDe(l.entree, noms, moteur, regles) });
+    retenues.push({
+      rang: l.rang, entree: l.entree, compte: entreeCompte(compte, l) && motif === null, pourquoi: motif, refus: l.pliee ? null : r.refus ?? '',
+      noms: cites, phrase: phraseDe(l.entree, noms, moteur, regles),
+    });
   }
   return { lignes: retenues, curseur: suite ? String(retenues.at(-1)!.rang) : null };
 }
@@ -355,6 +359,18 @@ function seanceDuMj(db: Db, moteur: Moteur, acteur: Acteur, universId: number, c
 export function listerAnnexes(db: Db, moteur: Moteur, acteur: Acteur, universId: number, cle: string): { journaux: JournalAnnexe[] } {
   const seance = seanceDuMj(db, moteur, acteur, universId, cle);
   return { journaux: (db.prepare(`${SQL_ANNEXES} ORDER BY cree_le, id`).all(...parametres(seance)) as LigneTableJournal[]).map(annexeVue) };
+}
+
+/**
+ * The orphans no session of the server lists (`schemaOrphelinsLus`, § 11.4): those of a session that was never known here, or
+ * that was deleted and whose key no session took again. Oldest first. A GM outside player mode, or `introuvable`.
+ */
+export function listerOrphelins(db: Db, acteur: Acteur, universId: number): { journaux: JournalAnnexe[] } {
+  exigerPreparation(db, acteur, universId);
+  const lignes = db.prepare(`SELECT j.* FROM seance_journaux j WHERE j.univers_id = ? AND j.genre = 'orphelin' AND j.seance_id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM seance_seances s WHERE s.univers_id = j.univers_id AND substr(j.origine, 1, length(s.cle) + 1) = s.cle || ':')
+    ORDER BY j.cree_le, j.id`).all(universId) as LigneTableJournal[];
+  return { journaux: lignes.map(annexeVue) };
 }
 
 /** One annex journal with the states its device sent (`schemaJournalAnnexeLu`); its entries are read by `lireJournalMj`. */

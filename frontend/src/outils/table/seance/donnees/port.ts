@@ -24,7 +24,7 @@ import type {
   Bail, ElementPaquet, EnteteSeance, Manque, ScenarioSeance, VersionModule, schemaParticipantPaquet, schemaReserve,
 } from '../../../../../../src/outils/table/seance/paquet';
 import type {
-  ElementPose, LigneJournal, LotReponse, RapportElements, SeanceLue, SeancePoser, VueLue, schemaArtefactLu, schemaParticipantsPoser,
+  EtatLu, ElementPose, LigneJournal, LotReponse, RapportElements, SeanceLue, SeancePoser, VueLue, schemaArtefactLu, schemaParticipantsPoser,
   schemaScenariosPoser, schemaScenesPoser,
 } from '../../../../../../src/outils/table/seance/portes';
 import type { EtatFil, LectureSon } from '../../../../../../src/outils/table/seance/types-fil';
@@ -138,19 +138,25 @@ export interface FichierPrepare {
  * A scene as it is played (session model § 7.4, § 11.2 `scenes`). `html` is the text RENDERED for the GM: links, images and
  * rights are already resolved, the media addresses are those of this access, and the links `jet:` and `action:` are buttons
  * that carry their key. `section` is the key of the section of the scenario that carries the scene, `null` when it has none.
+ * Online, `fiche` is the key of the scenario sheet the scene comes from (`schemaScenePreparation`); a package does not say it.
  */
 export interface SceneJouee {
   cle: string;
   position: number;
   titre: string;
+  fiche?: string | null;
   section: string | null;
   html: string;
   sons: SonPrepare[];
   fichiers: FichierPrepare[];
 }
 
-/** A participant expected before the opening (session model § 11.2 `participants`): its key, its public id, its kind, its name. */
-export type ParticipantAttendu = z.infer<typeof schemaParticipantPaquet>;
+/**
+ * A participant expected before the opening (session model § 11.2 `participants`): its key, its public id, its kind, its name.
+ * Online the preparation also says who holds it for this session (`confie`: the account the GM handed it to, `null` for
+ * nobody); a package does not carry it.
+ */
+export type ParticipantAttendu = z.infer<typeof schemaParticipantPaquet> & { confie?: number | null };
 /** A ready start for someone who may walk in without notice (session model § 4.2 `reserve`). */
 export type DepartEnReserve = z.infer<typeof schemaReserve>;
 
@@ -208,13 +214,7 @@ export interface PreparationJouee {
  * version (it grows by one at each write: the guard of `attendus`), the state itself and `alerte`, the reason why its
  * module refuses it today (`null` when it accepts it). `etat` is checked by the schema of its module, never by the access.
  */
-export interface EtatLu<E = unknown> {
-  module: string;
-  forme: number;
-  version: number;
-  etat: E;
-  alerte: string | null;
-}
+export type { EtatLu };
 
 /**
  * What to read of the journal (session model § 3.8): after a rank (`apres`, a cursor: 0 or absent for the start), filtered

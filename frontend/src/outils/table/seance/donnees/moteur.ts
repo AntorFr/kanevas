@@ -147,7 +147,7 @@ function pageDuJournal(m: Memoire, d: DemandeJournal): PageJournal {
       continue;
     }
     const motif = pourquoi(compte, l);
-    lignes.push({ rang: l.rang, entree: l.entree, compte: entreeCompte(compte, l) && motif === null, pourquoi: motif, noms: nomsCites(l.entree, noms), phrase: phraseDe(m.jeu, l.entree, noms) });
+    lignes.push({ rang: l.rang, entree: l.entree, compte: entreeCompte(compte, l) && motif === null, pourquoi: motif, refus: null, noms: nomsCites(l.entree, noms), phrase: phraseDe(m.jeu, l.entree, noms) });
   }
   return { lignes, suite: null };
 }
