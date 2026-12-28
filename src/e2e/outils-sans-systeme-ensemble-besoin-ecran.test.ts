@@ -1,4 +1,4 @@
-// ecrans: systemes, parametres, outil, jetons, cartes
+// ecrans: systemes, parametres, jetons, cartes
 // kanevas-outils-sans-systeme, from the need alone (verification): the exit criterion on screen — Antor creates a system from
 // « Systèmes de jeu », enables the battle map tools in a universe without a game system, creates a token limited to it with
 // Génération and Cartes while Galaxie is greyed with its reason, and the token uses them. The effects are proved at their doors
