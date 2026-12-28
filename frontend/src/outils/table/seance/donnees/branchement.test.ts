@@ -182,3 +182,12 @@ test('dans l’app, ce que l’appareil ne tient pas est « introuvable » ; hor
   assert.equal(await code(accesDeLApp({ univers: String(S.univers), seance: CLE }, pontDeLApp(descendue.fenetre)).lireSeance()), 'introuvable');
   assert.equal(await code(accesDeLApp({ univers: String(S.univers), seance: CLE }, null).lireSeance()), 'indisponible');
 });
+
+test('dans l’app, la partie en cours est celle qui a un bail : un paquet descendu depuis ne la cache pas', async () => {
+  const cle = `${S.univers}.${CLE}.${S.bail.bail}`;
+  const a = app([ligne({ empreinte: 'd'.repeat(32), bail: null }), ligne({ partie: cle })]);
+  const acces = accesDeLApp({ univers: String(S.univers), seance: CLE }, pontDeLApp(a.fenetre));
+  assert.equal((await acces.lireSeance()).entete.cle, CLE);
+  assert.ok(!a.postes.includes('creer_partie'), 'the party is read, never made again');
+  acces.fermer();
+});

@@ -3,8 +3,8 @@
 // - ON THE SITE the server plays. The address names the universe as every screen of Kanevas does, by its id or by its key: the
 //   universe is read once, which gives its id and the role of the reader. Whoever is not its GM gets `introuvable`: for now
 //   the game screen is the GM's alone, and the session itself is never asked.
-// - IN THE APP the page plays on the local base. The session is the line of the message `seances` that the address names;
-//   there the address names the universe BY ITS ID, the only name of it the device holds. The engine, the store behind the
+// - IN THE APP the page plays on the local base. The session is the line of the message `seances` that the address names, the
+//   one with a lease when the device holds several packages of it (`appareil.ts`); there the address names the universe BY ITS ID, the only name of it the device holds. The engine, the store behind the
 //   bridge and the rules are requested only then: online, the page never loads the core.
 //
 // Opening is asynchronous and `ouvrirAcces` is not: `accesDiffere` is the access handed at once, which waits for the real one.
@@ -109,7 +109,8 @@ export function accesDeLApp(demande: DemandeAcces, pont?: Pont | null): AccesSea
     if (!lePont) throw new ErreurAcces('indisponible', 'the page is not in the app: it has no bridge');
     if (!/^[1-9][0-9]*$/.test(demande.univers)) throw new ErreurAcces('introuvable', 'in the app the address names the universe by its id');
     const { seances } = await lePont.envoyer('seances', { v: VERSION_PONT, type: 'seances' });
-    const ligne = seances.find((s) => s.univers === Number(demande.univers) && s.seance === demande.seance);
+    const siennes = seances.filter((s) => s.univers === Number(demande.univers) && s.seance === demande.seance);
+    const ligne = siennes.length > 1 ? (await (await import('./appareil')).seancesTenues(lePont, siennes))[0]!.courante.locale : siennes[0];
     if (!ligne) throw new ErreurAcces('introuvable', 'the device does not hold this session');
     try {
       return accesMoteur({ depot: depotPont(lePont, ligne), monter: (paquet) => monterJeu(paquet) });

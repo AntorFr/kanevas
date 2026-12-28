@@ -34,8 +34,8 @@ const [LOCALE, AUTRE] = schemaSeancesReponse.parse(exemple('reponses/seances')).
 const PARTIE = exemple<{ partie: PartieLocale; etats: Record<string, string> }>('reponses/lire-partie');
 const FIL = S.paquet.etats.fil!.etat as EtatFil;
 const GENRE_PJ = S.paquet.participants.find((p) => p.cle === 'pj.ilse-varn')!.genre;
-/** The game system as it says who the players play, the only rule the home reads. */
-const OUTILS: OutilSeance[] = [{ outil: Object.keys(S.paquet.contributions)[0]!, modules: {}, regles: async () => ({ genresParticipant: [{ genre: GENRE_PJ, module: GENRE_PJ, libelle: '', joueurs: true }] }) as unknown as ReglesOutil }];
+/** The game system as it says who the players play and by which rules, the only things the home reads. */
+const OUTILS: OutilSeance[] = [{ outil: Object.keys(S.paquet.contributions)[0]!, modules: {}, regles: async () => ({ modules: () => S.paquet.modules.filter((m) => m.cle !== 'table/socle' && m.cle !== 'table/fil'), genresParticipant: [{ genre: GENRE_PJ, module: GENRE_PJ, libelle: '', joueurs: true }] }) as unknown as ReglesOutil }];
 const paquetDe = (cle: string, titre: string, fil: Partial<EtatFil>): Paquet => ({
   ...S.paquet, seance: { ...S.paquet.seance, cle, titre }, etats: { ...S.paquet.etats, fil: { ...S.paquet.etats.fil!, etat: { ...FIL, ...fil } } },
 });
@@ -229,6 +229,36 @@ test('aucune séance : l’écran dit d’où elles viennent, et sa seule touche
   assert.match(html, /<h1>Aucune séance sur cet appareil<\/h1>/);
   assert.equal(pleines(html), 1);
   assert.equal([...html.matchAll(/Descendre une séance/g)].length, 1);
+  acces.fermer();
+});
+
+test('une séance descendue de nouveau reste celle qu’on joue : le paquet qui a le bail passe devant le plus récent', async () => {
+  const recente: SeanceLocale = { ...LOCALE, empreinte: 'd'.repeat(32), descendu_le: '2027-03-07T09:00:00.000Z', bail: null, partie: null };
+  const a = app({ seances: () => ({ seances: [recente, LOCALE] }) });
+  const { acces, etat } = await lu(a);
+  assert.deepEqual(etat.seances.map((s) => [s.titre, s.etat, s.aRemonter]), [['La balise muette', 'prete', 4]], 'une seule carte, et la bonne');
+  acces.fermer();
+  // Given back and wholly brought up, the package it left behind no longer hides the one that came down after.
+  const rendue = { ...PARTIE, partie: { ...PARTIE.partie, statut_bail: 'rendu', a_remonter: 0 } };
+  const apres = await lu(app({ seances: () => ({ seances: [recente, LOCALE] }), lire_partie: () => rendue }));
+  assert.deepEqual(apres.etat.seances.map((s) => s.etat), ['a_emporter']);
+  apres.acces.fermer();
+});
+
+test('emporter et rapporter s’ouvrent depuis l’accueil ; une séance seulement descendue y mène au lieu de rester muette', async () => {
+  const { acces, etat } = await lu(app({ seances: () => ({ seances: [LOCALE, AUTRE] }), lire_paquet: (m: { empreinte: string }) => ({ paquet: JSON.stringify(m.empreinte === LOCALE.empreinte ? S.paquet : paquetDe('escale-a-brume', 'Escale à Brume', { scene: null, soirees: {} })) }) }));
+  assert.doesNotMatch(ecran(etat), /Emporter, rapporter/, 'only where someone opens it');
+  const html = ecran(etat, { onEmporter: rien });
+  assert.match(html, /Emporter, rapporter<\/button>/);
+  assert.match(html, /<button type="button" class="ts-touche ts-accueil-carte">.*Escale à Brume/s);
+  assert.equal(pleines(html), 1);
+  acces.fermer();
+});
+
+test('une page qui n’a pas les règles du paquet ne dit pas « prête »', async () => {
+  const acces = accueilDuPont(app().pont, []);
+  const { seances } = await jusqua(acces, (e) => e.pret);
+  assert.deepEqual([seances[0]!.etat, etatDit(seances[0]!), ouvrable(seances[0]!)], ['incomplete', 'Il manque ses règles de jeu', true]);
   acces.fermer();
 });
 

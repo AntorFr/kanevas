@@ -2,15 +2,16 @@
 // players' screen is plugged, and the download of one more. IN THE APP ONLY: the site has the list of its sessions, prepared
 // by its GM (`preparer/`). Everything goes through THE bridge of the page (`pontDeLaPage`).
 //
-// Taking a session away and bringing it back are not here: this file downloads, which takes no lease and changes nothing on
-// the server.
+// Taking a session away and bringing it back are not here (`emport.ts`): this file downloads, which takes no lease and changes
+// nothing on the server.
 import type { EtatFil } from '../../../../../../src/outils/table/seance/types-fil';
 import { schemaSeancesLues } from '../../../../../../src/outils/table/seance/portes';
-import type { Paquet } from '../../../../../../src/outils/table/seance/paquet';
+import type { Paquet, VersionModule } from '../../../../../../src/outils/table/seance/paquet';
 import { seanceAccueil, type SeanceAbimee, type SeanceAccueil } from '../accueil/seance';
 import { OUTILS_SEANCE, type OutilSeance } from '../modules';
-import { VERSION_PONT, adresseMediaLocale, refusDuPont, type EvenementPont, type Pont, type SeanceLocale } from './contrat';
-import { lireEtatsEnTexte, lirePaquet } from './depot';
+import { lecteurDePaquets, modulesAbsents, modulesDeLaPage, seancesTenues, type CopieLue } from './appareil';
+import { VERSION_PONT, adresseMediaLocale, refusDuPont, type EvenementPont, type Pont } from './contrat';
+import { lireEtatsEnTexte } from './depot';
 import { pontDeLaPage } from './depot-pont';
 
 /** A download under way, or the last one that ended while the home was shown. `refus` is the code that stopped it. */
@@ -68,8 +69,8 @@ export function accueilDuPont(pont: Pont, outils: readonly OutilSeance[] = OUTIL
   let tour = 0;
   let ferme = false;
   const abonnes = new Set<() => void>();
-  /** A package never changes under its print: each is read and checked once. */
-  const paquets = new Map<string, Paquet>();
+  const paquetDe = lecteurDePaquets(pont);
+  let modules: Promise<VersionModule[]> | null = null;
   const genres = new Map<string, Promise<readonly string[]>>();
   const poser = (de: Partial<EtatAccueil>): void => {
     if (ferme) return;
@@ -90,16 +91,12 @@ export function accueilDuPont(pont: Pont, outils: readonly OutilSeance[] = OUTIL
     return new Set(lus.flat());
   }
 
-  async function lireUne(locale: SeanceLocale): Promise<SeanceAccueil | SeanceAbimee> {
+  async function lireUne({ locale, lue }: CopieLue): Promise<SeanceAccueil | SeanceAbimee> {
     try {
-      let paquet = paquets.get(locale.empreinte);
-      if (!paquet) {
-        paquet = lirePaquet((await pont.envoyer('lire_paquet', { ...type('lire_paquet'), empreinte: locale.empreinte })).paquet);
-        paquets.set(locale.empreinte, paquet);
-      }
-      const lue = locale.partie === null ? null : await pont.envoyer('lire_partie', { ...type('lire_partie'), partie: locale.partie });
+      const paquet = await paquetDe(locale.empreinte);
+      if (locale.partie !== null && !lue) throw new Error('partie_inconnue');
       const fil = (lue ? lireEtatsEnTexte({ ...(lue.etats.fil === undefined ? {} : { fil: lue.etats.fil }) }) : paquet.etats).fil?.etat as EtatFil | undefined;
-      return seanceAccueil({ locale, paquet, partie: lue?.partie ?? null, fil: fil ?? null, genresJoueurs: await genresJoueurs(paquet) });
+      return seanceAccueil({ locale, paquet, partie: lue?.partie ?? null, fil: fil ?? null, genresJoueurs: await genresJoueurs(paquet), regles: modulesAbsents(paquet, await (modules ??= modulesDeLaPage(outils))).length === 0 });
     } catch {
       return { univers: locale.univers, seance: locale.seance, titre: locale.titre };
     }
@@ -109,7 +106,7 @@ export function accueilDuPont(pont: Pont, outils: readonly OutilSeance[] = OUTIL
     const t = ++tour;
     try {
       const [{ seances }, app] = await Promise.all([pont.envoyer('seances', type('seances')), pont.envoyer('etat', type('etat'))]);
-      const lues = await Promise.all(seances.map(lireUne));
+      const lues = await Promise.all((await seancesTenues(pont, seances)).map((s) => lireUne(s.courante)));
       if (t !== tour) return;
       univers = app.univers;
       // A download whose end was told while the page slept: the device holds it, whole.

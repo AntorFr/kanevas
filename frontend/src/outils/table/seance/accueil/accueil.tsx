@@ -1,4 +1,4 @@
-import { Download, LoaderCircle, Monitor, MonitorOff, Play, RotateCcw, TriangleAlert, Volume2, VolumeX } from 'lucide-react';
+import { Download, HardDriveDownload, LoaderCircle, Monitor, MonitorOff, Play, RotateCcw, TriangleAlert, Volume2, VolumeX } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { EtatAccueil } from '../donnees/accueil';
@@ -19,6 +19,8 @@ export interface PropsAccueil {
   onOuvrir: (s: SeanceAccueil) => void;
   onRelire: () => void;
   onOublierDescente: () => void;
+  /** Opens the screen that takes sessions away and brings them back. Absent: neither its key nor the cards of the sessions only downloaded. */
+  onEmporter?: () => void;
   ouvert: PanneauAccueil | null;
   onPanneau: (p: PanneauAccueil) => void;
   /** The panel that is open, drawn by the caller over the whole screen. */
@@ -28,11 +30,11 @@ export interface PropsAccueil {
 const prenom = (nom: string): string => nom.split(' ')[0]!;
 
 /** A session among the others: its picture, where it stopped, whether it plays offline. */
-function Carte({ s, src, onOuvrir }: { s: SeanceAccueil; src: string | null; onOuvrir: () => void }) {
+function Carte({ s, src, onOuvrir }: { s: SeanceAccueil; src: string | null; onOuvrir: (() => void) | undefined }) {
   const remonter = aRemonterDit(s);
   return (
     <li>
-      <ToucheTable forme="libre" className="ts-accueil-carte" disabled={!ouvrable(s)} onClick={onOuvrir}>
+      <ToucheTable forme="libre" className="ts-accueil-carte" disabled={onOuvrir === undefined} onClick={onOuvrir}>
         {src && <img src={src} alt="" />}
         <span className="ts-accueil-voile" aria-hidden="true" />
         <span className="ts-accueil-carte-mots">
@@ -51,7 +53,7 @@ function Carte({ s, src, onOuvrir }: { s: SeanceAccueil; src: string | null; onO
  * sight, whether the players' screen is plugged and what plays. It starts and stops NO sound: the music goes on here, and
  * stops only when a session opens.
  */
-export function Accueil({ etat, son, adresseMedia, onOuvrir, onRelire, onOublierDescente, ouvert, onPanneau, children }: PropsAccueil) {
+export function Accueil({ etat, son, adresseMedia, onOuvrir, onRelire, onOublierDescente, onEmporter, ouvert, onPanneau, children }: PropsAccueil) {
   const { une, autres } = ranger(etat.seances);
   const { descente } = etat;
   const descend = descente !== null && !descente.fini;
@@ -70,6 +72,7 @@ export function Accueil({ etat, son, adresseMedia, onOuvrir, onRelire, onOublier
       <span className="ts-accueil-marque">Table de jeu</span>
       {son && <ToucheTable icone={muet ? VolumeX : Volume2} nom={`Son et volume : ${sonNomme(son)}`} ouverte={ouvert === 'volume'} onClick={() => onPanneau('volume')}>{sonNomme(son)}</ToucheTable>}
       <span className="ts-accueil-ecran" role="status"><PastilleTable sens={etat.ecranBranche ? 'table' : 'neutre'} icone={etat.ecranBranche ? Monitor : MonitorOff}>{etat.ecranBranche ? 'Écran joueurs branché' : 'Écran joueurs débranché'}</PastilleTable></span>
+      {onEmporter && etat.pret && <ToucheTable icone={HardDriveDownload} onClick={onEmporter}>Emporter, rapporter</ToucheTable>}
       {!vide && etat.pret && descendre(false)}
     </header>
   );
@@ -92,7 +95,7 @@ export function Accueil({ etat, son, adresseMedia, onOuvrir, onRelire, onOublier
     </>
   );
   const cartes = (liste: SeanceAccueil[]): ReactNode => (
-    <ul className="ts-accueil-cartes">{liste.map((s) => <Carte key={`${s.univers}.${s.seance}`} s={s} src={src(s)} onOuvrir={() => onOuvrir(s)} />)}</ul>
+    <ul className="ts-accueil-cartes">{liste.map((s) => <Carte key={`${s.univers}.${s.seance}`} s={s} src={src(s)} onOuvrir={ouvrable(s) ? () => onOuvrir(s) : onEmporter} />)}</ul>
   );
 
   if (une) {
