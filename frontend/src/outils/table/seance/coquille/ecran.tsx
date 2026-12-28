@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { FournisseurSeance, ouvrirAcces } from '../donnees/contexte';
+import { accesAvecEcho } from '../donnees/echo';
 import { Coquille } from './coquille';
 
 /**
@@ -8,7 +9,8 @@ import { Coquille } from './coquille';
  * the address names, and the shell under it. `univers` is the universe as the address writes it (its id or its key).
  */
 export default function EcranSeance({ univers, cible }: { univers: string; cible: string }) {
-  const ouvrir = useCallback(() => ouvrirAcces({ univers, seance: cible }), [univers, cible]);
+  // With an echo: the column plays once the one-shot sounds of the gestures sent from this screen (`donnees/echo.ts`).
+  const ouvrir = useCallback(() => accesAvecEcho(ouvrirAcces({ univers, seance: cible })), [univers, cible]);
   return (
     <FournisseurSeance ouvrir={ouvrir}>
       <Coquille univers={univers} cible={cible} />
