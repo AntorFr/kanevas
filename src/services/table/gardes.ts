@@ -123,8 +123,9 @@ const texte = (v: unknown): string[] => (typeof v === 'string' ? [v] : []);
 
 /**
  * What the state of the thread cites (§ 7.2, § 8.1): the scene in play and those launched, the episodes and their element,
- * the counters that moved, the trackers, the marks, the finds, the notes, what the screen shows. A state that does not read
- * cites nothing: nothing here throws on it.
+ * the counters that moved, the trackers, the marks, the finds, the notes, what the screen shows. The opening lays every
+ * counter at 0 and every mark empty: that is a start, not a use. A state that does not read cites nothing: nothing here
+ * throws on it.
  */
 export function dejaJoue(db: Db, seanceId: number): DejaJoue {
   const l = db.prepare("SELECT etat FROM seance_etats WHERE seance_id = ? AND espace = 'fil'").get(seanceId) as { etat: string } | undefined;
@@ -134,14 +135,14 @@ export function dejaJoue(db: Db, seanceId: number): DejaJoue {
   const montre = [ecran.vue, ...Object.values(objet(ecran.calques))].map(objet);
   const compteurs = Object.entries(objet(fil.compteurs)).filter(([, c]) => {
     const { valeur, par } = objet(c);
-    return (typeof valeur === 'number' && valeur !== 0) || Object.keys(objet(par)).length > 0;
+    return [valeur, ...Object.values(objet(par))].some((v) => typeof v === 'number' && v !== 0);
   });
   return {
     elements: new Set([
       ...episodes.flatMap((e) => texte(e.element)),
       ...compteurs.map(([cle]) => cle),
       ...Object.entries(objet(fil.suivis)).flatMap(([cle, s]) => [cle, ...texte(objet(s).jalon)]),
-      ...Object.keys(objet(fil.marques)),
+      ...Object.entries(objet(fil.marques)).flatMap(([cle, approches]) => (Object.keys(objet(approches)).length ? [cle] : [])),
       ...Object.keys(objet(fil.trouvailles)),
       ...montre.flatMap((v) => [...texte(v.sur), ...texte(v.suivi)]),
       ...Object.values(objet(fil.artefacts)).flatMap((a) => Object.values(objet(objet(a).branches)).flatMap((b) => texte(objet(b).compteur))),

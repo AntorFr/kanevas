@@ -203,7 +203,7 @@ test('sous bail : les éléments de la séance sont fermés, ceux des scénarios
 
 test('un élément que le jeu a touché ne se supprime plus et ne change plus de genre', () => {
   const cas: [string, Record<string, unknown>][] = [
-    ['un compteur avancé', { compteurs: { 'dette.x': { valeur: 1, par: {} } } }], ['un compteur par participant', { compteurs: { 'dette.x': { valeur: 0, par: { 'heros.a': 0 } } } }],
+    ['un compteur avancé', { compteurs: { 'dette.x': { valeur: 1, par: {} } } }], ['un compteur par participant', { compteurs: { 'dette.x': { valeur: 0, par: { 'heros.a': 0, 'heros.b': 1 } } } }],
     ['un épisode', { episodes: { e1: { element: 'dette.x' } } }], ['un suivi', { suivis: { 'dette.x': { jalon: 'z' } } }], ['un jalon', { suivis: { z: { jalon: 'dette.x' } } }],
     ['une marque', { marques: { 'dette.x': { a: 'reussi' } } }], ['une trouvaille', { trouvailles: { 'dette.x': { par: null } } }],
     ['l’écran', { ecran: { vue: { genre: 'compteur', sur: 'dette.x' }, calques: {} } }], ['un calque', { ecran: { vue: { genre: 'rien' }, calques: { a: { genre: 'suivi', suivi: 'dette.x' } } } }],
@@ -220,6 +220,16 @@ test('un élément que le jeu a touché ne se supprime plus et ne change plus de
     assert.equal(poser(m, m.annexe, [compteur('x', {}, { max: 7 })]).mises_a_jour, 1, `${nom} : il se corrige`);
     E.retirerElement(m.db, m.mj, m.u, m.scenario, 'x');
     assert.equal(lire(m, m.scenario).elements.length, 0, `${nom} : celui du scénario principal n’a pas servi`);
+  }
+});
+
+test('ce que l’ouverture pose d’avance (compteurs à zéro, marques vides) ne compte pas comme joué', () => {
+  for (const fil of [{ compteurs: { 'dette.x': { valeur: 0, par: { 'heros.a': 0, 'heros.b': 0 } } } }, { marques: { 'dette.x': {} } }]) {
+    const m = avecSeance();
+    poser(m, m.annexe, [compteur('x')]);
+    poserFil(m, 'soir', fil);
+    E.retirerElement(m.db, m.mj, m.u, m.annexe, 'x');
+    assert.equal(lire(m, m.annexe).elements.length, 0, JSON.stringify(fil));
   }
 });
 
