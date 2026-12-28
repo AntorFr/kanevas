@@ -20,6 +20,7 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play) and `AD-personnages-import-1` to `6` (import door) |
 | [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
 | [personnages-import.md](outils/personnages-import.md) | The import of characters and of their catalogue by token: the request, the history format, the report |
+| [seance.md](outils/seance.md) | The session of play: the two tools `table/seance` and `swn/seance`, the frontier between the core and a game system, the contracts of the pure folders, `AD-seance-1` and `AD-seance-2` |
 
 ## Needs
 
@@ -109,6 +110,8 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 | AD-121 (module declaration) to AD-136 | **The framework decisions** (declaration, contracts, two-level data, common API, resolution, two permission levels, managed section, stale result, protected edits, catalogue transport, no Éneria data, map blocks, lazy code, shareable link, disable then delete, assistant capabilities) | [cadre.md](outils/cadre.md) | in force |
 | AD-137 | **Two modules talk through their functions, on a declared dependency** | `../adr/ad-137-two-modules-talk-through-their-functions-on.md` | in force |
 | AD-modules-production-1 | **One module list; the trial module is the only one declared stub-only** | `../adr/ad-modules-production-1-one-module-list.md` | in force |
+| AD-seance-1 | **A tool declares what it brings to the session of play, and that link has its own activation rule** (refines AD-137); told in [seance.md](outils/seance.md) | `../adr/ad-seance-1-a-tool-declares-what-it-brings-to-the-session.md` | in force |
+| AD-seance-2 | **The rolls of a session are kept in its journal, die by die** (amends AD-personnages-jouer-2 for the session only); told in [seance.md](outils/seance.md) | `../adr/ad-seance-2-the-rolls-of-a-session-are-kept-in-its-journal.md` | in force |
 | AD-navigation-univers-1 to 10, AD-menu-1 to 7, AD-ouverture-1 to 6 | **Navigation of a universe**: a screen declares its nature, the menu is read from registries, quick opening composes the search; stated with their rejections in [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md) | — | in force |
 | AD-personnages-1 to 16, AD-personnages-allure-1 and 2 | **The characters**: one pure module computes, the history is stored, one guard function, one import door; stated in [personnages-conception.md](outils/personnages-conception.md) | — | in force |
 | AD-personnages-socle-1 to 9, AD-personnages-jouer-1 to 7, AD-personnages-import-1 to 6 | **The characters' slices**: the read-only object, play and the import door; stated in [personnages-tranches.md](outils/personnages-tranches.md) | — | in force |
