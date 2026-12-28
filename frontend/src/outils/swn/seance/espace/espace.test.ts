@@ -379,6 +379,30 @@ test('les chiffres et les armes d’un vaisseau se règlent dans le combat, et r
   assert.ok(await rendre(a));
 });
 
+test('une arme à esquiver : on dit sur qui, le pilote visé lance ; réussi, rien ; raté, les dégâts passent l’armure', async () => {
+  const { a, jouer, c } = await combat();
+  await jouer(G.surNavire(MANTE, 'arme_poser', { nom: 'Torpille', degats: '3d6', perforant: 5, esquive: 9 }), cmd(EP, 'suivant', { depuis_pas: 1 }));
+  const o = L.offresArmes(await c(), MANTE).armes.find((x) => x.arme.nom === 'Torpille')!;
+  assert.deepEqual([o.tir.choix, L.ditQualites(o.arme)], ['adversaire', ['perforant 5', 'esquive à 9']]);
+  const viser = async (total: number): Promise<number> => {
+    await jouer(cmd(EP, 'esquive', { vaisseau: MANTE, arme: o.arme.id, cible: COLIBRI }));
+    const [t] = L.attentesDe(await c()).filter((x) => x.genre === 'tir' || x.genre === 'jet');
+    assert.ok(t);
+    assert.ok(await rendre(a));
+    const tir = dernier((await c()).e.tirs);
+    if ((await c()).e.tirs[tir]!.degats === null) await jouer(cmd(EP, 'tir_degats', { tir, total: 9 }));
+    await jouer(cmd(EP, 'total', { jet: dernier((await c()).e.jets), total }));
+    return (await c()).e.tirs[tir]!.regle!.perdu;
+  };
+  const avant = pv(await c(), COLIBRI);
+  assert.equal(await viser(12), 0);
+  assert.equal(pv(await c(), COLIBRI), avant);
+  await jouer(cmd(EP, 'regler_tour', { vaisseau: MANTE, champ: 'pc', valeur: 6 }));
+  const perdu = await viser(4);
+  assert.ok(perdu > 0);
+  assert.equal(pv(await c(), COLIBRI), avant - perdu);
+});
+
 test('la fiche détaillée et la carte de combat sont deux choses ; la fiche s’atteint du combat et de la liste', async () => {
   const { a } = await combat();
   const carte = await rendre(a);
