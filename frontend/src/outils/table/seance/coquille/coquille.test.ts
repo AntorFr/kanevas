@@ -5,7 +5,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
 import { test } from 'node:test';
 
 import { createServer } from 'vite';
@@ -19,14 +18,15 @@ const require = createRequire(import.meta.url);
 const { createElement: h } = require('react') as typeof import('react');
 const { renderToStaticMarkup } = require('react-dom/server') as typeof import('react-dom/server');
 
+// The root of the server is this folder, and each module is named by its file: the test reaches what the shell imports, no more.
 const vite = await createServer({
-  configFile: false, ssr: { external: ['react-router-dom', 'react-router'] }, root: resolve(import.meta.dirname, '../../../..'),
+  configFile: false, ssr: { external: ['react-router-dom', 'react-router'] }, root: import.meta.dirname,
   server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent',
 });
-const { Coquille } = (await vite.ssrLoadModule('./outils/table/seance/coquille/coquille.tsx')) as typeof import('./coquille');
-const { rassemblerCoquille } = (await vite.ssrLoadModule('./outils/table/seance/coquille/registre.ts')) as typeof import('./registre');
-const { seanceDuPaquet } = (await vite.ssrLoadModule('./outils/table/seance/coquille/acces-essai.ts')) as typeof import('./acces-essai');
-const { FournisseurSeanceTenue, tenueFixe } = (await vite.ssrLoadModule('./outils/table/seance/donnees/contexte.tsx')) as typeof import('../donnees/contexte');
+const { Coquille } = (await vite.ssrLoadModule('./coquille.tsx')) as typeof import('./coquille');
+const { rassemblerCoquille } = (await vite.ssrLoadModule('./registre.ts')) as typeof import('./registre');
+const { seanceDuPaquet } = (await vite.ssrLoadModule('./acces-essai.ts')) as typeof import('./acces-essai');
+const { FournisseurSeanceTenue, tenueFixe } = (await vite.ssrLoadModule('../donnees/contexte.tsx')) as typeof import('../donnees/contexte');
 const { MemoryRouter } = await import('react-router-dom');
 test.after(() => vite.close());
 
