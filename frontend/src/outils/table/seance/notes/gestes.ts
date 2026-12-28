@@ -7,6 +7,7 @@ import { useEcritureOuverte, useSeance } from '../donnees/contexte';
 import type { AccesSeance, ResultatCommandes } from '../donnees/port';
 import { commandeFil, direEchec } from '../gestes';
 import { memoireDe } from './memoire';
+import { marquerSelonJet } from './suite-jet';
 
 export { commandeFil, direEchec };
 
@@ -37,6 +38,8 @@ export function gestesDe(acces: AccesSeance): GestesNotes {
       const r = await acces.commander([commande]);
       const mere = r.entrees[0]?.entree;
       tenue.changer({ avis: { phrase, sautes: sautesDe(r), cible: mere && mere.annulable !== 'jamais' ? mere.id : null } });
+      // The roll is written whatever happens to what it marks: a refusal of the mark is said, and the roll is handed back.
+      await marquerSelonJet(acces, commande, r).catch((e: unknown) => tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true } }));
       return r;
     } catch (e) {
       tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true } });

@@ -25,6 +25,7 @@ test.after(() => vite.close());
 const M = (await vite.ssrLoadModule('./modele.ts')) as typeof import('./modele');
 const { memoireDe, allerA } = (await vite.ssrLoadModule('./memoire.ts')) as typeof import('./memoire');
 const { gestesDe, commandeFil } = (await vite.ssrLoadModule('./gestes.ts')) as typeof import('./gestes');
+const { jetDeFacon, faconDuJet } = (await vite.ssrLoadModule('./suite-jet.ts')) as typeof import('./suite-jet');
 const T = (await vite.ssrLoadModule('./texte.tsx')) as typeof import('./texte');
 const { accesJoue, reprendre, balisesDuServeur, LIENS_EXEMPLE } = (await vite.ssrLoadModule('./essai-notes.ts')) as typeof import('./essai-notes');
 const { ContexteCoquille } = (await vite.ssrLoadModule('../coquille/etat.ts')) as typeof import('../coquille/etat');
@@ -244,17 +245,118 @@ test('« Comment l’avoir ? » : chaque piste nomme qui la donne et mène là ;
   assert.match(mots(await rendre('notes', acces)), /^Revenir où j’en étais/);
 });
 
-test('une marque montre la suite sans rien appliquer : le texte à lire chez les joueurs, la conséquence en touche chez le MJ', async () => {
+const CROCHETER = { element: 'grille-des-entrepots', approche: 'crocheter' };
+/** The roll the way « Crocheter le verrou » asks. */
+const JET_GRILLE = jetDeFacon({ cle: 'reparation', seuil: 8, libelle: 'Réparation' }, CROCHETER);
+const citer = (total?: number, lance: 'app' | 'table' = 'table') => commandeFil('jet_cite', { jet: JET_GRILLE, sujet: DORIAN, lance, ...(total === undefined ? {} : { total }) });
+const marqueCrocheter = async (a: AccesSeance) => M.marqueDe(await agirFil(a), CROCHETER.element, CROCHETER.approche);
+const annuler = (cible: string) => ({ sorte: 'table/socle:annuler', forme: 1, donnees: { cible } });
+const phrases = async (a: AccesSeance, sorte: string): Promise<string[]> => (await neuves(a, sorte)).map((l) => l.phrase);
+/** The ids already filed when the test begins: the example evening holds marks and rolls of its own. */
+const anciennes = new WeakMap<AccesSeance, Set<string>>();
+async function neuves(a: AccesSeance, sorte: string) {
+  return (await a.lireJournal({ sorte })).lignes.flatMap((l) => (!('illisible' in l) && l.compte && !anciennes.get(a)?.has(l.entree.id) ? [l] : []));
+}
+async function aLaGrille(): Promise<AccesSeance> {
   const { acces } = await auQuai();
   allerA(memoireDe(acces), { scene: 'quai', lieu: 'les-entrepots', poste: null }, 'quai');
-  const avant = mots(await rendre('notes', acces));
-  assert.match(avant, /Si ça rate : Méfiance du quai \+1, alerte\./);
-  assert.doesNotMatch(avant, /Une diode rouge s’allume/);
-  await gestesDe(acces).faire('…', commandeFil('marque', { element: 'grille-des-entrepots', approche: 'crocheter', marque: 'rate' }));
+  anciennes.set(acces, new Set((await acces.lireJournal({})).lignes.flatMap((l) => ('illisible' in l ? [] : [l.entree.id]))));
+  return acces;
+}
+
+test('une façon à jet n’a ni « Passé » ni « Raté » : seule une façon sans jet se dit faite à la main', async () => {
+  const acces = await aLaGrille();
+  const avant = await rendre('notes', acces);
+  assert.doesNotMatch(avant, />(Passé|Raté)</);
+  assert.match(mots(avant), /Si ça rate : Méfiance du quai \+1, alerte\./);
+  // « Fouiller les caisses » asks no roll: it keeps its key, and nothing else has one.
+  assert.deepEqual([...avant.matchAll(/aria-label="« ([^»]+) » : ce qui est arrivé"/g)].map((m) => m[1]), ['Fouiller les caisses']);
+  assert.equal([...avant.matchAll(/>Fait</g)].length, 1);
+});
+
+test('le jet d’une façon la marque : le texte à lire chez les joueurs, la conséquence en touche chez le MJ, la phrase au journal', async () => {
+  const acces = await aLaGrille();
+  await gestesDe(acces).faire('…', citer(7));
+  assert.equal(await marqueCrocheter(acces), 'rate');
   assert.equal((await agirFil(acces)).compteurs.mefiance?.valeur, 0, 'the point is the GM’s to add');
-  const apres = await rendre('notes', acces);
-  assert.match(mots(apres), /Raté : Crocheter le verrou ?Une diode rouge s’allume\./);
-  assert.match(apres, /<button type="button" class="ts-touche ts-libelle ts-serree">Méfiance du quai \+1<\/button>/);
+  const rate = await rendre('notes', acces);
+  assert.match(mots(rate), /Raté : Crocheter le verrou ?Une diode rouge s’allume\./);
+  assert.match(rate, /<p class="ts-note-issue">Raté\.<\/p>/);
+  assert.match(rate, /<button type="button" class="ts-touche ts-libelle ts-serree">Méfiance du quai \+1<\/button>/);
+  assert.deepEqual(await phrases(acces, 'table/fil:marque'), ['La grille des entrepôts, « Crocheter le verrou » : raté.']);
+  // The threshold itself passes.
+  await gestesDe(acces).faire('…', citer(8));
+  assert.equal(await marqueCrocheter(acces), 'reussi');
+  const reussi = mots(await rendre('notes', acces));
+  assert.match(reussi, /Passé : Crocheter le verrou ?Le verrou cède sans bruit\./);
+  assert.doesNotMatch(reussi, /Une diode rouge s’allume/);
+});
+
+test('les dés de l’app comptent pareil : passé quand le total atteint le seuil', async () => {
+  const acces = await aLaGrille();
+  for (let i = 0; i < 4; i += 1) {
+    const r = await gestesDe(acces).faire('…', citer(undefined, 'app'));
+    const total = r!.entrees[0]!.entree.jets![0]!.total!;
+    assert.equal(await marqueCrocheter(acces), total >= 8 ? 'reussi' : 'rate', `${total}`);
+  }
+});
+
+test('un total dit plus tard marque la façon quand il est dit : le jet garde de quelle façon il vient', async () => {
+  const acces = await aLaGrille();
+  await gestesDe(acces).faire('…', citer());
+  assert.equal(await marqueCrocheter(acces), null);
+  const [[nom, attendu]] = Object.entries((await agirFil(acces)).jets_attente);
+  assert.deepEqual(faconDuJet(attendu!.jet.sys), CROCHETER);
+  await gestesDe(acces).faire('…', commandeFil('jet_completer', { jet: nom!, total: 10 }));
+  assert.equal(await marqueCrocheter(acces), 'reussi');
+});
+
+test('un ajout après les dés corrige le résultat, un autre choix le remplace, et l’annuler rend celui d’avant', async () => {
+  const acces = await aLaGrille();
+  const g = gestesDe(acces);
+  const jet = await g.faire('…', citer(7));
+  const nom = jet!.entrees[0]!.entree.cles![0]!;
+  const un = await g.faire('…', commandeFil('jet_completer', { jet: nom, bonus: 1 }));
+  assert.equal(await marqueCrocheter(acces), 'reussi');
+  const autre = await g.faire('…', { ...commandeFil('jet_completer', { jet: nom, bonus: -1 }), remplace: un!.entrees[0]!.entree.id });
+  assert.equal(await marqueCrocheter(acces), 'rate');
+  // Taken back, the second choice gives the first one back, and its result.
+  await acces.commander([annuler(autre!.entrees[0]!.entree.id)]);
+  assert.equal(await marqueCrocheter(acces), 'reussi');
+});
+
+test('annuler le résultat laisse le jet au journal ; annuler le jet reprend les deux ; un nouveau jet remplace le résultat', async () => {
+  const acces = await aLaGrille();
+  const g = gestesDe(acces);
+  const lancerJet = async (total: number) => (await g.faire('…', citer(total)))!.entrees[0]!.entree.id;
+  const marques = async () => (await neuves(acces, 'table/fil:marque')).map((l) => l.entree);
+
+  await lancerJet(7);
+  await acces.commander([annuler((await marques()).at(-1)!.id)]);
+  assert.equal(await marqueCrocheter(acces), null);
+  assert.equal((await phrases(acces, 'table/fil:jet_cite')).length, 1);
+
+  const rate = await lancerJet(5);
+  const reussi = await lancerJet(12);
+  assert.equal(await marqueCrocheter(acces), 'reussi');
+  await acces.commander([annuler(reussi)]);
+  assert.equal(await marqueCrocheter(acces), 'rate');
+  await acces.commander([annuler(rate)]);
+  assert.equal(await marqueCrocheter(acces), null);
+
+  // Two rolls that say the same: taking the first one back leaves what the second one says.
+  const premier = await lancerJet(3);
+  await lancerJet(4);
+  await acces.commander([annuler(premier)]);
+  assert.equal(await marqueCrocheter(acces), 'rate');
+});
+
+test('un jet cité dans le texte ne vient d’aucune façon : il ne marque rien', async () => {
+  const acces = await aLaGrille();
+  const g = gestesDe(acces);
+  const r = await g.faire('…', commandeFil('jet_cite', { jet: { cle: 'reparation', seuil: 8, libelle: 'Réparation' }, sujet: DORIAN, lance: 'table', total: 11 }));
+  await g.faire('…', commandeFil('jet_completer', { jet: r!.entrees[0]!.entree.cles![0]!, bonus: 1 }));
+  assert.deepEqual(await phrases(acces, 'table/fil:marque'), []);
 });
 
 test('le rappel d’un seuil atteint, et du suivant ; le dernier est une menace', async () => {

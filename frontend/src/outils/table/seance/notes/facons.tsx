@@ -8,6 +8,7 @@ import { commandeFil, useGestesNotes } from './gestes';
 import { useMemoireNotes } from './memoire';
 import { commentLAvoir, direJet, elementDe, faconsTriees, marqueDe, nomDeCle, signe, type EtatFacon } from './modele';
 import { PANNEAU_JET } from './panneau-jet';
+import { jetDeFacon } from './suite-jet';
 
 /** A key that moves a counter by what the preparation says: the consequence is offered, the GM applies it. */
 export function ToucheCompteur({ sur, delta, depuis, participant }: { sur: string; delta: number; depuis: string; participant?: { cle: string; nom: string } }) {
@@ -58,7 +59,10 @@ function useIci(scene: string) {
   return { scene, lieu, poste: postes[`${scene}/${lieu}`] ?? null };
 }
 
-/** The ways of a post, what is open first. The mark « passed » or « failed » is the GM's word, never worked out from a roll. */
+/**
+ * The ways of a post, what is open first. A way that is rolled is passed or failed by its roll (`suite-jet.ts`); only a way
+ * without a roll is said done by hand.
+ */
 export function Facons({ facons, element, scene, titre }: { facons: readonly Approche[]; element: string; scene: string; titre?: string }): ReactNode {
   const { preparation: p, fil } = useSeance();
   const { ouvrir } = useCoquille();
@@ -70,7 +74,7 @@ export function Facons({ facons, element, scene, titre }: { facons: readonly App
   const nomCompteur = (cle: string) => elementDe(p, 'compteur', cle, element)?.donnees.nom ?? nomDeCle(cle);
 
   const moyen = (cle: string, etat: EtatFacon): MoyenFacon => {
-    if (etat.type === 'jet') return { type: 'jet', libelle: direJet(etat.jet), onLancer: () => { tenue.changer({ jet: { jet: etat.jet } }); ouvrir(PANNEAU_JET); } };
+    if (etat.type === 'jet') return { type: 'jet', libelle: direJet(etat.jet), onLancer: () => { tenue.changer({ jet: { jet: jetDeFacon(etat.jet, { element, approche: cle }) } }); ouvrir(PANNEAU_JET); } };
     if (etat.type === 'libre') return { type: 'sans-jet' };
     const ouverte = reponse === `${element}/${cle}`;
     return {
@@ -84,29 +88,29 @@ export function Facons({ facons, element, scene, titre }: { facons: readonly App
       {titre && <h3 className="ts-note-titre">{titre}</h3>}
       {faconsTriees(p, fil.etat, facons, element).map(({ facon: a, etat }) => {
         const marque = marqueDe(fil.etat, element, a.cle);
-        const marquer = (m: 'reussi' | 'rate') => {
-          const suite = marque === m ? null : m;
-          void faire(`« ${a.libelle} » : ${suite === null ? 'marque retirée' : m === 'reussi' ? 'passé' : 'raté'}.`, commandeFil('marque', { element, approche: a.cle, marque: suite }));
-        };
-        // A way that is shut has no outcome yet; one that is only done does not fail, unless the preparation says how.
-        const marques = etat.type !== 'fermee' || marque !== null;
-        const peutRater = etat.type === 'jet' || a.rate !== undefined || marque === 'rate';
+        const libre = etat.type === 'libre';
         const gagne = marque === 'reussi' && a.reussi?.trouvaille ? trouvaille(a.reussi.trouvaille) : undefined;
-        const libre = a.ouverte_par && etat.type === 'jet' ? a.ouverte_par.map(nomTrouvaille).join(', ') : null;
+        const aTrouver = gagne && !Object.hasOwn(fil.etat.trouvailles, gagne.cle) ? gagne : undefined;
+        const effets = marque === 'rate' ? a.rate?.effets ?? [] : [];
+        const sansJet = a.ouverte_par && etat.type === 'jet' ? a.ouverte_par.map(nomTrouvaille).join(', ') : null;
+        const basculerFait = () => {
+          const suite = marque === 'reussi' ? null : 'reussi';
+          void faire(`« ${a.libelle} » : ${suite === null ? 'marque retirée' : 'fait'}.`, commandeFil('marque', { element, approche: a.cle, marque: suite }));
+        };
         return (
           <FaconDeFaire
             key={a.cle} titre={a.libelle} moyen={moyen(a.cle, etat)}
             detail={<>
               {a.precision && <p>{a.precision}</p>}
-              {libre && <p>Sans jet avec : {libre}.</p>}
+              {sansJet && <p>Sans jet avec : {sansJet}.</p>}
               {etat.type === 'jet' && etat.grace.length > 0 && <p>Seuil {etat.jet.seuil} au lieu de {a.jet!.seuil} : ils ont {etat.grace.join(', ')}.</p>}
               {enjeux(a, nomTrouvaille, nomCompteur).map((l) => <p key={l}>{l}</p>)}
-              {marques && <div className="ts-note-rangee" role="group" aria-label={`« ${a.libelle} » : ce qui est arrivé`}>
-                <ToucheTable variante="repere" marge="serree" choisie={marque === 'reussi'} disabled={!ouvert} onClick={() => marquer('reussi')}>{peutRater ? 'Passé' : 'Fait'}</ToucheTable>
-                {peutRater && <ToucheTable marge="serree" choisie={marque === 'rate'} disabled={!ouvert} onClick={() => marquer('rate')}>Raté</ToucheTable>}
-                {marque === 'rate' && (a.rate?.effets ?? []).map((e, i) => <ToucheCompteur key={i} sur={e.sur} delta={e.delta} depuis={element} />)}
-                {gagne && !Object.hasOwn(fil.etat.trouvailles, gagne.cle) && (
-                  <ToucheTable marge="serree" disabled={!ouvert} onClick={() => void faire(`Trouvé : ${gagne.donnees.nom}.`, commandeFil('trouvaille', { trouvaille: gagne.cle, par: null }))}>Ils ont : {gagne.donnees.nom}</ToucheTable>
+              {marque !== null && (!libre || marque === 'rate') && <p className="ts-note-issue">{marque === 'reussi' ? 'Réussi.' : 'Raté.'}</p>}
+              {(libre || effets.length > 0 || aTrouver) && <div className="ts-note-rangee" role="group" aria-label={`« ${a.libelle} » : ce qui est arrivé`}>
+                {libre && <ToucheTable variante="repere" marge="serree" choisie={marque === 'reussi'} disabled={!ouvert} onClick={basculerFait}>Fait</ToucheTable>}
+                {effets.map((e, i) => <ToucheCompteur key={i} sur={e.sur} delta={e.delta} depuis={element} />)}
+                {aTrouver && (
+                  <ToucheTable marge="serree" disabled={!ouvert} onClick={() => void faire(`Trouvé : ${aTrouver.donnees.nom}.`, commandeFil('trouvaille', { trouvaille: aTrouver.cle, par: null }))}>Ils ont : {aTrouver.donnees.nom}</ToucheTable>
                 )}
               </div>}
             </>}
