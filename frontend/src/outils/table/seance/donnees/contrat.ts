@@ -278,11 +278,22 @@ export const schemaLirePaquet = z.strictObject({ v, type: z.literal('lire_paquet
 export const schemaLirePaquetReponse = z.strictObject({ paquet: z.string().min(2) });
 
 /**
+ * `supprimer_paquet`: removes from the device a package that was only DOWNLOADED: its text, and the media no other package
+ * of the device lists. Nothing happens on the server. A package a party was created on is refused (`partie_existante`): what
+ * was played here leaves by `remonter`, never by this message. Sent twice, it is refused the second time (`paquet_inconnu`).
+ */
+export const schemaSupprimerPaquet = z.strictObject({ v, type: z.literal('supprimer_paquet'), empreinte: schemaEmpreinte });
+/** The reply to `supprimer_paquet`. */
+export const schemaSupprimerPaquetReponse = z.strictObject({ ok: z.literal(true) });
+
+/**
  * `creer_partie`: lays the party of a session taken away, in ONE transaction: the row of the party (version 0, lease
  * `actif`), the state documents of the package and the journal of the package (origin `paquet`). The page sends what it
  * cut out of the package; the app reads none of it.
  *
- * - `plume` and `rang_depart` come from the lease (`bail` and `depuis_rang` of `schemaBail`).
+ * - `plume`, `rang_depart` and `dernier_n` come from the lease (`bail`, `depuis_rang` and `dernier_n` of `schemaBail`).
+ *   `dernier_n` is the last `n` the SERVER holds for this pen: the party starts from it, so that a device that lost its
+ *   base (reinstalled) and takes the same lease again does not number its entries from 1, with ids already given.
  * - `journal`: the WHOLE journal of the package, by increasing rank, each row as texts; its ids are those of other pens.
  *
  * Sent twice with the same key and the same print, it is answered twice and written once. Refusals: `paquet_inconnu`,
@@ -297,6 +308,7 @@ export const schemaCreerPartie = z.strictObject({
   empreinte: schemaEmpreinte,
   plume: schemaPlume,
   rang_depart: z.int().min(0),
+  dernier_n: z.int().min(0),
   etats: schemaEtatsEnTexte,
   journal: z.array(z.strictObject({
     rang: z.int().min(1),
@@ -559,6 +571,7 @@ export const schemaEvenementVue = z.strictObject({ v, type: z.literal('vue'), vu
 export const MESSAGES_PONT = {
   seances: { message: schemaSeances, reponse: schemaSeancesReponse },
   lire_paquet: { message: schemaLirePaquet, reponse: schemaLirePaquetReponse },
+  supprimer_paquet: { message: schemaSupprimerPaquet, reponse: schemaSupprimerPaquetReponse },
   creer_partie: { message: schemaCreerPartie, reponse: schemaCreerPartieReponse },
   lire_partie: { message: schemaLirePartie, reponse: schemaLirePartieReponse },
   lire_journal: { message: schemaLireJournal, reponse: schemaLireJournalReponse },
@@ -592,7 +605,7 @@ export const EVENEMENTS_PONT = {
 
 /** Any message the page may post. */
 export const schemaMessagePont = z.discriminatedUnion('type', [
-  schemaSeances, schemaLirePaquet, schemaCreerPartie, schemaLirePartie, schemaLireJournal, schemaEcrire, schemaVerifier,
+  schemaSeances, schemaLirePaquet, schemaSupprimerPaquet, schemaCreerPartie, schemaLirePartie, schemaLireJournal, schemaEcrire, schemaVerifier,
   z.discriminatedUnion('ordre', [schemaSonDemarrer, schemaSonArreter, schemaSonGain, schemaSonToutCouper, schemaSonVolume, schemaSonEtat]),
   schemaJoueurs, schemaEtatApp, schemaSeancesServeur, schemaDescendre, schemaEmporter, schemaRemonter,
 ]);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { SEANCE_EXEMPLE as S } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
-import type { GesteARanger } from './depot';
+import { partieDuPaquet, type GesteARanger } from './depot';
 import { depotMemoire } from './depot-memoire';
 
 const depot = () => depotMemoire({ univers: S.univers, paquet: S.paquet, bail: S.bail });
@@ -18,6 +18,19 @@ test('un geste se range d’un bloc, et le même message renvoyé est répondu s
   assert.deepEqual(await d.ecrire(geste(0)), { version: 1 });
   const { partie, journal, etats } = d.contenu();
   assert.deepEqual([partie.version, partie.dernier_n, partie.dernier_rang, partie.a_remonter, journal.length, etats.fil], [1, 1, 73, 1, 73, '{"i":0}']);
+});
+
+test('une partie créée part du dernier « n » que dit le bail : un appareil réinstallé ne renumérote pas à 1', async () => {
+  assert.equal(partieDuPaquet(S.univers, S.paquet, S.bail).dernier_n, 0);
+  const repris = { ...S.bail, dernier_n: 4 };
+  assert.equal(partieDuPaquet(S.univers, S.paquet, repris).dernier_n, 4);
+  const d = depotMemoire({ univers: S.univers, paquet: S.paquet, bail: repris });
+  assert.equal(d.contenu().partie.dernier_n, 4);
+  // The first entry written here is the fifth of the pen: the first four names are already given.
+  await assert.rejects(d.ecrire(geste(0)), { message: 'echec' });
+  const [ligne] = geste(0).entrees;
+  assert.deepEqual(await d.ecrire({ ...geste(0), entrees: [{ ...ligne!, n: 5, id: `${S.bail.bail}.5` }] }), { version: 1 });
+  assert.equal(d.contenu().partie.dernier_n, 5);
 });
 
 test('une version périmée, un trou dans les rangs, une autre plume et une partie verrouillée ne rangent rien', async () => {

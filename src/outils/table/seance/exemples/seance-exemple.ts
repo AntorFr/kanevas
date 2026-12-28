@@ -962,6 +962,8 @@ export function composerSeanceExemple(apport: ApportExemple): SeanceExemple {
     journal: { dernier_rang: dernierRang, entrees: enLigne.map((l) => ({ rang: l.rang, entree: l.entree, public: l.public })) },
     contributions: apport.contributions,
     artefacts: [{ cle: ARTEFACT_EXEMPLE, media: media(ARTEFACT_EXEMPLE), manifeste: MANIFESTE_EXEMPLE, contenu: CONTENU_ARTEFACT_EXEMPLE }],
+    // Every picture by its key, the portraits no scene lists included; a sound is named by its scene, an archive by its display.
+    fichiers: Object.entries(fichiers).filter(([, f]) => f.type.startsWith('image/')).map(([cle, f]) => ({ cle, media: f.sha256, nom: f.nom })),
     medias: Object.values(fichiers).map((f) => ({
       sha256: f.sha256, taille: f.taille, type: f.type, extension: f.extension,
       adresse: `/api/v1/univers/${UNIVERS_EXEMPLE}/outils/table/seance/seances/${CLE_SEANCE_EXEMPLE}/medias/${f.sha256}`,

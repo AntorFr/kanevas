@@ -35,7 +35,7 @@ export function depotMemoire(depart: DepartMemoire): DepotMemoire {
   const adresseMedia = depart.adresseMedia ?? adresseMediaLocale;
   const adresseArtefact = depart.adresseArtefact ?? adresseArtefactLocale;
   let partie: PartieLocale = {
-    cle: cree.partie, univers, seance: cree.seance, plume: cree.plume, empreinte_paquet: cree.empreinte, version: 0, dernier_n: bail.dernier_n,
+    cle: cree.partie, univers, seance: cree.seance, plume: cree.plume, empreinte_paquet: cree.empreinte, version: 0, dernier_n: cree.dernier_n,
     rang_depart: cree.rang_depart, dernier_rang: paquet.journal.dernier_rang, rang_remonte: cree.rang_depart, a_remonter: 0, statut_bail: 'actif',
   };
   let etats = cree.etats;

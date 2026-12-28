@@ -152,6 +152,6 @@ export function paquetCommun(seance: Seance): Paquet {
       dernier_rang: seance.journal.at(-1)?.rang ?? 0,
       entrees: seance.journal.filter(estLue).map((l) => ({ rang: l.rang, entree: JSON.parse(JSON.stringify(l.entree)) as unknown, public: l.public, ...(l.pliee ? {} : { pliee: false as const }) })),
     },
-    contributions: {}, artefacts: [], medias: [], manques: [],
+    contributions: {}, artefacts: [], fichiers: [], medias: [], manques: [],
   };
 }

@@ -40,7 +40,7 @@ Every schema is a strict zod: an unknown field is refused. A default the model s
 | `types-fil.ts` | the state of the thread (what the GM shows: view, layers, asked sound, counters, marks, finds, notes, displays; and the cited rolls that wait for their total), its eighteen commands, and the view built for the players' screen |
 | `elements.ts` | the twelve genres of element of preparation the core owns, an approach and its roll, the seven effects of an action, the setting-up of a scene |
 | `manifeste.ts` | the manifest of a display, what it keeps from the table, the messages between the page and its isolated frame |
-| `paquet.ts` | the package the app takes away and its published schema `kanevas:table/seance/paquet/1`, the lease, the upload and its answer, the refusals of taking away, the entry filed in place of one that could not be read, and how a row of the journal says that the server set it aside (never folded, or unreadable) |
+| `paquet.ts` | the package the app takes away and its published schema `kanevas:table/seance/paquet/1` (with `fichiers`, the pictures by key, a portrait no scene lists included), the lease, the upload and its answer, the refusals of taking away, the entry filed in place of one that could not be read, and how a row of the journal says that the server set it aside (never folded, or unreadable) |
 | `portes.ts` | the bodies and the answers of the doors: sessions, composition, elements in batch, preparation (with the sheet of a scene, who holds a participant, the reserve), journal and its side journals (a line set aside says why; the orphans of unknown sessions are listed for the universe), the states read, what changed (`versions`), what opens the game screen (`jeu`), batches of commands, the players' view; EVERY route named once (`ROUTES_SEANCE`), which the page's `http.ts` is held to; the names of the assistant's tools |
 
 | File (under `src/outils/swn/seance/`) | What it freezes |
@@ -180,7 +180,7 @@ The screens of the session are the site's, online and in the app. Code: `fronten
 | File (under `frontend/src/outils/table/seance/`) | What it freezes |
 |---|---|
 | `donnees/port.ts` | the access of the screens to a session: the session in play (`AccesSeance`), the players' view (`AccesVue`), the preparation (`AccesPreparation`), the sound output (`SortieSon`); the codes of a failure; where the access stands (the server, or the device under its lease) |
-| `donnees/contrat.ts` | the bridge between the page and the app, version 1: the local scheme `kanevas-local://localhost` and what it serves, the envelope, the refusals, a strict schema per message, per reply and per event |
+| `donnees/contrat.ts` | the bridge between the page and the app, version 1: the local scheme `kanevas-local://localhost` and what it serves, the envelope, the refusals, a strict schema per message, per reply and per event. `creer_partie` carries `dernier_n`, the last `n` the server holds for the pen (a reinstalled device does not number from 1); `supprimer_paquet` removes from the device a package that was only downloaded |
 | `modules.ts` | the registry of the page per session module: the GM's panel, the drawing on the players' screen, the sentences of the journal; per tool, the pure rules the page runs in the app and what it adds to the shell of the game screen (`coquille`) |
 | `modes.ts` | the four addresses and the two modes |
 

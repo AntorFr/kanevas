@@ -69,12 +69,14 @@ export interface PreparationFil {
 }
 
 /** The part of a preparation a package carries (§ 11.2); the caller adds the pictures and the tools. */
-export function preparationDuPaquet(p: Pick<Paquet, 'elements' | 'scenes' | 'artefacts'>): Pick<PreparationFil, 'elements' | 'scenes' | 'artefacts' | 'fichiers'> {
+export function preparationDuPaquet(p: Pick<Paquet, 'elements' | 'scenes' | 'artefacts' | 'fichiers'>): Pick<PreparationFil, 'elements' | 'scenes' | 'artefacts' | 'fichiers'> {
   const fichiers: Record<string, { nom: string }> = {};
   for (const s of p.scenes) {
     for (const son of s.sons) fichiers[son.cle] ??= { nom: son.cle };
     for (const f of s.fichiers) fichiers[f.cle] = { nom: f.nom };
   }
+  // The files no scene lists (a portrait): the package names them by key too.
+  for (const f of p.fichiers) fichiers[f.cle] = { nom: f.nom };
   return {
     elements: p.elements, scenes: p.scenes, fichiers,
     artefacts: p.artefacts.flatMap((a) => {

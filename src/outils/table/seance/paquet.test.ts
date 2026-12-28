@@ -8,7 +8,7 @@ import { lireJournal } from './appliquer.js';
 import { MOTIF_SORTE } from './entree.js';
 import {
   HORS_EMPREINTE, ID_SCHEMA_PAQUET, REFUS_EMPORT, VERSION_FORMAT, entreeLisible, origineJournal, repliEntreeIllisible, schemaBail,
-  schemaBailDemande, schemaJsonPaquet, schemaLigneJournalPaquet, schemaPaquet, schemaRemontee, schemaRemonteeReponse,
+  schemaBailDemande, schemaJsonPaquet, schemaLigneJournalPaquet, schemaFichierPaquet, schemaPaquet, schemaRemontee, schemaRemonteeReponse,
 } from './paquet.js';
 
 const SHA = 'c'.repeat(64);
@@ -31,6 +31,7 @@ const paquet = (plus: object = {}) => ({
   contributions: { 'essai/regles': { catalogue: [] } },
   artefacts: [{ cle: 'tableau-des-scores', media: SHA, manifeste: { v: 1, nom: 'Tableau', entree: 'index.html' },
     contenu: [{ chemin: 'index.html', sha256: SHA, taille: 900, type: 'text/html' }] }],
+  fichiers: [{ cle: 'vue-du-port', media: SHA, nom: 'vue-du-port.webp' }, { cle: 'portrait-antor', media: SHA, nom: 'Antor Gram' }],
   medias: [{ sha256: SHA, taille: 48000, type: 'image/webp', extension: 'webp', adresse: '/api/univers/1/fichiers/9/contenu' }],
   manques: [{ quoi: 'son', cle: 'sirene', ou: 'port' }],
   ...plus,
@@ -45,6 +46,16 @@ test('un paquet complet passe le zod ; un champ inconnu ou absent est refusé', 
   assert.equal(schemaPaquet.safeParse(paquet({ empreinte: 'abc' })).success, false);
   assert.equal(schemaPaquet.safeParse(paquet({ modules: [{ cle: 'duel', regles: 1, forme: 1 }] })).success, false);
   assert.equal(VERSION_FORMAT, 1);
+});
+
+test('le paquet nomme ses fichiers par leur clé, ceux qu\'aucune scène ne liste compris (un portrait)', () => {
+  const { fichiers: _fichiers, ...sans } = paquet();
+  assert.equal(schemaPaquet.safeParse(sans).success, false, 'la liste est due, même vide');
+  assert.equal(schemaPaquet.safeParse(paquet({ fichiers: [] })).success, true);
+  const portrait = { cle: 'portrait-antor', media: SHA, nom: 'Antor Gram' };
+  assert.equal(schemaFichierPaquet.safeParse(portrait).success, true);
+  assert.equal(schemaFichierPaquet.safeParse({ ...portrait, media: 'abc' }).success, false, 'une empreinte, pas une adresse');
+  assert.equal(schemaFichierPaquet.safeParse({ ...portrait, adresse: '/x' }).success, false);
 });
 
 test('l\'empreinte du paquet ne compte ni elle-même, ni la version de Kanevas', () => {
@@ -100,7 +111,7 @@ test('le schéma publié kanevas:table/seance/paquet/1 est celui du zod', () => 
   const s = corps as { type: string; additionalProperties: boolean; required: string[]; properties: Record<string, any> };
   assert.equal(s.type, 'object');
   assert.equal(s.additionalProperties, false);
-  assert.deepEqual([...s.required].sort(), ['artefacts', 'contributions', 'elements', 'empreinte', 'etats', 'journal', 'manques', 'medias',
+  assert.deepEqual([...s.required].sort(), ['artefacts', 'contributions', 'elements', 'empreinte', 'etats', 'fichiers', 'journal', 'manques', 'medias',
     'modules', 'participants', 'reserve', 'scenarios', 'scenes', 'seance', 'version_format', 'version_kanevas']);
   assert.equal(s.properties.version_format.const, 1);
   assert.equal(s.properties.participants.items.properties.pid.pattern, '^[a-z0-9]{8,16}$');

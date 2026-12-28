@@ -90,6 +90,11 @@ export const schemaElementPaquet = z.strictObject({
 /** An element of preparation, read (§ 7.2). */
 export type ElementPaquet = z.infer<typeof schemaElementPaquet>;
 
+/** A file of the media library as a package names it: its key, the print of its bytes (found in `medias`), its name. */
+export const schemaFichierPaquet = z.strictObject({ cle: cleFiche, media: schemaSha256, nom: z.string() });
+/** A file of the media library, by key, in a package. */
+export type FichierPaquet = z.infer<typeof schemaFichierPaquet>;
+
 /**
  * A scene of the package (§ 11.2 `scenes`): the rendered HTML for the GM, its links, images and rights already resolved
  * by the server and its media addresses rewritten as local ones; the links `jet:` and `action:` are buttons carrying their
@@ -104,7 +109,7 @@ export const schemaScenePaquet = z.strictObject({
   sons: z.array(z.strictObject({
     cle: cleFiche, media: schemaSha256, lecture: z.enum(LECTURES_SON), boucle: z.boolean(), gain_db: schemaGainDb,
   })),
-  fichiers: z.array(z.strictObject({ cle: cleFiche, media: schemaSha256, nom: z.string() })),
+  fichiers: z.array(schemaFichierPaquet),
 });
 
 /** The rules and the shape of one module, as the package and a lease name them (§ 11.1, § 11.2 `modules`). */
@@ -192,6 +197,8 @@ export type Manque = z.infer<typeof schemaManque>;
  * - `journal`: the WHOLE journal, not its last entries; the projections are rebuilt from it at the download.
  * - `modules`: the rules and shapes the server has; the page takes the lease only if its own are the same.
  * - `contributions`: the share of each tool, by tool key, as its `descendre` returned it.
+ * - `fichiers`: the files of the media library the session may show BY KEY, each once: those the scenes list, and those no
+ *   scene lists (the portrait of a participant, of a sheet). Without it a key outside a scene has no bytes on the device.
  * - Under a lease the app writes the journal and the states, nothing else: all the rest is read only (§ 1.2).
  */
 export const schemaPaquet = z.strictObject({
@@ -212,6 +219,7 @@ export const schemaPaquet = z.strictObject({
     cle: cleCourte, media: schemaSha256,
     manifeste: z.record(z.string(), z.unknown()), contenu: z.array(schemaFichierArtefact),
   })),
+  fichiers: z.array(schemaFichierPaquet),
   medias: z.array(schemaMediaPaquet),
   manques: z.array(schemaManque),
 });

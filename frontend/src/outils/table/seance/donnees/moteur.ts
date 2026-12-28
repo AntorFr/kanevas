@@ -348,7 +348,7 @@ export function accesMoteur(options: OptionsMoteur): AccesSeance {
       };
     }),
     lirePreparation: () => lire(({ contenu: { paquet } }) => ({
-      scenes: paquet.scenes, elements: paquet.elements, participants: paquet.participants, reserve: paquet.reserve, manques: paquet.manques,
+      scenes: paquet.scenes, elements: paquet.elements, participants: paquet.participants, fichiers: paquet.fichiers, reserve: paquet.reserve, manques: paquet.manques,
       artefacts: paquet.artefacts.map(({ cle, manifeste, contenu }) => ({ cle, manifeste, contenu })),
     })),
     lireEtats: (espaces) => lire((m) => lireDocuments(m, espaces)),

@@ -204,6 +204,8 @@ export interface PreparationJouee {
   scenes: SceneJouee[];
   elements: ElementPaquet[];
   participants: ParticipantAttendu[];
+  /** In the app: the pictures a key names and no scene lists (a portrait), as the package gives them. Absent online. */
+  fichiers?: FichierPrepare[];
   reserve: DepartEnReserve[];
   artefacts: ArtefactJoue[];
   manques: Manque[];

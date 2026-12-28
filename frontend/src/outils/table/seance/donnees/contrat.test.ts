@@ -92,8 +92,11 @@ const autreLue = { cle: AUTRE.seance, titre: AUTRE.titre, serie: S.paquet.seance
 const messages: Record<string, unknown> = {
   seances: { v, type: 'seances' },
   'lire-paquet': { v, type: 'lire_paquet', empreinte: EMPREINTE },
+  // The other session of the device was only downloaded: its package can leave the device.
+  'supprimer-paquet': { v, type: 'supprimer_paquet', empreinte: AUTRE.empreinte },
   'creer-partie': {
     v, type: 'creer_partie', partie: PARTIE, univers: UNIVERS, seance: SEANCE, empreinte: EMPREINTE, plume: PLUME, rang_depart: S.bail.depuis_rang,
+    dernier_n: S.bail.dernier_n,
     etats: etatsEnTexte(S.paquet.etats), journal: lignesDuPaquet,
   },
   'lire-partie': { v, type: 'lire_partie', partie: PARTIE },
@@ -142,6 +145,7 @@ const reponses: Record<string, unknown> = {
     ],
   },
   'lire-paquet': { paquet: texte(S.paquet) },
+  'supprimer-paquet': { ok: true },
   'creer-partie': { version: 0 },
   'lire-partie': {
     partie: {
@@ -287,6 +291,23 @@ test('un champ inconnu, une autre version ou une enveloppe sans version sont ref
   // A message is never taken for an event, nor an event for a message.
   assert.ok(refuse(schemaEvenementPont, json(lus.messages['seances.json']!)));
   assert.ok(refuse(schemaMessagePont, json(lus.evenements['reprise.json']!)));
+});
+
+test('créer une partie dit le dernier « n » du bail ; supprimer un paquet de l’appareil le nomme par son empreinte', () => {
+  const creer = json(lus.messages['creer-partie.json']!);
+  assert.equal(creer.dernier_n, S.bail.dernier_n);
+  const { dernier_n: _n, ...sans } = creer;
+  assert.ok(refuse(MESSAGES_PONT.creer_partie.message, sans), 'il est dû : un zéro se dit');
+  assert.ok(refuse(MESSAGES_PONT.creer_partie.message, { ...creer, dernier_n: -1 }));
+  const supprimer = json(lus.messages['supprimer-paquet.json']!);
+  assert.deepEqual(supprimer, { v: 1, type: 'supprimer_paquet', empreinte: AUTRE.empreinte });
+  assert.equal(cleMessagePont(supprimer as { type: string }), 'supprimer_paquet');
+  assert.ok(refuse(MESSAGES_PONT.supprimer_paquet.message, { ...supprimer, empreinte: 'abc' }));
+  assert.ok(refuse(MESSAGES_PONT.supprimer_paquet.message, { ...supprimer, partie: PARTIE }), 'un paquet, jamais une partie');
+  assert.deepEqual(json(lus.reponses['supprimer-paquet.json']!), { ok: true });
+  // The package it names is the one that was only downloaded: no lease, no party.
+  const seances = (json(lus.reponses['seances.json']!).seances as { empreinte: string; bail: unknown; partie: unknown }[]);
+  assert.deepEqual(seances.filter((x) => x.empreinte === AUTRE.empreinte).map((x) => [x.bail, x.partie]), [[null, null]]);
 });
 
 test('un exemple est du JSON simple : entiers sûrs, et pour le son des décimaux exacts (quarts)', () => {

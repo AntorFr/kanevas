@@ -71,7 +71,7 @@ const idDe = (l: Paquet['journal']['entrees'][number]): string => {
 /** What a party starts from: the message `creer_partie`, cut out of the package, without its envelope. */
 export function partieDuPaquet(univers: number, paquet: Paquet, bail: Bail): Omit<z.infer<typeof schemaCreerPartie>, 'v' | 'type'> {
   return {
-    partie: clePartie(univers, paquet.seance.cle, bail.bail), univers, seance: paquet.seance.cle, empreinte: paquet.empreinte, plume: bail.bail, rang_depart: bail.depuis_rang,
+    partie: clePartie(univers, paquet.seance.cle, bail.bail), univers, seance: paquet.seance.cle, empreinte: paquet.empreinte, plume: bail.bail, rang_depart: bail.depuis_rang, dernier_n: bail.dernier_n,
     etats: Object.fromEntries(Object.entries(paquet.etats).map(([espace, doc]) => [espace, JSON.stringify(doc)])),
     journal: paquet.journal.entrees.map((l) => ({ rang: l.rang, id: idDe(l), entree: JSON.stringify(l.entree), public: l.public === null ? null : JSON.stringify(l.public) })),
   };
