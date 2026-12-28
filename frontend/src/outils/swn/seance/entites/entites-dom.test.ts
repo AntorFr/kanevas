@@ -301,13 +301,14 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     const p = await page({ onglet: 'vaisseaux', attendre: 'article[aria-label="Fiche de Le Colibri"]' });
     await verifier(p);
     await capturer(p, 'vaisseau');
-    await touche(p, 'Poste Capitaine : personne, changer').click();
+    // The space fight of the example names its captain: the post changes hands, and comes back.
+    await touche(p, 'Poste Capitaine : Ilse Varn, changer').click();
     await p.waitForSelector('[role=dialog]');
     await verifier(p);
-    await touche(p, 'Ilse Varn').click();
-    await p.waitForSelector('button[aria-label="Poste Capitaine : Ilse Varn, changer"]');
+    await touche(p, 'Dorian Hale').click();
+    await p.waitForSelector('button[aria-label="Poste Capitaine : Dorian Hale, changer"]');
     await touche(p, 'Annuler').click();
-    await p.waitForSelector('button[aria-label="Poste Capitaine : personne, changer"]');
+    await p.waitForSelector('button[aria-label="Poste Capitaine : Ilse Varn, changer"]');
     await fermerPage(p);
   });
 

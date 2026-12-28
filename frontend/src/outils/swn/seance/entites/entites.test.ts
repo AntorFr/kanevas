@@ -173,7 +173,7 @@ test('la fiche d’un PNJ : ses chiffres, ce qu’il révèle, comment le jouer 
 test('la fiche d’un vaisseau : coque en case, systèmes, équipage par poste, ou réglé d’un bloc', async () => {
   const a = await ouvrir();
   const colibri = mots(await rendre(a, { panneau: COLIBRI }));
-  for (const m of ['Le Colibri', 'Frégate', 'sur 20', 'Canon jumelé', 'Moteurs', 'Baie de soin', 'Passerelle Ilse Varn', 'Artillerie Dorian Hale', 'Capitaine Personne']) assert.ok(colibri.includes(m), m);
+  for (const m of ['Le Colibri', 'Frégate', 'sur 20', 'Canon jumelé', 'Moteurs', 'Baie de soin', 'Passerelle Ilse Varn', 'Artillerie Dorian Hale', 'Capitaine Ilse Varn']) assert.ok(colibri.includes(m), m);
   const mante = mots(await rendre(a, { panneau: MANTE }));
   for (const m of ['Commandement', 'Écrans levés', 'Lance à ions +5 3d6 10 chauffe']) assert.ok(mante.includes(m) || mante.includes('Lance à ions chauffe +5 3d6 10'), `${m} : ${mante}`);
 });
@@ -229,7 +229,7 @@ const GESTES: [string, string, CommandeEnvoyee][] = [
   ['tout réparer', COLIBRI, surEntite('swn/vaisseau', 'reparer', COLIBRI, {})],
   ['système', COLIBRI, surEntite('swn/vaisseau', 'systeme', COLIBRI, { id: 'baie-de-soin', etat: 'desactive' })],
   ['moteurs', COLIBRI, surEntite('swn/vaisseau', 'systeme', COLIBRI, { id: 'moteurs', rang: 0 })],
-  ['poste', COLIBRI, surEntite('swn/vaisseau', 'equipage', COLIBRI, { membre: ILSE, poste: 'capitaine' })],
+  ['poste', COLIBRI, surEntite('swn/vaisseau', 'equipage', COLIBRI, { membre: DORIAN, poste: 'capitaine' })],
   ['poste libre', COLIBRI, surEntite('swn/vaisseau', 'poste_liberer', COLIBRI, { poste: 'comms' })],
   ['allure', MANTE, surEntite('swn/vaisseau', 'variante', MANTE, { variante: 'Écrans levés' })],
   ['camp d’un vaisseau', MANTE, surEntite('swn/vaisseau', 'camp', MANTE, { camp: 'neutre' })],

@@ -6,6 +6,8 @@ import { CLE_PJ, MESURES_PJ, modulePj, type AmorcePj, type ContextePj, type Etat
 import { MODULE_PNJ, pnj } from '../../../../../../src/outils/swn/seance/pnj';
 import { MESURES_VAISSEAU, MODULE_VAISSEAU, vaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
 import type { ModuleSeance } from '../../../../../../src/outils/table/seance/contrat';
+import { lireJournal } from '../../../../../../src/outils/table/seance/appliquer';
+import { replier } from '../../../../../../src/outils/table/seance/plier';
 import { depotMemoire } from '../../../table/seance/donnees/depot-memoire';
 import { monterJeu } from '../../../table/seance/donnees/jeu';
 import { accesMoteur } from '../../../table/seance/donnees/moteur';
@@ -95,15 +97,17 @@ export function paquetEssai(paquet: Paquet): Paquet {
   Object.keys(DEPARTS).forEach((cle, i) => {
     const espace = `entite:pj.${cle}`;
     const etat = nouveaux[espace] = etatEssai(cle, 41 + i);
-    // The journal of the example holds one gesture of a character: Mina Ostrow spent one Effort in the scene « quai ».
-    const joue = cle === 'mina-ostrow' ? { ...etat, scene_effort: 'quai', jeu: { ...etat.jeu, effort_engage: { ...etat.jeu.effort_engage, scene: 1 } } } : etat;
-    etats[espace] = { ...etats[espace]!, etat: joue, pli: etat, depart: etat };
+    etats[espace] = { ...etats[espace]!, etat, pli: etat, depart: etat };
   });
   const entrees = paquet.journal.entrees.map((ligne) => {
     const entree = ligne.entree as { sorte?: string; ecarts?: { espace: string; chemin: string; apres?: unknown }[] };
     if (entree.sorte !== 'table/socle:ouvrir') return ligne;
     return { ...ligne, entree: { ...entree, ecarts: entree.ecarts!.map((x) => (x.chemin === '' && nouveaux[x.espace] ? { ...x, apres: nouveaux[x.espace] } : x)) } };
   });
+  // What the journal of the example did to these characters (Effort spent, wounds) is folded again on the new base, as an undo
+  // would: no state is written by hand here, so the example may gain gestures without this file knowing them.
+  const journal = lireJournal(entrees);
+  for (const espace of Object.keys(nouveaux)) etats[espace] = { ...etats[espace]!, etat: replier(journal, espace, etats[espace]!) };
   // Two of the four have a picture that bears their name.
   const visage = (n: number, nom: string) => ({ cle: `essai-visage-${n}`, media: String(n).repeat(64), nom });
   return {
