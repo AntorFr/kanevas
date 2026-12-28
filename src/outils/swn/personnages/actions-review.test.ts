@@ -168,3 +168,13 @@ describe('AD-personnages-monter-1 : offerte si et seulement si acceptée, techni
     assert.equal(offre?.ok, true, 'accepted but not offered')
   })
 })
+
+describe('AD-personnages-monter-1 : une technique non répétable déjà connue', () => {
+  test('règle 5 : ni acceptée ni offerte comme gratuite', () => {
+    // « Surface » is held since the base and is not repeatable; level 2 raises Télépathie: one free technique is due.
+    const h = jouer(base('psychique', { telepathie: 1 }, { techniques: ['surface'] }), passer, passer, acheter('telepathie'))
+    assert.match(raison(h, gratuite('surface')), /déjà connue/)
+    const offres = lire(h).options!.gratuites.choix.filter((x: any) => x.ok).map((x: any) => x.id)
+    assert.deepEqual(offres.sort(), ['echo', 'profonde'])
+  })
+})
