@@ -512,10 +512,23 @@ test('etats : le chargement échoué du panneau dit « Impossible de charger les
 });
 
 test('etats : univers sans système de jeu → onglet Outils « Cet univers n’a pas de système de jeu. »', opts, async () => {
+  // AD-sans-systeme-1: the old empty text is gone, a universe without a system has the tools valid for every game. The
+  // title is kept (inventory line, lot-outils.md): what the tab SHOWS is E-20 « Universe without a game system », built by
+  // kanevas-outils-sans-systeme-ecran-outils, which rewrites this test. Until then only what the tab reads is checked.
   await antor.goto('/univers/4/parametres');
-  await antor.getByRole('tab', { name: 'Outils' }).click();
-  await antor.getByText(rx('Cet univers n’a pas de système de jeu.')).waitFor();
-  assert.equal(await antor.getByRole('switch').count(), 0);
+  const [reponse] = await Promise.all([
+    antor.waitForResponse((r: Any) => r.request().method() === 'GET' && /^\/api\/univers\/[^/]+\/outils$/.test(new URL(r.url()).pathname)), // the screen names the universe by its key
+    antor.getByRole('tab', { name: 'Outils' }).click(),
+  ]);
+  assert.equal(reponse.status(), 200);
+  const vue = await reponse.json();
+  assert.equal(vue.ecriture, true);
+  assert.deepEqual(
+    vue.outils.map((o: Any) => o.cle).sort(),
+    ['battlemap/assets', 'battlemap/cartes', 'battlemap/generation', 'essai/a', 'essai/b', 'essai/g'],
+  );
+  assert.deepEqual(vue.outils.filter((o: Any) => o.systeme !== null), []);
+  await photo(antor, 'univers-sans-systeme-outils');
 });
 
 // --- téléphone ---------------------------------------------------------------------------------------------
