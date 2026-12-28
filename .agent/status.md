@@ -21,9 +21,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
 - **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
-  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
-  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
-  Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
+  `-jouer`, `-monter` (`actions.ts`, `POST /:pid/actions`, marque `problemes`).
+  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 ; aucun texte du livre ; cache `resultat` par `enCache`.
+  Reste : `creer`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
 - **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
 - **Suite lente** : le socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
@@ -35,8 +35,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - Des commentaires du code citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md`, retirés : la correspondance
   donne la page qui les porte ; à reprendre au passage.
 - Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
-- Code mort connu, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
-  `blocsVisibles`/`blocsSectionVisibles` jumeaux.
+- Code mort : `export { ErreurService }` (`droits.ts`), `limite` de `listerFiches`, `blocs{,Section}Visibles` jumeaux.
 
 ## Pièges encore vrais
 
