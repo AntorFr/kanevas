@@ -13,6 +13,9 @@ import { schemaBail, schemaEtatPaquet, schemaPaquet, schemaRemontee, schemaRemon
 import { schemaLigneJournal } from '../../../table/seance/portes.js';
 import { schemaEtatFil, schemaOrdreSon, schemaVueTable, schemasCommandesFil, type EtatFil } from '../../../table/seance/types-fil.js';
 import { schemasCommandesSocle } from '../../../table/seance/types-socle.js';
+import { genreCourse } from '../elements-course.js';
+import { genreEngagement } from '../elements-espace.js';
+import { genreRencontre } from '../elements-sol.js';
 import { schemaCombatResolu, schemaFicheCombat } from '../types-combat.js';
 import { REQUIS_SANS_BASE, schemaProfil } from '../types-profil.js';
 import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, FIXES_EXEMPLE, GENRES_FIXES_EXEMPLE, PROFILS_EXEMPLE, PROVISOIRE_EXEMPLE, SEANCE_EXEMPLE as S } from './seance-exemple.js';
@@ -107,6 +110,7 @@ test('chaque geste de l’appareil porte ses lignes et les seuls documents qu’
 
 test('les douze genres du socle ont chacun un élément, et chaque élément du socle passe le schéma de son genre', () => {
   const socle = new Map(genresElementSocle.map((g) => [g.genre as string, g]));
+  const autres = new Map<string, { schema: { parse(donnees: unknown): unknown } }>([[genreRencontre.genre, genreRencontre], [genreEngagement.genre, genreEngagement], [genreCourse.genre, genreCourse]]);
   const vus = new Set<string>();
   for (const e of S.paquet.elements) {
     const genre = socle.get(e.genre);
@@ -118,7 +122,12 @@ test('les douze genres du socle ont chacun un élément, et chaque élément du 
   assert.deepEqual([...vus].sort(), [...GENRES_SOCLE].sort());
   const cles = S.paquet.elements.map((e) => e.cle);
   assert.equal(new Set(cles).size, cles.length, 'aucune clé d’élément en double');
-  assert.deepEqual(S.paquet.elements.filter((e) => !socle.has(e.genre)).map((e) => e.genre).sort(), [...PROVISOIRE_EXEMPLE.genres, ...GENRES_FIXES_EXEMPLE].sort());
+  // The genres of the game system: each one checks its element; none is provisional any more.
+  const duSysteme = S.paquet.elements.filter((e) => !socle.has(e.genre));
+  for (const e of duSysteme) autres.get(e.genre)?.schema.parse(e.donnees);
+  for (const e of duSysteme) if (e.genre === genreCourse.genre) assert.equal(genreCourse.verifier(e.donnees), null, e.cle);
+  assert.deepEqual([...autres.keys()].sort(), [...GENRES_FIXES_EXEMPLE].sort());
+  assert.deepEqual(duSysteme.map((e) => e.genre).sort(), [...PROVISOIRE_EXEMPLE.genres, ...GENRES_FIXES_EXEMPLE].sort());
 });
 
 test('chaque scène a sa mise en place, une seule ; ses sons et ses fichiers sont dans la liste des médias', () => {

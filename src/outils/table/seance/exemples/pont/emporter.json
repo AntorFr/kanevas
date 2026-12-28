@@ -15,11 +15,6 @@
       "forme": 1
     },
     {
-      "cle": "swn/course",
-      "regles": 1,
-      "forme": 1
-    },
-    {
       "cle": "swn/pj",
       "regles": 1,
       "forme": 1
@@ -41,6 +36,11 @@
     },
     {
       "cle": "swn/espace",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/course",
       "regles": 1,
       "forme": 1
     }

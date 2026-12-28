@@ -8,14 +8,13 @@
 // files). The package it gives passes `schemaPaquet`; it is filed as JSON beside the core share (`paquet.json`).
 //
 // ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-// │ PROVISIONAL. The state of one episode is NOT fixed yet: it is fixed with its episode module. Everything this file │
-// │ writes under `swn/course` (state documents, data of commands, sentence templates, measures, public parts, what   │
-// │ an episode shows the table) and the data of the genre `swn/course` follow the EXTRACTS of the session model      │
-// │ (§ 5.5, § 6.5, § 7.5) and nothing more. The slice that fixes a shape rewrites its share here.                    │
-// │ `PROVISOIRE_EXEMPLE` lists them for a test to read.                                                              │
-// │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and │
-// │ the resolved ones (`schemaCombatResolu`); the three rule entities, the ground fight, the space fight, their      │
-// │ commands (`FIXES_EXEMPLE`), and the elements they open on (`GENRES_FIXES_EXEMPLE`).                              │
+// │ NOTHING IS PROVISIONAL ANY MORE. Each episode module has fixed its share: what this file writes under `swn/sol`, │
+// │ `swn/espace` and `swn/course` (state documents, data of commands, sentences, measures, public parts, what an     │
+// │ episode shows the table) comes from the module itself, and the three genres of element have their schema.        │
+// │ `PROVISOIRE_EXEMPLE` stays, empty, for the test that reads it: a new episode module would be named there first.  │
+// │ FIXED, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and the     │
+// │ resolved ones (`schemaCombatResolu`); the three rule entities, the ground fight, the space fight, the race,      │
+// │ their commands (`FIXES_EXEMPLE`), and the elements they open on (`GENRES_FIXES_EXEMPLE`).                        │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 import type { ElementLu, EntreeDecidee, Hasard, Lecture } from '../../../table/seance/contrat.js';
 import { appliquerEcart } from '../../../table/seance/ecarts.js';
@@ -28,6 +27,9 @@ import {
 import type { ParticipantFil, VueTable } from '../../../table/seance/types-fil.js';
 import { espace as moduleEspace, MODULE_ESPACE, type ContexteEspace } from '../espace.js';
 import { ecartsDeclencheur, pnj as modulePnj, type AmorcePnj, type ContextePnj, type EtatPnj } from '../pnj.js';
+import { course as moduleCourse, type VueCourse } from '../course.js';
+import type { EtatCourse, LectureCourse } from '../course-regles.js';
+import type { ElementCourse } from '../elements-course.js';
 import type { CombatResolu, FicheCombat } from '../types-combat.js';
 import type { Profil } from '../types-profil.js';
 import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } from '../vaisseau.js';
@@ -37,8 +39,8 @@ import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } fr
  * them, and the genres of element not yet schematised.
  */
 export const PROVISOIRE_EXEMPLE = {
-  modules: ['swn/course'],
-  genres: ['swn/course'],
+  modules: [] as readonly string[],
+  genres: [] as readonly string[],
   contributions: ['swn/seance', 'swn/personnages'],
 } as const;
 
@@ -46,11 +48,12 @@ export const PROVISOIRE_EXEMPLE = {
  * The modules whose state and commands are FIXED: what this file writes for them comes from the module itself, or a test
  * replays it (`pj.test.ts` checks the states, the start and the two gestures written here; `pnj.ts` and `vaisseau.ts` make the
  * states written here, and their tests play the gestures again; `sol.test.ts` plays the whole ground fight on the core). The entries
- * of the space fight are those `espace.ts` decides, with the dice and the names written here.
+ * of the space fight are those `espace.ts` decides, with the dice and the names written here; `course.ts` writes every entry of the
+ * race here.
  */
-export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace'] as const;
+export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course'] as const;
 /** The genres of element of the tool that have their schema. */
-export const GENRES_FIXES_EXEMPLE = ['swn/rencontre', 'swn/engagement'] as const;
+export const GENRES_FIXES_EXEMPLE = ['swn/rencontre', 'swn/engagement', 'swn/course'] as const;
 
 // ───────────────────────────────────────────────────────────── keys
 
@@ -231,7 +234,29 @@ const DEPARTS = {
 
 // ───────────────────────────────────────────────────────────── the elements the game system brings (PROVISIONAL shapes)
 
-/** The elements of the three genres the tool brings, after § 7.5 of the session model. PROVISIONAL: these genres have no schema yet. */
+/** The race of the example, as its genre checks it (`schemaElementCourse`). */
+const ELEMENT_COURSE: ElementCourse = {
+  titre: 'La course des épaves',
+  bareme: [5, 3, 1], zero_pv: { points: 2, pv: 5 },
+  concurrents: [
+    { cle: 'colibri', nom: 'Le Colibri', source: { participant: COLIBRI }, a_nous: true },
+    { cle: 'mante', nom: 'La Mante', source: { combat: 'la-mante' }, bonus_course: 1, profil: 'champion' },
+    { cle: 'butor', nom: 'Le Butor', source: { combat: 'le-butor' }, seul: true },
+  ],
+  etapes: [
+    { cle: 'carcasse', titre: 'La carcasse du cargo', court: 'Cargo', scene: SCENES.sillage, lire: 'La coque éventrée d’un cargo barre le passage : la contourner, ou passer dedans.', obstacle: 'la carcasse', drapeaux: {}, routes: [{ cle: 'large', nom: 'Au large', bonus: 0 }, { cle: 'dedans', nom: 'Dedans', bonus: 2, choc: 12 }] },
+    { cle: 'nuee', titre: 'La nuée', court: 'Nuée', scene: SCENES.sillage, infos: 'Les débris fins aveuglent les capteurs.', drapeaux: { aveugle: true, caisses: 2 }, routes: [{ cle: 'large', nom: 'Au large', bonus: 0 }] },
+  ],
+  cartes: [
+    { cle: 'poussee', nom: 'Poussée', texte: '+2 au jet de course de cette étape.', effet: { t: 'jet', n: 2 } },
+    { cle: 'ecran-de-debris', nom: 'Écran de débris', texte: '+2 de CA jusqu’à la fin de l’étape.', effet: { t: 'ca', n: 2 } },
+  ],
+};
+
+/**
+ * The elements of the three genres the tool brings, after § 7.5 of the session model. PROVISIONAL, but for the race: the two
+ * others have no schema yet.
+ */
 const ELEMENTS: ElementPaquet[] = [
   {
     cle: SOL, genre: 'swn/rencontre', section: 'le-relais-kestrel', position: 100, forme: 1, version: 1,
@@ -258,19 +283,7 @@ const ELEMENTS: ElementPaquet[] = [
   },
   {
     cle: COURSE, genre: 'swn/course', section: 'le-sillage', position: 102, forme: 1, version: 1,
-    donnees: {
-      bareme: [5, 3, 1], zero_pv: { points: -2, pv: 5 }, patrouille: 0,
-      concurrents: [
-        { cle: 'colibri', nom: 'Le Colibri', source: { participant: COLIBRI }, a_nous: true },
-        { cle: 'mante', nom: 'La Mante', source: { combat: 'la-mante' }, bonus_course: 1 },
-        { cle: 'butor', nom: 'Le Butor', source: { combat: 'le-butor' } },
-      ],
-      etapes: [
-        { cle: 'carcasse', titre: 'La carcasse du cargo', court: 'Cargo', scene: SCENES.sillage, lire: 'La coque éventrée d’un cargo barre le passage : la contourner, ou passer dedans.', drapeaux: [], routes: [{ cle: 'large', bonus: 0 }, { cle: 'dedans', bonus: 2, choc: '4d6' }] },
-        { cle: 'nuee', titre: 'La nuée', court: 'Nuée', scene: SCENES.sillage, infos: 'Les débris fins aveuglent les capteurs.', drapeaux: ['a-l-aveugle'], routes: [{ cle: 'large', bonus: 0 }] },
-      ],
-      cartes: [{ cle: 'poussee', nom: 'Poussée', texte: '+2 au prochain jet de course.' }, { cle: 'ecran-de-debris', nom: 'Écran de débris', texte: 'Le suivant perd son bonus de route.' }],
-    },
+    donnees: ELEMENT_COURSE,
   },
 ];
 
@@ -563,66 +576,82 @@ const COMBAT_SPATIAL: GesteExemple[] = [
   [{ sorte: 'table/socle:episode_clore', episode: ACCROCHAGE, donnees: { cle: ACCROCHAGE }, ecarts: [val(FIL, `/episodes/${ACCROCHAGE}/statut`, 'fini')], dit: { modele: 'socle.episode_clore', donnees: { titre: 'Accrochage dans le sillage' } }, phrase: 'Épisode fini : Accrochage dans le sillage.' }],
 ];
 
-const concurrent = (nom: string, pv: number, armure: number, aNous: boolean) => ({ nom, a_nous: aNous, points: 0, chauffe: 0, pv, pv_max: pv, armure, main: [], crises: [], effets: [], route: null, jet: null, choc: null });
-/** The race as `naitre` lays it: nobody engaged yet. It keeps its OWN copies of the competitors and writes no ship entity. */
-const COURSE_DEPART = { phase: 'preparation', etape: 0, pas: 0, v: {}, pioche: ['poussee', 'ecran-de-debris'], patrouille: 0, classement: [] };
-const CLASSEMENT = [{ concurrent: 'mante', nom: 'La Mante', points: 5 }, { concurrent: 'butor', nom: 'Le Butor', points: 3 }, { concurrent: 'colibri', nom: 'Le Colibri', points: 1 }];
+/**
+ * The race, WRITTEN BY ITS MODULE: each gesture below goes through `course.decider`, on the state the ones before left, with
+ * the dice and the names said here. It reads its element, the ship of the players as the space fight leaves it (14 hit
+ * points of 20) and the resolved sheets; it writes in its own space alone.
+ */
+const course = (() => {
+  const participants: Record<string, ParticipantFil> = { ...PARTICIPANTS_EXEMPLE, ...NES };
+  const colibri = etatVaisseau(AMORCE_COLIBRI);
+  const etats: Record<string, unknown> = { [FIL]: { scene: SCENES.sillage }, [entite(COLIBRI)]: { ...colibri, coque: { pv: 14 } } };
+  const lecture = {
+    etat: (espace: string) => etats[espace], espaces: (prefixe: string) => Object.keys(etats).filter((e) => e.startsWith(prefixe)), participant: (cle: string) => participants[cle],
+    element: (cle: string) => { const e = ELEMENTS.find((x) => x.cle === cle); return e && { cle, genre: e.genre, forme: e.forme, donnees: e.donnees }; },
+    systeme: { combats_resolus: COMBATS_RESOLUS_EXEMPLE }, le: '2030-01-09T21:00:00.000Z',
+  } as unknown as LectureCourse;
+  const ne = moduleCourse.naitre!(lecture, { cle: COURSE, genre: 'swn/course', forme: 1, donnees: ELEMENT_COURSE } as never, undefined as never);
+  let etat = ne.etat;
+  let nom = 310;
+  return {
+    depart: ne.etat,
+    etat: () => etat,
+    vue: () => moduleCourse.vue(etat, lecture) as VueCourse,
+    /** One gesture; `des` are its dice, in order, as [faces, value]. */
+    jouer(commande: string, donnees: Record<string, unknown>, plus: { pour?: string; des?: [number, number][] } = {}): GesteExemple {
+      etats[E_COURSE] = etat;
+      const des = [...(plus.des ?? [])];
+      const cles: string[] = [];
+      const r = moduleCourse.decider(lecture, {
+        sorte: `swn/course:${commande}`, forme: 1, espace: E_COURSE, donnees, ou: { episode: COURSE, scene: SCENES.sillage },
+        acteur: { compte: 1, role: 'mj', porte: 'ecran', ...(plus.pour ? { pour: plus.pour } : {}) },
+      }, {
+        reel: () => { const [faces, valeur] = des.shift() ?? [0, 0]; if (faces === 0) throw new Error(`example: « ${commande} » asks for a die that is not written`); return (valeur - 0.5) / faces; },
+        cle: () => { nom += 1; cles.push(nomTireExemple(nom)); return cles[cles.length - 1]!; },
+      });
+      if ('refus' in r || r.suites || des.length > 0) throw new Error(`example: « ${commande} » does not play as written: ${JSON.stringify(r)}`);
+      return r.entrees.map((e, i): EntreeExemple => {
+        for (const x of e.ecarts) {
+          const plie = appliquerEcart(etat, x);
+          if ('impossible' in plie) throw new Error(`example: ${x.chemin}: ${plie.impossible}`);
+          etat = plie.doc as EtatCourse;
+        }
+        const { sorte, forme, donnees: d, ecarts, jets, mesures, dit, ou, annulable } = e;
+        const qui = [plus.pour, ...Object.values(dit?.donnees ?? {})].filter((x): x is string => typeof x === 'string' && Object.hasOwn(participants, x));
+        return dans(COURSE, {
+          sorte, forme, donnees: d, ecarts, annulable, phrase: dit ? moduleCourse.dire(dit, noms(...qui)) : '',
+          ...(plus.pour && i === 0 ? { pour: plus.pour } : {}), ...(i === 0 && cles.length > 0 ? { cles } : {}),
+          ...(jets ? { jets } : {}), ...(mesures ? { mesures } : {}), ...(dit ? { dit } : {}), ...(ou?.repere ? { repere: ou.repere } : {}),
+          ...(e.public ? { public: e.public as NonNullable<EntreeExemple['public']> } : {}), ...(qui.length > 0 ? { noms: noms(...qui) } : {}),
+        });
+      });
+    },
+  };
+})();
 
 /** The race, up to the start of its first stage. */
 const COURSE_DEBUT: GesteExemple[] = [
-  gesteEpisodeCreer({ cle: COURSE, module: 'swn/course', forme: 1, element: COURSE, titre: 'La course des épaves', scene: SCENES.sillage, etat: COURSE_DEPART }),
-  [dans(COURSE, {
-    sorte: 'swn/course:engager', donnees: { concurrents: ['colibri', 'mante', 'butor'] }, annulable: 'repere',
-    ecarts: [val(E_COURSE, '/v/colibri', concurrent('Le Colibri', 20, 5, true)), val(E_COURSE, '/v/mante', concurrent('La Mante', 25, 5, false)), val(E_COURSE, '/v/butor', concurrent('Le Butor', 12, 2, false))],
-    dit: { modele: 'swn.course.engages', donnees: { concurrents: 3 } }, phrase: 'Trois concurrents engagés : Le Colibri, La Mante, Le Butor.',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:route', pour: COLIBRI, donnees: { concurrent: 'colibri', route: 'dedans' }, annulable: 'repere',
-    ecarts: [val(E_COURSE, '/v/colibri/route', 'dedans')],
-    public: { table: { modele: 'swn.course.route', donnees: { concurrent: 'colibri', route: 'dedans' } } },
-    dit: { modele: 'swn.course.route', donnees: { concurrent: 'colibri', route: 'dedans' } }, noms: noms(COLIBRI), phrase: 'Le Colibri prend la route « dedans ».',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:partir', donnees: {}, repere: 'etape-1', annulable: 'dernier',
-    ecarts: [val(E_COURSE, '/etape', 1), val(E_COURSE, '/phase', 'jets')],
-    public: { table: { modele: 'swn.course.etape', donnees: { etape: 1, titre: 'La carcasse du cargo' } } },
-    dit: { modele: 'swn.course.etape', donnees: { etape: 1 } }, phrase: 'Étape 1 : La carcasse du cargo.',
-  })],
+  gesteEpisodeCreer({ cle: COURSE, module: 'swn/course', forme: 1, element: COURSE, titre: ELEMENT_COURSE.titre, scene: SCENES.sillage, etat: course.depart, alias: { [COLIBRI]: nomTireExemple(39) } }),
+  course.jouer('engager', { concurrents: ['colibri', 'mante', 'butor'] }, { des: [[8, 4], [8, 3]] }),
+  course.jouer('initiative', { concurrent: 'colibri', de: 2 }, { pour: COLIBRI }),
+  course.jouer('route', { concurrent: 'colibri', route: 'dedans' }, { pour: COLIBRI }),
+  course.jouer('partir', {}),
 ];
 
-/** The first stage of the race: a race roll said at the table with its shock, the rolls of the GM's ships, the ranking. */
+/**
+ * The first stage of the race: the rolls of the GM's ships, a race roll said at the table with its shock, which brings the
+ * ranking, and its validation.
+ */
 const COURSE_ETAPE_1: GesteExemple[] = [
-  [dans(COURSE, {
-    sorte: 'swn/course:jeter', pour: COLIBRI, donnees: { concurrent: 'colibri', total: 9 }, annulable: 'repere',
-    jets: [
-      { cle: 'course', formule: '2d6+2', des: null, total: 9, source: 'table', seuil: 12 },
-      { cle: 'choc', formule: '4d6', des: [de(6, 3), de(6, 6), de(6, 1), de(6, 4)], bonus: 0, total: 14, source: 'app' },
-    ],
-    ecarts: [
-      val(E_COURSE, '/v/colibri/jet', { saisi: 9, mods: 2, total: 11, seuil: 12 }), val(E_COURSE, '/v/colibri/choc', { brut: 14, net: 9 }),
-      nb(E_COURSE, '/v/colibri/pv', -9, [0, { chemin: '/v/colibri/pv_max' }]),
-    ],
-    mesures: [{ nom: 'swn.course.pv_perdus', valeur: 9, sujet: 'colibri', ecart: 2 }],
-    public: { table: { modele: 'swn.course.jet', donnees: { concurrent: 'colibri', passe: false } }, soi: { [COLIBRI]: { modele: 'swn.course.choc', donnees: { perdu: 9, reste: 11 } } } },
-    dit: { modele: 'swn.course.jet_et_choc', donnees: { concurrent: 'colibri', total: 11, seuil: 12, perdu: 9 } }, noms: noms(COLIBRI), phrase: 'Le Colibri : jet de course 11 (seuil 12), choc, −9 PV.',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:jets_lancer', donnees: {}, annulable: 'repere',
-    jets: [
-      { cle: 'course.mante', formule: '2d6+6', des: [de(6, 4), de(6, 3)], bonus: 6, total: 13, source: 'app', seuil: 10 },
-      { cle: 'course.butor', formule: '2d6+6', des: [de(6, 2), de(6, 3)], bonus: 6, total: 11, source: 'app', seuil: 10 },
-    ],
-    ecarts: [val(E_COURSE, '/v/mante/jet', { saisi: 13, mods: 0, total: 13, seuil: 10 }), val(E_COURSE, '/v/butor/jet', { saisi: 11, mods: 0, total: 11, seuil: 10 })],
-    dit: { modele: 'swn.course.jets_du_mj', donnees: { jets: 2 } }, phrase: 'Jets de course du MJ : La Mante 13, Le Butor 11.',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:valider', donnees: {}, annulable: 'dernier',
-    ecarts: [nb(E_COURSE, '/v/mante/points', 5), nb(E_COURSE, '/v/butor/points', 3), nb(E_COURSE, '/v/colibri/points', 1), val(E_COURSE, '/classement', CLASSEMENT), val(E_COURSE, '/phase', 'classement')],
-    mesures: [{ nom: 'swn.course.points', valeur: 5, sujet: 'mante', ecart: 0 }, { nom: 'swn.course.points', valeur: 3, sujet: 'butor', ecart: 1 }, { nom: 'swn.course.points', valeur: 1, sujet: 'colibri', ecart: 2 }],
-    public: { table: { modele: 'swn.course.classement', donnees: { etape: 1, classement: CLASSEMENT.map((c) => ({ nom: c.nom, points: c.points })) } } },
-    dit: { modele: 'swn.course.classement', donnees: { etape: 1, premier: 'mante' } }, phrase: 'Étape 1 validée : La Mante 5, Le Butor 3, Le Colibri 1.',
-  })],
+  course.jouer('phase', { vers: 'jets' }),
+  course.jouer('jeter', { concurrent: 'mante' }, { des: [[6, 4], [6, 3]] }),
+  course.jouer('jeter', { concurrent: 'butor' }, { des: [[6, 2], [6, 3]] }),
+  course.jouer('jeter', { concurrent: 'colibri', total: 9 }, { pour: COLIBRI, des: [[6, 3], [6, 6], [6, 1], [6, 4]] }),
+  course.jouer('valider', {}),
 ];
+/** The ranking the race publishes at the end of its first stage. */
+const VUE_COURSE = course.vue();
+const CLASSEMENT = VUE_COURSE.classement.map(({ nom, points }) => ({ nom, points }));
 
 /** What the device plays under the lease, between the two gestures of the core: a character loses hit points. */
 const SUITE_PV: GesteExemple[] = [[{
@@ -660,7 +689,7 @@ const ANNUAIRE = {
  *
  * - `combat`: an image, the alert, a counter per character, and the order of the ground fight over it. The squad is a
  *   shape (its alias, no name, no image); no hit point, no figure the table does not see.
- * - `course`: the own view of the race.
+ * - `course`: the own view of the race, as its module makes it (`schemaVueCourse`).
  * - `fin`: the screen at the end of the package: the race board, alone, its ranking read from the race, `note_mj` left out.
  * - `suite`: the screen after what the device played: the image of the scene again, and its counter.
  */
@@ -683,12 +712,12 @@ const VUES: Record<string, VueTable> & { fin: VueTable; suite: VueTable } = {
   },
   course: {
     v: 1,
-    vue: { genre: 'episode', module: 'swn/course', donnees: { etape: 1, titre: 'La carcasse du cargo', phase: 'classement', classement: CLASSEMENT.map((c) => ({ nom: c.nom, points: c.points })) } },
+    vue: { genre: 'episode', module: 'swn/course', donnees: VUE_COURSE },
     calques: {}, annuaire: {}, efface: [], calme: false,
   },
   fin: {
     v: 1,
-    vue: { genre: 'artefact', artefact: 'tableau-de-course', reglages: { titre: 'Course des épaves' }, etat: { classement: CLASSEMENT.map((c) => ({ nom: c.nom, points: c.points })), tour: 1 } },
+    vue: { genre: 'artefact', artefact: 'tableau-de-course', reglages: { titre: 'Course des épaves' }, etat: { classement: CLASSEMENT, tour: 1 } },
     calques: {}, annuaire: {}, efface: [], calme: false,
   },
   suite: {

@@ -26,15 +26,15 @@ const TOUT = [...EN_LIGNE, ...SUR_APPAREIL];
 const lue = (l: LigneJournal) => { assert.ok(!('illisible' in l)); return l; };
 
 /**
- * The entries one gesture wrote: the mother the command became, and what the core or the module wrote with it. A gesture that
- * names its cause in the one before it is the next command, not a daughter.
+ * The entries one gesture wrote: the mother the command became, and what the core or the module wrote with it, at the same hour. A
+ * gesture that names its cause in the one before it is the next command, not a daughter.
  */
 function gestes(lots: readonly CommandeEnvoyee[][], lignes: readonly Ligne[]): { commandes: CommandeEnvoyee[]; lignes: Ligne[] }[] {
   let i = 0;
   return lots.map((commandes, n) => {
     const debut = i;
     i += 1;
-    while (i < lignes.length && lignes[i]!.entree.cause === lignes[debut]!.entree.id && lignes[i]!.entree.sorte !== lots[n + 1]?.[0]!.sorte) i += 1;
+    while (i < lignes.length && lignes[i]!.entree.cause === lignes[debut]!.entree.id && lignes[i]!.entree.le === lignes[debut]!.entree.le && lignes[i]!.entree.sorte !== lots[n + 1]?.[0]!.sorte) i += 1;
     assert.equal(lignes[debut]!.entree.sorte, commandes[0]!.sorte);
     return { commandes, lignes: lignes.slice(debut, i) };
   });
