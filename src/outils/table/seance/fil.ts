@@ -5,7 +5,7 @@ import { direFil } from './dire.js';
 import type { Ecart } from './ecarts.js';
 import {
   artefactDe, avancer, calquer, compter, coteJoueurs, couperSons, de, departArtefact, ecranActuel, elementDe, elementsDe, jouerEffets,
-  miseEnPlaceDe, montrer, nomFichier, nomPublic, poser, reglerArtefact, segment, sonner, sorteFil,
+  miseEnPlaceDe, montrer, nomFichier, nomPublic, poser, reglerArtefact, rendreOutil, segment, sonner, sorteFil,
   type EffetsJoues, type Fait, type OutilFil, type PreparationFil,
 } from './effets.js';
 import {
@@ -129,6 +129,7 @@ function nommerVue(p: PreparationFil, etat: EtatFil, vue: Vue): Record<string, u
     case 'carte': return { nom: vue.carte };
     case 'episode': return { nom: titreEpisode(p, etat, vue.episode) };
     case 'artefact': return { nom: artefactDe(p, vue.artefact)?.manifeste.nom ?? vue.artefact };
+    case 'outil': { const rendu = rendreOutil(p, vue.module, vue.reglages); return 'nom' in rendu ? { nom: rendu.nom } : {}; }
   }
 }
 

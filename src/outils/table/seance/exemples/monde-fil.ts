@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { ModuleSeance } from '../contrat.js';
-import type { OutilFil, PreparationFil } from '../effets.js';
+import type { OutilFil, PreparationFil, VueOutil } from '../effets.js';
 import { moduleFil } from '../fil.js';
 import { assemblerRegles, type Regles } from '../frontiere.js';
 import { MODULES_ESSAI, Partie, type Duel } from '../monde-noyau.js';
@@ -41,6 +41,20 @@ const duel: ModuleSeance<Duel> = {
   },
 };
 
+/** The drawing it brings to the players' screen: a plan of one place. One place is not for them, one makes it fail, one says too much. */
+export const PLAN = 'essai/plan';
+const plan: VueOutil = {
+  module: PLAN,
+  reglages: z.strictObject({ lieu: z.string(), note: z.string().optional() }),
+  donnees: z.strictObject({ lieu: z.string() }),
+  rendre: (_part, reglages) => {
+    const { lieu, note } = reglages as { lieu: string; note?: string };
+    if (lieu === 'crypte') return null;
+    if (lieu === 'panne') throw new Error('broken on purpose');
+    return { nom: `Plan : ${lieu}`, donnees: { lieu, ...(lieu === 'bavard' ? { note } : {}) } };
+  },
+};
+
 /** What the invented tool brings. */
 export const outilEssai = (plus: { duel?: Partial<ModuleSeance<Duel>> } = {}): OutilFil => ({
   modules: [MODULES_ESSAI.heros, MODULES_ESSAI.figurant, { ...duel, ...plus.duel } as unknown as ModuleSeance],
@@ -55,6 +69,7 @@ export const outilEssai = (plus: { duel?: Partial<ModuleSeance<Duel>> } = {}): O
     effet: 'essai/blesser', schema: z.strictObject({ effet: z.literal('essai/blesser'), sur: z.string() }),
     appliquer: (_l, e) => ({ ecarts: [{ espace: 'fil', chemin: `/marques/${(e as { sur: string }).sur}/touche`, g: 'valeur', apres: 'rate' }] }),
   }],
+  vues: [plan],
 });
 
 /** The preparation of the example session; `plus` replaces a part of it. */

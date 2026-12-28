@@ -6,7 +6,7 @@ import type { Auteur } from './appliquer.js';
 import { verifierModuleSeance } from './contrat.js';
 import { phrase } from './dire.js';
 import type { Entree } from './entree.js';
-import { DORIAN, EMBUSCADE, ILSE, MINA, TEO, VENUS, VIGILES, fil, partieFil, preparationEssai, reglesFil } from './exemples/monde-fil.js';
+import { DORIAN, EMBUSCADE, ILSE, MINA, PLAN, TEO, VENUS, VIGILES, fil, partieFil, preparationEssai, reglesFil } from './exemples/monde-fil.js';
 import { ARTEFACT_EXEMPLE } from './exemples/seance-exemple.js';
 import { moduleFil, type VueJoueurFil } from './fil.js';
 import { hasardRejoue } from './hasard.js';
@@ -106,6 +106,24 @@ test('masquer et remettre l\'écran', () => {
   joue(p, 'remettre_ecran');
   assert.deepEqual(etat(p).ecran, avant);
   assert.equal(p.refus(fil('remettre_ecran')), 'rien_a_remettre');
+});
+
+test('le dessin d\'un outil garde l\'écran d\'avant, et « remettre » le rend ; ce qui n\'est pas pour les joueurs est refusé', () => {
+  const p = auQuai();
+  const avant = etat(p).ecran;
+  const plan = (reglages: object, module = PLAN) => fil('montrer', { vue: { genre: 'outil', module, reglages } });
+  assert.equal(p.refus(plan({ lieu: 'cale' }, 'essai/absent')), 'vue_inconnue');
+  assert.equal(p.refus(plan({ lieu: 3 })), 'reglages_invalides');
+  assert.equal(p.refus(plan({ lieu: 'crypte' })), 'rien_a_montrer');
+  assert.equal(p.refus(plan({ lieu: 'panne' })), 'vue_en_panne');
+  assert.equal(p.refus(plan({ lieu: 'bavard', note: 'secret' })), 'vue_en_panne');
+  assert.deepEqual(etat(p).ecran, avant);
+
+  p.jouer(plan({ lieu: 'cale' }));
+  p.jouer(plan({ lieu: 'pont' }));
+  assert.deepEqual(etat(p).ecran, { ...avant, vue: { genre: 'outil', module: PLAN, reglages: { lieu: 'pont' } }, garde: { vue: avant.vue, calques: avant.calques } });
+  joue(p, 'remettre_ecran');
+  assert.deepEqual(etat(p).ecran, avant);
 });
 
 test('calque, son, sons_couper, jalon', () => {

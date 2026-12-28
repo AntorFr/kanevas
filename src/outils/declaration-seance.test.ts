@@ -107,6 +107,16 @@ test('un outil peut dire d\'un participant qu\'il est du côté des joueurs, et 
   refus(contribution({ rafraichir: [] as never }), /rafraichir/);
 });
 
+test('une vue apportée porte la clé de son module, une fois, et publie des données au schéma fermé', () => {
+  const vue = { module: 'jeu/plan', reglages: z.strictObject({ lieu: z.string() }), donnees: z.strictObject({ lieu: z.string() }), rendre: () => null, lire: () => null };
+  verifierDeclaration(jeu(contribution({ vues: [vue] })));
+  refus(contribution({ vues: [vue, vue] }), /duplicate view/);
+  refus(contribution({ vues: [{ ...vue, module: 'autre/plan' }] }), /view autre\/plan is not under jeu\//);
+  // Open, the schema would let through a field nobody meant for the players.
+  refusZod(contribution({ vues: [{ ...vue, donnees: z.object({ lieu: z.string() }) }] }));
+  refusZod(contribution({ vues: [{ ...vue, lire: undefined as never }] }));
+});
+
 test('un effet apporté porte son propre littéral, et ne reprend pas un nom du socle', () => {
   const appliquer = () => ({ ecarts: [] });
   refus(contribution({ genresEffet: [{ effet: 'jeu/lumiere', schema: z.strictObject({ effet: z.literal('jeu/brume') }), appliquer }] }), /does not carry its own literal/);

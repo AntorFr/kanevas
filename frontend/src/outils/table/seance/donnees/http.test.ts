@@ -125,7 +125,7 @@ test('chaque adresse que la page appelle est une route nommée par les contrats,
     ['GET', a.seances()], ['GET', a.seances('apres')], ['GET', a.seance('soir')], ['PUT', a.seance('soir')], ['DELETE', a.seance('soir')],
     ['GET', a.jeu('soir')], ['GET', a.etats('soir')], ['GET', a.etats('soir', ['fil', 'entite:pj.a'])], ['GET', a.versions('soir')],
     ['GET', a.flux('soir')], ['GET', a.flux('soir', true)], ['GET', a.preparation('soir')], ['GET', a.reserve('soir')], ['GET', a.manques('soir')],
-    ['GET', a.journal('soir')], ['POST', a.commandes('soir')],
+    ['GET', a.journal('soir')], ['POST', a.commandes('soir')], ['PUT', a.direct('soir')],
     ['PUT', a.composition('soir', 'scenarios')], ['PUT', a.composition('soir', 'scenes')], ['PUT', a.composition('soir', 'participants')],
     ['PUT', a.confie('soir', 'heros.ilse-varn')], ['GET', a.vue('soir')], ['GET', a.vue('soir', true)], ['GET', a.mediaVue('soir', 'jlm3tvui0')],
     ['GET', a.artefactVue('soir', 'tableau', 'images/fond.png')],
@@ -135,7 +135,7 @@ test('chaque adresse que la page appelle est une route nommée par les contrats,
   ];
   // Every function of `adressesSeance` is called above: an address added tomorrow must be named too.
   assert.deepEqual(Object.keys(a).sort(), [
-    'artefact', 'artefactVue', 'artefacts', 'commandes', 'composition', 'confie', 'element', 'elements', 'etats', 'fichierArtefact', 'flux', 'jeu', 'journal',
+    'artefact', 'artefactVue', 'artefacts', 'commandes', 'composition', 'confie', 'direct', 'element', 'elements', 'etats', 'fichierArtefact', 'flux', 'jeu', 'journal',
     'manques', 'mediaVue', 'preparation', 'reserve', 'seance', 'seances', 'versions', 'vue',
   ]);
   for (const [methode, adresse] of appelees) {

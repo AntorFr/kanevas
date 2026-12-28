@@ -262,12 +262,14 @@ export type ResultatCommandes = LotReponse;
  * - `versions`: the new version of every state document that changed, by space (`fil`, `entite:<key>`, `episode:<key>`).
  *   A space that appears here for the first time was just created. The journal changed whenever this is not empty.
  * - `seance`: the header, the lease or the composition of the session changed: read `lireSeance()` again.
+ * - `vue`: what the players see moved without a gesture of play (`montrerEnDirect`): read `lireVue()` again, and nothing else.
  * - `preparation`: scenes, elements, participants expected or what is missing changed: read `lirePreparation()` again.
  */
 export interface Changement {
   versions: Readonly<Record<string, number>>;
   seance: boolean;
   preparation: boolean;
+  vue?: true;
 }
 
 // ───────────────────────────────────────────────────────── the access of the one who leads
@@ -307,6 +309,13 @@ export interface AccesSeance {
    * `indisponible`; in every case NOTHING was written.
    */
   commander(commandes: readonly CommandeEnvoyee[], options?: { attendus?: Readonly<Record<string, number>> }): Promise<ResultatCommandes>;
+  /**
+   * What the drawing of a tool shows the players right now (view of genre `outil`), while the GM moves it: the last one wins,
+   * nothing is journalled nor filed, and it holds only while the thread shows the drawing of `module` (`EnDirect`, `vue.ts`). The
+   * players receive what the tool makes PUBLIC of it, as for `lireVue`. Resolves once handed over, so that the caller sends the next
+   * one after; the caller also says how often. Whoever follows is told, for the previews.
+   */
+  montrerEnDirect(module: string, reglages: Record<string, unknown>): Promise<void>;
   /**
    * Follows the session: `surChangement` is called after every change, the gestures of this very access included. Returns
    * the function that stops following. Online it is the GM's stream; in the app, the page's own writes.

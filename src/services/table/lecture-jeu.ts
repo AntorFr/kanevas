@@ -13,6 +13,7 @@ import { introuvable } from '../erreurs.js';
 import { ouvrirFichierParReference } from '../fichiers.js';
 import { sonsDeSection } from '../sons.js';
 import type { Acteur } from '../types.js';
+import { directDeSeance } from './direct.js';
 import { sectionsDeSeance } from './elements.js';
 import { lecteurDe, lireDocuments, type Lecteur, type LigneSeance } from './etats.js';
 import { bailActif, scenariosDe } from './gardes.js';
@@ -108,7 +109,7 @@ function piecesPour(etats: Etats, regles: Regles, tenus: readonly Tenu[]): NonNu
 function vueDuLecteur(db: Db, acteur: Acteur, lecteur: Lecteur, affichage: boolean): { lue: VueLue; medias: VueConstruite['medias'] } {
   const { regles, preparation } = monterJeu(db, acteur, lecteur.seance);
   const etats = lireDocuments(db, lecteur.seance.id);
-  const { vue, medias } = construireVue({ etats, regles, preparation });
+  const { vue, medias } = construireVue({ etats, regles, preparation, direct: directDeSeance(db, lecteur.seance.id) });
   return { lue: affichage || lecteur.mj ? { vue } : { vue, pour: piecesPour(etats, regles, lecteur.tenus) }, medias };
 }
 

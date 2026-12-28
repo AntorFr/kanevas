@@ -17,6 +17,7 @@ import { FauteModule, documentDe, type Etats, type Regles } from '../../../../..
 import type { Paquet, StatutSeance } from '../../../../../../src/outils/table/seance/paquet';
 import type { LigneJournal } from '../../../../../../src/outils/table/seance/portes';
 import type { EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
+import { directDe, type EnDirect } from '../../../../../../src/outils/table/seance/vue';
 import { refusDuPont, type PartieLocale } from './contrat';
 import { lireEtatsEnTexte, relireJournal, type ContenuDepot, type Depot, type GesteARanger } from './depot';
 import { hasardDuNavigateur } from './hasard';
@@ -34,7 +35,7 @@ export interface Jeu {
    * What the players see, built from the states, with the print of the file behind each token of the view. A file that is not
    * in the package is left out: the screen draws the name without its image.
    */
-  vue(etats: Etats): { vue: VueTable; medias: Record<string, string> };
+  vue(etats: Etats, direct?: EnDirect | null): { vue: VueTable; medias: Record<string, string> };
   /** The sentence of an entry; `null` when nobody can say it (its kind is then shown). */
   phrase?(entree: Entree, noms: Noms): string | null;
   /** What was read outside for a batch that needs it (`LectureSocle.apport`): in the app, the opening alone, for the tests. */
@@ -118,6 +119,8 @@ export function accesMoteur(options: OptionsMoteur): AccesSeance {
   let mediasVue: Record<string, string> = {};
   let archives: ReadonlyMap<string, string> = new Map();
   let montree = '';
+  /** What the GM moves live on the players' screen; in memory only. */
+  let direct: EnDirect | null = null;
   let ferme = false;
   const suiveurs = new Set<(c: Changement) => void>();
   const abonnesEtat = new Set<() => void>();
@@ -177,7 +180,7 @@ export function accesMoteur(options: OptionsMoteur): AccesSeance {
   function montrer(m: Memoire): void {
     if (ferme) return;
     try {
-      const { vue, medias } = m.jeu.vue(m.seance.etats);
+      const { vue, medias } = m.jeu.vue(m.seance.etats, direct);
       mediasVue = medias;
       const cle = vue.vue.genre === 'artefact' ? vue.vue.artefact : null;
       const archive = cle === null ? undefined : archives.get(cle);
@@ -307,11 +310,19 @@ export function accesMoteur(options: OptionsMoteur): AccesSeance {
     }),
     lireJournal: (demande = {}) => lire((m) => pageDuJournal(m, demande)),
     lireVue: () => lire((m) => {
-      const { vue, medias } = m.jeu.vue(m.seance.etats);
+      const { vue, medias } = m.jeu.vue(m.seance.etats, direct);
       mediasVue = medias;
       return { vue };
     }),
     commander: (commandes, { attendus = {} } = {}) => enFile(() => jouer(commandes, attendus)).catch((e: unknown) => { throw enErreur(e); }),
+    montrerEnDirect: (module, reglages) => lire((m) => {
+      const vue = (documentDe(m.seance.etats, 'fil')?.etat as EtatFil | undefined)?.ecran.vue;
+      const pose = vue ? directDe(vue, module, reglages) : null;
+      if (!pose) return;
+      direct = pose;
+      montrer(m);
+      annoncer({ versions: {}, seance: false, preparation: false, vue: true });
+    }),
     suivre(f) { const suiveur = (c: Changement) => f(c); suiveurs.add(suiveur); return () => void suiveurs.delete(suiveur); },
     adresseMedia: (ref) => depot.adresseMedia(ref),
     adresseMediaVue: (jeton) => depot.adresseMedia(Object.hasOwn(mediasVue, jeton) ? mediasVue[jeton]! : jeton),

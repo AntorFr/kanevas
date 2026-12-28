@@ -21,7 +21,7 @@ before(async () => { w = await mondeTable(); await w.ouvrir(); await w.jouer({ s
 after(() => w.app.close());
 
 /** The routes of the screens alone: to be told at once, and to play. */
-const ECRANS = ['GET /seances/:cle/flux', 'POST /seances/:cle/commandes'];
+const ECRANS = ['GET /seances/:cle/flux', 'POST /seances/:cle/commandes', 'PUT /seances/:cle/direct'];
 
 /** Every route the token door lays, with an address that answers the GM. */
 const adresses = () => ROUTES_SEANCE.filter((r) => !ECRANS.includes(`${r.methode} ${r.chemin}`)).map((r) => [r.methode, r.chemin

@@ -102,6 +102,7 @@ test('les sept effets du socle : un exemple accepté chacun, un effet inconnu re
   const mauvais: object[] = [
     { effet: 'lumiere', teinte: 'rouge' },
     { effet: 'montrer' },
+    { effet: 'montrer', vue: { genre: 'outil', module: 'essai/plan', reglages: {} } },
     { effet: 'son', lecture: 'radio', son: 'sirene' },
     { effet: 'son', lecture: 'musique', son: 'port-de-nuit', gain_db: 40 },
     { effet: 'sons_couper', lectures: ['bruitage'] },

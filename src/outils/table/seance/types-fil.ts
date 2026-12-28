@@ -39,10 +39,22 @@ export const schemaJetDemande = z.strictObject({
 export type JetDemande = z.infer<typeof schemaJetDemande>;
 
 /** The genres of what the players' screen shows right now (§ 8.1). The list is a union: it grows without a migration. */
-export const GENRES_VUE = ['rien', 'image', 'portrait', 'titre', 'compteur', 'carte', 'episode', 'artefact'] as const;
+export const GENRES_VUE = ['rien', 'image', 'portrait', 'titre', 'compteur', 'carte', 'episode', 'artefact', 'outil'] as const;
 /** The genre of the view shown (§ 8.1). */
 export type GenreVue = (typeof GENRES_VUE)[number];
 
+/** What a prepared element may show; `schemaVue` says each genre. */
+const vuesPreparees = [
+  z.strictObject({ genre: z.literal('rien') }),
+  z.strictObject({ genre: z.literal('image'), image: cle, titre: z.string().min(1).max(200).optional() }),
+  z.strictObject({ genre: z.literal('portrait'), participant: refParticipant().optional(), fiche: cle.optional() })
+    .refine((v) => (v.participant === undefined) !== (v.fiche === undefined), { message: 'exactly one of participant, fiche' }),
+  z.strictObject({ genre: z.literal('titre'), texte: z.string().min(1).max(200), sous_titre: z.string().min(1).max(200).optional() }),
+  z.strictObject({ genre: z.literal('compteur'), sur: cle }),
+  z.strictObject({ genre: z.literal('carte'), carte: cle }),
+  z.strictObject({ genre: z.literal('episode'), episode: cleCourte }),
+  z.strictObject({ genre: z.literal('artefact'), artefact: cleCourte, reglages: z.record(z.string(), z.unknown()) }),
+] as const;
 /**
  * What the GM shows right now (§ 8.1 `ecran.vue`): a genre and its parameters.
  *
@@ -54,18 +66,15 @@ export type GenreVue = (typeof GENRES_VUE)[number];
  * - `carte`: the key of a battle map; its players' view comes from the Battle map tool (§ 9.3).
  * - `episode`: the own view of an episode (a race).
  * - `artefact`: an animated display and its settings (§ 7.7).
+ * - `outil`: a drawing a TOOL of the game system brings (its star map), named by the module that draws it. `reglages` is read by
+ *   the tool alone, against the schema it declares (`VueOutil`); the core knows neither its shape nor what it shows.
  */
 export const schemaVue = z.discriminatedUnion('genre', [
-  z.strictObject({ genre: z.literal('rien') }),
-  z.strictObject({ genre: z.literal('image'), image: cle, titre: z.string().min(1).max(200).optional() }),
-  z.strictObject({ genre: z.literal('portrait'), participant: refParticipant().optional(), fiche: cle.optional() })
-    .refine((v) => (v.participant === undefined) !== (v.fiche === undefined), { message: 'exactly one of participant, fiche' }),
-  z.strictObject({ genre: z.literal('titre'), texte: z.string().min(1).max(200), sous_titre: z.string().min(1).max(200).optional() }),
-  z.strictObject({ genre: z.literal('compteur'), sur: cle }),
-  z.strictObject({ genre: z.literal('carte'), carte: cle }),
-  z.strictObject({ genre: z.literal('episode'), episode: cleCourte }),
-  z.strictObject({ genre: z.literal('artefact'), artefact: cleCourte, reglages: z.record(z.string(), z.unknown()) }),
+  ...vuesPreparees,
+  z.strictObject({ genre: z.literal('outil'), module: z.string().regex(MOTIF_CLE_MODULE), reglages: z.record(z.string(), z.unknown()) }),
 ]);
+/** The view a prepared element may ask for: any but the drawing of a tool, whose settings the GM's screen writes as he moves it. */
+export const schemaVuePreparee = z.discriminatedUnion('genre', vuesPreparees);
 /** The view the GM shows on the players' screen (§ 8.1). */
 export type Vue = z.infer<typeof schemaVue>;
 
@@ -149,7 +158,7 @@ export const schemaEpisodeFil = z.strictObject({
 /** An episode as the thread lists it (§ 8.1). */
 export type EpisodeFil = z.infer<typeof schemaEpisodeFil>;
 
-/** The screen before a portrait, a display or « hide everything » (§ 8.1 `garde`): the view and its layers. */
+/** The screen before a portrait, a display, the drawing of a tool or « hide everything » (§ 8.1 `garde`): the view and its layers. */
 export const schemaEcranGarde = z.strictObject({ vue: schemaVue, calques: z.record(z.string(), schemaCalque) });
 
 /**
@@ -268,7 +277,7 @@ export type MiseEnPlace = (typeof MISES_EN_PLACE)[number];
  *
  * - `lancer`: changes the scene in play and carries the deltas of every effect of its setting, in ONE entry; empties `garde`.
  * - `agir`: plays the effects of a prepared action, in one entry.
- * - `montrer`: changes the view; a portrait or a display puts the screen before in `garde`.
+ * - `montrer`: changes the view; a portrait, a display or the drawing of a tool puts the screen before in `garde`.
  * - `masquer`: view `rien`, layers removed, the screen before goes to `garde`. `remettre_ecran`: gives `garde` back.
  * - `calque`: lays a layer under a key, or removes it (`null`).
  * - `son`: changes the sound ASKED; a one-shot sound leaves in `ordres`, as a `schemaOrdreSon`. `sons_couper`: stops what plays.
@@ -348,7 +357,7 @@ const compteurRendu = {
 /**
  * The view as the players' screen receives it (§ 8.2 `vue`), genre by genre. Media are tokens. What an episode shows is
  * under `donnees`: made by its module against a schema it declares, drawn by the component its tool registers; the core
- * does not know the shape of a fight. A display receives its state WITHOUT the fields the manifest reserves to the GM.
+ * does not know the shape of a fight. The same holds of a view of genre `outil`, whose `nom` is public too. A display receives its state WITHOUT the fields the manifest reserves to the GM.
  */
 export const schemaVueRendue = z.discriminatedUnion('genre', [
   z.strictObject({ genre: z.literal('rien') }),
@@ -362,6 +371,7 @@ export const schemaVueRendue = z.discriminatedUnion('genre', [
     genre: z.literal('artefact'), artefact: cleCourte,
     reglages: z.record(z.string(), z.unknown()), etat: z.record(z.string(), z.unknown()),
   }),
+  z.strictObject({ genre: z.literal('outil'), module: z.string().regex(MOTIF_CLE_MODULE), nom: z.string().min(1).max(200), donnees: z.unknown() }),
 ]);
 /** What the players' screen shows, as it receives it (§ 8.2). */
 export type VueRendue = z.infer<typeof schemaVueRendue>;

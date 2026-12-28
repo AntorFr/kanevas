@@ -30,7 +30,7 @@ function sautes(d: Record<string, unknown>): string {
 
 const GENRES_MONTRES: Readonly<Record<string, string>> = {
   image: 'Image montrée', portrait: 'Portrait montré', titre: 'Carton montré', compteur: 'Compteur montré', carte: 'Carte montrée',
-  episode: 'Épisode montré', artefact: 'Affichage montré',
+  episode: 'Épisode montré', artefact: 'Affichage montré', outil: 'Montré aux joueurs',
 };
 const LECTURES: Readonly<Record<string, string>> = { musique: 'Musique', fond: 'Fond sonore', bruitage: 'Bruitage' };
 

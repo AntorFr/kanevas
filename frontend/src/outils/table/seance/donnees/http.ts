@@ -43,6 +43,8 @@ export const adressesSeance = (univers: number) => {
     manques: (cle: string) => `${seance(cle)}/manques`,
     journal: (cle: string) => `${seance(cle)}/journal`,
     commandes: (cle: string) => `${seance(cle)}/commandes`,
+    /** What the GM moves live on the players' screen (`schemaDirect`). */
+    direct: (cle: string) => `${seance(cle)}/direct`,
     composition: (cle: string, quoi: 'scenarios' | 'scenes' | 'participants') => `${seance(cle)}/${quoi}`,
     confie: (cle: string, participant: string) => `${seance(cle)}/participants/${seg(participant)}/confie`,
     vue: (cle: string, affichage = false) => `${seance(cle)}/vue${affichage ? '?role=affichage' : ''}`,
@@ -196,6 +198,10 @@ export function accesSeanceHttp(univers: number, cle: string, reseau: Reseau = {
       if (connues) connues = { ...connues, versions: { ...connues.versions, ...r.versions } };
       annoncer({ versions: r.versions, seance: false, preparation: false });
       return r;
+    },
+    async montrerEnDirect(module, reglages) {
+      await api('PUT', a.direct(cle), { module, reglages });
+      annoncer({ versions: {}, seance: false, preparation: false, vue: true });
     },
     suivre(f) {
       const suiveur = (c: Changement) => f(c);
