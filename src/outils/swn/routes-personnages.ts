@@ -4,7 +4,7 @@ import { acteur } from '../../routes/fiches.js';
 import { ErreurService } from '../../services/erreurs.js';
 import { lireJournalPersonnage } from '../../services/swn/journal-personnages.js';
 import {
-  catalogueDe, changerIdentite, donnerXp, jouerPersonnage, lierFiche, lierJoueur, listerPersonnages, lirePersonnage, poserLibre, supprimerPersonnage,
+  agirPersonnage, catalogueDe, changerIdentite, donnerXp, jouerPersonnage, lierFiche, lierJoueur, listerPersonnages, lirePersonnage, poserLibre, supprimerPersonnage,
 } from '../../services/swn/personnages.js';
 
 const BASE = '/api/univers/:id/outils/swn/personnages';
@@ -35,6 +35,13 @@ export function routesPersonnages(app: FastifyInstance, garde: (cle: string) => 
     const inconnue = Object.keys(corps).find((k) => k !== 'version_jeu' && k !== 'etat_jeu');
     if (inconnue !== undefined) throw new ErreurService('invalide', 'Champ inconnu.', undefined, inconnue);
     return jouerPersonnage(app.db, acteur(request), univers(request), personnage(request), corps as { version_jeu: unknown; etat_jeu: unknown });
+  });
+  app.post(`${BASE}/:pid(\\d+)/actions`, opts, async (request) => {
+    const corps = request.body;
+    if (corps === null || typeof corps !== 'object' || Array.isArray(corps)) throw new ErreurService('invalide', 'Requête invalide.', undefined, 'corps');
+    const inconnue = Object.keys(corps).find((k) => k !== 'action' && k !== 'version');
+    if (inconnue !== undefined) throw new ErreurService('invalide', 'Champ inconnu.', undefined, inconnue);
+    return agirPersonnage(app.db, acteur(request), univers(request), personnage(request), corps as { action: unknown; version: unknown });
   });
   app.get(`${BASE}/:pid(\\d+)/journal`, opts, async (request) => {
     const brut = (request.query as { avant?: unknown }).avant;
