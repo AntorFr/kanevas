@@ -8,6 +8,7 @@
 // The engine knows no rule and no game system. What it needs of them is handed to it (`Jeu`): the rules of the session, the
 // building of the players' view, the words of the journal.
 import { appliquerLot, lecture, type Applique, type Seance } from '../../../../../../src/outils/table/seance/appliquer';
+import { nomsCites, nomsDuJournal, refusDuStatut, statutDuJournal } from '../../../../../../src/outils/table/seance/autour';
 import { compter, entreeCompte, estLue, pourquoi, type Ligne } from '../../../../../../src/outils/table/seance/compter';
 import { MAX_COMMANDES_LOT, type CommandeEnvoyee, type Hasard, type Noms } from '../../../../../../src/outils/table/seance/contrat';
 import { empreinte } from '../../../../../../src/outils/table/seance/empreinte';
@@ -54,74 +55,10 @@ export const PAGE_JOURNAL = 200;
 /** Every how many gestures the prints of the states are filed, for the upload to compare (§ 11.3). */
 export const GESTES_PAR_REPERE = 20;
 
-/** The gestures that read or write the durable sheets need the server (§ 4.3, § 4.5). */
-const SORTES_EN_LIGNE: readonly string[] = [`${MODULE_SOCLE}:rafraichir`, `${MODULE_SOCLE}:reporter`];
-
 /** What is in memory: the party as filed, and the same read. */
 interface Memoire { contenu: ContenuDepot; partie: PartieLocale; seance: Seance; jeu: Jeu; statut: StatutSeance }
 
-// ───────────────────────────────────────────────────────────── what the service does around the core
-
-/** The commands of a batch with those a gesture gathers. */
-const aPlat = (commandes: readonly CommandeEnvoyee[]): CommandeEnvoyee[] => commandes.flatMap((c) =>
-  (c.sorte === `${MODULE_SOCLE}:geste` && Array.isArray(c.donnees.commandes) ? [c, ...(c.donnees.commandes as CommandeEnvoyee[])] : [c]));
-
-/** The status the journal gives the session (§ 1.1): the last opening, closing or reopening that counts. */
-function statutDuJournal(journal: readonly Ligne[]): StatutSeance {
-  const c = compter(journal);
-  for (const l of [...journal].reverse()) {
-    if (!estLue(l) || !entreeCompte(c, l)) continue;
-    if (l.entree.sorte === `${MODULE_SOCLE}:clore`) return 'close';
-    if (l.entree.sorte === `${MODULE_SOCLE}:ouvrir` || l.entree.sorte === `${MODULE_SOCLE}:rouvrir`) return 'ouverte';
-  }
-  return 'preparee';
-}
-
-/** What the status allows, in the words of the service: the core does not know the status. */
-function refusDuLot(statut: StatutSeance, commandes: readonly CommandeEnvoyee[]): RefusDeJeu | null {
-  let courant = statut;
-  for (const { sorte } of aPlat(commandes)) {
-    if (SORTES_EN_LIGNE.includes(sorte)) return { code: 'en_ligne_seulement', raison: 'Ce geste lit ou écrit les fiches : il se fait sur le site, une fois la séance rapportée.' };
-    if (sorte === `${MODULE_SOCLE}:rouvrir`) {
-      if (courant !== 'close') return { code: 'seance_non_close', raison: 'La séance n’est pas close.' };
-      courant = 'ouverte';
-    } else if (courant === 'close') {
-      return { code: 'seance_close', raison: 'La séance est close : rouvrez-la pour y jouer.' };
-    } else if (sorte === `${MODULE_SOCLE}:clore`) courant = 'close';
-  }
-  return null;
-}
-
 // ───────────────────────────────────────────────────────────── the journal, as the GM reads it
-
-/** The name of everyone a journal ever named, by key: one whose arrival was undone keeps its name there. */
-function nomsDuJournal(journal: readonly Ligne[], fil: EtatFil | undefined): Record<string, string> {
-  const noms: Record<string, string> = {};
-  const noter = (cle: string, p: unknown): void => {
-    const nom = (p as { nom?: unknown } | null | undefined)?.nom;
-    if (typeof nom === 'string') noms[cle] = nom;
-  };
-  const tous = (participants: unknown): void => { for (const [cle, p] of Object.entries(participants ?? {})) noter(cle, p); };
-  for (const e of journal.filter(estLue).flatMap((l) => l.entree.ecarts)) {
-    if (e.espace !== 'fil' || e.g !== 'valeur') continue;
-    if (e.chemin === '') tous((e.apres as Partial<EtatFil> | null | undefined)?.participants);
-    else { const cle = /^\/participants\/([^/]+)$/.exec(e.chemin)?.[1]; if (cle !== undefined) noter(cle, e.apres); }
-  }
-  tous(fil?.participants);
-  return noms;
-}
-
-/** The names an entry cites, wherever it cites them. */
-function nomsCites(e: Entree, tous: Readonly<Record<string, string>>): Record<string, string> {
-  const cites: Record<string, string> = {};
-  const voir = (v: unknown): void => {
-    if (typeof v === 'string') { if (Object.hasOwn(tous, v)) cites[v] = tous[v]!; }
-    else if (Array.isArray(v)) v.forEach(voir);
-    else if (typeof v === 'object' && v !== null) for (const [k, x] of Object.entries(v)) { voir(k); voir(x); }
-  };
-  voir([e.acteur.pour, e.donnees, e.dit, e.jets, e.mesures, e.durables, e.vues, e.ecarts.map((x) => x.espace.replace(/^entite:/, ''))]);
-  return cites;
-}
 
 function phraseDe(jeu: Jeu, e: Entree, noms: Noms): string {
   try {
@@ -268,7 +205,7 @@ export function accesMoteur(options: OptionsMoteur): AccesSeance {
     if (commandes.length === 0 || commandes.length > MAX_COMMANDES_LOT) throw new ErreurAcces('invalide', 'lot_invalide: one to a hundred commands.');
     const m = await charger();
     if (m.partie.statut_bail !== 'actif') throw new ErreurAcces('partie_verrouillee');
-    const refus = refusDuLot(m.statut, commandes);
+    const refus = refusDuStatut(m.statut, commandes, true);
     if (refus) throw erreurDuRefus(refus);
     for (const [espace, version] of Object.entries(attendus)) if (m.seance.etats[espace]?.version !== version) throw new ErreurAcces('seance_perimee', espace);
 

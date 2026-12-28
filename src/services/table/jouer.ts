@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import type { Db } from '../../db/db.js';
 import type { ContributionSeance } from '../../outils/declaration.js';
 import { appliquerLot, lecture, type Applique, type Auteur, type Seance } from '../../outils/table/seance/appliquer.js';
+import { aPlat, refusDuStatut } from '../../outils/table/seance/autour.js';
 import { bascules, estLue, type Ligne, type LigneLue } from '../../outils/table/seance/compter.js';
 import { REFUS_JOUEUR, type CommandeEnvoyee, type ElementLu, type Hasard, type ModuleSeance, type Refus } from '../../outils/table/seance/contrat.js';
 import type { Ecart } from '../../outils/table/seance/ecarts.js';
@@ -71,27 +72,6 @@ const seancePerimee = (): ErreurService => new ErreurService('conflit', 'La séa
 /** Whether a device holds the pen of a session (§ 11.1): nothing of the play is then written here. */
 export const estEmportee = (db: Db, seanceId: number): boolean =>
   db.prepare("SELECT 1 FROM seance_baux WHERE seance_id = ? AND statut = 'actif'").get(seanceId) !== undefined;
-
-/** The commands of a batch with those a gesture gathers. */
-const aPlat = (commandes: readonly CommandeEnvoyee[]): CommandeEnvoyee[] => commandes.flatMap((c) =>
-  (c.sorte === `${MODULE_SOCLE}:geste` && Array.isArray(c.donnees.commandes) ? [c, ...(c.donnees.commandes as CommandeEnvoyee[])] : [c]));
-
-/**
- * What the status of the session allows (§ 1.1). The core does not know the status: it only knows whether the thread exists. A
- * closed session is read, reported and reopened, never played; the report has its own door, which writes the sheets too.
- */
-function refusDuStatut(statut: StatutSeance, commandes: readonly CommandeEnvoyee[]): Refus | null {
-  let courant = statut;
-  for (const { sorte } of aPlat(commandes)) {
-    if (sorte === `${MODULE_SOCLE}:rouvrir`) {
-      if (courant !== 'close') return { code: 'seance_non_close', raison: 'La séance n’est pas close.' };
-      courant = 'ouverte';
-    } else if (courant === 'close' && sorte !== `${MODULE_SOCLE}:reporter`) {
-      return { code: 'seance_close', raison: 'La séance est close : rouvrez-la pour y jouer.' };
-    } else if (sorte === `${MODULE_SOCLE}:clore`) courant = 'close';
-  }
-  return null;
-}
 
 /** What a play gives to file: what `appliquerLot` returns, or what `recevoir` does for an entry brought back. */
 export interface AMettre { avant: Seance; apres: Seance; lignes: readonly LigneARanger[]; touches: Iterable<string>; compteChange: boolean }

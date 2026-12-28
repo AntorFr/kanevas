@@ -11,10 +11,8 @@ import { z } from 'zod';
 import type { CommandeEnvoyee, EntreeDecidee, Hasard, Lecture, ModuleSeance, Refus } from '../../../../../../src/outils/table/seance/contrat';
 import { ANNULABLES_IMPOSES, schemaPartLue, type Entree, type PartPublique } from '../../../../../../src/outils/table/seance/entree';
 import { assemblerRegles, type Regles } from '../../../../../../src/outils/table/seance/frontiere';
-import { hasardSeme } from '../../../../../../src/outils/table/seance/monde-noyau';
 import type { Paquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { LigneJournal } from '../../../../../../src/outils/table/seance/portes';
-import type { EtatFil } from '../../../../../../src/outils/table/seance/types-fil';
 import { SEANCE_EXEMPLE as S } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
 import { VUE_ATTENTE } from './depot';
 import { depotMemoire, type DepotMemoire } from './depot-memoire';
@@ -39,44 +37,22 @@ function gestes(lots: readonly CommandeEnvoyee[][], lignes: readonly Ligne[]): {
   });
 }
 
-/**
- * The deltas as the core folds them: a value goes into an object that is there. The example sometimes writes straight under a key
- * nothing laid yet (`/marques/<sheet>/<mark>`); the delta is then laid one level higher, with what it holds.
- */
-function pliables(ecarts: Entree['ecarts'], etat: (espace: string) => unknown): Entree['ecarts'] {
-  const poses = new Set<string>();
-  return ecarts.map((e) => {
-    if (e.g !== 'valeur' || e.apres === undefined) return e;
-    const segments = e.chemin.split('/').slice(1);
-    let ici = etat(e.espace);
-    for (let i = 0; i < segments.length - 1; i += 1) {
-      ici = (ici as Record<string, unknown> | undefined)?.[segments[i]!];
-      const chemin = `/${segments.slice(0, i + 1).join('/')}`;
-      if (ici !== undefined || poses.has(e.espace + chemin)) continue;
-      poses.add(e.espace + chemin);
-      return { ...e, chemin, apres: segments.slice(i + 1).reduceRight<unknown>((v, k) => ({ [k]: v }), e.apres) };
-    }
-    return e;
-  });
-}
-
 /** The world that replays: `suivant` says which gesture is about to be played. */
 function rejeu() {
   let courant: Ligne[] = [];
   let noms: string[] = [];
-  const autres = hasardSeme(9);
   const chance: Hasard = {
     reel: () => { const d = des.shift(); if (!d) throw new Error('The gesture asks for a die the example did not write.'); return (d.valeur - 0.5) / d.faces; },
-    cle: () => noms.shift() ?? autres.cle(),
+    cle: () => { const nom = noms.shift(); if (!nom) throw new Error('The gesture asks for a name the example did not write.'); return nom; },
   };
   let des: { faces: number; valeur: number }[] = [];
-  const decider = (l: Pick<Lecture, 'etat'>, hasard: Hasard, imposes: Readonly<Record<string, string | undefined>> = {}): { entrees: EntreeDecidee[] } | { refus: Refus } => ({
+  const decider = (_l: Pick<Lecture, 'etat'>, hasard: Hasard, imposes: Readonly<Record<string, string | undefined>> = {}): { entrees: EntreeDecidee[] } | { refus: Refus } => ({
     entrees: courant.map(({ entree, public: part }) => {
       const { v: _v, id: _id, le: _le, acteur: _acteur, vues: _vues, cles, ou, ...reste } = entree;
       for (const _ of (entree.jets ?? []).flatMap((j) => j.des ?? [])) hasard.reel();
       for (const _ of cles ?? []) hasard.cle();
       return {
-        ...reste, ecarts: pliables(entree.ecarts, (espace) => l.etat(espace)), annulable: (imposes[entree.sorte.split(':')[1]!] ?? entree.annulable) as Entree['annulable'],
+        ...reste, annulable: (imposes[entree.sorte.split(':')[1]!] ?? entree.annulable) as Entree['annulable'],
         ...(ou?.repere === undefined ? {} : { ou: { repere: ou.repere } }), ...(part && 'table' in part ? { public: { table: part.table, ...(part.soi ? { soi: part.soi } : {}) } } : {}),
       } as EntreeDecidee;
     }),
@@ -101,7 +77,9 @@ function rejeu() {
       const [mere, ...filles] = courant;
       const [ligne, etat] = mere!.entree.ecarts as { apres: unknown }[];
       return {
-        etat: etat!.apres, titre: (ligne!.apres as { titre: string }).titre, deja: [],
+        etat: etat!.apres, titre: (ligne!.apres as { titre: string }).titre,
+        // Those the episode takes in without giving them birth: the names of its row that no daughter bears.
+        deja: Object.keys((ligne!.apres as { alias: Record<string, string> }).alias).filter((cle) => !filles.some((f) => f.entree.donnees.cle === cle)),
         participants: filles.map(({ entree: { donnees: d } }) => ({ cle: d.cle, module: d.genre, genre: d.genre, nom: d.nom, amorce: d.amorce, portee: d.portee, source: d.source }) as never),
       };
     },
@@ -119,12 +97,7 @@ function rejeu() {
     suivant(lignes: Ligne[]) {
       courant = lignes;
       des = lignes.flatMap((l) => (l.entree.jets ?? []).flatMap((j) => j.des ?? []));
-      noms = lignes.flatMap((l, i) => {
-        const siens = [...(l.entree.cles ?? []), ...(l.public ? [l.public.ref] : [])];
-        // The example names the shapes of an episode alone; the core gives everyone born in it a name there.
-        const manque = i === 0 && l.entree.sorte === 'table/socle:episode_creer' ? lignes.length - 1 - siens.length : 0;
-        return [...siens, ...Array.from({ length: Math.max(0, manque) }, () => autres.cle())];
-      });
+      noms = lignes.flatMap((l) => [...(l.entree.cles ?? []), ...(l.public ? [l.public.ref] : [])]);
     },
   };
 }
@@ -143,17 +116,6 @@ function jouerSur(paquet: Paquet, bail: typeof S.bail): { acces: AccesSeance; de
     },
   };
 }
-/** What the example leaves out of the thread: the names, in an episode, of those the table sees by their face. */
-const sansAliasEnPlus = (fil: EtatFil, exemple: EtatFil): EtatFil => ({
-  ...fil, episodes: Object.fromEntries(Object.entries(fil.episodes).map(([cle, e]) => [cle, { ...e, alias: Object.fromEntries(Object.entries(e.alias).filter(([qui]) => Object.hasOwn(exemple.episodes[cle]!.alias, qui))) }])),
-});
-
-/** Replacing an entry folds again the states IT wrote, so their version moves: the example counts only what the new entry writes. */
-const reprisesDe = (espace: string): number => EN_LIGNE.filter(({ entree: e }) => {
-  const remplacee = EN_LIGNE.find((l) => l.entree.id === e.remplace)?.entree;
-  return remplacee?.ecarts.some((x) => x.espace === espace) === true && !e.ecarts.some((x) => x.espace === espace);
-}).length;
-
 test('la séance d’exemple se joue en mémoire de bout en bout : la soirée du site, puis les gestes de l’appareil', async () => {
   // The evening, from a session where nothing was played, under the pen of the site so that the entries bear their names.
   const vide: Paquet = { ...S.paquet, etats: {}, journal: { dernier_rang: 0, entrees: [] } };
@@ -163,8 +125,7 @@ test('la séance d’exemple se joue en mémoire de bout en bout : la soirée du
   assert.deepEqual(Object.keys(etats).sort(), Object.keys(S.paquet.etats).sort());
   for (const [espace, attendu] of Object.entries(S.paquet.etats)) {
     const lu = etats[espace]!;
-    const etat = espace === 'fil' ? sansAliasEnPlus(lu.etat as EtatFil, attendu.etat as EtatFil) : lu.etat;
-    assert.deepEqual({ module: lu.module, version: lu.version, etat }, { module: attendu.module, version: attendu.version + reprisesDe(espace), etat: attendu.etat }, espace);
+    assert.deepEqual({ module: lu.module, version: lu.version, etat: lu.etat }, { module: attendu.module, version: attendu.version, etat: attendu.etat }, espace);
   }
   const { lignes } = await soiree.acces.lireJournal();
   assert.deepEqual(lignes.map((l) => [l.rang, lue(l).compte, lue(l).pourquoi]), S.lignes.map((l) => [l.rang, lue(l).compte, lue(l).pourquoi]));

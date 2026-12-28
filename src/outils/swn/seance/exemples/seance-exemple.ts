@@ -8,14 +8,14 @@
 // files). The package it gives passes `schemaPaquet`; it is filed as JSON beside the core share (`paquet.json`).
 //
 // ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-// │ PROVISIONAL. The states of the rule entities and of the episodes are NOT fixed yet: they are at the end of wave 1  │
-// │ (entities) and with each episode module. Everything this file writes under `swn/pj`,                              │
-// │ `swn/sol`, `swn/espace` and `swn/course` (state documents, data of commands, sentence templates, measures, public │
-// │ parts, what an episode shows the table) and the data of the three genres `swn/rencontre`, `swn/engagement` and    │
-// │ `swn/course` follow the EXTRACTS of the session model (§ 4.1, § 5.3 to § 5.5, § 6.5, § 7.5) and nothing more. The  │
-// │ slice that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists them for a test to read.             │
-// │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and   │
-// │ the resolved ones (`schemaCombatResolu`); the NPCs (`swn/pnj`), the ships (`FIXES_EXEMPLE`), and their commands.   │
+// │ PROVISIONAL. The states of the episodes are NOT fixed yet: each one is fixed with its episode module. Everything │
+// │ this file writes under `swn/sol`, `swn/espace` and `swn/course` (state documents, data of commands, sentence     │
+// │ templates, measures, public parts, what an episode shows the table) and the data of the three genres             │
+// │ `swn/rencontre`, `swn/engagement` and `swn/course` follow the EXTRACTS of the session model (§ 5.3 to § 5.5,     │
+// │ § 6.5, § 7.5) and nothing more. The slice that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists │
+// │ them for a test to read.                                                                                         │
+// │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and │
+// │ the resolved ones (`schemaCombatResolu`); the three rule entities and their commands (`FIXES_EXEMPLE`).          │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 import type { ElementPaquet } from '../../../table/seance/paquet.js';
 import {
@@ -30,19 +30,21 @@ import type { Profil } from '../types-profil.js';
 import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } from '../vaisseau.js';
 
 /**
- * What is provisional in this file: the modules whose state and commands are not fixed yet, and the genres of element not yet
- * schematised. The list of the modules is also the one of the package: `swn/pj` and `swn/pnj` stay in it although their shapes
- * are FIXED (`pj.ts`: `pj.test.ts` checks the states, the start and the two gestures written here; `pnj.ts` makes the states
- * written here, and `pnj.test.ts` plays the gestures again).
+ * What is provisional in this file: the episode modules, whose state and commands are fixed by the slice that writes each of
+ * them, and the genres of element not yet schematised.
  */
 export const PROVISOIRE_EXEMPLE = {
-  modules: ['swn/pj', 'swn/pnj', 'swn/sol', 'swn/espace', 'swn/course'],
+  modules: ['swn/sol', 'swn/espace', 'swn/course'],
   genres: ['swn/rencontre', 'swn/engagement', 'swn/course'],
   contributions: ['swn/seance', 'swn/personnages'],
 } as const;
 
-/** The modules whose state and commands are FIXED: what this file writes for them comes from the module itself, or a test replays it. */
-export const FIXES_EXEMPLE = ['swn/vaisseau'] as const;
+/**
+ * The modules whose state and commands are FIXED: what this file writes for them comes from the module itself, or a test
+ * replays it (`pj.test.ts` checks the states, the start and the two gestures written here; `pnj.ts` and `vaisseau.ts` make the
+ * states written here, and their tests play the gestures again).
+ */
+export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau'] as const;
 
 // ───────────────────────────────────────────────────────────── keys
 
@@ -74,6 +76,10 @@ const NES: Record<string, ParticipantFil> = {
 };
 /** The alias of the squad in the ground fight: how the table names a participant shown as a shape. */
 const ALIAS_GARDES = nomTireExemple(31);
+/** The names of the ground fight, as the core draws them: those born with it, then those already in the session. */
+const ALIAS_SOL = { [GARDES]: ALIAS_GARDES, [RHEA]: nomTireExemple(32), [ILSE]: nomTireExemple(33), [DORIAN]: nomTireExemple(34), [MINA]: nomTireExemple(35), [TEO]: nomTireExemple(36) };
+/** The names of the space fight: the ship born with it, then the ship of the players. */
+const ALIAS_ACCROCHAGE = { [MANTE]: nomTireExemple(37), [COLIBRI]: nomTireExemple(38) };
 const noms = (...cles: string[]): Record<string, string> => ({ ...nomsExemple(...cles.filter((c) => !NES[c])), ...Object.fromEntries(cles.filter((c) => NES[c]).map((c) => [c, NES[c]!.nom])) });
 
 // ───────────────────────────────────────────────────────────── the catalogue: profiles and combat sheets (FIXED shapes)
@@ -296,7 +302,7 @@ const ordreSol = (cle: string, init: number, d: number, rang: number) => [val(E_
 /** The ground fight, from its creation to its end: order, shots, a defensive reroll that REPLACES a settlement, a state laid, a rout. */
 const COMBAT_AU_SOL: GesteExemple[] = [
   gesteEpisodeCreer({
-    cle: SOL, module: 'swn/sol', forme: 1, element: SOL, titre: 'Embuscade au relais', scene: SCENES.relais, etat: SOL_DEPART, alias: { [GARDES]: ALIAS_GARDES },
+    cle: SOL, module: 'swn/sol', forme: 1, element: SOL, titre: 'Embuscade au relais', scene: SCENES.relais, etat: SOL_DEPART, alias: ALIAS_SOL,
     nes: [
       { cle: GARDES, participant: NES[GARDES]!, module: 'swn/pnj', forme: 1, amorce: AMORCE_GARDES, etat: etatPnj(AMORCE_GARDES) },
       { cle: RHEA, participant: NES[RHEA]!, module: 'swn/pnj', forme: 1, amorce: AMORCE_RHEA, etat: etatPnj(AMORCE_RHEA) },
@@ -424,7 +430,7 @@ const ESPACE_DEPART = {
 /** The space fight: an action that costs command points and waits for a total, a shot, the fields of the turn reset by `valeur`. */
 const COMBAT_SPATIAL: GesteExemple[] = [
   gesteEpisodeCreer({
-    cle: ACCROCHAGE, module: 'swn/espace', forme: 1, element: ACCROCHAGE, titre: 'Accrochage dans le sillage', scene: SCENES.sillage, etat: ESPACE_DEPART,
+    cle: ACCROCHAGE, module: 'swn/espace', forme: 1, element: ACCROCHAGE, titre: 'Accrochage dans le sillage', scene: SCENES.sillage, etat: ESPACE_DEPART, alias: ALIAS_ACCROCHAGE,
     nes: [{ cle: MANTE, participant: NES[MANTE]!, module: 'swn/vaisseau', forme: 1, amorce: AMORCE_MANTE, etat: etatVaisseau(AMORCE_MANTE) }],
   }),
   [dans(ACCROCHAGE, {

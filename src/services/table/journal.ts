@@ -2,6 +2,7 @@ import type { z } from 'zod';
 
 import type { Db } from '../../db/db.js';
 import { durablesDuJournal, lireJournal, type EntreeRecue } from '../../outils/table/seance/appliquer.js';
+import { nomsCites, nomsDuJournal } from '../../outils/table/seance/autour.js';
 import { compter, entreeCompte, estLue, pourquoi, projections, type Ligne, type LigneLue } from '../../outils/table/seance/compter.js';
 import type { Noms, STATUTS_DURABLE } from '../../outils/table/seance/contrat.js';
 import { jsonCanonique } from '../../outils/table/seance/empreinte.js';
@@ -175,35 +176,7 @@ export function poserDurable(db: Db, journalId: number, d: { entree: string; n: 
 
 // ---- Reading, as a GM or an agent (§ 3.8).
 
-/** The name of every participant a journal ever named, by key: one whose arrival was undone keeps its name there. */
-export function nomsDuJournal(journal: readonly Ligne[], fil?: EtatFil): Record<string, string> {
-  const noms: Record<string, string> = {};
-  const noter = (cle: string, p: unknown): void => {
-    if (typeof p === 'object' && p !== null && 'nom' in p && typeof p.nom === 'string') noms[cle] = p.nom;
-  };
-  const tous = (participants: unknown): void => {
-    if (typeof participants === 'object' && participants !== null) for (const [cle, p] of Object.entries(participants)) noter(cle, p);
-  };
-  for (const e of journal.filter(estLue).flatMap((l) => l.entree.ecarts)) {
-    if (e.espace !== 'fil' || e.g !== 'valeur') continue;
-    if (e.chemin === '') tous((e.apres as Partial<EtatFil> | null | undefined)?.participants);
-    else { const cle = /^\/participants\/([^/]+)$/.exec(e.chemin)?.[1]; if (cle !== undefined) noter(cle, e.apres); }
-  }
-  tous(fil?.participants);
-  return noms;
-}
-
-/** The names of the participants an entry cites: in its data, its sentence, its rolls, its measures, or by a state it changes. */
-function nomsCites(e: Entree, tous: Readonly<Record<string, string>>): Record<string, string> {
-  const cites: Record<string, string> = {};
-  const voir = (v: unknown): void => {
-    if (typeof v === 'string') { if (Object.hasOwn(tous, v)) cites[v] = tous[v]!; }
-    else if (Array.isArray(v)) v.forEach(voir);
-    else if (typeof v === 'object' && v !== null) for (const [k, x] of Object.entries(v)) { voir(k); voir(x); }
-  };
-  voir([e.acteur.pour, e.donnees, e.dit, e.jets, e.mesures, e.durables, e.vues, e.ecarts.map((x) => x.espace.replace(/^entite:/, ''))]);
-  return cites;
-}
+export { nomsDuJournal };
 
 /** The sentence of an entry (§ 3.8), its kind when nobody can say it: a module that is gone or that fails never hides a line. */
 function phraseDe(e: Entree, noms: Noms, moteur: Moteur, regles: Regles): string {

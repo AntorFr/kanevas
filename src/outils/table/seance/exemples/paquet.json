@@ -1111,16 +1111,6 @@
       "forme": 1
     },
     {
-      "cle": "swn/pj",
-      "regles": 1,
-      "forme": 1
-    },
-    {
-      "cle": "swn/pnj",
-      "regles": 1,
-      "forme": 1
-    },
-    {
       "cle": "swn/sol",
       "regles": 1,
       "forme": 1
@@ -1132,6 +1122,16 @@
     },
     {
       "cle": "swn/course",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/pj",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/pnj",
       "regles": 1,
       "forme": 1
     },
@@ -1284,7 +1284,12 @@
             "statut": "fini",
             "element": "embuscade-au-relais",
             "alias": {
-              "embuscade-au-relais.gardes": "1dej1g80"
+              "embuscade-au-relais.gardes": "1dej1g80",
+              "pnj.rhea-maddox": "1ey3vvcr",
+              "pj.ilse-varn": "1ghoqahi",
+              "pj.dorian-hale": "1i19kpm9",
+              "pj.mina-ostrow": "1jkuf4r0",
+              "pj.teo-brandt": "1l4f9jvr"
             }
           },
           "accrochage": {
@@ -1293,7 +1298,10 @@
             "scene": "sillage",
             "statut": "fini",
             "element": "accrochage",
-            "alias": {}
+            "alias": {
+              "vaisseau.la-mante": "1mo03z0i",
+              "vaisseau.le-colibri": "1o7kye59"
+            }
           },
           "course-des-epaves": {
             "module": "swn/course",
@@ -1606,7 +1614,7 @@
     "entite:pj.ilse-varn": {
       "module": "swn/pj",
       "forme": 1,
-      "version": 2,
+      "version": 3,
       "etat": {
         "source": {
           "outil": "swn/personnages",
@@ -5739,9 +5747,11 @@
           "ecarts": [
             {
               "espace": "fil",
-              "chemin": "/marques/grille-des-entrepots/crocheter",
+              "chemin": "/marques/grille-des-entrepots",
               "g": "valeur",
-              "apres": "reussi"
+              "apres": {
+                "crocheter": "reussi"
+              }
             }
           ],
           "dit": {
@@ -5752,7 +5762,7 @@
               "marque": "reussi"
             }
           },
-          "annulable": "toujours"
+          "annulable": "dernier"
         },
         "public": null
       },
@@ -6757,7 +6767,12 @@
             "element": "embuscade-au-relais"
           },
           "cles": [
-            "1dej1g80"
+            "1dej1g80",
+            "1ey3vvcr",
+            "1ghoqahi",
+            "1i19kpm9",
+            "1jkuf4r0",
+            "1l4f9jvr"
           ],
           "ecarts": [
             {
@@ -6771,7 +6786,12 @@
                 "statut": "en_cours",
                 "element": "embuscade-au-relais",
                 "alias": {
-                  "embuscade-au-relais.gardes": "1dej1g80"
+                  "embuscade-au-relais.gardes": "1dej1g80",
+                  "pnj.rhea-maddox": "1ey3vvcr",
+                  "pj.ilse-varn": "1ghoqahi",
+                  "pj.dorian-hale": "1i19kpm9",
+                  "pj.mina-ostrow": "1jkuf4r0",
+                  "pj.teo-brandt": "1l4f9jvr"
                 }
               }
             },
@@ -8801,6 +8821,10 @@
             "module": "swn/espace",
             "element": "accrochage"
           },
+          "cles": [
+            "1mo03z0i",
+            "1o7kye59"
+          ],
           "ecarts": [
             {
               "espace": "fil",
@@ -8812,7 +8836,10 @@
                 "scene": "sillage",
                 "statut": "en_cours",
                 "element": "accrochage",
-                "alias": {}
+                "alias": {
+                  "vaisseau.la-mante": "1mo03z0i",
+                  "vaisseau.le-colibri": "1o7kye59"
+                }
               }
             },
             {

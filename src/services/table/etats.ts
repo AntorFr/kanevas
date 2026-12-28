@@ -1,5 +1,6 @@
 import type { Db } from '../../db/db.js';
 import { lecture, type Seance } from '../../outils/table/seance/appliquer.js';
+import { statutDuJournal } from '../../outils/table/seance/autour.js';
 import { compter, entreeCompte, estLue, type Ligne } from '../../outils/table/seance/compter.js';
 import type { CommandeEnvoyee, Hasard, ModuleSeance, Noms } from '../../outils/table/seance/contrat.js';
 import { MODULE_SOCLE, type Entree } from '../../outils/table/seance/entree.js';
@@ -113,20 +114,7 @@ export function lireEtats(db: Db, moteur: Moteur, acteur: Acteur, universId: num
 
 // ---- What follows the play.
 
-/**
- * The status the journal gives a session (§ 1.1): the last opening, closing or reopening that COUNTS. Undoing a closing
- * therefore opens the session again, without a rule of its own.
- */
-export function statutDuJournal(journal: readonly Ligne[]): StatutSeance {
-  const c = compter(journal);
-  for (let i = journal.length - 1; i >= 0; i--) {
-    const l = journal[i]!;
-    if (!estLue(l) || !entreeCompte(c, l)) continue;
-    if (l.entree.sorte === `${MODULE_SOCLE}:clore`) return 'close';
-    if (l.entree.sorte === `${MODULE_SOCLE}:ouvrir` || l.entree.sorte === `${MODULE_SOCLE}:rouvrir`) return 'ouverte';
-  }
-  return 'preparee';
-}
+export { statutDuJournal };
 
 /**
  * Lays the status of the journal on the header. The header changes, so its `version` moves: a header or a composition read

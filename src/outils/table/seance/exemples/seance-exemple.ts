@@ -402,6 +402,9 @@ export function gesteOuvrir(departs: Record<string, { module: string; forme: num
 /**
  * The gesture that opens a PREPARED episode: the entry `episode_creer`, which lists the episode in the thread and lays its
  * starting state, then one daughter `participant_ajouter` per participant born with it.
+ *
+ * `alias` is written AS THE CORE DRAWS IT: one name for each participant born with the episode, in the order of `nes`, then one
+ * for each participant already in the session that the episode takes in (`deja` of `naitre`), whatever the table sees of them.
  */
 export function gesteEpisodeCreer(d: {
   cle: string; module: string; forme: number; element: string; titre: string; scene: string; etat: unknown;
@@ -409,6 +412,8 @@ export function gesteEpisodeCreer(d: {
   nes?: { cle: string; participant: ParticipantFil; module: string; forme: number; amorce: unknown; etat: unknown }[];
 }): GesteExemple {
   const alias = d.alias ?? {};
+  const attendus = (d.nes ?? []).map((ne) => ne.cle);
+  if (attendus.some((cle, i) => Object.keys(alias)[i] !== cle)) throw new Error(`example: the episode « ${d.cle} » names first, and in order, those born with it`);
   return [
     {
       sorte: 'table/socle:episode_creer', donnees: { cle: d.cle, module: d.module, element: d.element }, episode: d.cle,
@@ -475,7 +480,7 @@ export const GESTES_SOCLE_EXEMPLE = {
       dit: { modele: 'fil.jet_cite', donnees: { qui: 'pj.teo-brandt', libelle: 'Réparation', total: 10, seuil: 8 } },
       noms: nomsExemple('pj.teo-brandt'), phrase: 'Teo Brandt, Réparation : 10 (seuil 8).',
     }],
-    [{ sorte: 'table/fil:marque', donnees: { element: 'grille-des-entrepots', approche: 'crocheter', marque: 'reussi' }, ecarts: [val(FIL, '/marques/grille-des-entrepots/crocheter', 'reussi')], dit: { modele: 'fil.marque', donnees: { element: 'grille-des-entrepots', approche: 'crocheter', marque: 'reussi' } }, phrase: 'La grille des entrepôts, « Crocheter le verrou » : réussi.' }],
+    [{ sorte: 'table/fil:marque', donnees: { element: 'grille-des-entrepots', approche: 'crocheter', marque: 'reussi' }, annulable: 'dernier', ecarts: [val(FIL, '/marques/grille-des-entrepots', { crocheter: 'reussi' })], dit: { modele: 'fil.marque', donnees: { element: 'grille-des-entrepots', approche: 'crocheter', marque: 'reussi' } }, phrase: 'La grille des entrepôts, « Crocheter le verrou » : réussi.' }],
     [{
       sorte: 'table/fil:trouvaille', donnees: { trouvaille: 'journal-du-relais', par: 'pj.teo-brandt' }, ecarts: [val(FIL, '/trouvailles/journal-du-relais', { par: 'pj.teo-brandt' })],
       public: { table: { modele: 'fil.trouvaille', donnees: { nom: 'Journal du relais', par: pidExemple('pj.teo-brandt') } } },
@@ -821,6 +826,8 @@ function plierExemple(lignes: readonly Ligne[]): Record<string, EtatPaquet> {
       if (!etats[e.espace]) throw new Error(`example: ${l.entree.id} writes « ${e.espace} », which no entry created`);
       toucher(e.espace, l.geste);
     }
+    // An entry that replaces another makes the spaces the replaced one wrote fold again: their version moves too.
+    for (const e of parId.get(l.entree.remplace ?? '')?.entree.ecarts ?? []) toucher(e.espace, l.geste);
     // An undo and a redo change what counts in the spaces their target wrote: their version moves too.
     if (l.entree.sorte === 'table/socle:annuler' || l.entree.sorte === 'table/socle:retablir') {
       let visee = parId.get(l.entree.cible ?? '');
