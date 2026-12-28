@@ -334,7 +334,7 @@ const navires = (l: L): { cle: string; etat: EtatVaisseau }[] =>
   l.espaces('entite:').map(cleDe).filter((cle) => l.participant(cle)?.genre === MODULE_VAISSEAU).map((cle) => ({ cle, etat: l.etat<EtatVaisseau>(entite(cle))! }));
 
 /**
- * Makes a fighter of a line. A ship with a lore sheet is ONE hull: it is taken as the session holds it, or it enters the
+ * Makes a fighter of a line. A ship the session already holds is ONE hull: it is taken as it is. One with a lore sheet enters the
  * session for good. The others live as long as the fight. A member who is not in the session, or who is aboard another
  * ship, is left where they are.
  */
@@ -377,8 +377,13 @@ function engager(l: L, ligne: LigneEngagement, a: Assemblee): Engage | { manque:
     if (combat === null) return { manque: 'coque_illisible' };
     amorce = { nom: nom ?? 'Vaisseau', combat, source: null };
   }
-  const nomme = 'combat' in source && amorce.source?.fiche != null ? `vaisseau.${source.combat}` : null;
-  if (nomme !== null && l.participant(nomme) !== undefined && !a.cles.has(nomme)) return dejaLa(nomme);
+  // The ship this sheet makes when it is EXPECTED in the session: the same hull, with or without a lore sheet. Without one, it only
+  // enters for the length of the fight, and a second line of the same sheet is another hull.
+  const attendu = 'combat' in source ? `vaisseau.${source.combat}` : null;
+  const nomme = amorce.source?.fiche != null ? attendu : null;
+  const la = attendu === null ? undefined : l.participant(attendu);
+  const parti = nomme === null && attendu !== null && l.etat<EtatFil>('fil')?.participants[attendu]?.retire === true;
+  if (attendu !== null && la?.genre === MODULE_VAISSEAU && la.portee === 'seance' && !parti && !a.cles.has(attendu)) return dejaLa(attendu);
   const seance = nomme !== null && cleValide(nomme) && !a.cles.has(nomme);
   const propre = [`${a.base}.${cleLigne}`, ...Array.from({ length: 99 }, (_, i) => `${a.base}.${i + 2}.${cleLigne}`), `vaisseau.${cleLigne}`]
     .find((cle) => cleValide(cle) && !a.cles.has(cle) && l.participant(cle) === undefined);

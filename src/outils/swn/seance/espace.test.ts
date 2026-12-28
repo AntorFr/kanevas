@@ -90,11 +90,12 @@ const regles = (donnees: Donnees): Regles => assemblerRegles({
 });
 const E = 'episode:choc';
 /** The fight « choc », in preparation. */
-function prepare(donnees: Donnees = { lignes: [heron, mante, butor] }, graine = 7): Partie {
+function prepare(donnees: Donnees = { lignes: [heron, mante, butor] }, graine = 7, attendus: readonly string[] = []): Partie {
   const p = new Partie(regles(donnees), graine);
   p.jouer(p.socle('ouvrir'), {}, { apport: [
     ...Object.entries(PERSONNAGES).map(([cle, amorce]) => ({ cle, genre: 'swn/pj', nom: amorce.source.cle, portee: 'seance', source: { outil: 'swn/personnages', cle: amorce.source.cle, id: amorce.source.id }, amorce })),
     { cle: H, genre: 'swn/vaisseau', nom: 'Le Héron', portee: 'seance', source: { outil: 'swn/seance', cle: 'le-heron', id: 7 }, amorce: VAISSEAUX['le-heron'] },
+    ...attendus.map((cle) => ({ cle: `vaisseau.${cle}`, genre: 'swn/vaisseau', nom: VAISSEAUX[cle]!.nom, portee: 'seance' as const, source: { outil: 'swn/seance', cle, id: null }, amorce: VAISSEAUX[cle] })),
   ] });
   p.jouer(p.socle('soiree_ouvrir'));
   p.jouer(p.socle('episode_creer', { cle: 'choc', module: MODULE_ESPACE, element: 'choc' }));
@@ -170,6 +171,16 @@ test('naissance : les ajustements vont au vaisseau, une seconde coque de la mêm
   assert.deepEqual([navire(p, M).source?.fiche, navire(p, 'choc.mante-2').source?.fiche], ['la-mante', null]);
   assert.equal(navire(p, M).ajustements.pc, 6);
   assert.deepEqual(etat(p).manques, { rien: 'combat_introuvable', absent: 'participant_absent' });
+});
+
+test('naissance : un vaisseau sans fiche mais attendu dans la séance est CE vaisseau ; une seconde ligne en fait un autre', () => {
+  const p = prepare({ lignes: [heron, butor, { ...butor, cle: 'butor-2' }] }, 7, ['le-butor']);
+  const fil = p.etat<EtatFil>('fil');
+  const B1 = 'vaisseau.le-butor';
+  assert.deepEqual(Object.keys(etat(p).vx), [H, B1, 'choc.butor-2']);
+  assert.deepEqual(Object.values(fil.participants).filter((x) => x.genre === 'swn/vaisseau').map((x) => [x.nom, x.portee]), [['Le Héron', 'seance'], ['Le Butor', 'seance'], ['Le Butor 2', 'episode']]);
+  p.jouer({ sorte: 'swn/vaisseau:pv', espace: `entite:${B1}`, donnees: { delta: -3 } } as never);
+  assert.equal(navire(p, B1).coque.pv, navire(p, 'choc.butor-2').coque.pv - 3, 'une seule coque : celle que la séance montrait déjà');
 });
 
 test('naissance : ce qu\'une rencontre ajustait ne suit pas le vaisseau dans la suivante', () => {
