@@ -1,7 +1,8 @@
 # Kanevas — visual design guidelines
 
 > Product documentation. Tokens read by the code live in `frontend/src/ui/tokens.css` (the night map's own palette in
-> `frontend/src/outils/swn/galaxie/carte-palette.css`, § 6); this
+> `frontend/src/outils/swn/galaxie/carte-palette.css` and the session table's in
+> `frontend/src/outils/table/seance/ui/palette.css`, § 6); this
 > document explains their meaning, each component's behaviour and the measured thresholds. The
 > reference mockup is `docs/maquettes/e09-fiche.html`: it includes the shell of all
 > universe screens and the shared components below (the assistant panel, update proposal and system card have only their description here and their own mockups, listed in `docs/maquettes/`), in both themes, on desktop and
@@ -745,6 +746,16 @@ night accent too). As on the reference map, a moon's orbit is `--nuit-orbite-lun
 `--nuit-nom-lune` at 11 px. The panels' route words use `--nuit-prive` `#c9a8ff` and `--nuit-pirate` `#ff5a4f`, a note
 `--nuit-fantome` `#cdbff0` in italics, the portrait link's foot fades to `--nuit-pied` (`#04050c` at 87 %); the portrait's own sky,
 orbit arcs and belt grains are drawing data of `CartePortrait.tsx`. The controls floating in a map (modes, tools, zoom column, the bottom bar) take the reference's compact boxes with a fine pointer — `--nuit-boite`, radius 6 px, `padding: 3px 10px`, 30 px icon buttons —; on a phone (under 560 px) or with a coarse pointer every one of them keeps its 44 px target (`galaxie.css`).
+
+**The session table** (the game screen of a session, `frontend/src/ecrans/seance-jeu.tsx`; validated by Monsieur on a mockup,
+2026-12-27). Dark only, night blue, with relief: a key has a 3 px edge, a block lies on the sky, a panel floats. Targets are 44 px
+and texts 14 px at least, for an iPad on the table. The palette belongs to the table, not to these global tokens: it lives in
+`frontend/src/outils/table/seance/ui/palette.css`, the second file besides `tokens.css` allowed to write a colour, and it declares
+custom properties only, under the classes of the table (`ui/fondations.test.ts` holds both). Under `.ts-racine` it redeclares the
+names of `tokens.css`, so the components of Kanevas rendered inside follow; the players' screen (`.ts-joueurs`) keeps the dark
+theme of Kanevas, even inside `.ts-racine`. A disabled key is a dark piece, never a transparent one, and says why; `danger` is the
+alert only. The pairs of text and ground of the palette are measured at 4.5:1 by
+`frontend/src/outils/table/seance/ui/contraste.test.ts`. No screen outside the session takes this deviation.
 
 **Existing token values changed by these guidelines — Monsieur's decision.** The mockup
 and these guidelines carry them; `frontend/src/ui/tokens.css` has carried them since `kanevas-refonte-visuelle` (names do not

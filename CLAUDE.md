@@ -58,7 +58,7 @@
   `frontend/src/ecrans/<nom>.tsx` exporting an `Ecran` (`registre.ts`) — never edit the router or
   the sidebar for the screens of a universe; the lines of the menu and of the outside-universe sidebar live in `frontend/src/menu.ts` (`lignesMenu` computes the universe menu) and show only when a registered screen answers
   their address. The outside-universe links (« Mes univers », « Systèmes de jeu », « Administration ») are `LIGNES_HORS_UNIVERS` in
-  `menu.ts` (the sidebar `Barre.tsx` exists only outside a universe) and the « Changer d'univers » disclosure of the menu. Colours only through `frontend/src/ui/tokens.css` (`docs/charte.md`). Tests of the
+  `menu.ts` (the sidebar `Barre.tsx` exists only outside a universe) and the « Changer d'univers » disclosure of the menu. Colours only through `frontend/src/ui/tokens.css` (`docs/charte.md`; two palettes of their own, § 6: the night map's `outils/swn/galaxie/carte-palette.css` and the session table's `outils/table/seance/ui/palette.css`, under `.ts-racine` only). Tests of the
   built-app routes set `FRONTEND_DIR` (under `NODE_ENV=test` no build is looked up otherwise).
 - `services/llm/*` (transport.ts, anthropic-transport.ts,
   claude-agent-transport.ts) are reprised from `Antre-du-maitre` (AD-10) and

@@ -2,7 +2,7 @@
 
 Preparing a session and running it at the table: a journal of entries, state documents folded from it, a players' screen, play without a connection on the tablet. Two tools: the core `table/seance` (module `table`) and the rules of a game system, `swn/seance` (module `swn`). Code: `src/outils/table/` (declaration, activation rule, and the pure folder `seance/`), `src/outils/swn/seance/` (the rules side), `src/routes/import-table.ts` (the token door), `src/db/migrations/0070-seance.sql` (the tables `seance_*`).
 
-This page is a skeleton: it states what is frozen today — the two tools, the frontier between them, the contracts of the server and of the page, and the four decisions. The services, the doors and the screens are written into it as they land.
+This page is a skeleton: it states what is frozen today — the two tools, the frontier between them, the contracts of the server and of the page, the pure core that folds the journal, and the four decisions. The services, the doors and the screens are written into it as they land.
 
 ## The two tools
 
@@ -50,6 +50,23 @@ Every schema is a strict zod: an unknown field is refused. A default the model s
 
 The states of the entities and of the episodes of the game system are not frozen here: each is written with its module.
 
+## The journal and its fold
+
+The state of a space is the fold, from its base (`pli`, `pli_rang`), of the deltas that count. An entry is never changed nor erased: undoing, redoing, replacing and resetting are entries that change WHAT COUNTS.
+
+| File (under `src/outils/table/seance/`) | What it does |
+|---|---|
+| `ecarts.ts` | what one delta does to one document, or why it means nothing there; a bound is read in the document when folding |
+| `compter.ts` | what counts in a journal; the rows of `seance_annulations` and `seance_remises` (`projections`); whether an entry may be undone (`refusAnnulable`); what the button « Annuler » aims at (`dernierGeste`) |
+| `plier.ts` | the fold of a space, from its base |
+| `appliquer.ts` | the cycle of a command: `appliquer`, `appliquerLot` (all or nothing), `recevoir` (files an entry already played elsewhere, never refuses), `lireJournal` |
+| `frontiere.ts` | the rules a session plays by (`assemblerRegles`) and the border a decision crosses; a breach throws `FauteModule`, it is never a refusal of play |
+| `joueur.ts` | the references a player sends, translated; what one reader receives of a public part (`partsRecues`) |
+| `hasard.ts` | the counted chance and the chance of a control replay |
+| `empreinte.ts` | the canonical JSON and the fingerprint, without any function of Node or of the browser |
+
+A document whose `etat` is `null` does not exist: its creation was undone. Its row stays, because redoing the creation folds it again. `monde-noyau.ts` is an invented world for the tests of the core; the product does not load it.
+
 ## How the core finds the rules
 
 A tool that brings rules declares `seance` in its declaration; the core reads the contributions of the tools active in the universe. The field, what is checked at registration and the four refusals of the activation rule are stated in AD-seance-1: [ad-seance-1](../../adr/ad-seance-1-a-tool-declares-what-it-brings-to-the-session.md). The rule itself is the pure function `refusActivationSeance` (`src/outils/table/activation.ts`), called by `poserActivation`, at the level written and, for a write at the level of the game system, in every universe that follows it.
@@ -91,4 +108,4 @@ Outside `donnees/`, no source of the session names the API, the network nor the 
 
 ## To be written with their slices
 
-The journal and its fold (what counts, undo, reset); the preparation and its doors; the lease, the package and the upload; the players' screen; the rights of a GM and of a player; the entities and the episodes of the game system; the screens.
+The preparation and its doors; the lease, the package and the upload; the players' screen; the rights of a GM and of a player; the entities and the episodes of the game system; the screens.
