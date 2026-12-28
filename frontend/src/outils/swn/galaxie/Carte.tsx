@@ -18,6 +18,7 @@ import { BLOCS_GARDES, EN_VOL_MAX, PAS_CHARGEMENT, rectDeTuile, tuilesAManquer, 
 import { Ciel, HALO, S, cellules, couleursEtoile, hash32, rayonGenere, rayonSysteme, tailleDessin, teinteZone, zoomDe, ROUE_GALAXIE, ZOOM_CENTRAGE, ZOOM_GALAXIE_MAX, type SceneGalaxie } from './ciel-galaxie';
 import { CielGalaxie } from './CielGalaxie';
 import { ZoneHexagones } from './ZoneHexagones';
+import { useSourceCarte } from './source-carte';
 import { typeDeRoute } from './type-route';
 import { ANCIENNES } from './ecriture';
 import { cleDeZone, ancreDeZone, zonesAffichees, type ChoixZones, type FormeZone } from './zones-affichage';
@@ -114,6 +115,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const surface = useSurface();
+  const source = useSourceCarte();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const cadre = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -352,7 +354,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         cles.forEach((k) => enVol.current.add(k));
         encours.current++;
         const mienne = generation.current;
-        lire<VueBlocs>(`${base}/blocs?de=${tx},${ty}&a=${ax},${ay}${suffixe ? `&${suffixe.slice(1)}` : ''}`).then(
+        const lu = source ? source.blocs({ bx: tx, by: ty }, { bx: ax, by: ay })
+          : lire<VueBlocs>(`${base}/blocs?de=${tx},${ty}&a=${ax},${ay}${suffixe ? `&${suffixe.slice(1)}` : ''}`);
+        lu.then(
           (v) => {
             if (mienne !== generation.current) return;
             setDonnees((d) => fusion(d, v, cles, vueRef.current));
@@ -373,7 +377,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     };
     const t = setTimeout(tirer, Math.max(0, PAS_CHARGEMENT - (Date.now() - dernierTirage.current)));
     return () => clearTimeout(t);
-  }, [visibles, donnees.blocs, echec, relance, base, suffixe, onIntrouvable]);
+  }, [visibles, donnees.blocs, echec, relance, base, suffixe, source, onIntrouvable]);
 
   useEffect(() => { if (donnees.blocs.size === 0) return; onObjets?.({ systemes: donnees.systemes, routes: donnees.routes, zones: donnees.zones }); }, [donnees.systemes, donnees.routes, donnees.zones]); // eslint-disable-line react-hooks/exhaustive-deps
 
