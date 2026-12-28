@@ -2,10 +2,7 @@
 // tests of this folder alone, never imported by a screen. The example files characters without a catalogue; everything added
 // here (skills, classes, powers, objects, the words about Rhea Maddox) is INVENTED, and belongs to no campaign and to no book.
 import type { Bail, Paquet } from '../../../../../../src/outils/table/seance/paquet';
-import { CLE_PJ, MESURES_PJ, modulePj, type AmorcePj, type ContextePj, type EtatPj } from '../../../../../../src/outils/swn/seance/pj';
-import { MODULE_PNJ, pnj } from '../../../../../../src/outils/swn/seance/pnj';
-import { MESURES_VAISSEAU, MODULE_VAISSEAU, vaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
-import type { ModuleSeance } from '../../../../../../src/outils/table/seance/contrat';
+import { modulePj, type AmorcePj, type ContextePj, type EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import { lireJournal } from '../../../../../../src/outils/table/seance/appliquer';
 import { replier } from '../../../../../../src/outils/table/seance/plier';
 import { depotMemoire } from '../../../table/seance/donnees/depot-memoire';
@@ -13,6 +10,7 @@ import { monterJeu } from '../../../table/seance/donnees/jeu';
 import { accesMoteur } from '../../../table/seance/donnees/moteur';
 import type { AccesSeance } from '../../../table/seance/donnees/port';
 import type { OutilSeance } from '../../../table/seance/modules';
+import { reglesSwn } from '../regles';
 
 const e = (cle: string, nom: string, donnees: Record<string, unknown> = {}, resume?: string) => ({ cle, nom, donnees, ...(resume === undefined ? {} : { resume }) });
 /** An invented catalogue of characters, and its settings. */
@@ -116,17 +114,8 @@ export function paquetEssai(paquet: Paquet): Paquet {
   };
 }
 
-/** The entities of the game system, with their pure rules, as the page will register them. */
-export const OUTIL_ESSAI: OutilSeance = {
-  outil: 'swn/seance', modules: {},
-  regles: async () => ({
-    modules: () => [modulePj, pnj, vaisseau] as unknown as ModuleSeance[],
-    mesures: [...MESURES_PJ, ...MESURES_VAISSEAU],
-    genresParticipant: [{ genre: CLE_PJ, module: CLE_PJ, libelle: 'Personnage', joueurs: true }, { genre: MODULE_PNJ, module: MODULE_PNJ, libelle: 'PNJ' }, { genre: MODULE_VAISSEAU, module: MODULE_VAISSEAU, libelle: 'Vaisseau' }],
-    joueurs: ({ genre, etat }) => (genre === MODULE_VAISSEAU ? (etat as { camp?: string } | undefined)?.camp === 'joueurs' : undefined),
-    contexte: (part) => part,
-  }),
-};
+/** The game system with the rules the page registers. */
+export const OUTIL_ESSAI: OutilSeance = { outil: 'swn/seance', modules: {}, regles: async () => reglesSwn };
 
 /** The access of the GM on that package, played by the page. */
 export function accesEssai(paquet: Paquet, bail: Bail, options: { univers?: number; adresseMedia?: (ref: string) => string } = {}): AccesSeance {

@@ -7,8 +7,7 @@ import { createServer } from 'vite';
 
 import { SEANCE_EXEMPLE as S } from '../../../../../src/outils/swn/seance/exemples/seance-exemple';
 import { swnSeance } from '../../../../../src/outils/swn/seance/index';
-import type { Bail } from '../../../../../src/outils/table/seance/paquet';
-import type { AccesSeance } from '../../table/seance/donnees/port';
+import { reglesSwn } from './regles';
 
 const vite = await createServer({
   configFile: false, ssr: { external: ['react-router-dom', 'react-router'] }, root: import.meta.dirname,
@@ -16,27 +15,19 @@ const vite = await createServer({
 });
 test.after(() => vite.close());
 const charger = async <T>(chemin: string): Promise<T> => (await vite.ssrLoadModule(chemin)) as T;
-const { reglesSwn } = await charger<typeof import('./regles')>('./regles.ts');
 const { lireCandidatsJet } = await charger<typeof import('./candidats')>('./candidats.ts');
-const { CONTEXTE_ESSAI, paquetEssai } = await charger<typeof import('./entites/essai-entites')>('./entites/essai-entites.ts');
-const { depotMemoire } = await charger<typeof import('../../table/seance/donnees/depot-memoire')>('../../table/seance/donnees/depot-memoire.ts');
-const { monterJeu } = await charger<typeof import('../../table/seance/donnees/jeu')>('../../table/seance/donnees/jeu.ts');
-const { accesMoteur } = await charger<typeof import('../../table/seance/donnees/moteur')>('../../table/seance/donnees/moteur.ts');
+const { CONTEXTE_ESSAI, accesEssai } = await charger<typeof import('./entites/essai-entites')>('./entites/essai-entites.ts');
 
 const [ILSE, DORIAN, MINA, TEO, COLIBRI] = ['pj.ilse-varn', 'pj.dorian-hale', 'pj.mina-ostrow', 'pj.teo-brandt', 'vaisseau.le-colibri'] as const;
-/** The access of the page on the complete package, with the rules the page registers. */
-const ouvrir = (bail: Bail = S.bail): AccesSeance => accesMoteur({
-  depot: depotMemoire({ univers: 1, paquet: paquetEssai(S.paquet), bail }),
-  monter: (p) => monterJeu(p, [{ outil: 'swn/seance', modules: {}, regles: async () => reglesSwn }]),
-});
 const fil = (nom: string, donnees: Record<string, unknown>) => ({ sorte: `table/fil:${nom}`, forme: 1, donnees });
 const lireCatalogue = async () => CONTEXTE_ESSAI;
 
 test('les règles de la page sont celles du serveur, membre à membre', () => {
   const serveur = swnSeance.seance!;
-  // The page has its own load of the same files: the modules are compared by what they say of themselves.
-  const deModule = (m: ReturnType<typeof reglesSwn.modules>[number]) => ({ cle: m.cle, role: m.role, regles: m.regles, forme: m.forme, commandes: Object.keys(m.commandes), chemins: m.chemins });
-  assert.deepEqual(reglesSwn.modules().map(deModule), serveur.modules().map(deModule));
+  // The very same objects: a module written twice would play two games.
+  const [ici, la] = [reglesSwn.modules(), serveur.modules()];
+  assert.deepEqual(ici.map((m) => m.cle), la.map((m) => m.cle));
+  ici.forEach((m, i) => assert.equal(m, la[i], m.cle));
   assert.deepEqual(reglesSwn.mesures, serveur.mesures);
   assert.deepEqual(reglesSwn.genresParticipant, serveur.genresParticipant);
   for (const genre of ['swn/pj', 'swn/pnj', 'swn/vaisseau']) for (const etat of [undefined, { camp: 'joueurs' }, { camp: 'adverse' }, { camp: 'neutre' }]) {
@@ -50,7 +41,7 @@ test('les règles de la page sont celles du serveur, membre à membre', () => {
 });
 
 test('hors ligne, un jet cité se joue avec les vraies règles : qui peut, les dés, l’attribut après', async () => {
-  const acces = ouvrir();
+  const acces = accesEssai(S.paquet, S.bail);
   const { candidats, sans_fiche } = await lireCandidatsJet(acces, 'negoce', lireCatalogue);
   assert.deepEqual([candidats.map((c) => [c.participant, c.bonus]), sans_fiche], [[[TEO, 1], [ILSE, 0], [DORIAN, -1], [MINA, -1]], []]);
 
@@ -69,7 +60,7 @@ test('hors ligne, un jet cité se joue avec les vraies règles : qui peut, les d
 });
 
 test('avec les règles de la page, le journal de la séance d’exemple se lit en phrases et aucun état n’est en alerte', async () => {
-  const acces = ouvrir();
+  const acces = accesEssai(S.paquet, S.bail);
   const { lignes } = await acces.lireJournal();
   assert.ok(lignes.length > 0);
   for (const l of lignes) assert.ok(!('illisible' in l) && l.phrase !== l.entree.sorte, 'illisible' in l ? 'unreadable' : l.entree.sorte);
