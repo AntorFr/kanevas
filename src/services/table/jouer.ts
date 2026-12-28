@@ -10,6 +10,7 @@ import { MODULE_SOCLE, PLUME_SERVEUR, type PorteActeur } from '../../outils/tabl
 import { assemblerRegles, type DecideurSocle } from '../../outils/table/seance/frontiere.js';
 import type { StatutSeance } from '../../outils/table/seance/paquet.js';
 import { schemaLotCommandes, schemaLotCommandesJoueur, type LotReponse } from '../../outils/table/seance/portes.js';
+import { roleDe, vueMJ } from '../droits.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
 import { resoudreOutil } from '../outils.js';
 import type { Acteur } from '../types.js';
@@ -221,12 +222,26 @@ export function contributionsActives(db: Db, universId: number): { cle: string; 
 }
 
 /**
+ * The rules of a session are built with the eyes of a GM, whoever plays or reads: a catalogue read for a player lacks what is hidden
+ * from them, and the figures of a sheet that holds it would be false. The GM who asks, else the one who opened the session
+ * if they still lead, else the first GM of the universe. Nothing of it goes to a player: what they receive is built apart.
+ */
+function auxYeuxDuMj(db: Db, acteur: Acteur, seance: LigneSeance): Acteur {
+  const role = roleDe(db, seance.univers_id, acteur.compteId);
+  if (role && vueMJ(role, acteur)) return acteur;
+  const mj = db.prepare("SELECT compte_id AS id FROM membres WHERE univers_id = ? AND role = 'mj' ORDER BY compte_id IS ? DESC, rowid LIMIT 1")
+    .get(seance.univers_id, seance.mj_id) as { id: number } | undefined;
+  return mj ? { compteId: mj.id } : acteur;
+}
+
+/**
  * The engine of the server: the rules of every active tool that contributes, with the core's own. The context of a tool (its
  * catalogue, its settings) is built the first time one of its modules asks for it, then kept for that batch.
  */
 export function moteurDesOutils(socle: SocleDuMoteur): Moteur {
   return {
-    regles: (db, acteur, seance) => {
+    regles: (db, demandeur, seance) => {
+      const acteur = auxYeuxDuMj(db, demandeur, seance);
       const outils = contributionsActives(db, seance.univers_id);
       const contextes = new Map<string, () => unknown>();
       for (const { seance: c } of outils) {

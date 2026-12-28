@@ -260,6 +260,7 @@ test('le hasard du serveur rend des nombres de [0, 1) et des noms conformes, tou
 
 test('le moteur assemble les outils actifs de l’univers, et eux seuls ; leur contexte ne se bâtit qu’à la demande', () => {
   const demandes: unknown[] = [];
+  const yeux: unknown[] = [];
   const outil = (cle: string, modules: any[], genres: string[]) => ({
     cle, libelle: cle, description: cle, type: 'aide' as const, portee: 'tous' as const, dependances: [], visibiliteParDefaut: { mj: true, joueur: false }, usages: [], reglages: {},
     ecran: { libelle: cle, icone: 'Dices', phrase: cle, groupe: 'univers' as const },
@@ -268,7 +269,7 @@ test('le moteur assemble les outils actifs de l’univers, et eux seuls ; leur c
       genresParticipant: genres.map((g) => ({ genre: g, module: g, libelle: g })),
       lies: (_db: unknown, _u: number, compte: number) => [{ genre: 'essai/heros', source: `compte-${compte}` }],
       amorcer: () => null, reserve: () => [], proposerReport: () => [], reporter: () => ({ statut: 'fait' }),
-      descendre: (_db: unknown, _a: unknown, _u: number, participants: unknown) => { demandes.push(participants); return { participants }; },
+      descendre: (_db: unknown, a: unknown, _u: number, participants: unknown) => { demandes.push(participants); yeux.push(a); return { participants }; },
       contexte: (part: unknown) => ({ part }),
     },
   });
@@ -279,7 +280,7 @@ test('le moteur assemble les outils actifs de l’univers, et eux seuls ; leur c
   const systeme = m.db.prepare("INSERT INTO systemes_jeu (nom, cree_le) VALUES ('Système', 'x')").run().lastInsertRowid;
   m.db.prepare('UPDATE univers SET systeme_id = ? WHERE id = ?').run(systeme, m.u);
   const moteur = moteurDesOutils({
-    preparer: (_db, _acteur, seance) => ({ fil: MODULES_ESSAI.fil, element: (cle) => ({ cle, genre: 'x', forme: 1, section: null, position: 0, donnees: { seance: seance.cle } }) }),
+    preparer: (_db, a, seance) => (yeux.push(a), { fil: MODULES_ESSAI.fil, element: (cle) => ({ cle, genre: 'x', forme: 1, section: null, position: 0, donnees: { seance: seance.cle } }) }),
   });
   assert.deepEqual(contributionsActives(m.db, m.u), []);
   m.db.prepare("INSERT INTO outils_univers (univers_id, outil, active) VALUES (?, 'essai/regles', 1)").run(m.u);
@@ -294,6 +295,20 @@ test('le moteur assemble les outils actifs de l’univers, et eux seuls ; leur c
   assert.equal(demandes.length, 1);
   assert.equal(regles.systeme('table/fil'), undefined);
   assert.deepEqual(moteur.lies!(m.db, m.u, 7), [{ genre: 'essai/heros', source: 'compte-7' }]);
+
+  // The rules are read with the eyes of a GM, whoever asks: the one who opened the session, or another when that one no longer leads.
+  const vus = (acteur: { compteId: number; modeJoueur?: boolean }) => {
+    yeux.length = 0;
+    moteur.regles(m.db, acteur, m.seance).systeme('essai/heros');
+    return yeux;
+  };
+  assert.deepEqual(vus({ compteId: m.antor }), [{ compteId: m.antor }, { compteId: m.antor }]);
+  assert.deepEqual(vus({ compteId: m.lea }), [{ compteId: m.antor }, { compteId: m.antor }], 'un joueur joue avec les règles du MJ');
+  assert.deepEqual(vus({ compteId: m.antor, modeJoueur: true }), [{ compteId: m.antor }, { compteId: m.antor }], 'le mode joueur ne fausse pas une fiche');
+  m.db.prepare("UPDATE membres SET role = 'mj' WHERE compte_id = ?").run(m.tom);
+  assert.deepEqual(vus({ compteId: m.lea })[0], { compteId: m.antor }, 'celui qui a ouvert passe avant');
+  m.db.prepare("UPDATE membres SET role = 'joueur' WHERE compte_id = ?").run(m.antor);
+  assert.deepEqual(vus({ compteId: m.lea })[0], { compteId: m.tom });
 });
 
 test('deux séances du même univers ne se touchent pas', () => {
