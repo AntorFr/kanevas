@@ -99,7 +99,6 @@ const commandes: Record<string, DefCommande> = {
   /** Copies these competitors of the element, and rolls the initiative of the ships of the GM. */
   engager: def({ concurrents: z.array(cle).min(1).max(10) }),
   equipage: def({ concurrent: cle, membre: refParticipant(), poste: schemaPoste.nullable() }),
-  variante: def({ concurrent: cle, variante: z.string().min(1).max(200).nullable() }),
   route: def({ concurrent: cle, route: cle }, { ...J, public: publique }),
   /** `de`: the die rolled on the table; `lancer`: the app rolls it. */
   initiative: def({ concurrent: cle, de: z.int().min(1).max(8).optional(), lancer: z.literal(true).optional() }),
@@ -560,13 +559,6 @@ const gestes: Record<string, Geste> = {
       postes: poste === null ? [] : [...new Set([...(ici?.postes ?? []), poste])], capitaine_stellaire: ici?.capitaine_stellaire ?? null,
     });
     m.dit('equipage', { concurrent: id, nom: v.nom, membre, poste });
-  },
-  variante: (m, d) => {
-    const { concurrent: id, variante } = d as unknown as { concurrent: string; variante: string | null };
-    const v = m.v(id);
-    if (variante !== null && !v.variantes.some((x) => x.nom === variante)) non('variante_inconnue', `« ${v.nom} » n’a pas de variante « ${variante} ».`, 'variante');
-    m.valeur(`/v/${id}/variante`, variante);
-    m.dit('variante', { concurrent: id, nom: v.nom, variante });
   },
   route: (m, d) => {
     const { concurrent: id, route } = d as unknown as { concurrent: string; route: string };
@@ -1329,7 +1321,7 @@ const nomAction = (a: string): string => (possede(ACTIONS_COURSE, a) ? ACTIONS_C
 
 /** What a sentence may carry; each template has its own few. */
 interface DonneesDit {
-  nom: string; noms: string[]; par?: string | null; membre?: string; poste: string | null; variante: string | null; route: string; total: number | null; initiative: number;
+  nom: string; noms: string[]; par?: string | null; membre?: string; poste: string | null; route: string; total: number | null; initiative: number;
   etape: number; titre: string; vers: PhaseCourse; ordre: string[]; classement: { nom: string; points: number }[]; arrets: string[];
   de: number | string | null; carte: string | null; effet: string; n: number | null; sur: string | null; cible: string | null; action: string; prix: number; contre?: string;
   reussi: boolean; mods: number; seuil: number | null; perdu: number | null; reste: number; obstacle: string | null; armes: string[]; vise: boolean; arme: string | null;
@@ -1346,7 +1338,6 @@ function dire(dit: Dit, noms: Noms): string {
   switch (dit.modele.slice('swn.course.'.length)) {
     case 'engages': return `${d.noms.length > 1 ? 'Engagés' : 'Engagé'} dans la course : ${liste(d.noms)}.`;
     case 'equipage': return suite(`${noms[d.membre ?? ''] ?? 'quelqu’un'} ${d.poste === null ? 'n’a plus de poste' : `au poste ${d.poste === 'ingenierie' ? 'ingénierie' : d.poste}`}`);
-    case 'variante': return suite(d.variante === null ? 'sans variante' : `variante « ${d.variante} »`);
     case 'route': return suite(`route « ${d.route} »`);
     case 'initiative': return suite(`initiative ${d.total}`);
     case 'departage': return `Égalité à ${d.initiative} : ${liste(d.noms)}.`;

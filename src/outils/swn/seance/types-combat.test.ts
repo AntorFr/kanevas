@@ -12,7 +12,6 @@ const saisie = { source: 'saisie', classe: 'fregate', pv: 40, ca: 15, armure: 5,
 const fiche = (plus: object = {}) => ({
   v: 1, fiche: 'le-heron-gris', appartient: ['guilde-des-quais'], portrait: 'heron',
   coque: { source: 'conception', conception: 'heron-gris' },
-  variantes: [{ nom: 'Voiles rentrées', ca: 16, vitesse: 1 }],
   equipage: { genre: 'pnj', pc: 4, competence: 2, initiative: 1, bonus: { canonnier: 5 }, niveau: 'aguerri' },
   ...plus,
 });
@@ -44,7 +43,7 @@ test('l\'équipage se règle dans son ensemble : les joueurs, ou des PNJ avec le
 test('la fiche résolue porte ses nombres, d\'où qu\'ils viennent', () => {
   const resolu = { v: 1, origine: 'conception', conception: 'heron-gris', classe: 'fregate', pv: 40, ca: 15, armure: 5, vitesse: 2,
     rang_moteur: 1, armes: [{ id: 'a1', cle: 'canon-de-proue', nom: 'Canon de proue', degats: '2d6', perforant: 10, traits: [] }],
-    systemes: [{ id: 's1', nom: 'Brouilleur' }], variantes: [], equipage: { genre: 'joueurs' }, fiche: 'le-heron-gris' };
+    systemes: [{ id: 's1', nom: 'Brouilleur' }], equipage: { genre: 'joueurs' }, fiche: 'le-heron-gris' };
   assert.equal(schemaCombatResolu.safeParse(resolu).success, true);
   assert.equal(schemaCombatResolu.safeParse({ ...resolu, origine: 'saisie', conception: null, rang_moteur: null }).success, true);
   assert.equal(schemaCombatResolu.safeParse({ ...resolu, coque: saisie }).success, false);
@@ -64,7 +63,6 @@ test('une rencontre ou une course nomme un vaisseau par sa fiche de combat, un p
 
 test('les ajustements d\'un vaisseau dans une rencontre, et le bonus de course', () => {
   assert.equal(schemaAjustementsCombat.safeParse({ pc: 6, competence: 3, bonus: { pilote: 6 }, initiative: 2,
-    variantes: [{ nom: 'Avarié', vitesse: 0 }],
     equipiers: [{ participant: 'j.antor', postes: ['pilote', 'canonnier'], capitaine_stellaire: true }] }).success, true);
   assert.equal(schemaAjustementsCombat.safeParse({}).success, true);
   assert.equal(schemaAjustementsCombat.safeParse({ pv: 10 }).success, false);
@@ -82,7 +80,7 @@ test('la classe d\'un vaisseau est une liste fermée de codes, qui suit le rang 
   for (const classe of CLASSES_VAISSEAU) assert.equal(schemaCoque.safeParse({ ...saisie, classe }).success, true, classe);
   for (const classe of ['Frégate', 'frégate', '2', 2, 'corvette', '']) assert.equal(schemaCoque.safeParse({ ...saisie, classe }).success, false, String(classe));
   const resolu = { v: 1, origine: 'saisie', conception: null, classe: 'croiseur', pv: 60, ca: 14, armure: 10, vitesse: null,
-    rang_moteur: null, armes: [], systemes: [], variantes: [], equipage: { genre: 'joueurs' } };
+    rang_moteur: null, armes: [], systemes: [], equipage: { genre: 'joueurs' } };
   assert.equal(schemaCombatResolu.safeParse(resolu).success, true);
   assert.equal(schemaCombatResolu.safeParse({ ...resolu, classe: '3' }).success, false);
 });
@@ -94,15 +92,15 @@ test('coque.conception porte la clé de la fiche de lore qui porte la conception
   assert.equal(schemaCoque.safeParse({ source: 'conception', conception: 41 }).success, false, 'jamais l\'identifiant de la conception');
 });
 
-test('une arme à esquiver porte sa difficulté, saisie comme résolue ; une arme ordinaire ne porte rien', () => {
+test('une arme à esquiver n’est jamais celle d’un vaisseau, et un vaisseau n’a qu’un jeu de chiffres', () => {
   const arme = { cle: 'torpille', nom: 'Torpille', degats: '3d8' };
   assert.equal(schemaArmeSaisie.safeParse(arme).success, true);
-  assert.equal(schemaArmeSaisie.safeParse({ ...arme, esquive: 9 }).success, true);
-  assert.equal(schemaArmeSaisie.safeParse({ ...arme, esquive: true }).success, false);
+  assert.equal(schemaArmeSaisie.safeParse({ ...arme, esquive: 9 }).success, false);
   const resolue = { ...arme, id: 'torpille', perforant: 0, traits: [] };
   assert.equal(schemaArmeResolue.safeParse(resolue).success, true);
-  assert.equal(schemaArmeResolue.safeParse({ ...resolue, esquive: 9 }).success, true);
-  assert.equal(schemaArmeResolue.safeParse({ ...resolue, esquive: '9' }).success, false);
+  assert.equal(schemaArmeResolue.safeParse({ ...resolue, esquive: 9 }).success, false);
+  assert.equal(schemaFicheCombat.safeParse(fiche({ variantes: [] })).success, false);
+  assert.equal(schemaAjustementsCombat.safeParse({ variantes: [] }).success, false);
 });
 
 test('un vaisseau déjà en séance et un équipier sont nommés par une clé de participant', () => {

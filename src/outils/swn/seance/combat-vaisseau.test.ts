@@ -71,9 +71,9 @@ test('un bonus pour une arme que la conception ne porte plus est signalé', () =
 
 test('les ajustements d’une rencontre ne touchent pas la fiche', () => {
   const avant = structuredClone(COMBATS_RESOLUS_EXEMPLE['la-mante']!);
-  const { combat, ignores } = ajusterCombat(avant, { pc: 6, bonus: { 'lance-a-ions': 7, inconnue: 9 }, variantes: [] });
+  const { combat, ignores } = ajusterCombat(avant, { pc: 6, bonus: { 'lance-a-ions': 7, inconnue: 9 } });
   assert.deepEqual(combat.equipage, { ...avant.equipage, pc: 6, bonus: { 'lance-a-ions': 7 } });
-  assert.deepEqual([combat.variantes, ignores], [[], ['bonus.inconnue']]);
+  assert.deepEqual(ignores, ['bonus.inconnue']);
   assert.deepEqual(avant, COMBATS_RESOLUS_EXEMPLE['la-mante']);
 });
 
@@ -82,7 +82,7 @@ test('un vaisseau de joueurs ne reçoit aucun chiffre d’équipage par ajusteme
   assert.deepEqual([combat.equipage, ignores], [{ genre: 'joueurs' }, ['pc', 'competence']]);
 });
 
-test('ce que le schéma ne dit pas : niveau, clés, bonus, variantes', () => {
+test('ce que le schéma ne dit pas : niveau, clés, bonus', () => {
   const champ = (f: FicheCombat, niveau?: 'systeme' | 'univers') => verifierFicheCombat(f, niveau)?.champ ?? null;
   for (const cle of Object.keys(FICHES_COMBAT_EXEMPLE)) assert.equal(champ(fiche(cle), 'univers'), null, cle);
   assert.equal(champ(fiche('le-colibri'), 'systeme'), 'coque.source');
@@ -91,7 +91,6 @@ test('ce que le schéma ne dit pas : niveau, clés, bonus, variantes', () => {
   assert.equal(champ({ ...fiche('la-mante'), fiche: '42' }), 'fiche');
   assert.equal(champ({ ...fiche('la-mante'), appartient: ['relais-kestrel', '7'] }), 'appartient.1');
   assert.equal(champ({ ...fiche('la-mante'), equipage: { ...PNJ, bonus: { laser: 3 } } }), 'equipage.bonus.laser');
-  assert.equal(champ({ ...fiche('la-mante'), variantes: [{ nom: 'A' }, { nom: 'A' }] }), 'variantes.1.nom');
   const mante = fiche('la-mante');
   assert.ok(mante.coque.source === 'saisie');
   mante.coque.armes[0]!.cle = 'Lance à ions';

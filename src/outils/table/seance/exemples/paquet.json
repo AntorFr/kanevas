@@ -1093,7 +1093,6 @@
             }
           ],
           "systemes": [],
-          "variantes": [],
           "equipage": {
             "genre": "pnj",
             "pc": 3,
@@ -2837,7 +2836,6 @@
               "nom": "Soute blindée"
             }
           ],
-          "variantes": [],
           "equipage": {
             "genre": "joueurs"
           },
@@ -2873,7 +2871,6 @@
         },
         "armes_posees": {},
         "armes_otees": {},
-        "variante": null,
         "equipage": {
           "a_bord": {
             "pj.ilse-varn": {
@@ -2962,7 +2959,6 @@
               "nom": "Soute blindée"
             }
           ],
-          "variantes": [],
           "equipage": {
             "genre": "joueurs"
           },
@@ -2998,7 +2994,6 @@
         },
         "armes_posees": {},
         "armes_otees": {},
-        "variante": null,
         "equipage": {
           "a_bord": {
             "pj.ilse-varn": {
@@ -3087,7 +3082,6 @@
               "nom": "Soute blindée"
             }
           ],
-          "variantes": [],
           "equipage": {
             "genre": "joueurs"
           },
@@ -3123,7 +3117,6 @@
         },
         "armes_posees": {},
         "armes_otees": {},
-        "variante": null,
         "equipage": {
           "a_bord": {
             "pj.ilse-varn": {
@@ -4541,13 +4534,6 @@
               "nom": "brouilleur"
             }
           ],
-          "variantes": [
-            {
-              "nom": "Écrans levés",
-              "ca": 16,
-              "vitesse": 2
-            }
-          ],
           "equipage": {
             "genre": "pnj",
             "pc": 4,
@@ -4592,7 +4578,6 @@
         },
         "armes_posees": {},
         "armes_otees": {},
-        "variante": null,
         "equipage": {
           "a_bord": {},
           "postes": {}
@@ -4613,10 +4598,6 @@
           "/systemes/brouilleur/etat": {
             "seance": "sain",
             "fiche": "sain"
-          },
-          "/variante": {
-            "seance": null,
-            "fiche": null
           }
         }
       },
@@ -4658,13 +4639,6 @@
             {
               "id": "brouilleur",
               "nom": "brouilleur"
-            }
-          ],
-          "variantes": [
-            {
-              "nom": "Écrans levés",
-              "ca": 16,
-              "vitesse": 2
             }
           ],
           "equipage": {
@@ -4711,7 +4685,6 @@
         },
         "armes_posees": {},
         "armes_otees": {},
-        "variante": null,
         "equipage": {
           "a_bord": {},
           "postes": {}
@@ -4732,10 +4705,6 @@
           "/systemes/brouilleur/etat": {
             "seance": "sain",
             "fiche": "sain"
-          },
-          "/variante": {
-            "seance": null,
-            "fiche": null
           }
         }
       },
@@ -4780,13 +4749,6 @@
               "nom": "brouilleur"
             }
           ],
-          "variantes": [
-            {
-              "nom": "Écrans levés",
-              "ca": 16,
-              "vitesse": 2
-            }
-          ],
           "equipage": {
             "genre": "pnj",
             "pc": 4,
@@ -4831,7 +4793,6 @@
         },
         "armes_posees": {},
         "armes_otees": {},
-        "variante": null,
         "equipage": {
           "a_bord": {},
           "postes": {}
@@ -4852,10 +4813,6 @@
           "/systemes/brouilleur/etat": {
             "seance": "sain",
             "fiche": "sain"
-          },
-          "/variante": {
-            "seance": null,
-            "fiche": null
           }
         }
       },
@@ -4948,8 +4905,6 @@
                 "ordre": 0
               }
             },
-            "variantes": [],
-            "variante": null,
             "armes_touchees": [],
             "equipage": {
               "pj.ilse-varn": {
@@ -5040,14 +4995,6 @@
                 "ordre": 0
               }
             },
-            "variantes": [
-              {
-                "nom": "Écrans levés",
-                "ca": 16,
-                "vitesse": 2
-              }
-            ],
-            "variante": null,
             "armes_touchees": [],
             "equipage": {}
           },
@@ -5111,8 +5058,6 @@
                 "ordre": 0
               }
             },
-            "variantes": [],
-            "variante": null,
             "armes_touchees": [],
             "equipage": {}
           }
@@ -5758,7 +5703,6 @@
                       "nom": "Soute blindée"
                     }
                   ],
-                  "variantes": [],
                   "equipage": {
                     "genre": "joueurs"
                   },
@@ -5794,7 +5738,6 @@
                 },
                 "armes_posees": {},
                 "armes_otees": {},
-                "variante": null,
                 "equipage": {
                   "a_bord": {
                     "pj.ilse-varn": {
@@ -10076,13 +10019,6 @@
                     "nom": "brouilleur"
                   }
                 ],
-                "variantes": [
-                  {
-                    "nom": "Écrans levés",
-                    "ca": 16,
-                    "vitesse": 2
-                  }
-                ],
                 "equipage": {
                   "genre": "pnj",
                   "pc": 4,
@@ -10183,13 +10119,6 @@
                       "nom": "brouilleur"
                     }
                   ],
-                  "variantes": [
-                    {
-                      "nom": "Écrans levés",
-                      "ca": 16,
-                      "vitesse": 2
-                    }
-                  ],
                   "equipage": {
                     "genre": "pnj",
                     "pc": 4,
@@ -10234,7 +10163,6 @@
                 },
                 "armes_posees": {},
                 "armes_otees": {},
-                "variante": null,
                 "equipage": {
                   "a_bord": {},
                   "postes": {}
@@ -10255,10 +10183,6 @@
                   "/systemes/brouilleur/etat": {
                     "seance": "sain",
                     "fiche": "sain"
-                  },
-                  "/variante": {
-                    "seance": null,
-                    "fiche": null
                   }
                 }
               }
@@ -11503,8 +11427,6 @@
                     "ordre": 0
                   }
                 },
-                "variantes": [],
-                "variante": null,
                 "armes_touchees": [],
                 "equipage": {
                   "pj.ilse-varn": {
@@ -11594,14 +11516,6 @@
                     "ordre": 0
                   }
                 },
-                "variantes": [
-                  {
-                    "nom": "Écrans levés",
-                    "ca": 16,
-                    "vitesse": 2
-                  }
-                ],
-                "variante": null,
                 "armes_touchees": [],
                 "equipage": {}
               }
@@ -11664,8 +11578,6 @@
                     "ordre": 0
                   }
                 },
-                "variantes": [],
-                "variante": null,
                 "armes_touchees": [],
                 "equipage": {}
               }
@@ -13161,7 +13073,6 @@
                 "nom": "Soute blindée"
               }
             ],
-            "variantes": [],
             "equipage": {
               "genre": "joueurs"
             },
@@ -13206,13 +13117,6 @@
               {
                 "id": "brouilleur",
                 "nom": "brouilleur"
-              }
-            ],
-            "variantes": [
-              {
-                "nom": "Écrans levés",
-                "ca": 16,
-                "vitesse": 2
               }
             ],
             "equipage": {
@@ -13261,7 +13165,6 @@
               }
             ],
             "systemes": [],
-            "variantes": [],
             "equipage": {
               "genre": "pnj",
               "pc": 3,
@@ -13326,13 +13229,6 @@
                 "brouilleur"
               ]
             },
-            "variantes": [
-              {
-                "nom": "Écrans levés",
-                "ca": 16,
-                "vitesse": 2
-              }
-            ],
             "equipage": {
               "genre": "pnj",
               "pc": 4,

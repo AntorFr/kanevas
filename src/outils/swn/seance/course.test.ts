@@ -82,7 +82,7 @@ const preparation = (donnees: unknown = LA_PASSE, contexte?: ContexteCourse): Pr
 
 const AMORCE_COLIBRI: AmorceVaisseau = {
   nom: 'Le Colibri', camp: 'joueurs', combat: COMBATS_RESOLUS_EXEMPLE['le-colibri']!, source: null,
-  etat: { pv: 17, moteurs: null, systemes: {}, variante: null },
+  etat: { pv: 17, moteurs: null, systemes: {} },
   ajustements: { equipiers: [{ participant: PILOTE, postes: ['passerelle', 'capitaine'] }, { participant: VIGIE, postes: ['comms', 'artillerie', 'ingenierie'] }] },
 };
 const AMORCE_PILOTE: AmorcePj = {
@@ -204,7 +204,7 @@ test('la base du jet de course : le poste de pilotage, la vitesse et le bonus de
   assert.equal(typeof avant, 'number', 'la fiche du pilote dit sa part');
   s.geste('regler', { concurrent: 'mante', champ: 'bonus_course', valeur: 3 });
   assert.equal(baseJet(l, s.v('mante')), 8);
-  s.geste('variante', { concurrent: 'mante', variante: 'Écrans levés' });
+  s.geste('regler', { concurrent: 'mante', champ: 'vitesse', valeur: 2 });
   assert.equal(baseJet(l, s.v('mante')), 7);
 });
 

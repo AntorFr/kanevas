@@ -31,15 +31,8 @@ export const classeDeRang = (rang: number): ClasseVaisseau | null => CLASSES_VAI
 export const rangDeClasse = (classe: ClasseVaisseau): number => CLASSES_VAISSEAU.indexOf(classe) + 1;
 
 /**
- * `esquive` of a weapon (§ 5.4 « Arme à esquiver »): present, the weapon is one to DODGE, with no roll to hit; the pilot aimed
- * at rolls against this difficulty. Absent: an ordinary weapon. The field is PROVISIONAL: whether such a weapon exists on a
- * ship, or only on an installation of an engagement, is a question of rules still put to the owner of the game.
- */
-const esquive = z.int();
-
-/**
- * A weapon typed in by hand (§ 6.6 `coque.armes`): its key, its name, its damage as written, what it pierces, its traits,
- * and `esquive` when it is a weapon to dodge.
+ * A weapon typed in by hand (§ 6.6 `coque.armes`): its key, its name, its damage as written, what it pierces, its traits. A
+ * weapon to DODGE (§ 5.4) is never a ship's: only an installation of an engagement carries one (`elements-espace.ts`).
  */
 export const schemaArmeSaisie = z.strictObject({
   cle: z.string(),
@@ -47,7 +40,6 @@ export const schemaArmeSaisie = z.strictObject({
   degats: z.string(),
   perforant: z.int().min(0).optional(),
   traits: z.array(z.string()).optional(),
-  esquive: esquive.optional(),
 });
 /** A weapon of a hull typed in by hand (§ 6.6). */
 export type ArmeSaisie = z.infer<typeof schemaArmeSaisie>;
@@ -82,11 +74,6 @@ export const schemaCoque = z.discriminatedUnion('source', [
 ]);
 /** The hull of a combat sheet: computed from a design, or typed in (§ 6.6). */
 export type Coque = z.infer<typeof schemaCoque>;
-
-/** A variant of a ship (§ 6.6 `variantes`): a name, and the AC and speed it gives when they differ. */
-export const schemaVariante = z.strictObject({ nom: z.string(), ca: z.int().optional(), vitesse: z.int().optional() });
-/** A variant of a ship (§ 6.6). */
-export type Variante = z.infer<typeof schemaVariante>;
 
 /**
  * The crew of a combat sheet (§ 6.6 `equipage`), by its `genre`.
@@ -128,7 +115,6 @@ export const schemaFicheCombat = z.strictObject({
   appartient: z.array(z.string()).refine(sansDoublon, { message: 'duplicate key' }).optional(),
   portrait: z.string().optional(),
   coque: schemaCoque,
-  variantes: z.array(schemaVariante).optional(),
   equipage: schemaEquipage,
 });
 /** The combat sheet of a ship, as the catalogue stores it (§ 6.6). */
@@ -145,7 +131,6 @@ export const schemaArmeResolue = z.strictObject({
   degats: z.string(),
   perforant: z.int().min(0),
   traits: z.array(z.string()),
-  esquive: esquive.optional(),
 });
 /** A weapon of a resolved combat sheet (§ 6.6). */
 export type ArmeResolue = z.infer<typeof schemaArmeResolue>;
@@ -173,7 +158,6 @@ export const schemaCombatResolu = z.strictObject({
   rang_moteur: z.int().min(0).nullable(),
   armes: z.array(schemaArmeResolue),
   systemes: z.array(z.strictObject({ id: z.string().min(1), nom: z.string() })),
-  variantes: z.array(schemaVariante),
   equipage: schemaEquipage,
   fiche: z.string().optional(),
   portrait: z.string().optional(),
@@ -198,7 +182,7 @@ export type SourceCombat = z.infer<typeof schemaSourceCombat>;
 
 /**
  * What a line of an encounter or a competitor may ADJUST of its combat sheet, for that encounter only (§ 6.6): command
- * points, skill, bonus by weapon key, initiative, variants, and who of the session sits at which posts (`equipiers`). Every
+ * points, skill, bonus by weapon key, initiative, and who of the session sits at which posts (`equipiers`). Every
  * field is optional; the sheet of the catalogue does not move.
  */
 export const schemaAjustementsCombat = z.strictObject({
@@ -206,7 +190,6 @@ export const schemaAjustementsCombat = z.strictObject({
   competence: z.int().optional(),
   bonus: z.record(z.string(), z.int()).optional(),
   initiative: z.int().optional(),
-  variantes: z.array(schemaVariante).optional(),
   equipiers: z.array(z.strictObject({
     participant: schemaCleParticipant,
     postes: z.array(z.string().min(1)).min(1),
