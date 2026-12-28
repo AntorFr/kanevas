@@ -1,0 +1,232 @@
+@import '@fontsource/inter/700.css';
+@import '@fontsource/inter/800.css';
+/* The primitives of the session table (D2): figures, choices, people, dice. The colours are in palette.css, the key itself in ui.css.
+   The two weights above are those of a figure, a die, a name on a label: Kanevas itself stops at 600.
+   A rule weighs one class. The only heavier ones dress a component of `ui/`, whose own rules weigh two: they start with the
+   wrapper of the table (`.ts-chiffres`, `.ts-segments`, `.ts-onglets`, `.ts-jet-lance`). */
+.ts-etiquette, .ts-bulle, .ts-champ, .ts-zone, .ts-portrait, .ts-portrait :where(img), .ts-bloc, .ts-bloc > :where(h2), .ts-vignette-cadre, .ts-place-vide { corner-shape: superellipse(1.3); }
+
+/* ---- Bubble: what a label or a word says when it is touched ---- */
+.ts-bulle-place { position: absolute; z-index: var(--etage-bulle); width: max-content; max-width: min(300px, calc(100% - 16px)); animation: ts-monte var(--duree) var(--courbe); }
+.ts-bulle { box-sizing: border-box; max-width: 300px; display: grid; gap: var(--e-2); padding: var(--e-3) 14px; border: 1.5px solid var(--ct); border-radius: var(--rayon-panneau); background: var(--s-bulle); box-shadow: var(--r-flottant); color: var(--texte); font: 400 var(--t-16)/1.4 var(--police-texte); text-align: left; white-space: normal; }
+.ts-bulle > :where(*) { margin: 0; }
+.ts-bulle :where(svg) { flex: none; }
+.ts-bulle-titre { display: flex; align-items: center; gap: var(--e-2); font-weight: 700; line-height: 1.3; }
+.ts-bulle-titre > :where(svg) { color: var(--ct); }
+.ts-bulle-duree { display: flex; align-items: flex-start; gap: var(--e-2); color: var(--texte-2); }
+.ts-bulle-duree > :where(svg) { margin-top: 3px; }
+.ts-bulle-actions { display: flex; flex-wrap: wrap; gap: var(--ecart-h) var(--ecart-l); padding: 4px 0 var(--ecart-vu); }
+/* The arrow: a square turned, half behind the edge; it points at the middle of what was touched. */
+.ts-bulle-place::before { content: ""; position: absolute; left: calc(var(--ts-fleche, 50%) - 7px); top: -6px; z-index: 1; width: 11px; height: 11px; border: 1.5px solid var(--ct); border-right: 0; border-bottom: 0; background: var(--s-bulle); rotate: 45deg; }
+.ts-bulle-place:where(.ts-dessus)::before { top: auto; bottom: -6px; rotate: 225deg; }
+
+/* ---- Label: an effect, a quality, in the colour of its family. A bar at its foot: it is touched ---- */
+.ts-etiquettes { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ecart-h) var(--ecart-l); }
+.ts-etiquettes:where(:has(> .ts-qualite)) { row-gap: 16px; } /* the zones of two rows of small ones */
+.ts-etiquette { box-sizing: border-box; display: inline-flex; align-items: center; margin: 0; border: 1.5px solid var(--ct-trait); border-radius: var(--rayon-champ); background: var(--etiquette-fond) padding-box; color: var(--texte); font-family: var(--police-texte); line-height: 1.2; white-space: nowrap; }
+.ts-etiquette :where(svg) { flex: none; }
+.ts-etiquette :where(small, em) { color: var(--ct); font: inherit; font-size: var(--t-14); font-variant-numeric: tabular-nums; }
+.ts-etiquette :where(em) { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.ts-etiquette:where(.ts-effet) { height: 40px; gap: var(--e-2); padding: 0 var(--e-3); font-size: var(--t-16); font-weight: 500; }
+.ts-etiquette:where(.ts-qualite) { height: 28px; gap: 5px; padding: 0 9px 0 7px; font-size: var(--t-14); font-weight: 600; }
+.ts-etiquette:where(button) { position: relative; padding-bottom: 3px; box-shadow: inset 0 -3px 0 var(--pied); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* The finger has 44 px, whatever is drawn; the zone of a small one goes 4 px beyond its sides, not onto its neighbour. */
+.ts-etiquette:where(button)::after { content: ""; position: absolute; inset: -4px -1.5px; }
+.ts-etiquette:where(.ts-qualite)::after { inset: -10px -1.5px; }
+.ts-etiquette:where(:active, [aria-expanded="true"]) { border-color: var(--ct); background: var(--ct-appui); }
+.ts-etiquette:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* ---- Word that is touched: dots under it, and nothing else has them ---- */
+.ts-mot { position: relative; display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: inherit; white-space: nowrap; text-decoration: underline dotted 1.5px; text-underline-offset: 4px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-mot:where(.ts-teinte) { color: var(--ct); }
+.ts-mot:where(.ts-vers) { color: var(--accent-texte); }
+.ts-mot::after { content: ""; position: absolute; top: 50%; left: 50%; width: 100%; min-width: var(--cible); height: var(--cible); translate: -50% -50%; }
+.ts-mot:where(:active, [aria-expanded="true"]) { border-radius: 4px; background: var(--accent-fond); }
+.ts-mot:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+
+/* ---- Keys laid out for one use ---- */
+.ts-son { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 50px; padding: 4px 8px 4px 10px; font-weight: 400; }
+.ts-son > :where(span) { min-width: 0; overflow-wrap: break-word; }
+.ts-son > :where(svg) { color: var(--k-encre-2); }
+.ts-son:where([aria-pressed="true"]) > :where(svg) { color: inherit; fill: currentColor; }
+.ts-touche-de { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; }
+.ts-fait { min-width: 128px; min-height: 58px; font-size: var(--t-14); font-weight: 600; white-space: normal; }
+.ts-vue { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 76px; min-height: 52px; font-size: var(--t-14); }
+.ts-vue:where(.ts-vue-portrait) { --k-encre: var(--texte); }
+
+/* ---- Segments: `ChoixSegmente` in a hollow track ---- */
+.ts-segments { display: inline-block; max-width: 100%; }
+.ts-segments:where(.ts-large) { display: block; }
+.ts-segments.ts-large .choix-segmente { display: grid; }
+.ts-segments .choix-segmente { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: var(--rayon-champ); background: var(--s-bac); box-shadow: var(--r-creux); }
+.ts-segments .choix-segmente [role="radio"] { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 72px; min-height: var(--cible); padding: 0 var(--e-3); color: var(--encre-2); font: 500 var(--t-16)/1.2 var(--police-texte); touch-action: manipulation; }
+.ts-segments .choix-segmente [role="radio"]:active { color: var(--texte); background: var(--k-fond-appui); }
+.ts-segments .choix-segmente [role="radio"][aria-checked="true"] { color: var(--blanc); font-weight: 600; background: var(--k-fond-choisi); box-shadow: inset 0 0 0 2px var(--accent), var(--k-dedans-appui), 0 0 0 1px var(--joint); }
+.ts-segments.ts-ton-table .choix-segmente [role="radio"][aria-checked="true"] { color: var(--k-encre-choisi-table); background: var(--k-fond-choisi-table); box-shadow: inset 0 0 0 2px var(--table), var(--k-dedans-appui), 0 0 0 1px var(--joint); }
+.ts-segments.ts-ton-abime .choix-segmente [role="radio"][aria-checked="true"] { background: var(--k-fond-abime); box-shadow: inset 0 0 0 2px var(--danger), var(--k-dedans-appui), 0 0 0 1px var(--joint); }
+.ts-segments .choix-segmente [role="radio"]:disabled { opacity: 1; color: var(--encre-eteinte); cursor: default; }
+.ts-segments .choix-segmente [role="radio"][aria-checked="true"]:disabled { color: var(--encre-eteinte); background: var(--k-fond-eteint); box-shadow: var(--k-dedans-eteint), 0 0 0 1px var(--joint); }
+
+/* ---- Tabs: `Onglets`, a light line under the one we are on ---- */
+.ts-onglets { min-width: 0; }
+.ts-onglets .onglets-liste { gap: 0; margin: 0; border-bottom-color: var(--trait-barre); scrollbar-width: none; }
+.ts-onglets .onglets-liste [role="tab"] { position: relative; min-height: var(--ts-onglets-haut, 56px); margin: 0; padding: 0 var(--e-4); border: 0; color: var(--texte-2); font: 500 var(--t-16)/1.2 var(--police-texte); touch-action: manipulation; }
+.ts-onglets .onglets-liste [role="tab"][aria-selected="true"] { color: var(--blanc); font-weight: 600; background: var(--onglet-lueur); }
+.ts-onglets .onglets-liste [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; inset: auto 16px 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--onglet-trait); }
+
+/* ---- Tick, fields ---- */
+.ts-coche { display: inline-flex; align-items: center; gap: 0; min-width: var(--cible); min-height: var(--cible); margin: 0; padding: 0 9px; border: 0; background: none; color: var(--texte); font: 500 var(--t-16)/1.2 var(--police-texte); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-coche > :where(i) { box-sizing: border-box; display: grid; place-items: center; width: 26px; height: 26px; flex: none; border: 2px solid var(--bord-champ); border-radius: var(--rayon-item); background: var(--s-bac); color: var(--sur-accent); }
+.ts-coche > :where(span) { padding-left: 10px; }
+.ts-coche:where([aria-checked="true"]) > :where(i) { border-color: transparent; background: var(--coche-fond) border-box; }
+.ts-coche:where(:active) > :where(i) { border-color: var(--accent); }
+.ts-coche:where(:disabled) { color: var(--encre-eteinte); cursor: default; }
+.ts-coche:where(:disabled) > :where(i) { border-color: transparent; background: var(--k-fond-eteint) border-box; color: var(--encre-eteinte); }
+.ts-coche:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--rayon-champ); }
+.ts-champ, .ts-zone { box-sizing: border-box; border: 1px solid var(--trait-champ); border-radius: var(--rayon-champ); background: var(--s-bac); box-shadow: var(--r-creux); color: var(--texte); }
+.ts-champ { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 var(--e-4); cursor: text; }
+.ts-champ :where(svg) { flex: none; color: var(--texte-2); }
+.ts-champ > :where(input) { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 400 var(--t-18)/1.3 var(--police-texte); }
+.ts-champ > :where(input)::-webkit-search-cancel-button { display: none; }
+.ts-champ > :where(.ts-touche) { margin-right: calc(2px - var(--e-4)); }
+.ts-zone { display: block; width: 100%; min-height: 220px; margin: 0; padding: 14px var(--e-4); font: 400 var(--t-19)/1.55 var(--police-lecture); resize: none; }
+.ts-champ > :where(input)::placeholder, .ts-zone::placeholder { color: var(--encre-2); opacity: 1; }
+.ts-champ:where(:focus-within), .ts-zone:where(:focus) { border-color: var(--accent); outline: 0; box-shadow: var(--r-champ-actif); }
+
+/* ---- Figure in its box, setting, tokens: `CaseBoite`, `Compteur`, `JetonsPoints` ---- */
+.ts-chiffres { color: var(--texte); }
+.ts-chiffres .case-boite-chiffre, .ts-chiffres .compteur-saisie { box-sizing: border-box; min-width: 56px; height: 48px; min-height: 0; padding: 0 6px; border: 2px solid var(--ct-trait); border-radius: var(--rayon-champ); corner-shape: superellipse(1.3); background: var(--s-puits); box-shadow: var(--case-ombre); color: var(--ct); font: 600 31px/1 var(--police-texte); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.04em; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-chiffres .compteur-saisie { width: 72px; }
+.ts-chiffres button.case-boite-chiffre, .ts-chiffres .compteur-saisie { box-shadow: inset 0 -4px 0 var(--pied), var(--case-ombre); }
+.ts-chiffres button.case-boite-chiffre:active, .ts-chiffres button.case-boite-chiffre[aria-expanded="true"], .ts-chiffres .case-boite-chiffre.appui, .ts-chiffres .compteur-saisie:focus { border-color: var(--ct); background: var(--ct-appui); }
+.ts-chiffres .case-boite-chiffre.grande { min-width: 112px; height: 84px; font-size: 56px; font-weight: 560; letter-spacing: -.05em; }
+.ts-chiffres .case-boite-chiffre.zero, .ts-reglage.ts-zero .compteur-saisie { border-color: transparent; background: var(--case-zero) border-box; box-shadow: none; color: var(--s-bac); font-weight: 750; }
+.ts-chiffres .case-boite-chiffre.parti { border: 2px dashed var(--encre-3); background: none; box-shadow: none; color: var(--encre-2); }
+.ts-chiffres .case-boite-chiffre.a-saisir { border: 2px dashed var(--ct); }
+.ts-chiffres .case-boite-chiffre:disabled { border-color: transparent; background: var(--k-fond-eteint) border-box; box-shadow: var(--k-dedans-eteint); color: var(--encre-eteinte); cursor: default; }
+.ts-chiffres .case-boite-mots b { font-size: var(--t-16); font-weight: 500; }
+.ts-chiffres .case-boite-mots small { color: var(--texte-2); font-size: var(--t-14); }
+.ts-reglage .vx-stepper { gap: var(--ecart-l); }
+.ts-reglage .compteur-sur { color: var(--texte-2); font-size: var(--t-14); }
+.ts-reglage .compteur-refus { color: var(--danger-texte); font-size: var(--t-14); }
+.ts-chiffres .jeton-point-disque { width: 22px; height: 22px; border: 2px solid var(--ct-trait); }
+.ts-chiffres.lus .jeton-point-disque { width: 16px; height: 16px; }
+.ts-chiffres .jeton-point[data-etat="plein"] .jeton-point-disque { border-color: transparent; background: var(--ct-plein) border-box; }
+.ts-chiffres .jeton-point { touch-action: manipulation; }
+.ts-chiffres .jeton-point:active .jeton-point-disque { border-color: var(--ct); background: var(--ct-appui); }
+.ts-chiffres .jeton-point:disabled { opacity: 1; cursor: default; }
+.ts-chiffres .jeton-point:disabled .jeton-point-disque { border-color: var(--encre-3); }
+.ts-chiffres .jeton-point[data-etat="plein"]:disabled .jeton-point-disque { background: var(--encre-3); }
+
+/* ---- Effort, ability ---- */
+.ts-effort { display: grid; gap: 4px; }
+.ts-effort-tete, .ts-effort-ligne { display: flex; align-items: center; justify-content: space-between; }
+.ts-effort-tete { align-items: baseline; gap: var(--e-3); font-size: var(--t-14); }
+.ts-effort-tete > :where(b) { color: var(--ct); font-size: var(--t-16); font-weight: 600; }
+.ts-effort-tete > :where(span) { color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.ts-effort-tete :where(strong) { color: var(--ct); font-size: var(--t-19); font-weight: 800; }
+.ts-effort-ligne { gap: var(--ecart-h); min-height: 50px; }
+.ts-effort-ligne > :where(span:first-child) { flex: 1; min-width: 0; }
+.ts-effort-ligne .ts-reglage .case-boite-chiffre { min-width: 44px; }
+.ts-capacite { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: 52px; }
+.ts-capacite > :where(p) { min-width: 0; margin: 0; line-height: 1.35; }
+.ts-capacite :where(small) { color: var(--texte-2); font-size: var(--t-14); }
+.ts-capacite-texte { display: block; }
+.ts-capacite > :where(.ts-touche) { flex: none; }
+
+/* ---- Portrait and side ---- */
+.ts-portrait { position: relative; display: block; flex: none; aspect-ratio: 4 / 5; border-radius: var(--rayon-champ); background: var(--surface-3); box-shadow: var(--image-ombre); }
+.ts-portrait:where(.ts-grand) { border-radius: var(--rayon-panneau); }
+.ts-portrait > :where(img) { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; object-position: 50% var(--ts-cadrage, 12%); }
+.ts-portrait::after { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; box-shadow: var(--image-lisere); pointer-events: none; }
+.ts-initiales { position: absolute; inset: 0; display: grid; place-content: center; color: var(--texte-2); font: 600 var(--t-22)/1 var(--police-titre); }
+.ts-portrait:where(.ts-grand) > :where(.ts-initiales) { font-size: var(--t-40); }
+.ts-portrait:where(.ts-montre) { box-shadow: 0 0 0 3px var(--table); }
+.ts-portrait:where(.ts-tour) { box-shadow: var(--anneau); }
+.ts-portrait:where(.ts-tour.ts-montre) { box-shadow: var(--anneau), 0 0 0 7.5px var(--table); }
+.ts-portrait:where(.ts-eteint) > :where(img) { filter: grayscale(1) brightness(.55); }
+.ts-portrait:where(.ts-eteint) { background: var(--k-fond-eteint); }
+.ts-camp { --camp: var(--camp-joueur); position: relative; display: inline-block; flex: none; }
+.ts-camp:where(.ts-camp-ennemi) { --camp: var(--camp-ennemi); }
+.ts-camp:where(.ts-camp-allie) { --camp: var(--camp-allie); }
+.ts-camp:where(.ts-camp-neutre) { --camp: var(--camp-neutre); }
+/* The side is the frame, drawn on the picture: it takes no place, and a ring around still says whose turn it is. */
+.ts-camp > :where(.ts-portrait)::after { box-sizing: border-box; border: var(--trait-camp) solid var(--camp); box-shadow: none; }
+.ts-camp:where(.ts-camp-neutre) > :where(.ts-portrait)::after { border-style: dashed; }
+.ts-camp-mot { position: absolute; left: 50%; bottom: -6px; z-index: 1; padding: 1px 7px; border-radius: 7px; translate: -50% 0; background: var(--camp); color: var(--sur-accent); font: 700 var(--t-14)/1.2 var(--police-texte); white-space: nowrap; }
+
+/* ---- Who is hit ---- */
+.ts-cibles { display: grid; gap: var(--ecart-h); align-items: stretch; }
+.ts-cible { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 8px 4px; text-align: center; font-size: var(--t-14); }
+.ts-cible-nom { display: grid; align-content: center; min-height: 32px; margin-top: 3px; max-width: 100%; line-height: 1.15; overflow-wrap: anywhere; }
+.ts-cible > :where(b) { font-size: var(--t-16); font-weight: 700; }
+.ts-cible-marque { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--sur-accent); box-shadow: 0 0 0 2px var(--joint); }
+.ts-place-vide { box-sizing: border-box; display: grid; place-items: center; width: 68px; height: 85px; border: 2px dashed var(--encre-2); border-radius: var(--rayon-champ); color: var(--encre-2); }
+.ts-rate { justify-content: center; }
+
+/* ---- Numbers in one touch ---- */
+.ts-clavier { display: grid; gap: var(--e-3); }
+.ts-clavier-touches { display: grid; gap: var(--ecart-h) var(--ecart-l); }
+.ts-nombre { display: grid; place-content: center; justify-items: center; gap: 0; min-height: 56px; font-size: var(--t-22); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ts-bas > :where(.ts-nombre) { min-height: 48px; font-size: var(--t-18); }
+.ts-nombre:where(.ts-bon:not([aria-pressed="true"], :disabled)) { --k-encre: var(--fam-sante-texte); --k-encre-2: var(--fam-sante-texte); --k-cerne: var(--fam-sante-texte); }
+.ts-autre-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ecart-h); margin: 0; }
+.ts-autre-nombre > :where(label) { margin-right: 4px; font-size: var(--t-16); }
+.ts-autre-saisie { box-sizing: border-box; width: 88px; height: 48px; margin: 0; padding: 0 var(--e-2); border: 1px solid var(--trait-champ); border-radius: var(--rayon-champ); background: var(--s-bac); box-shadow: var(--r-creux); color: var(--texte); font: 600 var(--t-22)/1 var(--police-texte); font-variant-numeric: tabular-nums; text-align: center; }
+.ts-autre-saisie:where(:focus) { border-color: var(--accent); outline: 0; box-shadow: var(--r-champ-actif); }
+.ts-autre-saisie:where([aria-invalid]) { border-color: var(--danger); }
+.ts-refus { color: var(--danger-texte); font-size: var(--t-14); }
+
+/* ---- Dice: in relief, in the colour of the family of the roll ---- */
+.ts-de { display: block; flex: none; overflow: visible; filter: var(--de-ombre); }
+.ts-de feDiffuseLighting { lighting-color: var(--blanc); }
+.ts-de-corps { fill: var(--de-corps); stroke: var(--de-trait); stroke-width: 1.1; stroke-linejoin: round; }
+.ts-de-aretes { fill: none; stroke: var(--de-arete); stroke-width: .8; stroke-linejoin: round; }
+.ts-de-face { fill: var(--de-face); stroke: var(--de-face-trait); stroke-width: .8; }
+.ts-de > :where(text) { fill: var(--blanc); stroke: var(--de-cerne); stroke-width: 2.6px; stroke-linejoin: round; paint-order: stroke; font: 800 var(--t-14)/1 var(--police-texte); font-variant-numeric: tabular-nums; text-anchor: middle; }
+.ts-de:where(.ts-ecarte) { filter: none; }
+.ts-ecarte > :where(.ts-de-corps) { fill: var(--surface-2); stroke: var(--encre-3); }
+.ts-ecarte > :where(.ts-de-aretes, .ts-de-face) { fill: none; stroke: var(--bord); }
+.ts-ecarte > :where(text) { fill: var(--encre-eteinte); stroke: none; }
+.ts-des-libres { display: flex; flex-wrap: wrap; gap: 2px; }
+.ts-des-libres > :where(button) { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 60px; height: 64px; margin: 0; padding: 0; border: 0; border-radius: var(--rayon-champ); background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-des-libres > :where(button:active) { background: var(--accent-fond); }
+.ts-des-libres > :where(button:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* ---- Roll: `EntreeJet` ---- */
+/* The dice and their total on one line, the rest under them. */
+.ts-jet-lance.entree-jet { flex-flow: row wrap; align-items: center; gap: 6px 14px; padding: 0; border: 0; color: var(--texte); list-style: none; }
+.ts-jet-lance > * { order: 1; flex: 0 0 100%; }
+.ts-jet-lance > .entree-jet-des, .ts-jet-lance > .entree-jet-total { order: 0; flex: none; }
+.ts-jet-lance .entree-jet-titre { display: flex; order: 0; align-items: center; gap: 6px; font-size: var(--t-16); }
+.ts-jet-lance .entree-jet-detail, .ts-jet-lance .entree-jet-bonus, .ts-jet-lance .entree-jet-rappels, .ts-jet-lance .entree-jet-naturel { font-size: var(--t-14); }
+.ts-jet-lance .entree-jet-titre > .ts-touche { margin: -8px 0 -8px auto; }
+.ts-jet-lance .entree-jet-des { gap: 6px; }
+.ts-jet-lance .entree-jet-total { gap: 10px; }
+.ts-jet-lance .entree-jet-chiffre { font: 800 var(--t-26)/1.1 var(--police-texte); font-variant-numeric: tabular-nums; }
+
+/* ---- Titled block, mark, picture to show ---- */
+.ts-bloc { display: flow-root; min-width: 0; border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-bloc > :where(h2) { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 26px; margin: 5px 5px 1px; padding: 3px 9px; border-radius: 14px 14px 7px 7px; background: var(--plaque-fond); box-shadow: var(--plaque-relief); color: var(--blanc); font: 700 var(--t-14)/1.3 var(--police-pj-titre); letter-spacing: .09em; text-transform: uppercase; text-shadow: var(--plaque-ombre-texte); }
+.ts-bloc > :where(h2) > :where(small) { font: 500 var(--t-14)/1.3 var(--police-texte); letter-spacing: 0; text-transform: none; }
+.ts-bloc > :where(h2) > :where(.ts-touche, .ts-pastille) { letter-spacing: 0; text-transform: none; text-shadow: none; }
+.ts-bloc > :where(h2:has(> .ts-touche)) { padding-block: 4px 7px; }
+.ts-bloc > :where(.ts-bloc-corps) { padding: var(--e-3) 14px 14px; }
+.ts-pastille { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--s-pastille); color: var(--texte-2); font: 500 var(--t-14)/1 var(--police-texte); white-space: nowrap; }
+.ts-pastille > :where(svg) { flex: none; }
+.ts-pastille:where(.ts-sens-accent) { color: var(--accent-texte); }
+.ts-pastille:where(.ts-sens-table) { color: var(--table); box-shadow: inset 0 0 0 1.5px var(--table-bord); }
+.ts-pastille:where(.ts-sens-mj) { color: var(--mj); box-shadow: inset 0 0 0 1.5px var(--pastille-mj-cerne); }
+.ts-vignette { display: grid; gap: 6px; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--texte); font: 500 var(--t-16)/1.25 var(--police-texte); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-vignette-cadre { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: var(--rayon-carte); background: var(--s-ecran); box-shadow: var(--image-ombre-large); }
+.ts-vignette-cadre > :where(img) { display: block; width: 100%; height: 100%; border-radius: inherit; corner-shape: inherit; object-fit: cover; }
+.ts-vignette-cadre::after { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; box-shadow: var(--image-lisere); pointer-events: none; }
+.ts-vignette-cadre > :where(.ts-pastille) { position: absolute; left: 8px; bottom: 8px; }
+.ts-vignette:where(.ts-montree) > :where(.ts-vignette-cadre)::after { box-shadow: inset 0 0 0 3px var(--table); }
+.ts-vignette:where(.ts-surprise) > :where(.ts-vignette-cadre)::after { box-shadow: inset 0 0 0 3px var(--mj); }
+.ts-vignette:where(:active) > :where(.ts-vignette-cadre)::after { box-shadow: inset 0 0 0 3px var(--accent); }
+.ts-vignette:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--rayon-carte); }
+.ts-vignette:where(:disabled) { color: var(--encre-eteinte); cursor: default; }
+.ts-vignette:where(:disabled) :where(img) { filter: grayscale(1) brightness(.55); }
+
+@media (prefers-reduced-motion: reduce) { .ts-bulle-place { animation: none; } }
