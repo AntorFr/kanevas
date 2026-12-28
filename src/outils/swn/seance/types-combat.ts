@@ -58,10 +58,11 @@ export type ArmeSaisie = z.infer<typeof schemaArmeSaisie>;
  * - `conception`: hit points, AC, armour, speed, weapons and systems are COMPUTED from a design, never typed: the combat
  *   sheet cannot say them again, hence cannot contradict them. A changed design changes the sheet at the next read.
  *   `conception` is THE KEY OF THE LORE SHEET THAT CARRIES THE DESIGN (`fiches.cle`, 200 characters at most). A design has
- *   no key of its own: `swn_conceptions` has an `id` and `fiche_id UNIQUE` (migration 0024), one design at most per sheet,
- *   and `lireConception` takes the id of that sheet (`src/services/swn/conceptions.ts`). Never the id of the design, never
- *   `coque_cle`, which is the key of the hull in the catalogue. A design belongs to ONE universe
- *   (`swn_conceptions.univers_id`): the key is resolved in the universe that reads the sheet.
+ *   no key of its own: the table of the designs has an `id` and `fiche_id UNIQUE` (migration 0024), one design at most per
+ *   sheet, and `lireConception` takes the id of that sheet (`src/services/swn/conceptions.ts`). Never the id of the design,
+ *   never `coque_cle`, which is the key of the hull in the catalogue. A design belongs to ONE universe (its column
+ *   `univers_id`): the key is resolved in the universe that reads the sheet. The table is not named here: only
+ *   `src/services/swn/` writes its name (`catalogue-vaisseaux.test.ts`).
  * - `saisie`: a ship with no detailed sheet, figures typed by hand; `classe` is one of `CLASSES_VAISSEAU`.
  *
  * Going from one to the other does not change the key of the sheet.
