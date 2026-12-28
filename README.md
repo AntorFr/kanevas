@@ -538,11 +538,11 @@ at identity authentication: the callback opens the session (signed cookie,
 7 days, AD-56) and creates the account on first sign-in; universe roles never
 come from Authelia (AD-9). `KANEVAS_STUB=1` replaces Authelia with test account
 selection (`/connexion-bouchon`, AD-55). `GET /api/auth/config` returns `{oidcEnabled}`. Without all four
-`OIDC_*` variables set (see `.env.example`) — even if only some are set —
-login and callback return `404`: no degraded mode. A set but
-empty or invalid value (malformed URL), however, makes startup fail
-(`ZodError`, `src/config/env.ts`). A complete
-`OIDC_SECOND_*` set without the four main variables stops the startup too.
+`OIDC_*` variables set (see `.env.example`), even with some,
+login and callback return `404`. A set but
+empty or invalid value (malformed URL) makes startup fail
+(`ZodError`, `src/config/env.ts`),
+as does a full `OIDC_SECOND_*` set alone.
 
 Guests' second provider (`OIDC_SECOND_*`): `docs/systemes/socle/exploitation.md`. Only the main one's `parents` group
 (userinfo) is admin, sole universe creator.
