@@ -1,17 +1,17 @@
 import { Dices, Undo2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-import type { AmorceVaisseau, EtatVaisseau, Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
-import { POSTES, chiffres, vaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
+import type { AmorceVaisseau, ArmeEnJeu, EtatVaisseau, Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
+import { POSTES, armesEnJeu, chiffres, vaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
 import type { DepartEnReserve } from '../../../table/seance/donnees/port';
-import { ActionPoste, BlocTable, ChampTable, ChoixCible, ChoixVisibilite, ClavierNombre, PanneauTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
+import { ActionPoste, BlocTable, ChampTable, ChoixCible, ChoixVisibilite, ClavierNombre, Coche, PanneauTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { PortraitDe, Reglee } from '../entites/commun';
 import { NOMS_ATTRIBUTS, NOMS_POSTES, VAISSEAU, des, portraitDe } from '../entites/lecture';
 import { useMedia, useMonde } from '../entites/monde';
 import type { Scene } from './combat';
 import { ligneImprovisee, nommer, surCombat, surNavire, type Improvise } from './gestes';
 import {
-  CRISES, EFFETS_CRISES, FUITE_MAX, NOMS_ACTIONS, chiffresCombat, ciblesDe, ditHors, estInstallation, formuleDegats, formuleJet, fuite, meneParJoueurs, naviresDe, nomDe, nomSysteme, opposables, ordre, prendraitAvec, reparables, visables,
+  CRISES, EFFETS_CRISES, FUITE_MAX, NOMS_ACTIONS, chiffresCombat, ciblesDe, ditHors, ditQualites, estInstallation, formuleDegats, formuleJet, fuite, meneParJoueurs, naviresDe, nomDe, nomSysteme, opposables, ordre, prendraitAvec, reparables, visables,
   type Action, type NumeroCrise,
 } from './lecture';
 
@@ -19,6 +19,7 @@ import {
 export type Panneau =
   | { genre: 'ajout' }
   | { genre: 'coque' | 'reglages'; v: string }
+  | { genre: 'arme'; v: string; arme: string | null }
   | { genre: 'cible'; tir: string; remplace?: string }
   | { genre: 'adversaire'; v: string; action: Action; membre: string | null; arme?: string }
   | { genre: 'poste'; v: string; membre: string | null }
@@ -26,6 +27,8 @@ export type Panneau =
   | { genre: 'jet'; jet: string }
   | { genre: 'systeme'; jet: string; remplace?: string };
 
+/** A formula of damage one may type: dice, and what is added. */
+const DEGATS = /^\d*d\d+([+-]\d+)?$/;
 const fermable = (s: Scene) => ({ onFermer: () => s.ouvrir(null) });
 
 function Cibles({ s, l, onChoisir, onRate, choisies, nom }: { s: Scene; l: ReturnType<typeof ciblesDe>; onChoisir: (cle: string) => void; onRate?: () => void; choisies?: string[]; nom?: string }) {
@@ -197,6 +200,33 @@ function PanneauReglages({ s, v }: { s: Scene; v: string }) {
             </div>
           </BlocTable>
         )}
+        {n && e && (
+          <BlocTable famille="combat" titre="Ses chiffres" aide="sans ce qui pèse sur lui ce tour-ci">
+            <div className="ts-esp-reglages">
+              {reglage('CA', e.ca, (y) => bloc({ ca: y }))}
+              {reglage('Armure', e.armure, (y) => bloc({ armure: y }))}
+              {e.vitesse !== null && reglage('Vitesse', e.vitesse, (y) => bloc({ vitesse: y }), { minimum: -9 })}
+              {reglage('Coque au plus', e.pv_max, (y) => bloc({ pv_max: y }), { minimum: 1, maximum: 999 })}
+            </div>
+          </BlocTable>
+        )}
+        {n && (
+          <BlocTable famille="combat" titre="Ses armes">
+            <ul className="ts-esp-lignes">
+              {armesEnJeu(n).map((a) => (
+                <li key={a.id}>
+                  <span className="ts-esp-mots"><b>{a.nom}</b><small>{[des(a.degats), ...ditQualites(a), ...(a.gardee ? [] : ['mise de côté'])].join(', ')}</small></span>
+                  {a.posee && a.gardee && <ToucheTable marge="serree" nom={`Changer ${a.nom}`} onClick={() => ouvrir({ genre: 'arme', v, arme: a.id })}>Changer</ToucheTable>}
+                  <ToucheTable marge="serree" disabled={!gestes.ouvert} nom={`${a.gardee ? 'Mettre de côté' : 'Remettre'} ${a.nom}`} onClick={() => void gestes.jouer(surNavire(v, 'arme', { id: a.id, garde: !a.gardee }))}>{a.gardee ? 'Mettre de côté' : 'Remettre'}</ToucheTable>
+                </li>
+              ))}
+            </ul>
+            <div className="ts-esp-touches">
+              <ToucheTable onClick={() => ouvrir({ genre: 'arme', v, arme: null })}>Ajouter une arme</ToucheTable>
+              <ToucheTable disabled={!gestes.ouvert} onClick={() => void gestes.jouer(surNavire(v, 'comme_au_depart'))}>Chiffres et armes comme au départ</ToucheTable>
+            </div>
+          </BlocTable>
+        )}
         {autres.length > 0 && (
           <BlocTable famille="objet" titre="Avance prise" aide={`à ${FUITE_MAX} sur chaque adversaire, il s’en va`}>
             <div className="ts-esp-reglages">{autres.map((k) => <Reglee key={k} nom={`Sur ${nomDe(c, k)}`}><Reglage nom={`Avance de ${nom} sur ${nomDe(c, k)}`} valeur={fuite(c, v, k)} maximum={FUITE_MAX} desactive={!gestes.ouvert} onChange={(y) => void gestes.jouer(surCombat(episode, 'fuite_regler', { a: v, b: k, n: y }))} /></Reglee>)}</div>
@@ -208,6 +238,42 @@ function PanneauReglages({ s, v }: { s: Scene; v: string }) {
           <ToucheTable disabled={!gestes.ouvert} onClick={() => void gestes.jouer(surCombat(episode, 'sortir', { ...nommer(v, fixe), ...(x.sorti === null ? {} : { revient: true }) }))}>{x.sorti === null ? 'Il sort du combat' : 'Il revient dans le combat'}</ToucheTable>
           <ToucheTable disabled={!gestes.ouvert || c.e.courant === v} precision={c.e.courant === v ? 'c’est son tour' : undefined} onClick={() => { ouvrir(null); void gestes.jouer(surCombat(episode, 'composer', fixe ? { retirer_installation: v } : { retirer: v })); }}>L’ôter de ce combat</ToucheTable>
         </div>
+      </div>
+    </PanneauTable>
+  );
+}
+
+/** A weapon laid on a ship at the table, or changed after: an installed gun, a ram. It is the ship's until « comme au départ ». */
+function PanneauArme({ s, v, arme }: { s: Scene; v: string; arme: string | null }) {
+  const { c, gestes, ouvrir } = s;
+  const n = c.navire(v)!;
+  const [a, setA] = useState<Pick<ArmeEnJeu, 'nom' | 'degats' | 'perforant' | 'traits' | 'esquive' | 'bonus'>>(() => {
+    const posee = arme === null ? undefined : armesEnJeu(n).find((x) => x.id === arme);
+    return posee ? { ...posee, bonus: n.armes_posees[posee.id]?.bonus ?? null } : { nom: '', degats: '2d6', perforant: 0, traits: [], bonus: null };
+  });
+  const poser = (plus: Partial<typeof a>): void => setA({ ...a, ...plus });
+  const trait = (cle: string, dit: string): ReactNode =>
+    <Coche cochee={a.traits.includes(cle)} onChange={(oui) => poser({ traits: oui ? [...a.traits, cle] : a.traits.filter((t) => t !== cle) })}>{dit}</Coche>;
+  const donner = (): void => {
+    ouvrir({ genre: 'reglages', v });
+    void gestes.jouer(surNavire(v, 'arme_poser', { ...(arme === null ? {} : { id: arme }), nom: a.nom.trim(), degats: a.degats.trim(), perforant: a.perforant, traits: a.traits, ...(a.esquive === undefined ? {} : { esquive: a.esquive }), ...(a.bonus === null ? {} : { bonus: a.bonus }) }));
+  };
+  return (
+    <PanneauTable titre={arme === null ? 'Ajouter une arme' : 'Changer cette arme'} sousTitre={nomDe(c, v)} largeur={680} onFermer={() => ouvrir({ genre: 'reglages', v })}>
+      <div className="ts-esp-panneau">
+        <div className="ts-esp-champs"><ChampTable nom="Nom de l’arme" exemple="Son nom : tourelle, éperon…" valeur={a.nom} onChange={(nom) => poser({ nom })} /><ChampTable nom="Dégâts de l’arme" exemple="2d6" valeur={a.degats} onChange={(degats) => poser({ degats })} /></div>
+        <div className="ts-esp-reglages">
+          <Reglee nom="Perforant" sur="retiré de l’armure"><Reglage saisie nom="Perforant" valeur={a.perforant} maximum={99} onChange={(perforant) => poser({ perforant })} /></Reglee>
+          {a.esquive === undefined && a.bonus !== null && <Reglee nom="Bonus pour toucher"><Reglage nom="Bonus pour toucher" valeur={a.bonus} minimum={-10} maximum={20} onChange={(bonus) => poser({ bonus })} /></Reglee>}
+          {a.esquive !== undefined && <Reglee nom="Difficulté de l’esquive"><Reglage nom="Difficulté de l’esquive" valeur={a.esquive} minimum={2} maximum={20} onChange={(esquive) => poser({ esquive })} /></Reglee>}
+        </div>
+        <section>
+          {a.esquive === undefined && <Coche cochee={a.bonus === null} onChange={(oui) => poser({ bonus: oui ? null : 0 })}>Touche avec le bonus de qui tire</Coche>}
+          <Coche cochee={a.esquive !== undefined} onChange={(oui) => poser({ esquive: oui ? 9 : undefined })}>À esquiver : le pilote visé lance 2d6, pas de jet pour toucher</Coche>
+          {trait('flak', 'Flak : contre un chasseur, deux jets, le meilleur compte')}
+          {trait('peu_maniable', 'Peu maniable : −4 pour toucher un chasseur')}
+        </section>
+        <ToucheTable large taille="grande" disabled={!gestes.ouvert || a.nom.trim() === '' || !DEGATS.test(a.degats.trim())} precision={a.nom.trim() === '' ? 'il lui faut un nom' : undefined} onClick={donner}>{arme === null ? 'La lui donner' : 'Changer'}</ToucheTable>
       </div>
     </PanneauTable>
   );
@@ -286,7 +352,7 @@ export function PanneauAjout({ c, episode, gestes, ouvrir }: Scene) {
             <SegmentsTable large nom="Camp" options={CAMPS} valeur={neuf.camp} onChange={(camp) => poser({ camp })} />
             <div className="ts-esp-reglages">{chiffre('Coque', 'pv', 1)}{chiffre('CA', 'ca')}{chiffre('Armure', 'armure')}{chiffre('Vitesse', 'vitesse')}{chiffre('PC par tour', 'pc')}{chiffre('Compétence', 'competence')}</div>
             <div className="ts-esp-champs"><ChampTable nom="Arme" exemple="Arme" valeur={neuf.arme} onChange={(arme) => poser({ arme })} /><ChampTable nom="Dégâts de l’arme" exemple="1d8" valeur={neuf.degats} onChange={(degats) => poser({ degats })} /></div>
-            <div className="ts-esp-touches"><ToucheTable onClick={() => setNeuf(null)}>Revenir à la liste</ToucheTable><ToucheTable disabled={!gestes.ouvert || neuf.nom.trim() === '' || (neuf.arme.trim() !== '' && !/^\d*d\d+([+-]\d+)?$/.test(neuf.degats.trim()))} precision={neuf.nom.trim() === '' ? 'il lui faut un nom' : undefined} onClick={() => entrer(ligneImprovisee(neuf))}>Le faire entrer</ToucheTable></div>
+            <div className="ts-esp-touches"><ToucheTable onClick={() => setNeuf(null)}>Revenir à la liste</ToucheTable><ToucheTable disabled={!gestes.ouvert || neuf.nom.trim() === '' || (neuf.arme.trim() !== '' && !DEGATS.test(neuf.degats.trim()))} precision={neuf.nom.trim() === '' ? 'il lui faut un nom' : undefined} onClick={() => entrer(ligneImprovisee(neuf))}>Le faire entrer</ToucheTable></div>
           </section>
         )}
       </div>
@@ -300,6 +366,7 @@ export function PanneauxCombat({ s, panneau: p }: { s: Scene; panneau: Panneau }
     case 'ajout': return <PanneauAjout {...s} />;
     case 'coque': return <PanneauCoque s={s} v={p.v} />;
     case 'reglages': return Object.hasOwn(c.e.vx, p.v) ? <PanneauReglages s={s} v={p.v} /> : null;
+    case 'arme': return c.navire(p.v) && <PanneauArme key={p.arme ?? 'neuve'} s={s} v={p.v} arme={p.arme} />;
     case 'cible': return <PanneauCible key={p.tir} s={s} tir={p.tir} remplace={p.remplace} />;
     case 'adversaire': return <PanneauAdversaire s={s} p={p} />;
     case 'crise': return <PanneauCrise s={s} p={p} />;

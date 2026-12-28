@@ -362,6 +362,23 @@ test('l’équipage d’un vaisseau de PNJ se règle d’un bloc, et tout le res
   assert.equal((await c()).e.round, 2);
 });
 
+test('les chiffres et les armes d’un vaisseau se règlent dans le combat, et reviennent au départ', async () => {
+  const { a, jouer, c } = await combat();
+  const avant = [L.chiffresCombat(await c(), MANTE), L.offresArmes(await c(), MANTE).armes.map((x) => x.arme.nom)] as const;
+  await jouer(G.surNavire(MANTE, 'regler', { ca: 18, armure: 9, vitesse: 6, pv_max: 30 }));
+  const f = L.chiffresCombat(await c(), MANTE);
+  assert.deepEqual([f.ca, f.armure, f.vitesse, f.pv_max], [18, 9, 6, 30]);
+  const [pose] = await jouer(G.surNavire(MANTE, 'arme_poser', { nom: 'Éperon', degats: '3d4', perforant: 4, traits: ['flak'], bonus: 2 }));
+  const posee = L.offresArmes(await c(), MANTE).armes.find((x) => x.arme.nom === 'Éperon')!;
+  assert.match(posee.note, /1d20 \+2, 3d4/);
+  assert.ok(pose);
+  await jouer(G.surNavire(MANTE, 'arme', { id: posee.arme.id, garde: false }));
+  assert.deepEqual(L.offresArmes(await c(), MANTE).armes.map((x) => x.arme.nom), avant[1], 'mise de côté, elle ne tire plus');
+  await jouer(G.surNavire(MANTE, 'arme', { id: posee.arme.id, garde: true }), G.surNavire(MANTE, 'comme_au_depart'));
+  assert.deepEqual([L.chiffresCombat(await c(), MANTE), L.offresArmes(await c(), MANTE).armes.map((x) => x.arme.nom)], [...avant]);
+  assert.ok(await rendre(a));
+});
+
 test('la fiche détaillée et la carte de combat sont deux choses ; la fiche s’atteint du combat et de la liste', async () => {
   const { a } = await combat();
   const carte = await rendre(a);

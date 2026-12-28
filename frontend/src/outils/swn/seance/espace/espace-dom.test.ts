@@ -315,6 +315,15 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await p.getByRole('textbox', { name: 'PC par tour de Le Tadorne' }).fill('6');
     await p.getByRole('textbox', { name: 'PC par tour de Le Tadorne' }).press('Enter');
     await p.waitForFunction("document.querySelector('input[aria-label=\"PC par tour de Le Tadorne\"]').value === '6'");
+    await touche(p, 'Ajouter une arme').click();
+    await p.getByRole('textbox', { name: 'Nom de l’arme' }).fill('Éperon');
+    await dialogue(p, 'arme');
+    await touche(p, 'La lui donner').click();
+    await touche(p, 'Mettre de côté Éperon').click();
+    await touche(p, 'Remettre Éperon').click();
+    await touche(p, 'Changer Éperon').waitFor();
+    await p.evaluate("document.querySelector('.ts-panneau-corps').scrollTo(0, 420)");
+    await dialogue(p, 'reglages-armes');
     await fermerPage(p);
   });
 
