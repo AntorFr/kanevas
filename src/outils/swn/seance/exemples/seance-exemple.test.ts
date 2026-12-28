@@ -15,7 +15,7 @@ import { schemaEtatFil, schemaOrdreSon, schemaVueTable, schemasCommandesFil, typ
 import { schemasCommandesSocle } from '../../../table/seance/types-socle.js';
 import { schemaCombatResolu, schemaFicheCombat } from '../types-combat.js';
 import { REQUIS_SANS_BASE, schemaProfil } from '../types-profil.js';
-import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, PROFILS_EXEMPLE, PROVISOIRE_EXEMPLE, SEANCE_EXEMPLE as S } from './seance-exemple.js';
+import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, FIXES_EXEMPLE, PROFILS_EXEMPLE, PROVISOIRE_EXEMPLE, SEANCE_EXEMPLE as S } from './seance-exemple.js';
 
 const parJson = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const fil = (etats: typeof S.paquet.etats): EtatFil => schemaEtatFil.parse(etats.fil?.etat);
@@ -222,9 +222,9 @@ test('la séance est assez riche pour tous les écrans : deux scénarios, quatre
   assert.deepEqual(S.paquet.participants.map((p) => p.cle).sort(), Object.keys(f.participants).sort());
   assert.equal(S.paquet.reserve.length, 2);
   assert.equal(S.paquet.manques.length, 1);
-  // Every state document belongs to a module the package names; those of the game system are the provisional ones.
+  // Every state document belongs to a module the package names; those of the game system are the provisional ones and the fixed ones.
   const modules = new Set(S.paquet.modules.map((m) => m.cle));
   const proprietaires = new Set(Object.values(S.paquet.etats).map((d) => d.module));
   for (const m of proprietaires) assert.ok(modules.has(m), m);
-  assert.deepEqual([...proprietaires].filter((m) => m !== 'table/fil').sort(), [...PROVISOIRE_EXEMPLE.modules].sort());
+  assert.deepEqual([...proprietaires].filter((m) => m !== 'table/fil').sort(), [...PROVISOIRE_EXEMPLE.modules, ...FIXES_EXEMPLE].sort());
 });

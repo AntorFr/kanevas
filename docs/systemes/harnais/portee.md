@@ -195,6 +195,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/swn/personnages.test.ts` | It names a folder that holds `src/app-socle.test.ts`. |
 | `src/services/swn/reglages.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/table-personnages.test.ts` | Scans every source of `src/`: no file outside the module `swn` names the adaptor. |
+| `src/services/swn/table-vaisseaux.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/table/journal.test.ts` | Scans every source of `src/services/table/`: narrowing it would weaken what it proves. |
 | `src/services/table/seances.test.ts` | It names a folder that holds `src/services/table/elements.test.ts`: it reads every service of the session to say who writes each table. |
 | `src/wasm/battlemap-regles.test.ts` | Scans every source of `src/` and `frontend/src/`. |
