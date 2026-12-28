@@ -67,7 +67,7 @@ const regles: DeclarationModule = {
 /** The app with both routes on both doors; one open session in Antor's universe, where Léa is a player. */
 async function monter() {
   const essai = reglesEssai();
-  const socle: typeof essai.socle = { ...essai.socle, decider: (l, c, h) => (c.sorte === 'table/socle:reporter' ? decideurSocle.decider(l, c, h) : essai.socle!.decider(l, c, h)) };
+  const socle: typeof essai.socle = { ...essai.socle, decider: (l, c, h) => (/^table\/socle:(reporter|clore|rouvrir)$/.test(c.sorte) ? decideurSocle.decider(l, c, h) : essai.socle!.decider(l, c, h)) };
   const lues = { ...essai, socle };
   const moteur = { regles: () => lues, apport: () => HEROS_ESSAI, hasard: hasardSeme(7) };
   const signaux: [number, string][] = [];
@@ -116,6 +116,7 @@ async function monter() {
   const antorIci = await cookie('antor');
   return {
     app, db, u, signaux, geste,
+    clore: () => seul('table/socle:clore'), rouvrir: () => seul('table/socle:rouvrir'),
     perdre: (delta: number) => seul('essai/heros:vie', { delta: -delta }, 'entite:j.antor'),
     emporter: () => db.prepare(`INSERT INTO seance_baux (seance_id, plume, appareil, empreinte_paquet, modules, versions, depuis_rang, pris_le)
       SELECT id, 'b1', 'Tablette', ?, '[]', '{}', 0, '2031-01-01T00:00:00.000Z' FROM seance_seances WHERE cle = ?`).run('0'.repeat(32), CLE),
@@ -136,14 +137,24 @@ let m: Monde;
 before(async () => { m = await monter(); });
 after(async () => { await m.app.close(); });
 
-test('par le site et par un jeton : lire, écrire, puis plus rien à reporter ; une écriture se signale, une lecture jamais', async () => {
+test('par un jeton, une séance ouverte se lit et ne s’écrit pas : rien n’est écrit ni signalé', async () => {
+  m.perdre(1);
+  m.signaux.length = 0;
+  const avant = fiche.vie;
+  assert.equal(schemaReportLu.parse((await m.jeton('GET')).json()).participants[0]!.lignes.length, 1);
+  assert.deepEqual(code(await m.jeton('PUT', await corps(m))), [409, 'seance_non_close']);
+  assert.deepEqual([fiche.vie, m.signaux], [avant, []]);
+});
+
+test('par le site, et par un jeton une fois close : lire, écrire, puis plus rien à reporter ; une écriture se signale, une lecture jamais', async () => {
   for (const porte of [m.site, m.jeton]) {
-    m.signaux.length = 0;
     m.perdre(2);
+    if (porte === m.jeton) m.clore();
+    m.signaux.length = 0;
     const lu = await porte('GET');
     assert.equal(lu.statusCode, 200, lu.body);
     const { participants, emportee, statut } = schemaReportLu.parse(lu.json());
-    assert.deepEqual([statut, emportee, participants.map((p) => [p.cle, p.nom, p.lignes.length])], ['ouverte', null, [['j.antor', 'Antor', 1], ['j.lise', 'Lise', 0]]]);
+    assert.deepEqual([statut, emportee, participants.map((p) => [p.cle, p.nom, p.lignes.length])], [porte === m.jeton ? 'close' : 'ouverte', null, [['j.antor', 'Antor', 1], ['j.lise', 'Lise', 0]]]);
     assert.deepEqual(m.signaux, []);
     const envoi = await corps(m);
     const r = await porte('PUT', envoi);
@@ -156,6 +167,7 @@ test('par le site et par un jeton : lire, écrire, puis plus rien à reporter ; 
     // The same gesture again: the same answer, and nothing more in the journal.
     assert.deepEqual((await porte('PUT', envoi)).json(), r.json());
   }
+  m.rouvrir();
 });
 
 test('les refus : une fiche qui a bougé, un corps faux, un inconnu, une séance emportée', async () => {

@@ -560,4 +560,5 @@ export const OUTILS_MCP_SEANCE = [
   'seance_lister', 'seance_lire', 'seance_poser', 'seance_composer', 'seance_supprimer',
   'seance_elements_lire', 'seance_element_poser', 'seance_element_retirer', 'seance_manques',
   'seance_artefacts_lister', 'seance_artefact_poser', 'seance_artefact_retirer', 'seance_journal_lire', 'seance_branche_regler',
+  'seance_confier', 'seance_report_lire', 'seance_report_ecrire',
 ] as const;

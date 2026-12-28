@@ -92,10 +92,10 @@ test('un lot de commandes : un geste nommé, cent commandes pour le MJ, dix pour
   assert.equal(schemaLotReponseJoueur.safeParse({ ok: true, entrees: [] }).success, false);
 });
 
-test('les quatorze outils MCP de la séance sont nommés, sans doublon ; aucun ne joue ni ne confie', () => {
-  assert.equal(OUTILS_MCP_SEANCE.length, 14);
-  assert.equal(new Set([...OUTILS_MCP_SEANCE]).size, 14);
-  assert.ok(!OUTILS_MCP_SEANCE.some((nom) => /commande|jouer|confier/.test(nom)));
+test('les dix-sept outils MCP de la séance sont nommés, sans doublon ; aucun ne joue', () => {
+  assert.equal(OUTILS_MCP_SEANCE.length, 17);
+  assert.equal(new Set([...OUTILS_MCP_SEANCE]).size, 17);
+  assert.ok(!OUTILS_MCP_SEANCE.some((nom) => /commande|jouer/.test(nom)));
   for (const nom of OUTILS_MCP_SEANCE) assert.match(nom, /^seance_[a-z_]+$/);
 });
 

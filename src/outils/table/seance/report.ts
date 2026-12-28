@@ -11,7 +11,8 @@ import { STATUTS_SEANCE } from './paquet.js';
  * - `PUT …/report` ← `schemaReportEcrire` → `schemaLotReponse` (`portes.ts`): the choices of the GM for ONE participant, their
  *   sheet and the entry `table/socle:reporter` in one transaction.
  *
- * A report is made online, on a session no device holds, open or closed. Closing a session reports nothing.
+ * A report is made online, on a session no device holds. On the screen it is open or closed; by token it is closed
+ * (`seance_non_close`, 409): the read stays allowed. Closing a session reports nothing.
  */
 
 /** What the session proposes to give back for one participant. */
@@ -58,4 +59,6 @@ export const REFUS_REPORT = {
   inconnu: 'participant_inconnu',
   /** A choice names no line of the report. */
   choix: 'choix_invalide',
+  /** By token, or by a tool of an agent, only a closed session is reported: while it is open the GM does it on the screen. */
+  nonClose: 'seance_non_close',
 } as const;

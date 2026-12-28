@@ -66,8 +66,8 @@ const jeu: DeclarationModule = {
 poserModules([{ ...table, outils: [{ ...tableSeance, outilsAssistant: outilsSeance }] }, jeu]);
 type Cli = InstanceType<typeof Client>;
 
-const LECTURES = ['seance_artefacts_lister', 'seance_elements_lire', 'seance_journal_lire', 'seance_lire', 'seance_lister', 'seance_manques'];
-const ECRITURES = ['seance_artefact_retirer', 'seance_branche_regler', 'seance_composer', 'seance_element_poser', 'seance_element_retirer', 'seance_poser', 'seance_supprimer'];
+const LECTURES = ['seance_artefacts_lister', 'seance_elements_lire', 'seance_journal_lire', 'seance_lire', 'seance_lister', 'seance_manques', 'seance_report_lire'];
+const ECRITURES = ['seance_artefact_retirer', 'seance_branche_regler', 'seance_composer', 'seance_confier', 'seance_element_poser', 'seance_element_retirer', 'seance_poser', 'seance_report_ecrire', 'seance_supprimer'];
 // Laying a display is offered from the moment its routes are laid (`routes-artefacts.ts`).
 const TOUS = [...LECTURES, ...ECRITURES, 'seance_artefact_poser'].sort();
 
@@ -353,6 +353,26 @@ test('seance_journal_lire : les phrases, les filtres, le curseur ; et aucun outi
   await ok(c, 'seance_manques', { seance: 's' });
   await ok(c, 'seance_elements_lire', { seance: 's' });
   assert.equal(photo(), avant);
+});
+
+test('seance_confier : un membre par son identifiant, ou personne ; rejoué sans effet', async () => {
+  const m = await monde();
+  const c = await m.client(m.antor);
+  await ok(c, 'seance_poser', { seance: 's', titre: 'Soirée' });
+  await ok(c, 'seance_composer', { seance: 's', version_lue: 1, participants: [{ genre: 'jeu/heros', source: 'ilse-varn' }] });
+  const lire = () => ok(c, 'seance_lire', { seance: 's' });
+  assert.deepEqual((await lire()).membres, [{ membre: 'antor', role: 'mj' }, { membre: 'lea', role: 'joueur' }]);
+  const participant = 'heros.ilse-varn';
+  const confie = await ok(c, 'seance_confier', { seance: 's', participant, membre: 'lea' });
+  assert.deepEqual([confie.confie, confie.inchangee, confie.evenement.libelle], ['lea', false, '« Ilse Varn » confié à lea (séance « Soirée »)']);
+  assert.equal((await lire()).participants[0].confie, 'lea');
+  const encore = await ok(c, 'seance_confier', { seance: 's', participant, membre: 'lea' });
+  assert.deepEqual([encore.inchangee, encore.evenement], [true, undefined]);
+  await non(c, 'seance_confier', { seance: 's', participant, membre: 'inconnue' }, 'membre_inconnu', 'membre');
+  await non(c, 'seance_confier', { seance: 's', participant: 'heros.absent', membre: 'lea' }, 'introuvable');
+  await non(c, 'seance_confier', { seance: 's', participant }, 'invalide', 'membre');
+  assert.equal((await ok(c, 'seance_confier', { seance: 's', participant, membre: null })).confie, null);
+  assert.equal((await lire()).participants[0].confie, null);
 });
 
 test('seance_supprimer : la version lue est exigée, une branche à régler la retient, puis tout part sauf les scénarios', async () => {

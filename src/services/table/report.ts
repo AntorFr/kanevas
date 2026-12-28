@@ -24,7 +24,7 @@ import { journalDeSeance, lireDurables, poserDurable } from './journal.js';
  * one fails, nothing is written. A gesture sent again is answered again, and writes no sheet twice.
  *
  * Online only: while a device holds the session nothing is proposed, and the writing is refused (`seance_emportee`). A closed
- * session is reported like an open one.
+ * session is reported like an open one on the screen; a token, or an agent, reports a closed session only (`seance_non_close`).
  */
 
 type Outils = readonly ContributionSeance[];
@@ -116,6 +116,9 @@ export function ecrireReport(db: Db, moteur: Moteur, acteur: Acteur, universId: 
   const avecReport: Moteur = {
     ...moteur,
     apport: (_db, _acteur, ligne, lue) => {
+      if (options.porte === 'jeton' && ligne.statut !== 'close') {
+        throw new ErreurService('conflit', 'Par un jeton ou un agent, seule une séance close se reporte.', REFUS_REPORT.nonClose);
+      }
       const r = reportables(db, ligne.id, lue, outils).find((x) => x.p.cle === participant);
       if (!r?.outil) throw new ErreurService('invalide', 'Ce participant n’est pas dans la séance.', REFUS_REPORT.inconnu, 'participant');
       if (reportDe(db, acteur, universId, r).empreinte !== empreinte) {
