@@ -14,7 +14,7 @@ import { CONTEXTE_REPONSE, avecContexte, jouerSol } from './essai-sol';
 import { gestesDe, surSocle, surSol } from './gestes';
 import {
   aRegleDeNouveau, actionsDe, armesAuCatalogue, cleDeLigne, cleLibre, degatsEcrits, armesDuPj, bandeDe, capacitesDuPj, ciblesDe, combatsDe, combattantDe, espaceDe, etatSol, ficheDuPj, grenadesDuPj, improviser, lectureDe, ligneDeCloture, ligneDuReglement, montrableDe,
-  moralDuJournal, ouvrirRencontre, propositionsDe, roundsDuJournal, suivantDe, tirsARegler, type Profils,
+  moralDuJournal, ouvrirRencontre, propositionsDe, reponsesDe, roundsDuJournal, suivantDe, tirsARegler, type Profils,
 } from './lecture';
 import { profilsLus } from './profils';
 import { pnjEnCombat } from '../../../../../../src/outils/swn/seance/sol';
@@ -414,6 +414,33 @@ test('la réponse d’un personnage : proposée, jouée ou refusée ; ce qu’el
     assert.deepEqual(aRegleDeNouveau(etatSol(m, episode)!), [], 'asked once');
     t.arreter();
   }
+});
+
+test('ce qu’un personnage peut répondre à un coup se lit d’un bloc ; une capacité de classe se paie d’un usage, que sa carte montre', async () => {
+  const t = await table(true);
+  const { episode, gardes, s } = await debuter(t);
+  const toucher = async (qui: string): Promise<{ m: Monde; tir: string }> => {
+    t.d.donner([19, 20], [6, 10]);
+    const m = await t.jouer(s('attaquer', { de: gardes, membres: ['m1'], arme: 'fusil' }));
+    const tir = tirsARegler(etatSol(m, episode)!)[0]!.tirs[0]!.cle;
+    return { m: await t.jouer(s('regler', { tir, sur: { qui } })), tir };
+  };
+  const offertes = (m: Monde) => reponsesDe(etatSol(m, episode)!, propositionsDe(lectureDe(m, PROFILS), episode));
+  const carte = (m: Monde) => { const { etat, fiche } = ficheDuPj(m, DORIAN)!; return capacitesDuPj(m, etat, fiche!); };
+  const mina = await toucher(MINA);
+  assert.deepEqual(offertes(mina.m).map((x) => [x.tir, x.qui, x.degats, x.offertes.map((o) => [o.nom, o.effet, o.prix, o.absorbe])]),
+    [[mina.tir, MINA, 6, [['Écho', 'relance', '1 Effort de la scène', null], ['Nappe de calme', 'absorbe', '1 Effort du jour', '1d6']]]]);
+  let m = await t.jouer(s('sans_reaction', { tir: mina.tir, reglement: offertes(mina.m)[0]!.reglement }, { pour: MINA }));
+  assert.deepEqual(offertes(m), [], 'un seul non pour les deux');
+  const avant = lire(m, episode).qui(DORIAN).pv;
+  const dorian = await toucher(DORIAN);
+  assert.deepEqual(carte(dorian.m), [{ cle: 'rate-touche', nom: 'Toucher quand même', texte: 'Ratée ? L’attaque touche. Touché ? Le coup est annulé.', utilisee: false }]);
+  m = await t.jouer(offertes(dorian.m)[0]!.offertes[0]!.commande);
+  const [a] = aRegleDeNouveau(etatSol(m, episode)!);
+  m = await t.jouer(s('regler', a!.donnees, { remplace: ligneDuReglement(t.tenue.lire().journal, a!.reglement)!.entree.id }));
+  assert.deepEqual([lire(m, episode).qui(DORIAN).pv, carte(m)[0]!.utilisee, aRegleDeNouveau(etatSol(m, episode)!)], [avant, true, []]);
+  assert.deepEqual(offertes((await toucher(DORIAN)).m), [], 'une fois par scène');
+  t.arreter();
 });
 
 test('les profils : ceux du paquet, ou une page du catalogue du site sans les masqués ni les retirés', () => {

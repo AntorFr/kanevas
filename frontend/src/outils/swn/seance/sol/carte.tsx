@@ -91,7 +91,7 @@ export function TestsDe({ c, x, membre }: PropsQui & { membre?: string }) {
   const tester = (genre: string) => () => void c.faire(c.sur('test', { qui: x.cle, genre, ...(membre === undefined ? {} : { membre }) }));
   return (
     <div className="ts-sol-tests" role="group" aria-label="Tests">
-      {p.moral !== null && <ToucheTable jet="attr" marge="etroite" precision={`2d6 ≤ ${p.moral}`} disabled={!c.ouvert} onClick={tester('moral')}>Moral</ToucheTable>}
+      {p.moral !== null && <ToucheTable jet="attr" marge="etroite" precision={`2d6 ≤ ${p.moral}`} disabled={!c.ouvert || x.debout === 0} onClick={tester('moral')}>Moral</ToucheTable>}
       {p.competence !== null && <ToucheTable jet="comp" marge="etroite" precision={`2d6 ${signe(p.competence)}`} disabled={!c.ouvert} onClick={tester('competence')}>Compétence</ToucheTable>}
       {SAUVEGARDES.map(([cle, dit]) => <ToucheTable key={cle} jet="attr" marge="etroite" precision={`1d20 ≥ ${p.sauvegardes[cle]}`} disabled={!c.ouvert} nom={`Sauvegarde ${dit.toLowerCase()}`} onClick={tester(cle)}>{dit}</ToucheTable>)}
     </div>

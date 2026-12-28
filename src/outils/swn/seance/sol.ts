@@ -28,7 +28,7 @@ import type { EffetProfil, Formule } from './types-profil.js';
  *
  * What it never does: say that a shot hits. The app rolls and adds; THE GM settles each shot, chooses who is in a blast and
  * what each one takes, and reads morale. One roll only is judged here, because the rule belongs to the player: the
- * defensive reroll (`relanceTouche`), whose result the GM still has to settle.
+ * defensive reroll (`relanceTouche`), whose result the GM still has to settle, as for a blow a character cancels or absorbs.
  *
  * A name drawn here (a shot, its settlement, something that waits, a state, a cloud) is kept BARE, as the core drew it: that is
  * what lets a command follow the entry that drew it (`DefCommande.suit`), and go away with it when it is undone.
@@ -57,16 +57,32 @@ const cleEtat = z.string().max(64).regex(/^[a-z0-9][a-z0-9_-]*$/);
 const etatAPoser = z.strictObject({ etat: cleEtat, nom: z.string().min(1).max(80), dit: z.string().max(300).optional(), modificateurs: modificateurs.optional(), fin: fin.nullable() });
 type EtatAPoser = z.infer<typeof etatAPoser>;
 
-/** The answer to a settled shot: `pouvoir: null` when it was declined; else the reroll, and what it makes of the shot. */
-const reaction = z.union([
-  z.strictObject({ pouvoir: z.null() }),
+const EFFETS_DEFENSE = ['relance', 'annule', 'absorbe'] as const;
+/** The key an ability used once per scene has in the state of a character (`usages`): the shape `swn/pj:usage` takes. */
+const cleUsage = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
+/**
+ * What answering a blow costs: Effort, the one use of the scene, or both. It is written in the answer, because the settlement made
+ * anew takes the place of the first one and of its answer: it pays again what they had paid.
+ */
+const cout = z.strictObject({ effort: z.strictObject({ n: z.int().min(1).max(9), duree: z.enum(['scene', 'jour']) }).optional(), usage: cleUsage.optional() });
+export type CoutDefense = z.infer<typeof cout>;
+/** What a reroll costs when nothing else is said. */
+const COUT_RELANCE: CoutDefense = { effort: { n: 1, duree: 'scene' } };
+const reponse = { pouvoir: z.string().min(1).max(64), nom: z.string().min(1).max(200), touche: z.boolean() };
+const reactionJouee = z.union([
   z.strictObject({
-    pouvoir: z.string().min(1).max(64), nom: z.string().min(1).max(200), de: z.int().min(1).max(20), total: z.int(), ca: z.int(), touche: z.boolean(),
+    ...reponse, de: z.int().min(1).max(20), total: z.int(), ca: z.int(),
     /** The least the shot can do; 0 when it misses. */
     degats: z.int().min(0),
+    /** Absent: `COUT_RELANCE`. */
+    cout: cout.optional(),
   }),
+  /** A blow cancelled or absorbed: `absorbe` is what it took off, `degats` what is left of it, `touche` whether anything is. */
+  z.strictObject({ ...reponse, effet: z.enum(['annule', 'absorbe']), absorbe: z.int().min(0), degats: z.int().min(0), cout }),
 ]);
-type ReactionJouee = Extract<z.infer<typeof reaction>, { nom: string }>;
+type ReactionJouee = z.infer<typeof reactionJouee>;
+/** The answer to a settled shot: `pouvoir: null` when it was declined; else what it makes of the shot. */
+const reaction = z.union([z.strictObject({ pouvoir: z.null() }), reactionJouee]);
 /** How a shot was settled. `cle` is the name of THIS settlement: an answer names it, so that it goes away with it. */
 const regle = z.strictObject({
   cle: nomTire, res: z.enum(['applique', 'rate']), sur: cleP.nullable(), membre: membre.nullable(),
@@ -114,7 +130,7 @@ type Ligne = z.infer<typeof ligne>;
  * - `pas` counts the turns passed: « next turn » says which one it leaves, so that two touches never skip a turn.
  * - `lignes`: who is in, by participant key. `renforts`: prepared lines that have not entered yet, by line key.
  * - `tirs`, `attentes`, `etats`, `nuages`: by drawn name.
- * - `moral`: the last loss that calls for a morale test, by group: at the first one (1), at half (2).
+ * - `moral`: the last loss that calls for a morale test, by group: at the first one (1), at half (2). Each is proposed once.
  */
 export const schemaEtatSol = z.strictObject({
   phase: z.enum(['preparation', 'cours']), round: z.int().min(0), pas: z.int().min(0), courant: cleP.nullable(),
@@ -239,27 +255,67 @@ export function degatsMinimum(formule: string): number {
 }
 
 /**
- * The defensive rerolls a character has: a technique of the catalogue that carries `relance_defensive: true`, or a talent whose
- * `effets_calc` does. No power is written in the code: the catalogue says which one it is.
+ * The mark of the catalogue that says an ability answers a blow: `donnees.defense` of a technique or of a class,
+ * `donnees.effets_calc.defense` of a talent. `relance_defensive: true`, at the same places, is the older way to write a reroll
+ * that costs one Effort of the scene. A mark that does not read is no mark: the ability is not offered, nothing breaks.
  */
-export function reactionsDe(etat: EtatPj, ctx: ContexteSol): { cle: string; nom: string }[] {
+export const schemaDefense = z.strictObject({
+  effet: z.enum(EFFETS_DEFENSE),
+  /** Absent: it costs no Effort. */
+  cout: z.strictObject({ effort: z.int().min(1).max(9), duree: z.enum(['scene', 'jour']) }).optional(),
+  /** Absent: as often as its cost is paid, once per blow. */
+  frequence: z.literal('scene').optional(),
+  /** The counter of `frequence`, when two abilities share one use: `rate-touche` is the one of the class code `rate_touche`. Absent: its own. */
+  usage: cleUsage.optional(),
+  /** What `absorbe` takes off: a number, or dice. */
+  absorbe: z.union([z.int().min(1).max(99), z.string().regex(MOTIF_FORMULE)]).optional(),
+  /** Its name, when it is not the one of its entry: an ability of a class. */
+  nom: z.string().trim().min(1).max(200).optional(),
+  /** The level of the talent that gives it. */
+  niveau_min: z.int().min(1).max(9).optional(),
+}).refine((d) => (d.effet === 'absorbe') === (d.absorbe !== undefined), { message: 'absorbe goes with the effect absorbe, and only with it' })
+  .refine((d) => d.usage === undefined || d.frequence !== undefined, { message: 'usage needs frequence' });
+
+/** Something a character may answer a blow with. */
+export interface Defense { cle: string; nom: string; effet: (typeof EFFETS_DEFENSE)[number]; cout: CoutDefense; absorbe: number | string | null }
+/** All a character may answer a blow with, used up or not. No power is written in the code: the catalogue says which ones they are. */
+export function defensesDe(etat: EtatPj, ctx: ContextePj): Defense[] {
   const { natures } = ctx.personnages.catalogue;
   const fiche = ficheDeSeance(etat, ctx);
-  const porte = (nature: 'techniques' | 'talents', id: string): boolean => {
-    const d = (natures[nature] ?? []).find((x) => x.cle === id)?.donnees as Record<string, unknown> | undefined;
-    return (nature === 'talents' ? d?.effets_calc as Record<string, unknown> | undefined : d)?.relance_defensive === true;
+  const lire = (nature: 'techniques' | 'talents' | 'classes', x: { id: string; nom: string; niveau?: number }): Defense[] => {
+    const donnees = (natures[nature] ?? []).find((e) => e.cle === x.id)?.donnees as Record<string, unknown> | undefined;
+    const marque = nature === 'talents' ? donnees?.effets_calc as Record<string, unknown> | undefined : donnees;
+    if (marque?.defense === undefined) return marque?.relance_defensive === true ? [{ cle: x.id, nom: x.nom, effet: 'relance', cout: COUT_RELANCE, absorbe: null }] : [];
+    const r = schemaDefense.safeParse(marque.defense);
+    if (!r.success || (nature === 'talents' && (x.niveau ?? 1) < (r.data.niveau_min ?? 1))) return [];
+    const d = r.data;
+    return [{
+      cle: x.id, nom: d.nom ?? x.nom, effet: d.effet, absorbe: d.absorbe ?? null,
+      cout: { ...(d.cout ? { effort: { n: d.cout.effort, duree: d.cout.duree } } : {}), ...(d.frequence ? { usage: d.usage ?? x.id.replaceAll('_', '-') } : {}) },
+    }];
   };
-  const lire = (nature: 'techniques' | 'talents') => ((fiche[nature] ?? []) as { id: string; nom: string }[])
-    .filter((x) => porte(nature, x.id)).map((x) => ({ cle: x.id, nom: x.nom }));
-  return [...lire('techniques'), ...lire('talents')];
+  const classes = [fiche.classe, ...(fiche.partielles ?? [])] as ({ cle: string; nom: string } | null)[];
+  return [
+    ...((fiche.techniques ?? []) as { id: string; nom: string }[]).flatMap((x) => lire('techniques', x)),
+    ...((fiche.talents ?? []) as { id: string; nom: string; niveau: number }[]).flatMap((x) => lire('talents', x)),
+    ...classes.flatMap((x) => (x ? lire('classes', { id: x.cle, nom: x.nom }) : [])),
+  ];
 }
-/** The rerolls a character may answer a shot with: it was applied to them, it can be thrown again, and Effort is left. */
-export function reactionsPour(l: Lecture<ContexteSol>, t: Tir): { cle: string; nom: string }[] {
+const sceneDe = (l: Lu): string | null => filDe(l)?.scene ?? null;
+/** Whether the one use of the scene is spent. */
+export const defenseUtilisee = (e: EtatPj, d: Pick<Defense, 'cout'>, scene: string | null): boolean => d.cout.usage !== undefined && e.usages[d.cout.usage]?.scene === scene;
+/** Why a cost cannot be paid. */
+function impayable(l: Lu, e: EtatPj, c: CoutDefense): ReturnType<typeof refus> | null {
+  if (c.effort && effortLibre(e) < c.effort.n) return refus('effort_insuffisant', c.effort.n === 1 ? 'Il ne reste plus d\'Effort.' : 'Il ne reste pas assez d\'Effort.', 'reaction');
+  return defenseUtilisee(e, { cout: c }, sceneDe(l)) ? refus('capacite_utilisee', 'Cette capacité a déjà servi dans cette scène.', 'reaction') : null;
+}
+/** What a character may answer a shot with: it was applied to them, nothing answered it yet, and the cost can be paid. A reroll needs a shot the app can roll. */
+export function reactionsPour(l: Lecture<ContexteSol>, t: Tir): Defense[] {
   const e = t.regle?.res === 'applique' && t.regle.reaction === null && t.regle.sur !== null ? pjDe(l, t.regle.sur) : undefined;
-  return !e || t.bonus === null || t.formule === null || effortLibre(e) < 1 ? [] : reactionsDe(e, l.systeme);
+  return !e ? [] : defensesDe(e, l.systeme).filter((d) => (d.effet !== 'relance' || (t.bonus !== null && t.formule !== null)) && impayable(l, e, d.cout) === null);
 }
 /**
- * What is left to do once a character threw a shot again: the same settlement, with the answer in it, IN PLACE OF the first.
+ * What is left to do once a character answered a shot: the same settlement, with the answer in it, IN PLACE OF the first.
  * The page adds `remplace`: the last entry `swn/sol:regler` whose `cles` hold `reglement`. A command never names an entry by a
  * drawn name, so this one cannot be a proposal.
  */
@@ -329,7 +385,7 @@ function vueSol(etat: EtatSol, l: Lecture<ContexteSol>): VueSol {
 export interface VueJoueurSol {
   a_jouer: string[];
   tirs: { tir: string; qui: string; nom: string | null; toucher: boolean; degats: boolean }[];
-  reactions: { tir: string; reglement: string; qui: string; reaction: string; nom: string }[];
+  reactions: { tir: string; reglement: string; qui: string; reaction: string; nom: string; effet: Defense['effet'] }[];
   sauvegardes: { attente: string; qui: string; sauvegarde: Sauvegarde }[];
 }
 function vuePourSol(etat: EtatSol, l: Lecture<ContexteSol>, tenus: readonly string[]): VueJoueurSol {
@@ -340,7 +396,7 @@ function vuePourSol(etat: EtatSol, l: Lecture<ContexteSol>, tenus: readonly stri
     tirs: Object.entries(etat.tirs).filter(([, t]) => siens.includes(t.de) && t.regle === null && (t.toucher === null || t.degats === null))
       .map(([nom, t]) => ({ tir: nom, qui: pid(t.de), nom: t.nom, toucher: t.toucher === null, degats: t.degats === null })),
     reactions: Object.entries(etat.tirs).filter(([, t]) => t.regle?.sur && siens.includes(t.regle.sur))
-      .flatMap(([nom, t]) => reactionsPour(l, t).map((r) => ({ tir: nom, reglement: t.regle!.cle, qui: pid(t.regle!.sur!), reaction: r.cle, nom: r.nom }))),
+      .flatMap(([nom, t]) => reactionsPour(l, t).map((r) => ({ tir: nom, reglement: t.regle!.cle, qui: pid(t.regle!.sur!), reaction: r.cle, nom: r.nom, effet: r.effet }))),
     sauvegardes: Object.entries(etat.attentes).flatMap(([nom, a]) => (a.genre === 'invocation' || a.sauvegarde === null ? []
       : a.cibles.filter((c) => siens.includes(c.qui) && c.jet === null).map((c) => ({ attente: nom, qui: pid(c.qui), sauvegarde: a.sauvegarde! })))),
   };
@@ -410,7 +466,7 @@ export const commandesSol = {
       /** The amount the GM says: it is taken as it is, whatever was rolled. */
       degats: montant.optional(),
       /** The answer of the target, copied from the settlement this one takes the place of. */
-      reaction: reaction.options[1].optional(),
+      reaction: reactionJouee.optional(),
     }).refine(unSeul('sur', 'rate'), { message: 'exactly one of sur, rate' })
       .refine((d) => d.sur !== undefined || (d.degats === undefined && d.reaction === undefined), { message: 'a miss has no amount' }),
     public: { table: z.union([partTouche, part('swn.sol.rate', { de: schemaPid })]), soi: partSoi },
@@ -418,7 +474,7 @@ export const commandesSol = {
   reaction: {
     forme: 1, joueur: true, suit: suitReglement,
     schema: z.strictObject({ tir: nomTire, reglement: nomTire, reaction: z.string().min(1).max(64) }),
-    public: { table: part('swn.sol.reaction', { qui: schemaPid, evite: z.boolean() }) },
+    public: { table: part('swn.sol.reaction', { qui: schemaPid, evite: z.boolean(), absorbe: z.literal(true).optional() }) },
   },
   sans_reaction: { forme: 1, joueur: true, suit: suitReglement, schema: z.strictObject({ tir: nomTire, reglement: nomTire }) },
   test: { forme: 1, schema: z.strictObject({ qui: refParticipant(), membre: membre.optional(), genre: z.enum(['moral', 'competence', ...SAUVEGARDES]), total: total.optional() }) },
@@ -645,11 +701,13 @@ function finit(e: EtatSol['etats'][string], p: { sortant: string | null; a: stri
   return sien !== null && sien === p.sortant && e.pas < p.pas && (round === undefined || (p.boucle ? p.round - 1 : p.round) >= round);
 }
 
+/** The threshold a group has reached and that nobody was reminded of: each one is proposed ONCE, at the first loss and at half. */
+const moralNeuf = (etat: EtatSol, cle: string, e: EtatPnj): 0 | 1 | 2 => { const seuil = seuilDeMoral(e); return seuil > (etat.moral[cle]?.seuil ?? 0) ? seuil : 0; };
 /** Losses a hand wrote on the sheet of a group, noted so that their reminder has a round to run out from. */
 function moralNote(j: Coupe, cle: string, round: number): Ecart[] {
   const e = pnjEnCombat(j.l, cle);
-  const seuil = e ? seuilDeMoral(e) : 0;
-  return seuil > (j.etat.moral[cle]?.seuil ?? 0) ? [j.pose(`/moral/${cle}`, { seuil, perte_round: round, teste: false })] : [];
+  const seuil = e ? moralNeuf(j.etat, cle, e) : 0;
+  return seuil > 0 ? [j.pose(`/moral/${cle}`, { seuil, perte_round: round, teste: false })] : [];
 }
 
 /**
@@ -746,21 +804,26 @@ class Encaisse {
   moral(): Ecart[] {
     return [...this.simules.keys()].flatMap((cle) => {
       const apres = estPnj(this.j.l, cle) ? this.simules.get(cle) as EtatPnj : undefined;
-      const seuil = apres ? seuilDeMoral(apres) : 0;
-      return apres && seuil > seuilDeMoral(pnjEnCombat(this.j.l, cle)!) ? [this.j.pose(`/moral/${cle}`, { seuil, perte_round: this.j.etat.round, teste: false })] : [];
+      const seuil = apres ? moralNeuf(this.j.etat, cle, apres) : 0;
+      return seuil > 0 ? [this.j.pose(`/moral/${cle}`, { seuil, perte_round: this.j.etat.round, teste: false })] : [];
     });
   }
 }
 
-/** The Effort of the scene a reaction commits (§ 5.3). */
-function effortDeScene(j: Coupe, cle: string, rang: number): { ecarts: Ecart[]; mesures: Mesure[] } {
+/** What an answer costs (§ 5.3): the Effort it commits, and the use of the scene, which the character's own module writes. */
+function payer(j: Coupe, cle: string, c: CoutDefense, rang: number): { ecarts: Ecart[]; mesures: Mesure[]; suites: Commande[] } {
   const scene = j.c.ou.scene ?? null;
+  const { effort, usage } = c;
   return {
-    ecarts: [nombre(entite(cle), '/jeu/effort_engage/scene', 1, BORNES_EFFORT), ...(pjDe(j.l, cle)!.scene_effort === scene ? [] : [valeur(entite(cle), '/scene_effort', scene)])],
-    mesures: [{ nom: 'swn.effort_engage', valeur: 1, cible: cle, ecart: rang }],
+    ecarts: effort ? [
+      nombre(entite(cle), `/jeu/effort_engage/${effort.duree}`, effort.n, BORNES_EFFORT),
+      ...(effort.duree === 'jour' || pjDe(j.l, cle)!.scene_effort === scene ? [] : [valeur(entite(cle), '/scene_effort', scene)]),
+    ] : [],
+    mesures: effort ? [{ nom: 'swn.effort_engage', valeur: effort.n, cible: cle, ecart: rang }] : [],
+    suites: usage === undefined ? [] : [{ ...j.suite(`${CLE_PJ}:usage`, { capacite: usage, fait: true }, false), espace: entite(cle), acteur: { ...j.c.acteur, pour: cle } }],
   };
 }
-const sansEffort = () => refus('effort_insuffisant', 'Il ne reste plus d\'Effort.', 'reaction');
+const suivie = (d: Decision, suites: Commande[]): Decision => ('refus' in d || suites.length === 0 ? d : { ...d, suites });
 
 // ---- the actions of a profile
 
@@ -1070,13 +1133,17 @@ const DECISIONS: Decide = {
     const effet = encaisse.prendre(qui, d.sur.membre, degats);
     if (!effet) return d.sur.membre === undefined ? NON.personne() : refus('membre_a_terre', 'Ce membre n\'est plus en état d\'être touché.', 'sur');
     const { ecarts, mesures } = encaisse;
+    const suites: Commande[] = [];
     if (r) {
       const e = pjDe(j.l, qui);
-      if (!e) return refus('pas_un_personnage', 'Seul un personnage relance un tir reçu.', 'reaction');
-      if (effortLibre(e) < 1) return sansEffort();
-      const effort = effortDeScene(j, qui, ecarts.length);
-      ecarts.push(...effort.ecarts);
-      mesures.push(...effort.mesures);
+      if (!e) return refus('pas_un_personnage', 'Seul un personnage répond à un tir reçu.', 'reaction');
+      const prix = r.cout ?? COUT_RELANCE;
+      const non = impayable(j.l, e, prix);
+      if (non) return non;
+      const paye = payer(j, qui, prix, ecarts.length);
+      ecarts.push(...paye.ecarts);
+      mesures.push(...paye.mesures);
+      suites.push(...paye.suites);
     }
     const res = r && !r.touche ? 'rate' : 'applique';
     const sur = j.nomme(qui);
@@ -1084,13 +1151,14 @@ const DECISIONS: Decide = {
       ? { [qui]: { modele: 'swn.sol.touche_soi', donnees: { de, sur, perdu: effet.perdu, reste: encaisse.reste(qui) } } } : {};
     const table: PartLue | null = res === 'rate' ? (de === null ? null : { modele: 'swn.sol.rate', donnees: { de } })
       : sur === null ? null : { modele: 'swn.sol.touche', donnees: { de, sur, ...(effet.tombe ? { a_terre: true } : {}) } };
-    return j.une(res === 'rate' ? 'rate' : 'touche', {
+    const pare = r && 'effet' in r ? { effet: r.effet } : {};
+    return suivie(j.une(res === 'applique' ? 'touche' : 'effet' in pare ? 'pare' : 'rate', {
       de: t.de, ...(t.membre === null ? {} : { de_membre: t.membre }), sur: qui, ...(effet.membre === null || membresDe(j.l.etat<EtatPnj>(entite(qui))!).length < 2 ? {} : { membre: effet.membre }),
-      degats, perdu: effet.perdu, ...(effet.absorbe > 0 ? { absorbe: effet.absorbe } : {}), tombe: effet.tombe, ...(r ? { reaction: r.nom } : {}),
+      degats, perdu: effet.perdu, ...(effet.absorbe > 0 ? { absorbe: effet.absorbe } : {}), tombe: effet.tombe, ...(r ? { reaction: r.nom, ...pare } : {}),
     }, {
       ecarts: [...ecarts, poser({ res, sur: qui, membre: effet.membre, degats, perdu: effet.perdu, reaction: r ?? null }), ...encaisse.moral()], ...(mesures.length > 0 ? { mesures } : {}),
       ...(table || Object.keys(soi).length > 0 ? { public: { table, ...(Object.keys(soi).length > 0 ? { soi } : {}) } } : {}),
-    });
+    }), suites);
   },
 
   // The answer of a player. It is written INSIDE the settlement it answers, and it is its daughter (`suit`): settlement undone
@@ -1101,16 +1169,32 @@ const DECISIONS: Decide = {
     if (non || !t) return non ?? NON.tir();
     const qui = t.regle!.sur!;
     const pouvoir = reactionsPour(j.l, t).find((r) => r.cle === d.reaction);
-    if (!pouvoir) return effortLibre(pjDe(j.l, qui)!) < 1 ? sansEffort() : refus('reaction_indisponible', 'Ce pouvoir ne peut rien contre ce tir.', 'reaction');
-    const ca = j.ca(qui);
-    const { jet, de } = j.d20('relance', t.bonus!, { sujet: t.de, seuil: ca, famille: 'combat' });
-    const touche = relanceTouche(de, jet.total, ca);
-    const jouee: ReactionJouee = { pouvoir: pouvoir.cle, nom: pouvoir.nom, de, total: jet.total, ca, touche, degats: touche ? degatsMinimum(t.formule!) : 0 };
-    const effort = effortDeScene(j, qui, 0);
-    return j.une('reaction', { qui, nom: pouvoir.nom, total: jet.total, ca, touche, degats: jouee.degats }, {
-      jets: [jet], ecarts: [...effort.ecarts, j.pose(`/tirs/${d.tir}/regle/reaction`, jouee)], mesures: effort.mesures,
-      public: { table: { modele: 'swn.sol.reaction', donnees: { qui: j.l.participant(qui)!.pid, evite: !touche } } },
-    });
+    if (!pouvoir) {
+      const e = pjDe(j.l, qui)!;
+      const connu = defensesDe(e, j.l.systeme).find((r) => r.cle === d.reaction);
+      return (connu ? impayable(j.l, e, connu.cout) : null) ?? refus('reaction_indisponible', 'Ce pouvoir ne peut rien contre ce tir.', 'reaction');
+    }
+    const { cle, nom, effet, cout: prix } = pouvoir;
+    const jets: Jet[] = [];
+    let jouee: ReactionJouee;
+    if (effet === 'relance') {
+      const ca = j.ca(qui);
+      const { jet, de } = j.d20('relance', t.bonus!, { sujet: t.de, seuil: ca, famille: 'combat' });
+      jets.push(jet);
+      const touche = relanceTouche(de, jet.total, ca);
+      jouee = { pouvoir: cle, nom, de, total: jet.total, ca, touche, degats: touche ? degatsMinimum(t.formule!) : 0, ...(prix === COUT_RELANCE ? {} : { cout: prix }) };
+    } else {
+      const { degats: recus } = t.regle!;
+      if (typeof pouvoir.absorbe === 'string') jets.push(j.jet('absorbe', pouvoir.absorbe, { sujet: qui, famille: 'combat' }));
+      const pris = effet === 'annule' ? recus : Math.min(recus, jets[0]?.total ?? Number(pouvoir.absorbe));
+      jouee = { pouvoir: cle, nom, effet, absorbe: pris, touche: recus > pris, degats: recus - pris, cout: prix };
+    }
+    const { touche, degats } = jouee;
+    const paye = payer(j, qui, prix, 0);
+    return suivie(j.une('reaction', { qui, nom, ...('effet' in jouee ? { effet: jouee.effet, absorbe: jouee.absorbe } : { total: jouee.total, ca: jouee.ca }), touche, degats }, {
+      ...(jets.length > 0 ? { jets } : {}), ecarts: [...paye.ecarts, j.pose(`/tirs/${d.tir}/regle/reaction`, jouee)], ...(paye.mesures.length > 0 ? { mesures: paye.mesures } : {}),
+      public: { table: { modele: 'swn.sol.reaction', donnees: { qui: j.l.participant(qui)!.pid, evite: !touche, ...(effet === 'absorbe' ? { absorbe: true } : {}) } } },
+    }), paye.suites);
   },
   sans_reaction: (j, d) => reponseImpossible(j, d)
     ?? j.une('sans_reaction', { qui: j.etat.tirs[d.tir]!.regle!.sur }, { ecarts: [j.pose(`/tirs/${d.tir}/regle/reaction`, { pouvoir: null })] }),
@@ -1135,8 +1219,10 @@ const DECISIONS: Decide = {
     const jets = d.total !== undefined ? [j.jetDit(genre, d.total, { ...plus, seuil })]
       : qui.map((m) => (genre === 'moral' ? j.jet(`moral.${m}`, '2d6', { ...plus, seuil }) : j.d20(`${genre}.${m}`, 0, { ...plus, seuil }).jet));
     const membres = d.total !== undefined && d.membre === undefined ? [undefined] : qui;
+    // A test asked for before any loss answers no reminder: the first loss will still call for its own.
+    const atteint = genre === 'moral' ? Math.max(seuilDeMoral(e), j.etat.moral[d.qui]?.seuil ?? 0) : 0;
     return j.une('test', { qui: d.qui, genre, seuil, resultats: jets.map((x, i) => ({ ...(membres[i] === undefined || membresDe(e).length < 2 ? {} : { membre: membres[i] }), total: x.total })) }, {
-      jets, ecarts: genre === 'moral' ? [j.pose(`/moral/${d.qui}`, { seuil: seuilDeMoral(e) || 1, perte_round: j.etat.moral[d.qui]?.perte_round ?? j.etat.round, teste: true })] : [],
+      jets, ecarts: atteint > 0 ? [j.pose(`/moral/${d.qui}`, { seuil: atteint, perte_round: j.etat.moral[d.qui]?.perte_round ?? j.etat.round, teste: true })] : [],
     });
   },
 
@@ -1451,7 +1537,7 @@ function propositions(l: Lecture<ContexteSol>, espace: string): Proposition[] {
     if (pv > 0) for (const [nom] of poses) proposer(`releve.${nom}`, 'releve', { qui: cle }, 'etat_retirer', { etat: nom });
   }
   for (const [nom, t] of Object.entries(etat.tirs)) {
-    for (const r of reactionsPour(l, t)) proposer(`reaction.${nom}.${r.cle}`, 'reaction', { qui: t.regle!.sur, nom: r.nom }, 'reaction', { tir: nom, reglement: t.regle!.cle, reaction: r.cle }, { pour: t.regle!.sur! });
+    for (const r of reactionsPour(l, t)) proposer(`reaction.${nom}.${r.cle}`, 'reaction', { qui: t.regle!.sur, nom: r.nom, effet: r.effet, prix: prixDe(r.cout), ...(r.absorbe === null ? {} : { absorbe: r.absorbe }) }, 'reaction', { tir: nom, reglement: t.regle!.cle, reaction: r.cle }, { pour: t.regle!.sur! });
   }
   for (const [nom, a] of Object.entries(etat.attentes)) {
     if (a.genre !== 'invocation') continue;
@@ -1470,7 +1556,9 @@ function propositions(l: Lecture<ContexteSol>, espace: string): Proposition[] {
     if (!e) continue;
     for (const k of declencheursDuMoment(l, etat, episode, cle, e)) proposer(`declencher.${cle}.${k}`, 'declencheur', { qui: cle, nom: e.profil.declencheurs[k]!.nom }, 'declencher', { qui: cle, declencheur: k });
     const m = etat.moral[cle];
-    if (m && !m.teste && seuilDeMoral(e) >= m.seuil && etat.round - m.perte_round < ROUNDS_RAPPEL_MORAL) proposer(`moral.${cle}`, 'moral', { qui: cle, seuil: m.seuil }, 'test', { qui: cle, genre: 'moral' });
+    // A loss written by hand is noted as the turn passes; its reminder does not wait for that.
+    const seuil = moralNeuf(etat, cle, e) || (m && !m.teste && seuilDeMoral(e) >= m.seuil && etat.round - m.perte_round < ROUNDS_RAPPEL_MORAL ? m.seuil : 0);
+    if (seuil > 0) proposer(`moral.${cle}`, 'moral', { qui: cle, seuil }, 'test', { qui: cle, genre: 'moral' });
   }
   for (const [cle, x] of Object.entries(etat.renforts)) {
     const { entre_au_round, ...ligneX } = x;
@@ -1496,6 +1584,9 @@ export function espacesARemettre(l: Lu, espace: string): { espace: string; coche
 
 const pluriel = (n: number, un: string, plusieurs = `${un}s`): string => `${n} ${n > 1 ? plusieurs : un}`;
 const VUES: Record<VueParticipant, string> = { portrait: 'montré avec son portrait', silhouette: 'montré en silhouette', cache: 'caché' };
+/** What an answer costs, in words; empty when it costs nothing. */
+export const prixDe = ({ effort, usage }: CoutDefense): string =>
+  [effort && `${effort.n} Effort ${effort.duree === 'scene' ? 'de la scène' : 'du jour'}`, usage !== undefined && 'une fois par scène'].filter(Boolean).join(', ');
 const GENRES_TEST: Record<string, string> = { moral: 'moral', competence: 'compétence', physique: 'sauvegarde physique', evasion: 'sauvegarde d’évasion', mentale: 'sauvegarde mentale' };
 const du = (nom: string): string => (/^[aeiouàâéèêëîïôöùûü]/i.test(nom) ? `d’${nom}` : `de ${nom}`);
 const numero = (m: unknown): string => (typeof m === 'string' ? ` n° ${m.slice(1)}` : '');
@@ -1535,6 +1626,7 @@ export function direSol(dit: Dit, noms: Noms): string {
       return `${n(d.de)} tire${d.arme === undefined ? '' : ` (${d.arme})`}${mots.length === 0 ? '' : ` : ${mots.join(', ')}`}.`;
     }
     case 'rate': return `${n(d.de)}${numero(d.membre ?? d.de_membre)} : manqué${d.reaction === undefined ? '' : ` (${d.reaction})`}.`;
+    case 'pare': return `${n(d.de)}${numero(d.de_membre)} : coup ${d.effet === 'annule' ? 'annulé' : 'absorbé'} (${d.reaction}).`;
     case 'touche': {
       const texte = `${n(d.de)}${numero(d.de_membre)} touche ${n(d.sur, 'quelqu’un')}${numero(d.membre)}`;
       if (d.perdu === undefined) return `${texte}${d.a_terre ? ', à terre' : ''}.`;
@@ -1542,10 +1634,12 @@ export function direSol(dit: Dit, noms: Noms): string {
     }
     case 'touche_soi': return `${n(d.de)} touche ${n(d.sur, 'votre personnage')} : ${pluriel(d.perdu, 'PV perdu', 'PV perdus')}, il en reste ${d.reste}.`;
     case 'reaction': {
-      if (d.nom === undefined) return `${qui} ${d.evite ? 'évite le tir' : 'est touché quand même'}.`;
+      if (d.nom === undefined) return `${qui} ${d.evite ? 'évite le tir' : d.absorbe ? 'ne prend qu’une partie du coup' : 'est touché quand même'}.`;
+      if (d.effet === 'annule') return `${qui}, ${d.nom} : le coup est annulé. Le tir est à régler de nouveau.`;
+      if (d.effet === 'absorbe') return `${qui}, ${d.nom} : ${pluriel(d.absorbe, 'dégât absorbé', 'dégâts absorbés')}, reste ${d.degats}. Le tir est à régler de nouveau.`;
       return `${qui}, ${d.nom} : ${d.total} contre CA ${d.ca}, ${d.touche ? `touché au minimum (${pluriel(d.degats, 'dégât')})` : 'manqué'}. Le tir est à régler de nouveau.`;
     }
-    case 'sans_reaction': return `${qui} ne relance pas ce tir.`;
+    case 'sans_reaction': return `${qui} ne répond pas à ce tir.`;
     case 'test': {
       const r = d.resultats as { membre?: string; total: number }[];
       return `${qui}, ${GENRES_TEST[d.genre]} : ${r.map((x) => `${x.membre === undefined ? '' : `n° ${x.membre.slice(1)} : `}${x.total}`).join(', ')}${d.seuil === undefined ? '' : ` (seuil ${d.seuil})`}.`;
@@ -1570,7 +1664,10 @@ export function direSol(dit: Dit, noms: Noms): string {
     case 'nuage': return d.rounds === 0 ? `${d.nom} : la fumée se dissipe.` : `${d.nom} : encore ${pluriel(d.rounds, 'round')} de fumée.`;
     case 'propose_a_terre': return `${qui} est à 0 PV : le mettre à terre.`;
     case 'propose_releve': return `${qui} a de nouveau des PV : le relever.`;
-    case 'propose_reaction': return `${qui} peut relancer ce tir : ${d.nom}.`;
+    case 'propose_reaction': {
+      const quoi = d.effet === 'annule' ? 'annuler ce coup' : d.effet === 'absorbe' ? `absorber une partie de ce coup (${d.absorbe})` : 'relancer ce tir';
+      return `${qui} peut ${quoi} : ${d.nom}${d.prix ? ` (${d.prix})` : ''}.`;
+    }
     case 'propose_invoquer': return `${n(d.de)} : faire entrer ${d.nom} (${d.nombre}).`;
     case 'propose_detacher': return `${n(d.de)} : retirer le n° ${String(d.membre).slice(1)} du compte de l’escouade.`;
     case 'propose_declencheur': return `${qui} : ${d.nom}.`;

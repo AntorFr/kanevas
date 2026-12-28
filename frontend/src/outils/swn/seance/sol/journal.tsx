@@ -13,7 +13,7 @@ import { surEntite } from '../entites/gestes';
 import { des, signe } from '../entites/lecture';
 import { nomEnNombre } from './commun';
 import { usePanneauSol, type CombatOuvert } from './crochets';
-import { aRegleDeNouveau, ligneDuReglement, moralDuJournal, propositionsDe, roundsDuJournal, tirsARegler, type TirARegler } from './lecture';
+import { aRegleDeNouveau, ligneDuReglement, moralDuJournal, propositionsDe, reponsesDe, roundsDuJournal, tirsARegler, type ReponseOfferte, type TirARegler } from './lecture';
 
 /** One shot to settle: its die, what it says, and the three ways to answer. The app never says whether it hits. */
 function Tir({ c, t: { cle, tir: t }, pj }: { c: CombatOuvert; t: TirARegler; pj: boolean }) {
@@ -33,7 +33,7 @@ function Tir({ c, t: { cle, tir: t }, pj }: { c: CombatOuvert; t: TirARegler; pj
   );
 }
 
-const TOUCHES: Record<string, string> = { a_terre: 'Noter', releve: 'Retirer', reaction: 'Oui', invoquer: 'Faire entrer', detacher: 'Détacher', declencher: 'Déclencher', renfort: 'Faire entrer' };
+const TOUCHES: Record<string, string> = { a_terre: 'Noter', releve: 'Retirer', invoquer: 'Faire entrer', detacher: 'Détacher', declencher: 'Déclencher', renfort: 'Faire entrer' };
 /** What the module says the state calls for. NOTHING of it plays by itself: a key each, and it stays until it is answered or passes. */
 function Rappel({ c, p }: { c: CombatOuvert; p: Proposition }) {
   const panneau = usePanneauSol();
@@ -44,22 +44,45 @@ function Rappel({ c, p }: { c: CombatOuvert; p: Proposition }) {
   let action: ReactNode = <ToucheTable marge="serree" disabled={!c.ouvert} onClick={jouer}>{TOUCHES[genre] ?? 'Faire'}</ToucheTable>;
   if (e) action = <ToucheTable jet="attr" marge="serree" disabled={!c.ouvert} onClick={jouer}>Moral, 2d6 ≤ {profilEnJeu(e).moral}</ToucheTable>;
   if (genre === 'finir') action = <ToucheTable marge="serree" disabled={!c.ouvert} onClick={() => panneau({ genre: 'finir', episode: c.episode })}>Finir</ToucheTable>;
-  const { tir, reglement } = p.commande.donnees as { tir?: string; reglement?: string };
   return (
-    <EncadreMj forte={genre === 'a_terre'} action={genre !== 'reaction' ? action : <span className="ts-sol-paire">{action}<ToucheTable marge="serree" disabled={!c.ouvert} onClick={() => void c.faire(c.sur('sans_reaction', { tir, reglement }, { pour: p.commande.pour! }))}>Non</ToucheTable></span>}>
-      {direSol(p.dit, noms)}
-    </EncadreMj>
+    <EncadreMj forte={genre === 'a_terre'} action={action}>{direSol(p.dit, noms)}</EncadreMj>
   );
 }
 
-/** What waits for the GM, above the journal: the shots, what was thrown, what a character answered, then the reminders. */
+const REPONDRE: Record<ReponseOfferte['effet'], string> = { relance: 'Relancer le tir', annule: 'Annuler le coup', absorbe: 'Absorber' };
+/** What a character who was hit may answer with: one key each, and one to let the blow pass. Whichever is touched, the GM then applies what it changed. */
+function Reponse({ c, x }: { c: CombatOuvert; x: ReturnType<typeof reponsesDe>[number] }) {
+  const nom = (cle: string) => c.tous.find((y) => y.cle === cle)?.nom ?? '';
+  return (
+    <div className="ts-sol-reponse">
+      <EncadreMj action={<ToucheTable marge="serree" disabled={!c.ouvert} nom={`Ne pas répondre : ${nom(x.qui)}`} onClick={() => void c.faire(c.sur('sans_reaction', { tir: x.tir, reglement: x.reglement }, { pour: x.qui }))}>Non</ToucheTable>}>
+        {nom(x.qui)} peut répondre au coup reçu ({nom(x.de)}, {x.degats} {x.degats > 1 ? 'dégâts' : 'dégât'}).
+      </EncadreMj>
+      {x.offertes.map((o) => (
+        <div key={o.cle} className="ts-sol-ligne">
+          <span><b>{o.nom}</b>{o.prix !== '' && <small className="ts-petit">{o.prix}</small>}</span>
+          <ToucheTable marge="serree" disabled={!c.ouvert} nom={`${REPONDRE[o.effet]} : ${o.nom}`} onClick={() => void c.faire(o.commande)}>{REPONDRE[o.effet]}{o.absorbe !== null && ` ${typeof o.absorbe === 'string' ? des(o.absorbe) : o.absorbe}`}</ToucheTable>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** What waits for the GM, above the journal: what a character may answer or answered (somebody waits for it), the shots, what was thrown, then the reminders. */
 function useAttente(c: CombatOuvert): EntreeJournal[] {
   const panneau = usePanneauSol();
   const { journal } = useJournal();
   const { etat, episode, tous } = c;
   const qui = (cle: string) => tous.find((x) => x.cle === cle);
   const acteur = (cle: string, nombre?: number): Pick<EntreeJournal, 'acteur'> => { const x = qui(cle); return x ? { acteur: { nom: nombre === undefined ? x.nom : nomEnNombre(x, nombre), camp: x.camp } } : {}; };
+  const proposees = propositionsDe(c.l, episode);
+  const reponses = reponsesDe(etat, proposees);
   return [
+    ...reponses.map((x): EntreeJournal => ({ cle: `reponse ${x.tir}`, titre: '', suite: <Reponse c={c} x={x} /> })),
+    ...aRegleDeNouveau(etat).flatMap(({ tir, reglement, donnees }): EntreeJournal[] => {
+      const ligne = ligneDuReglement(journal, reglement);
+      return ligne === null ? [] : [{ cle: `reglement ${tir}`, titre: 'Ce que la réponse a changé n’est pas encore appliqué', suite: <ToucheTable marge="serree" disabled={!c.ouvert} onClick={() => void c.faire(c.sur('regler', donnees, { remplace: ligne.entree.id }))}>Appliquer la réponse</ToucheTable> }];
+    }),
     ...tirsARegler(etat).map((g): EntreeJournal => {
       const pj = qui(g.de)?.pj ?? false;
       return { cle: `tirs ${g.cle}`, ...acteur(g.de, new Set(g.tirs.map((t) => t.tir.membre)).size), titre: `· ${g.nom ?? 'tir'}`, suite: <div className="ts-sol-tirs">{g.tirs.map((t) => <Tir key={t.cle} c={c} t={t} pj={pj} />)}</div> };
@@ -69,11 +92,7 @@ function useAttente(c: CombatOuvert): EntreeJournal[] {
       detail: [a.total !== null && `${a.total} pour lancer`, a.degats !== null && `${a.degats} dégâts`, a.formule !== null && des(a.formule)].filter(Boolean).join(' · ') || undefined,
       suite: <ToucheTable icone={Bomb} marge="serree" disabled={!c.ouvert} onClick={() => panneau({ genre: 'zone', episode, attente: nom })}>{a.cibles.length > 0 ? 'Ce que chacun prend' : a.genre === 'grenade' ? 'Qui est dedans ?' : 'Qui est touché ?'}</ToucheTable>,
     }])),
-    ...aRegleDeNouveau(etat).flatMap(({ tir, reglement, donnees }): EntreeJournal[] => {
-      const ligne = ligneDuReglement(journal, reglement);
-      return ligne === null ? [] : [{ cle: `reglement ${tir}`, titre: 'Ce que la réponse a changé n’est pas encore appliqué', suite: <ToucheTable marge="serree" disabled={!c.ouvert} onClick={() => void c.faire(c.sur('regler', donnees, { remplace: ligne.entree.id }))}>Appliquer la réponse</ToucheTable> }];
-    }),
-    ...propositionsDe(c.l, episode).map((p): EntreeJournal => ({ cle: p.cle, titre: '', suite: <Rappel c={c} p={p} /> })),
+    ...proposees.filter((p) => !reponses.some((x) => x.offertes.some((o) => o.commande === p.commande))).map((p): EntreeJournal => ({ cle: p.cle, titre: '', suite: <Rappel c={c} p={p} /> })),
   ];
 }
 

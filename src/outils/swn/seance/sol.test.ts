@@ -21,7 +21,7 @@ import { SEANCE_EXEMPLE } from './exemples/seance-exemple.js';
 import { effortLibre, MESURES_PJ, modulePj, type AmorcePj, type EtatPj } from './pj.js';
 import { pnj, profilEnJeu, type EtatPnj } from './pnj.js';
 import {
-  degatsExplosive, degatsMinimum, direSol, egalites, espacesARemettre, ordreDe, reglementApresReaction, relanceTouche, schemaEtatSol, schemaVueSol, sol,
+  degatsExplosive, degatsMinimum, direSol, egalites, espacesARemettre, ordreDe, reglementApresReaction, relanceTouche, schemaDefense, schemaEtatSol, schemaVueSol, sol,
   type ContexteSol, type EtatSol, type VueJoueurSol, type VueSol,
 } from './sol.js';
 import type { Profil } from './types-profil.js';
@@ -108,10 +108,11 @@ const ELEMENTS = [
 ];
 const FIL = moduleFil({ elements: ELEMENTS, scenes: [{ cle: 'port', titre: 'Le port', section: null }] });
 const MODULES = [modulePj, pnj, sol] as unknown as ModuleSeance[];
-const REGLES = assemblerRegles({
+const reglesAvec = (systeme: ContexteSol) => assemblerRegles({
   fil: FIL as unknown as ModuleSeance, socle: decideurSocle, element: (cle) => ELEMENTS.find((e) => e.cle === cle),
-  outils: [{ modules: MODULES, mesures: MESURES_PJ.map(({ nom }) => ({ nom })), systeme: CTX, genresParticipant: [{ genre: 'swn/pj', module: 'swn/pj' }, { genre: 'swn/pnj', module: 'swn/pnj' }] }],
+  outils: [{ modules: MODULES, mesures: MESURES_PJ.map(({ nom }) => ({ nom })), systeme, genresParticipant: [{ genre: 'swn/pj', module: 'swn/pj' }, { genre: 'swn/pnj', module: 'swn/pnj' }] }],
 });
+const REGLES = reglesAvec(CTX);
 const venu = (cle: string, nom: string, amorce: AmorcePj) => ({ cle, genre: 'swn/pj', nom, portee: 'seance' as const, source: { outil: 'swn/personnages', cle: amorce.source.cle, id: amorce.source.id }, amorce });
 
 type Tirs = [string, EtatSol['tirs'][string]][];
@@ -119,9 +120,9 @@ type Tirs = [string, EtatSol['tirs'][string]][];
 class Quai extends Partie {
   readonly des: number[] = [];
   private readonly noms = hasardSeme(11);
-  constructor(readonly espace = E) {
-    super(REGLES);
-    this.jouer(this.socle('ouvrir'), {}, { apport: [venu(MA, 'Maëlle', MAELLE), venu(VENN, 'Marta Venn', MARTA)] });
+  constructor(readonly espace = E, private readonly r = REGLES, marta = MARTA) {
+    super(r);
+    this.jouer(this.socle('ouvrir'), {}, { apport: [venu(MA, 'Maëlle', MAELLE), venu(VENN, 'Marta Venn', marta)] });
   }
   override essayer(c: object | object[], a: Partial<Auteur> = {}, p: Partial<Ecriture> = {}): Resultat {
     const reel = (): number => { const v = this.des.shift(); if (v === undefined) throw new Error('A die nobody gave.'); return v; };
@@ -137,7 +138,7 @@ class Quai extends Partie {
   /** What a player sends, for a character they hold: the episode is found by who it is for. */
   joueur(pour: string, nom: string, donnees: object): string { return this.jouer({ sorte: `swn/sol:${nom}`, donnees, pour: this.pid(pour) }, { role: 'joueur', tenus: [pour] }); }
   get s(): EtatSol { return this.etat<EtatSol>(this.espace); }
-  get l() { return lecture(this.seance.etats, REGLES, 'swn/sol') as Lecture<ContexteSol>; }
+  get l() { return lecture(this.seance.etats, this.r, 'swn/sol') as Lecture<ContexteSol>; }
   pv(cle: string): number | number[] {
     const e = this.etat<EtatPj & EtatPnj>(`entite:${cle}`);
     return e.membres ? Object.values(e.membres).map((m) => m.pv) : e.jeu.pv_actuels;
@@ -163,8 +164,8 @@ class Quai extends Partie {
   creer(cle = 'quai'): this { this.jouer(this.socle('episode_creer', { cle, module: 'swn/sol', element: cle.split('.')[0]! })); return this; }
 }
 /** The fight of the quay, begun: Maëlle 7, the squad 5, Marta 3. */
-function combat(): Quai {
-  const q = new Quai().creer();
+function combat(q = new Quai()): Quai {
+  q.creer();
   q.sol('initiative', { qui: MA, de: 7 });
   q.sol('initiative', { qui: VENN, de: 3 });
   q.avec([8, 5]).sol('debuter');
@@ -475,7 +476,7 @@ test('la relance : touche d’un personnage, un écart sur l’épisode, jamais 
   assert.deepEqual([q.pv(VENN), q.effort(VENN)], [5, 4]);
   const [p] = q.propositions('reaction');
   assert.deepEqual(p!.commande, { sorte: 'swn/sol:reaction', forme: 1, espace: E, donnees: { tir, reglement, reaction: 'pas-de-cote' }, pour: VENN });
-  assert.deepEqual(q.pour(VENN).reactions, [{ tir, reglement, qui: q.pid(VENN), reaction: 'pas-de-cote', nom: 'Pas de côté' }]);
+  assert.deepEqual(q.pour(VENN).reactions, [{ tir, reglement, qui: q.pid(VENN), reaction: 'pas-de-cote', nom: 'Pas de côté', effet: 'relance' }]);
   assert.deepEqual(q.pour(MA).reactions, []);
   const r = q.avec([20, 2]).joueur(VENN, 'reaction', { tir, reglement, reaction: 'pas-de-cote' });
   const { entree } = q.ligne(r);
@@ -514,14 +515,107 @@ test('sans Effort, sans pouvoir, sur un règlement changé : pas de relance ; ne
   const q = combat();
   const { tir, reglement } = touche(q, MA, 14, 1);
   assert.deepEqual(q.propositions('reaction'), [], 'Maëlle n’a pas ce pouvoir');
-  assert.equal(q.non('reaction', { tir, reglement, reaction: 'pas-de-cote' }, { pour: MA }), 'effort_insuffisant');
+  assert.equal(q.non('reaction', { tir, reglement, reaction: 'pas-de-cote' }, { pour: MA }), 'reaction_indisponible');
   const b = touche(q, VENN, 14, 1);
   assert.equal(q.non('reaction', { tir: b.tir, reglement, reaction: 'pas-de-cote' }, { pour: VENN }), 'reglement_change');
   q.jouer({ sorte: 'swn/pj:effort', espace: `entite:${VENN}`, donnees: { duree: 'jour', delta: q.effort(VENN) } });
   assert.deepEqual(q.propositions('reaction'), []);
+  assert.equal(q.non('reaction', { tir: b.tir, reglement: b.reglement, reaction: 'pas-de-cote' }, { pour: VENN }), 'effort_insuffisant');
   q.joueur(VENN, 'sans_reaction', { tir: b.tir, reglement: b.reglement });
   assert.deepEqual(q.s.tirs[b.tir]!.regle!.reaction, { pouvoir: null });
   assert.equal(reglementApresReaction(q.s, b.tir), null);
+});
+
+/** The same fight with other marks in the catalogue: `techniques`, `talents`, `classes`, by key. Marta knows every technique and talent named. */
+function avecDefenses(marques: { techniques?: Record<string, object>; talents?: Record<string, object>; classes?: Record<string, object> }): Quai {
+  const { natures: n } = CATALOGUE;
+  const ajouter = (o: Record<string, object> = {}, donnees: (d: object) => object) => Object.entries(o).map(([cle, d]) => ({ cle, nom: `Le ${cle}`, donnees: donnees(d) }));
+  const catalogue: Catalogue = { version, natures: {
+    ...n,
+    techniques: [...n.techniques!, ...ajouter(marques.techniques, (d) => ({ discipline: 'resonance', niveau: 1, ...d }))],
+    talents: [...n.talents!, ...ajouter(marques.talents, (d) => ({ type: 'combat', effets_calc: d }))],
+    classes: n.classes!.map((c) => ({ ...c, donnees: { ...c.donnees, ...marques.classes?.[c.cle] } })),
+  } };
+  const { creation } = MARTA.histoire;
+  const instantane = { ...creation!.instantane, techniques: Object.keys(marques.techniques ?? {}), talents: Object.keys(marques.talents ?? {}).map((id) => ({ id, niveau: 1 })) };
+  return combat(new Quai(E, reglesAvec({ ...CTX, personnages: { ...CTX.personnages, catalogue } }), { ...MARTA, histoire: { ...MARTA.histoire, creation: { ...creation, instantane } } }));
+}
+const offertes = (q: Quai) => q.propositions('reaction').map((p) => p.commande.donnees.reaction);
+
+test('annuler un coup : proposé à qui est touché, payé d’un Effort du jour, appliqué par le MJ, et tout se défait', () => {
+  const q = avecDefenses({ techniques: { dome: { defense: { effet: 'annule', cout: { effort: 1, duree: 'jour' } } } } });
+  const { tir, reglement, id } = touche(q, VENN, 14, 4);
+  assert.equal(q.pv(VENN), 5);
+  const [p] = q.propositions('reaction');
+  assert.equal(direSol(p!.dit, { [VENN]: 'Marta Venn' }), 'Marta Venn peut annuler ce coup : Le dome (1 Effort du jour).');
+  assert.deepEqual(q.pour(VENN).reactions, [{ tir, reglement, qui: q.pid(VENN), reaction: 'dome', nom: 'Le dome', effet: 'annule' }]);
+  const r = q.joueur(VENN, 'reaction', { tir, reglement, reaction: 'dome' });
+  assert.equal(q.ligne(r).entree.jets, undefined, 'aucun dé');
+  assert.equal(q.dit(r), 'Marta Venn, Le dome : le coup est annulé. Le tir est à régler de nouveau.');
+  assert.deepEqual(q.pub(r), { table: { modele: 'swn.sol.reaction', donnees: { qui: q.pid(VENN), evite: true } } });
+  assert.deepEqual([q.pv(VENN), q.etat<EtatPj>(`entite:${VENN}`).jeu.effort_engage, offertes(q)], [5, { scene: 0, jour: 1 }, []], 'rien ne revient sans le MJ');
+  const regle = q.sol('regler', reglementApresReaction(q.s, tir)!.donnees, { remplace: id });
+  assert.deepEqual([q.pv(VENN), q.s.tirs[tir]!.regle!.res, q.etat<EtatPj>(`entite:${VENN}`).jeu.effort_engage], [11, 'rate', { scene: 0, jour: 1 }], 'l’Effort est payé une fois');
+  assert.equal(q.dit(regle), 'Vigies du quai n° 1 : coup annulé (Le dome).');
+  schemaEtatSol.parse(q.s);
+  q.annuler(regle);
+  assert.equal(q.pv(VENN), 5);
+  q.annuler(r);
+  assert.deepEqual([q.etat<EtatPj>(`entite:${VENN}`).jeu.effort_engage, offertes(q)], [{ scene: 0, jour: 0 }, ['dome']], 'de nouveau offerte');
+});
+
+test('une capacité de classe, sans Effort, une fois par scène : elle partage son compte avec « toucher quand même », et revient à la scène suivante', () => {
+  const q = avecDefenses({ classes: { medium: { defense: { effet: 'annule', frequence: 'scene', usage: 'rate-touche', nom: 'Bonne étoile' } } } });
+  const usages = () => q.etat<EtatPj>(`entite:${VENN}`).usages;
+  const a = touche(q, VENN, 14, 1);
+  assert.equal(direSol(q.propositions('reaction')[0]!.dit, { [VENN]: 'Marta Venn' }), 'Marta Venn peut annuler ce coup : Bonne étoile (une fois par scène).');
+  const r = q.joueur(VENN, 'reaction', { tir: a.tir, reglement: a.reglement, reaction: 'medium' });
+  assert.deepEqual([usages(), q.effort(VENN)], [{ 'rate-touche': { scene: null } }, 4]);
+  const regle = q.sol('regler', reglementApresReaction(q.s, a.tir)!.donnees, { remplace: a.id });
+  assert.deepEqual([usages(), q.pv(VENN)], [{ 'rate-touche': { scene: null } }, 11]);
+  const b = touche(q, VENN, 14, 1);
+  assert.deepEqual(offertes(q), [], 'une seule fois par scène');
+  assert.equal(q.non('reaction', { tir: b.tir, reglement: b.reglement, reaction: 'medium' }, { pour: VENN }), 'capacite_utilisee');
+  q.jouer({ sorte: 'table/fil:lancer', donnees: { scene: 'port', mise_en_place: 'rien' } });
+  assert.deepEqual(offertes(q), ['medium'], 'une autre scène');
+  q.annuler(regle);
+  q.annuler(r);
+  assert.deepEqual(usages(), {}, 'annulée, elle n’a pas servi');
+  q.jouer({ sorte: 'swn/pj:usage', espace: `entite:${VENN}`, donnees: { capacite: 'rate-touche', fait: true } });
+  assert.deepEqual(offertes(q), [], 'servie autrement, elle ne s’offre plus');
+});
+
+test('absorber : un nombre ou des dés, jamais plus que le coup ; ce qui reste s’applique', () => {
+  const q = avecDefenses({ techniques: { mur: { defense: { effet: 'absorbe', absorbe: '1d6', cout: { effort: 1, duree: 'scene' } } } }, talents: { cuir: { defense: { effet: 'absorbe', absorbe: 20, frequence: 'scene' } } } });
+  const a = touche(q, VENN, 14, 4);
+  assert.deepEqual(offertes(q), ['mur', 'cuir'], 'techniques puis talents');
+  const r = q.avec([6, 2]).joueur(VENN, 'reaction', { tir: a.tir, reglement: a.reglement, reaction: 'mur' });
+  assert.equal(q.dit(r), 'Marta Venn, Le mur : 2 dégâts absorbés, reste 4. Le tir est à régler de nouveau.');
+  assert.deepEqual(q.pub(r), { table: { modele: 'swn.sol.reaction', donnees: { qui: q.pid(VENN), evite: false, absorbe: true } } }, 'la table n’apprend aucun montant');
+  q.sol('regler', reglementApresReaction(q.s, a.tir)!.donnees, { remplace: a.id });
+  assert.deepEqual([q.pv(VENN), q.effort(VENN), q.s.tirs[a.tir]!.regle!.res], [7, 3, 'applique']);
+  const b = touche(q, VENN, 14, 1);
+  assert.equal(q.pv(VENN), 4);
+  q.joueur(VENN, 'reaction', { tir: b.tir, reglement: b.reglement, reaction: 'cuir' });
+  const regle = q.sol('regler', reglementApresReaction(q.s, b.tir)!.donnees, { remplace: b.id });
+  assert.deepEqual([q.pv(VENN), q.s.tirs[b.tir]!.regle!.reaction], [7, { pouvoir: 'cuir', nom: 'Le cuir', effet: 'absorbe', absorbe: 3, touche: false, degats: 0, cout: { usage: 'cuir' } }]);
+  assert.equal(q.dit(regle), 'Vigies du quai n° 1 : coup absorbé (Le cuir).');
+});
+
+test('la marque : une marque fausse n’offre rien et ne casse rien, l’ancienne vaut toujours, le niveau du talent compte', () => {
+  const lu = (d: object): boolean => schemaDefense.safeParse(d).success;
+  assert.deepEqual([
+    lu({ effet: 'relance' }), lu({ effet: 'absorbe', absorbe: 5 }), lu({ effet: 'absorbe' }), lu({ effet: 'annule', absorbe: 5 }), lu({ effet: 'annule', usage: 'x' }), lu({ effet: 'annule', frequence: 'jour' }), lu({ effet: 'esquive' }),
+  ], [true, true, false, false, false, false, false]);
+  const q = avecDefenses({
+    techniques: { faux: { defense: { effet: 'absorbe' } }, ancien: { relance_defensive: true }, neuf: { defense: { effet: 'relance', cout: { effort: 2, duree: 'jour' } } } },
+    talents: { reflexe: { relance_defensive: true }, maitrise: { defense: { effet: 'annule', niveau_min: 2 } } },
+  });
+  const { tir, reglement, id } = touche(q, VENN, 14, 1);
+  assert.deepEqual(offertes(q), ['ancien', 'neuf', 'reflexe']);
+  q.avec([20, 2]).joueur(VENN, 'reaction', { tir, reglement, reaction: 'neuf' });
+  q.sol('regler', reglementApresReaction(q.s, tir)!.donnees, { remplace: id });
+  assert.deepEqual([q.pv(VENN), q.etat<EtatPj>(`entite:${VENN}`).jeu.effort_engage], [11, { scene: 0, jour: 2 }], 'son prix, pas celui d’une relance ordinaire');
 });
 
 test('un joueur ne règle rien, ne tire que pour les siens, et complète seulement son tir', () => {
@@ -592,6 +686,28 @@ test('moral : rappel à la première perte puis à la moitié, deux rounds, effa
   assert.deepEqual(seuils(), [2]);
   for (let i = 0; i < 6; i += 1) q.sol('suivant', { depuis_pas: q.s.pas });
   assert.deepEqual([q.s.round, seuils()], [3, []]);
+});
+
+test('moral : jeté avant toute perte, il ne coûte pas le rappel ; chaque seuil est proposé une fois, même si un blessé se relève', () => {
+  const q = combat();
+  const pv = (membre: string, delta: number): string => q.jouer({ sorte: 'swn/pnj:pv', espace: `entite:${G}`, donnees: { membre, delta } });
+  const seuils = () => q.propositions('moral').map((p) => p.dit.donnees.seuil);
+  q.avec([6, 1, 1, 1, 1, 1, 1]).sol('test', { qui: G, genre: 'moral' });
+  assert.deepEqual([q.s.moral, seuils()], [{}, []], 'à tout moment, sans effet sur la suite');
+  pv('m1', -9);
+  assert.deepEqual(seuils(), [1], 'une perte écrite à la main se rappelle tout de suite');
+  q.avec([6, 1, 1, 1, 1]).sol('test', { qui: G, genre: 'moral' });
+  pv('m1', 9);
+  pv('m1', -9);
+  assert.deepEqual(seuils(), [], 'la première perte, une fois');
+  pv('m2', -9);
+  assert.deepEqual(seuils(), [2], 'puis la moitié');
+  q.avec([6, 6, 6]).sol('test', { qui: G, genre: 'moral' });
+  assert.deepEqual([seuils(), q.etat<EtatPnj>(`entite:${G}`).membres.m3!.fuite], [[], false], 'raté, et personne ne fuit seul');
+  pv('m2', 9);
+  q.avec([6, 1, 1, 1, 1]).sol('test', { qui: G, genre: 'moral' });
+  pv('m2', -9);
+  assert.deepEqual(seuils(), [], 'la moitié, une fois aussi');
 });
 
 test('sauvegarde : un d20 par membre ; compétence : un seul jet ; un personnage lance depuis sa fiche', () => {

@@ -2,7 +2,7 @@ import { Plus, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { pnjEnCombat } from '../../../../../../src/outils/swn/seance/sol';
-import { profilEnJeu } from '../../../../../../src/outils/swn/seance/pnj';
+import { debout, profilEnJeu } from '../../../../../../src/outils/swn/seance/pnj';
 import { surEntite } from '../entites/gestes';
 import { ChampTable, PanneauTable, Reglage, ToucheTable } from '../../../table/seance/ui';
 import { actionsDe, armesAuCatalogue, cleLibre, degatsEcrits } from './lecture';
@@ -49,6 +49,7 @@ export function PanneauFiche({ c, onFermer, qui }: PropsDuCombat & { qui: string
           {chiffre('toucher', 'Bonus pour toucher', p.attaque, -5, 30)}
           {chiffre('bonus_degats', 'Bonus aux dégâts', p.bonus_degats, 0, 20)}
           {p.moral !== null && chiffre('moral', 'Moral', p.moral, 2, 12)}
+          {p.moral !== null && <ToucheTable jet="attr" large precision={`2d6 ≤ ${p.moral}`} disabled={!c.ouvert || debout(e).length === 0} onClick={() => void c.faire(c.sur('test', { qui, genre: 'moral' }))}>Moral</ToucheTable>}
           {p.competence !== null && chiffre('competence', 'Compétence', p.competence, 0, 6)}
           <div className="ts-sol-champ"><b>Ses armes</b>
             <ul className="ts-sol-offerts">
