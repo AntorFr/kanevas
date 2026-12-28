@@ -94,8 +94,8 @@ const schemaCrise = z.strictObject({
   k: numeroCrise, round: z.int().min(0), pas: z.int().min(0), tir: nomTire.nullable(), tenez_bon: z.boolean(),
   systeme: z.strictObject({ id: z.string(), avant: z.enum(ETATS_SYSTEME).nullable() }).nullable(),
 });
-/** A weapon of an installation, resolved, with its bonus to hit. */
-export const schemaArmeFixe = schemaArmeResolue.extend({ bonus: z.int() });
+/** A weapon of an installation, resolved, with its bonus to hit, and `esquive` when it is one to dodge: a ship has none. */
+export const schemaArmeFixe = schemaArmeResolue.extend({ bonus: z.int(), esquive: z.int().optional() });
 
 /**
  * A fighter. The first block lasts the fight; `pc` to `cap_engage` belong to ITS turn, and are laid again BY VALUE when it
@@ -330,10 +330,12 @@ export function valeurLibre(m: Combat, par: string | null, demande: { competence
 export const cout = (x: Combattant, action: Action): number => Math.max(0, def(action).cout - (x.soutien === def(action).poste ? 2 : 0));
 /** The difficulty of a roll: each attempt of « contrôle des dégâts » makes the next one harder. */
 export const difficulte = (x: Combattant, action: Action): number | null => { const d = def(action).difficulte; return d === undefined ? null : d + (action === 'controle' ? x.controles : 0); };
+/** A weapon in a fight. `esquive`: the difficulty of a weapon to dodge, which only an installation has. */
+export interface ArmeAuCombat extends ArmeEnJeu { esquive?: number }
 /** The weapons a fighter has, those set aside left out. */
-export function armesDe(m: Combat, cle: string): ArmeEnJeu[] {
+export function armesDe(m: Combat, cle: string): ArmeAuCombat[] {
   const fixe = m.e.vx[cle]?.fixe;
-  if (fixe) return fixe.armes.map((a) => ({ ...a, etat: 'sain', gardee: true, posee: false }));
+  if (fixe) return fixe.armes.map((a) => ({ ...a, etat: 'sain', gardee: true, posee: false, changee: false }));
   const n = m.navire(cle);
   return n === null ? [] : armesEnJeu(n).filter((a) => a.gardee);
 }
@@ -383,6 +385,7 @@ export function refusAction(m: Combat, cle: string, action: Action): Raison | nu
     if (aCrise(x, CRISE_CIBLAGE) > 0) return non('ciblage_desaligne', 'Son ciblage est désaligné : aucune arme ne tire.');
     if (!armes.some((a) => a.etat === 'sain')) return non('armes_hors_service', 'Aucune de ses armes n’est en état.');
   }
+  if (x.fixe !== null && poste !== 'artillerie') return non('installation', 'Une installation ne fait que tirer.');
   if (def(action).une && x.faites.includes(action)) return non('deja_fait', 'C’est déjà fait ce round.');
   if ((action === 'fuir' || action === 'poursuivre') && contreTous(m, cle, action).length === 0) {
     return action === 'fuir' ? non('sans_poursuivant', 'Il n’a aucun poursuivant.') : non('personne_ne_fuit', 'Personne ne le fuit.');

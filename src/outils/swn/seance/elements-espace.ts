@@ -23,7 +23,7 @@ const nom = z.string().min(1).max(200);
 const duree = z.int().min(1).max(99).optional();
 
 /**
- * A line. `pc`, `competence`, `bonus`, `initiative`, `variantes` and `equipiers` are the adjustments of the encounter
+ * A line. `pc`, `competence`, `bonus`, `initiative` and `equipiers` are the adjustments of the encounter
  * (`schemaAjustementsCombat`). `absent_si`: the key of a counter; once it is no longer at zero, the app PROPOSES to leave the
  * ship out (the one that was sabotaged in its hangar), and never does it alone.
  */
@@ -35,8 +35,12 @@ export const schemaLigneEngagement = z.strictObject({
 /** A ship of an engagement. */
 export type LigneEngagement = z.infer<typeof schemaLigneEngagement>;
 
-/** A weapon of an installation: `bonus` is its bonus to hit; absent, that of a crew of skill 1. */
-export const schemaArmeInstallation = schemaArmeSaisie.extend({ bonus: z.int().optional() });
+/**
+ * A weapon of an installation: `bonus` is its bonus to hit; absent, that of a crew of skill 1. `esquive` (§ 5.4 « Arme à
+ * esquiver »): present, the weapon is one to DODGE, with no roll to hit; the pilot aimed at rolls against this difficulty. Only
+ * an installation carries one, never a ship.
+ */
+export const schemaArmeInstallation = schemaArmeSaisie.extend({ bonus: z.int().optional(), esquive: z.int().optional() });
 /**
  * An installation (a gun on the ground, a turret): it plays at its turn and shoots, but it has neither hull, nor command
  * points, nor engines: nobody flees it, and what it takes is the GM's to say. The players' screen does not show it.

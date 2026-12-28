@@ -113,7 +113,8 @@ async function page(options: { attendre?: string; vue?: VueTable } = {}): Promis
   await p.route('**/essai-media/*', (r: Any) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(r.request().url().split('/').at(-1)!) }));
   await p.addInitScript(([essai, vue]: [unknown, unknown]) => { Object.assign(window as Any, { __essai: essai, __vue: vue }); }, [{ paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE }, options.vue]);
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
-  await p.goto(`${base}${JEU}?onglet=vaisseaux`);
+  // Loading is slow on a busy machine; what the screen owes the finger stays under 8 s.
+  await p.goto(`${base}${JEU}?onglet=vaisseaux`, { timeout: 30_000 });
   await p.waitForSelector(options.attendre ?? '.ts-esp-rencontre');
   await p.evaluate('document.fonts.ready');
   return p;
@@ -157,6 +158,7 @@ async function combat(): Promise<Any> {
 }
 const etatNavire = (p: Any, v: string): Promise<Any> => p.evaluate(`window.__acces.lireEtats(['entite:${v}']).then((e) => e['entite:${v}'].etat)`);
 const dialogue = async (p: Any, image: string): Promise<void> => { await p.waitForSelector('[role=dialog]'); await capturer(p, image); await verifier(p); };
+const regler = async (p: Any, nom: string, n: number): Promise<void> => { const x = p.getByRole('textbox', { name: nom }); await x.fill(String(n)); await x.press('Enter'); };
 const membre = (p: Any, nom: string): Promise<void> => p.locator('.ts-esp-membre', { hasText: nom }).click();
 
 describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel)', { ...opts, timeout: 120000 }, () => {
@@ -312,9 +314,11 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await touche(p, 'Ne plus la garder').waitFor();
     await touche(p, 'Régler Le Tadorne dans ce combat').click();
     await dialogue(p, 'reglages');
-    await p.getByRole('textbox', { name: 'PC par tour de Le Tadorne' }).fill('6');
-    await p.getByRole('textbox', { name: 'PC par tour de Le Tadorne' }).press('Enter');
-    await p.waitForFunction("document.querySelector('input[aria-label=\"PC par tour de Le Tadorne\"]').value === '6'");
+    await touche(p, 'Changer les chiffres de Le Tadorne').click();
+    await dialogue(p, 'chiffres');
+    await regler(p, 'PC par tour de Le Tadorne', 6);
+    await touche(p, 'Valider').click();
+    await p.waitForSelector('.ts-panneau-corps [role="group"][aria-label="PC 6 par tour"]');
     await touche(p, 'Ajouter une arme').click();
     await p.getByRole('textbox', { name: 'Nom de l’arme' }).fill('Éperon');
     await dialogue(p, 'arme');
@@ -324,6 +328,45 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await touche(p, 'Changer Éperon').waitFor();
     await p.evaluate("document.querySelector('.ts-panneau-corps').scrollTo(0, 420)");
     await dialogue(p, 'reglages-armes');
+    await fermerPage(p);
+  });
+
+  test('les chiffres et une arme se changent sur la fiche, d’un geste ; un chasseur visé dit ce qu’il change au tir', async () => {
+    const p = await combat();
+    await touche(p, 'Fiche').click();
+    await p.waitForSelector('article[aria-label="Fiche de Le Colibri"]');
+    await touche(p, 'Changer les chiffres de Le Colibri').click();
+    assert.equal(await touche(p, 'Valider').isDisabled(), true, 'rien n’a changé');
+    await regler(p, 'CA de Le Colibri', 18);
+    await regler(p, 'Coque au plus de Le Colibri', 24);
+    await dialogue(p, 'fiche-chiffres');
+    await touche(p, 'Valider').click();
+    await p.waitForFunction("!document.querySelector('[role=dialog]')");
+    assert.deepEqual((await etatNavire(p, 'vaisseau.le-colibri')).reglages, { ca: 18, bonus: {} });
+    await touche(p, 'Changer les armes de Le Colibri').click();
+    await dialogue(p, 'fiche-armes');
+    await touche(p, 'Changer Canon jumelé').click();
+    await p.getByRole('checkbox', { name: /^Flak/ }).click();
+    await p.getByRole('checkbox', { name: /^Peu maniable/ }).click();
+    assert.equal(await p.getByText('À esquiver').count(), 0, 'une arme à esquiver n’est jamais celle d’un vaisseau');
+    await dialogue(p, 'fiche-arme');
+    await touche(p, 'Changer').click();
+    await p.waitForSelector('[role=dialog] :text("changée à la table")');
+    await touche(p, 'Fermer').click();
+    await capturer(p, 'fiche-changee');
+    await verifier(p);
+    await touche(p, 'Revenir au combat').click();
+    await commander(p, 'composer', { ajouter: { source: { combat: 'le-butor' }, camp: 'ennemi' } });
+    await p.waitForSelector('.ts-ordre-tete:has-text("Le Butor"):has-text("Chasseur")');
+    await capturer(p, 'combat-classes');
+    await verifier(p);
+    await membre(p, 'Dorian Hale');
+    await touche(p, /^Tir unique/).click();
+    await touche(p, /^Dégâts /).click();
+    await dialogue(p, 'cible-chasseur');
+    const butor = p.getByRole('dialog').getByRole('button', { name: /Le Butor/ });
+    for (const mot of ['Chasseur', 'Flak\u00a0: deux jets, le meilleur compte', 'Peu maniable\u00a0: −4 pour toucher']) assert.match(await butor.innerText(), new RegExp(mot, 'i'));
+    assert.doesNotMatch(await p.getByRole('dialog').getByRole('button', { name: /La Mante/ }).innerText(), /Flak|maniable/);
     await fermerPage(p);
   });
 

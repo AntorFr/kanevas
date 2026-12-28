@@ -10,12 +10,12 @@ import type { EtatFil } from '../../table/seance/types-fil.js';
 import { COMBATS_RESOLUS_EXEMPLE, SEANCE_EXEMPLE } from './exemples/seance-exemple.js';
 import type { CombatResolu } from './types-combat.js';
 import {
-  BORNES_COQUE, DURABLE_INTACT, MESURES_VAISSEAU, acteurs, appliquerReport, armesEnJeu, chiffres, ecartSystemeTouche, ecartsAjustements, ecartsRafraichir,
-  equipageEnJeu, hors, lignesReport, schemaEtatVaisseau, systemesAViser, titulaire, vaisseau,
+  BORNES_COQUE, DURABLE_INTACT, MESURES_VAISSEAU, acteurs, appliquerReport, armesEnJeu, chiffres, direDurable, ecartSystemeTouche, ecartsAjustements, ecartsRafraichir,
+  equipageEnJeu, hors, lignesReport, nomSysteme, schemaEtatVaisseau, systemesAViser, titulaire, vaisseau,
   type AmorceVaisseau, type DurableVaisseau, type EtatVaisseau,
 } from './vaisseau.js';
 
-/** A resolved combat sheet, invented: two identical weapons, a system whose key holds a slash, two variants, a drive of rating 2. */
+/** A resolved combat sheet, invented: two identical weapons, a system whose key holds a slash, a drive of rating 2. */
 const HERON: CombatResolu = {
   v: 1, origine: 'conception', conception: 'le-heron', classe: 'fregate', pv: 30, ca: 15, armure: 4, vitesse: 3, rang_moteur: 2,
   armes: [
@@ -23,7 +23,6 @@ const HERON: CombatResolu = {
     { id: 'canon-essai-2', cle: 'canon-essai', nom: 'Canon d’essai', degats: '2d6', perforant: 5, traits: [] },
   ],
   systemes: [{ id: 'baie/soin', nom: 'Baie de soin' }],
-  variantes: [{ nom: 'Voile levée', ca: 17, vitesse: 2 }, { nom: 'Cale vide', vitesse: 4 }],
   equipage: { genre: 'joueurs' }, fiche: 'le-heron',
 };
 const MANTE = COMBATS_RESOLUS_EXEMPLE['la-mante']!;
@@ -83,7 +82,7 @@ test('l\'amorce : la fiche de combat résolue est figée, coque pleine, tout en 
   assert.deepEqual({ coque: h.coque, moteurs: h.moteurs, derive: h.derive, camp: h.camp }, { coque: { pv: 30 }, moteurs: { rang: 2 }, derive: { pv_max: 30, rang_max: 2 }, camp: 'joueurs' });
   assert.deepEqual(h.systemes, { 'canon-essai': { etat: 'sain' }, 'canon-essai-2': { etat: 'sain' }, 'baie/soin': { etat: 'sain' } });
   assert.deepEqual(h.equipage, { a_bord: {}, postes: {} });
-  assert.deepEqual(Object.keys(h.reperes), ['/coque/pv', '/moteurs/rang', '/systemes/canon-essai/etat', '/systemes/canon-essai-2/etat', '/systemes/baie~1soin/etat', '/variante']);
+  assert.deepEqual(Object.keys(h.reperes), ['/coque/pv', '/moteurs/rang', '/systemes/canon-essai/etat', '/systemes/canon-essai-2/etat', '/systemes/baie~1soin/etat']);
   assert.equal(lu(p, M).camp, 'ennemi');
   assert.equal(lu(p, M).derive.rang_max, 1, 'une coque saisie n\'a pas de rang connu');
   assert.deepEqual(lu(p, B).reperes, {}, 'sans fiche du lore, rien à comparer');
@@ -92,11 +91,11 @@ test('l\'amorce : la fiche de combat résolue est figée, coque pleine, tout en 
 });
 
 test('l\'amorce : l\'état durable se retrouve, borné par la fiche, et une station n\'a pas de moteurs', () => {
-  const etat: DurableVaisseau = { pv: 99, moteurs: 0, systemes: { 'canon-essai-2': 'detruit', disparu: 'desactive' }, variante: 'Cale vide' };
+  const etat: DurableVaisseau = { pv: 99, moteurs: 0, systemes: { 'canon-essai-2': 'detruit', disparu: 'desactive' } };
   const p = seance({ [V]: { etat }, [M]: { combat: { ...MANTE, vitesse: null }, etat: { ...DURABLE_INTACT, pv: 4, moteurs: 1 } } });
-  assert.deepEqual([lu(p).coque.pv, lu(p).moteurs!.rang, lu(p).systemes['canon-essai-2']!.etat, lu(p).variante], [30, 0, 'detruit', 'Cale vide']);
+  assert.deepEqual([lu(p).coque.pv, lu(p).moteurs!.rang, lu(p).systemes['canon-essai-2']!.etat], [30, 0, 'detruit']);
   assert.equal(Object.hasOwn(lu(p).systemes, 'disparu'), false);
-  assert.equal(chiffres(lu(p)).vitesse, 4);
+  assert.equal(chiffres(lu(p)).vitesse, 3);
   assert.deepEqual([lu(p, M).moteurs, lu(p, M).coque.pv, chiffres(lu(p, M)).vitesse], [null, 4, null]);
   assert.equal(p.refus(geste('systeme', { id: 'moteurs', etat: 'detruit' }, M)), 'sans_moteurs');
 });
@@ -198,14 +197,12 @@ test('systèmes par identifiant : la seconde arme du même nom, un nom à barre 
   assert.deepEqual([new Set(Object.values(lu(p).systemes).map((s) => s.etat)), lu(p).moteurs!.rang], [new Set(['sain']), 2]);
 });
 
-test('régler, variante, armes : la fiche figée ne bouge pas, et « comme au départ » rend ses chiffres et ses armes', () => {
+test('régler, armes : la fiche figée ne bouge pas, et « comme au départ » rend ses chiffres et ses armes', () => {
   const p = seance();
-  p.jouer(geste('variante', { variante: 'Voile levée' }));
-  assert.deepEqual([chiffres(lu(p)).ca, chiffres(lu(p)).vitesse], [17, 2]);
   p.jouer(geste('regler', { ca: 19, armure: 9, pv_max: 36, pc_max: 7 }));
   assert.deepEqual([chiffres(lu(p)).ca, chiffres(lu(p)).armure, chiffres(lu(p)).pv, chiffres(lu(p)).pv_max, chiffres(lu(p)).pc], [19, 9, 30, 36, 7]);
   p.jouer(geste('regler', { ca: null }));
-  assert.equal(chiffres(lu(p)).ca, 17);
+  assert.equal(chiffres(lu(p)).ca, 15);
   p.jouer(geste('arme', { id: 'canon-essai', garde: false }));
   p.jouer(geste('arme_poser', { nom: 'Harpon', degats: '1d8', bonus: 3 }));
   const harpon = armesEnJeu(lu(p)).find((a) => a.posee)!;
@@ -216,12 +213,12 @@ test('régler, variante, armes : la fiche figée ne bouge pas, et « comme au d�
   p.jouer(geste('systeme', { id: 'canon-essai-2', etat: 'detruit' }));
   p.jouer(geste('comme_au_depart'));
   assert.deepEqual([lu(p).reglages, lu(p).armes_posees, lu(p).armes_otees, lu(p).derive.pv_max], [{ bonus: {} }, {}, {}, 30]);
-  assert.deepEqual([lu(p).variante, lu(p).systemes['canon-essai-2']!.etat, Object.keys(lu(p).systemes).length], ['Voile levée', 'detruit', 3], 'les blessures et la variante restent');
+  assert.deepEqual([lu(p).systemes['canon-essai-2']!.etat, Object.keys(lu(p).systemes).length], ['detruit', 3], 'les blessures restent');
   assert.deepEqual(lu(p).combat, HERON);
   assert.deepEqual([
-    p.refus(geste('variante', { variante: 'Fantôme' })), p.refus(geste('regler', { bonus: { inconnue: 2 } })), p.refus(geste('regler')), p.refus(geste('arme', { id: harpon.id, garde: true })),
+    p.refus(geste('regler', { bonus: { inconnue: 2 } })), p.refus(geste('regler')), p.refus(geste('arme', { id: harpon.id, garde: true })),
     p.refus(geste('arme_poser', { id: harpon.id, nom: 'x', degats: '1d4' })), p.refus(geste('pv', { delta: 0 })),
-  ], ['variante_inconnue', 'arme_inconnue', 'rien_a_faire', 'arme_inconnue', 'arme_inconnue', 'rien_a_faire']);
+  ], ['arme_inconnue', 'rien_a_faire', 'arme_inconnue', 'arme_inconnue', 'rien_a_faire']);
   p.jouer(geste('regler', { competence: 3, bonus: { 'lance-a-ions': 9 } }, M));
   assert.equal(armesEnJeu(lu(p, M))[0]!.bonus, 9);
   p.jouer(geste('regler', { bonus: { 'lance-a-ions': null } }, M));
@@ -229,11 +226,61 @@ test('régler, variante, armes : la fiche figée ne bouge pas, et « comme au d�
   assert.equal(armesEnJeu(lu(p, B))[0]!.bonus, 3, 'sans bonus à la fiche : compétence + 2');
 });
 
+test('changer une arme de la fiche : elle garde sa place, son état et son bonus par clé, et « comme au départ » la rend', () => {
+  const p = seance();
+  p.jouer(geste('systeme', { id: 'canon-essai', etat: 'desactive' }));
+  const avant = lu(p);
+  const id = p.jouer(geste('arme_poser', { id: 'canon-essai', nom: 'Canon long', degats: '3d6', perforant: 8, traits: ['flak'], bonus: 4 }));
+  const [une, deux] = armesEnJeu(lu(p));
+  assert.deepEqual(une, { id: 'canon-essai', cle: 'canon-essai', nom: 'Canon long', degats: '3d6', perforant: 8, traits: ['flak'], etat: 'desactive', gardee: true, posee: false, changee: true, bonus: 4 });
+  assert.deepEqual([deux!.nom, deux!.changee, deux!.bonus, armesEnJeu(lu(p)).length], ['Canon d’essai', false, 4, 2], 'deux armes de même clé partagent leur bonus');
+  assert.deepEqual([nomSysteme(lu(p), 'canon-essai'), Object.keys(lu(p).systemes).length, lu(p).combat], ['Canon long', 3, HERON]);
+  const rendue = p.jouer(geste('comme_au_depart'));
+  assert.deepEqual([armesEnJeu(lu(p))[0]!.nom, armesEnJeu(lu(p))[0]!.bonus, lu(p).systemes['canon-essai']!.etat], ['Canon d’essai', null, 'desactive']);
+  p.annuler(rendue);
+  p.annuler(id);
+  assert.deepEqual(lu(p), avant);
+});
+
+test('ce qui est changé des chiffres et des armes se propose au report, dit par une phrase qui suit ce qu’il en est devenu', () => {
+  const p = seance({ [B]: { source: null } });
+  const action = (c: object): Record<string, unknown> | null => {
+    const d = p.ligne(p.jouer(c)).entree.durables;
+    if (d === undefined) return null;
+    assert.equal(d.length, 1);
+    assert.ok(vaisseau.durables![d[0]!.action.type as string]!.schema.safeParse(d[0]!.action).success);
+    return d[0]!.action;
+  };
+  const chiffre = action(geste('regler', { ca: 17, armure: 4, pv_max: 36, pc_max: 6 }))!;
+  assert.deepEqual(chiffre, { type: 'regler_fiche', valeurs: { ca: 17, pv_max: 36 } }, 'ni ce qui est déjà à la fiche, ni un équipage de joueurs');
+  assert.equal(direDurable(lu(p), chiffre), '« Le Héron » : CA 17, coque au plus 36. Modifier sa conception');
+  p.jouer(geste('regler', { ca: 18 }));
+  assert.equal(direDurable(lu(p), chiffre), '« Le Héron » : CA 17 (depuis : 18), coque au plus 36. Modifier sa conception');
+  assert.equal(action(geste('regler', { ca: null })), null, 'revenir à la fiche ne lui demande rien');
+  const mante = action(geste('regler', { competence: 3, bonus: { 'lance-a-ions': 7 } }, M))!;
+  assert.equal(direDurable(lu(p, M), mante), '« La Mante » : compétence 3, Lance à ions +7 pour toucher. Modifier sa fiche de combat');
+  const lance = action(geste('arme_poser', { id: 'lance-a-ions', nom: 'Lance lourde', degats: '4d6', perforant: 12, traits: ['peu_maniable'] }, M))!;
+  assert.equal(direDurable(lu(p, M), lance), '« La Mante » : arme changée, Lance lourde (4d6, perforant 12, peu maniable). Modifier sa fiche de combat');
+  const harpon = action(geste('arme_poser', { nom: 'Harpon', degats: '1d8' }, M))!;
+  assert.equal(action(geste('arme', { id: harpon.id as string, garde: false }, M)), null, 'une arme posée à la table n’est pas à la fiche');
+  assert.match(direDurable(lu(p, M), harpon), /arme en plus, Harpon \(1d8\), mise de côté depuis\./);
+  const otee = action(geste('arme', { id: 'lance-a-ions', garde: false }, M))!;
+  assert.match(direDurable(lu(p, M), otee), /arme en moins, Lance lourde\. /);
+  p.jouer(geste('comme_au_depart', {}, M));
+  assert.match(direDurable(lu(p, M), harpon), /retirée depuis/);
+  assert.match(direDurable(lu(p, M), lance), /changée depuis/);
+  assert.match(direDurable(lu(p, M), otee), /remise depuis/);
+  assert.equal(action(geste('regler', { ca: 9 }, B)), null, 'un vaisseau improvisé n’a pas de fiche');
+  const long = action(geste('arme_poser', { nom: 'x'.repeat(120), degats: '2d6', traits: ['peu_maniable'], bonus: 2 }, M))!;
+  assert.ok(direDurable({ ...lu(p, M), nom: 'n'.repeat(200) }, long).length <= 200);
+  assert.match(direDurable(lu(p, M), { type: 'change_de_mains', de: 'ennemi', vers: 'joueurs' }), /change de mains : aux joueurs/);
+});
+
 test('annuler, dans n\'importe quel ordre, puis rétablir : l\'état reste valable et retrouve ce qu\'il était', () => {
   const p = seance();
   const gestesJoues = [
     geste('regler', { pv_max: 50 }), geste('pv', { delta: 20 }), geste('arme_poser', { nom: 'Harpon', degats: '1d8' }), geste('equipage', { membre: 'pj.ilse', poste: 'passerelle' }),
-    geste('equipage', { membre: 'pj.dorian', poste: 'passerelle' }), geste('variante', { variante: 'Cale vide' }), geste('systeme', { id: 'moteurs', rang: 0 }),
+    geste('equipage', { membre: 'pj.dorian', poste: 'passerelle' }), geste('arme_poser', { id: 'canon-essai', nom: 'Canon long', degats: '3d6', bonus: 2 }), geste('systeme', { id: 'moteurs', rang: 0 }),
     geste('equipage', { membre: 'pj.ilse', poste: 'capitaine' }, M), geste('regler', { pv_max: 44 }), geste('debarquer', { membre: 'pj.ilse' }, M), geste('reparer'), geste('comme_au_depart'),
   ];
   const depart = [lu(p), lu(p, M)];
@@ -318,18 +365,17 @@ test('le MJ corrige à la main ce qui est ouvert, et pas la coque', () => {
 
 test('rafraîchir : la fiche relue pose ses maximums et ses systèmes, sans toucher aux blessures ni à ce que le MJ a réglé', () => {
   const p = seance();
-  p.jouer(geste('variante', { variante: 'Cale vide' }));
   p.jouer(geste('pv', { delta: -10 }));
   p.jouer(geste('systeme', { id: 'canon-essai', etat: 'detruit' }));
   p.jouer(geste('regler', { ca: 20 }));
-  const combat: CombatResolu = { ...HERON, pv: 18, rang_moteur: 3, armes: [HERON.armes[0]!, { ...HERON.armes[0]!, id: 'laser-essai', cle: 'laser-essai', nom: 'Laser d’essai' }], systemes: [], variantes: [] };
+  const combat: CombatResolu = { ...HERON, pv: 18, rang_moteur: 3, armes: [HERON.armes[0]!, { ...HERON.armes[0]!, id: 'laser-essai', cle: 'laser-essai', nom: 'Laser d’essai' }], systemes: [] };
   const rafraichir = (c: CombatResolu) => p.jouer(p.socle('rafraichir', { participants: [V] }), {}, { apport: ecartsRafraichir(e(V), lu(p), { nom: 'Le Héron', combat: c, source: source('le-heron') }) });
   const id = rafraichir(combat);
   assert.deepEqual(lu(p).combat, combat);
-  assert.deepEqual([lu(p).coque.pv, lu(p).derive, lu(p).moteurs, lu(p).variante, chiffres(lu(p)).ca], [18, { pv_max: 18, rang_max: 3 }, { rang: 3 }, null, 20]);
+  assert.deepEqual([lu(p).coque.pv, lu(p).derive, lu(p).moteurs, chiffres(lu(p)).ca], [18, { pv_max: 18, rang_max: 3 }, { rang: 3 }, 20]);
   assert.deepEqual(lu(p).systemes, { 'canon-essai': { etat: 'detruit' }, 'laser-essai': { etat: 'sain' } });
   p.annuler(id);
-  assert.deepEqual([lu(p).coque.pv, lu(p).moteurs!.rang, lu(p).variante], [20, 2, 'Cale vide']);
+  assert.deepEqual([lu(p).coque.pv, lu(p).moteurs!.rang], [20, 2]);
   p.jouer(geste('regler', { pv_max: 40 }));
   rafraichir({ ...HERON, pv: 35, vitesse: null });
   assert.deepEqual([lu(p).derive, lu(p).moteurs], [{ pv_max: 40, rang_max: null }, null], 'un maximum réglé à la main reste');
@@ -348,7 +394,7 @@ test('le report : les quatre lignes du tableau, et la différence seulement pour
   assert.deepEqual(chemins(lignesReport(lu(p), DURABLE_INTACT)), {});
   p.jouer(geste('pv', { delta: -8 }));
   p.jouer(geste('systeme', { id: 'baie/soin', etat: 'detruit' }));
-  const fiche: DurableVaisseau = { pv: 25, moteurs: 1, systemes: { 'baie/soin': 'desactive' }, variante: null };
+  const fiche: DurableVaisseau = { pv: 25, moteurs: 1, systemes: { 'baie/soin': 'desactive' } };
   const lignes = lignesReport(lu(p), fiche);
   for (const l of lignes) assert.ok(schemaLigneReport.safeParse(l).success, l.chemin);
   assert.deepEqual(chemins(lignes), { '/coque/pv': 'conflit', '/moteurs/rang': 'garder', '/systemes/baie~1soin/etat': 'conflit' });
@@ -376,14 +422,14 @@ for (const [pris, ecrit] of [['seance', 22], ['fiche', 25], ['difference', 17]] 
 }
 
 test('le report : un vaisseau remis à neuf redevient « intact », un choix qui ne veut rien dire est nommé', () => {
-  const p = seance({ [V]: { etat: { pv: 3, moteurs: 0, systemes: { 'canon-essai': 'detruit' }, variante: null } } });
-  const fiche: DurableVaisseau = { pv: 3, moteurs: 0, systemes: { 'canon-essai': 'detruit', ancien: 'desactive' }, variante: null };
+  const p = seance({ [V]: { etat: { pv: 3, moteurs: 0, systemes: { 'canon-essai': 'detruit' } } } });
+  const fiche: DurableVaisseau = { pv: 3, moteurs: 0, systemes: { 'canon-essai': 'detruit', ancien: 'desactive' } };
   p.jouer(geste('reparer'));
   const r = appliquerReport(lu(p), e(V), fiche, choix(['/coque/pv', 'seance'], ['/moteurs/rang', 'seance'], ['/systemes/canon-essai/etat', 'seance']));
   assert.ok('durable' in r);
-  assert.deepEqual(r.durable, { pv: null, moteurs: null, systemes: { ancien: 'desactive' }, variante: null }, 'ce que la fiche figée ne connaît pas est laissé');
+  assert.deepEqual(r.durable, { pv: null, moteurs: null, systemes: { ancien: 'desactive' } }, 'ce que la fiche figée ne connaît pas est laissé');
   assert.deepEqual(appliquerReport(lu(p), e(V), fiche, choix(['/reglages/ca', 'seance'])), { invalide: '/reglages/ca' });
-  assert.deepEqual(appliquerReport(lu(p), e(V), fiche, choix(['/variante', 'difference'])), { invalide: '/variante' });
+  assert.deepEqual(appliquerReport(lu(p), e(V), fiche, choix(['/systemes/canon-essai/etat', 'difference'])), { invalide: '/systemes/canon-essai/etat' });
   assert.deepEqual(appliquerReport(lu(p, B), e(B), fiche, choix(['/coque/pv', 'seance'])), { invalide: '/coque/pv' });
 });
 
@@ -396,11 +442,11 @@ test('les phrases du journal nomment le vaisseau et disent le geste, sans clé i
   assert.equal(phrase(geste('systeme', { id: 'moteurs', rang: 1 })), 'Le Héron : moteurs rang 1 sur 2.');
   assert.equal(phrase(geste('regler', { ca: 18, vitesse: null })), 'Le Héron : CA 18, vitesse comme à la fiche (à la main).');
   const toutes = [
-    geste('reparer'), geste('systeme', { id: 'baie/soin', etat: 'desactive' }), geste('variante', { variante: 'Cale vide' }), geste('variante', { variante: null }), geste('stellaire', { membre: 'pj.ilse', capitaine_stellaire: true }),
+    geste('reparer'), geste('systeme', { id: 'baie/soin', etat: 'desactive' }), geste('stellaire', { membre: 'pj.ilse', capitaine_stellaire: true }),
     geste('poste_liberer', { poste: 'ingenierie' }), geste('equipage', { membre: 'pj.ilse', poste: null }), geste('debarquer', { membre: 'pj.ilse' }), geste('camp', { camp: 'allie' }, M), geste('regler', { bonus: { 'canon-essai': 4 } }),
-    geste('arme', { id: 'canon-essai', garde: false }), geste('arme', { id: 'canon-essai', garde: true }), geste('arme_poser', { nom: 'Harpon', degats: '1d8' }), geste('comme_au_depart'), geste('garder', {}, B),
+    geste('arme', { id: 'canon-essai', garde: false }), geste('arme', { id: 'canon-essai', garde: true }), geste('arme_poser', { nom: 'Harpon', degats: '1d8' }), geste('arme_poser', { id: 'canon-essai', nom: 'Canon long', degats: '3d6' }), geste('comme_au_depart'), geste('garder', {}, B),
   ].map(phrase);
-  for (const t of toutes) { assert.doesNotMatch(t, /undefined|null|changé|pj\.|vaisseau\./); assert.match(t, /^L[ea] (Héron|Mante|Butor) : .+\.$/); }
+  for (const t of toutes) { assert.doesNotMatch(t, /undefined|null|changé\.|pj\.|vaisseau\./); assert.match(t, /^L[ea] (Héron|Mante|Butor) : .+\.$/); }
   const { table, soi } = p.ligne(p.jouer(geste('pv', { delta: -2 }))).public as unknown as { table: never; soi?: Record<string, never> };
   assert.equal(vaisseau.dire(table, noms), 'Le Héron : touché.');
   assert.equal(soi, undefined);

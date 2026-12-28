@@ -45,8 +45,7 @@ const estIdentifiant = (cle: string): boolean => /^[0-9]*$/.test(cle);
  * - at the level of the game system the hull is typed in: a design belongs to one universe;
  * - a link to the lore is a key, never the number of a sheet;
  * - a weapon typed in has a key that can name it, and a bonus names a weapon of the ship (checked when the hull is typed in:
- *   the weapons of a design may change, so the resolution signals it instead);
- * - two variants never share a name.
+ *   the weapons of a design may change, so the resolution signals it instead).
  */
 export function verifierFicheCombat(f: FicheCombat, niveau?: 'systeme' | 'univers'): { champ: string; raison: string } | null {
   if (f.coque.source === 'conception') {
@@ -61,10 +60,7 @@ export function verifierFicheCombat(f: FicheCombat, niveau?: 'systeme' | 'univer
   }
   if (f.fiche !== undefined && estIdentifiant(f.fiche)) return { champ: 'fiche', raison: 'clé de fiche attendue, pas un numéro' };
   const lien = (f.appartient ?? []).findIndex(estIdentifiant);
-  if (lien >= 0) return { champ: `appartient.${lien}`, raison: 'clé de fiche attendue, pas un numéro' };
-  const noms = (f.variantes ?? []).map((v) => v.nom);
-  const double = noms.findIndex((n, i) => noms.indexOf(n) !== i);
-  return double >= 0 ? { champ: `variantes.${double}.nom`, raison: 'deux variantes du même nom' } : null;
+  return lien >= 0 ? { champ: `appartient.${lien}`, raison: 'clé de fiche attendue, pas un numéro' } : null;
 }
 
 /** Lower case, accents folded, a hyphen for any other run: the key of a system typed in by its name. */
@@ -121,7 +117,6 @@ export function resoudreFicheCombat(f: FicheCombat, conception: ConceptionLue | 
     v: 1, ...chiffres,
     armes: armes.map((a, i) => ({ id: ids[i]!, ...a })),
     systemes: systemes.map((s, i) => ({ id: ids[armes.length + i]!, nom: s.nom })),
-    variantes: f.variantes ?? [],
     equipage: f.equipage,
     ...(f.fiche === undefined ? {} : { fiche: f.fiche }),
     ...(f.portrait === undefined ? {} : { portrait: f.portrait }),
@@ -142,8 +137,8 @@ export function bonusArme(equipage: Equipage, cle: string): number | null {
 }
 
 /**
- * The sheet as ONE encounter or race adjusts it (§ 6.6): the crew's numbers one by one, the bonuses weapon by weapon, the list
- * of variants as a whole. The sheet received does not move. `ignores` names the adjustments that mean nothing on this ship: a
+ * The sheet as ONE encounter or race adjusts it (§ 6.6): the crew's numbers one by one, the bonuses weapon by weapon. The
+ * sheet received does not move. `ignores` names the adjustments that mean nothing on this ship: a
  * number of crew on a players' ship, a bonus for a weapon it does not carry. `equipiers` is the session's, not read here.
  */
 export function ajusterCombat(combat: CombatResolu, a: AjustementsCombat): { combat: CombatResolu; ignores: string[] } {
@@ -165,5 +160,5 @@ export function ajusterCombat(combat: CombatResolu, a: AjustementsCombat): { com
       ...(connus.length === 0 ? {} : { bonus: { ...equipage.bonus, ...Object.fromEntries(connus) } }),
     };
   }
-  return { combat: { ...combat, equipage, variantes: a.variantes ?? combat.variantes }, ignores };
+  return { combat: { ...combat, equipage }, ignores };
 }

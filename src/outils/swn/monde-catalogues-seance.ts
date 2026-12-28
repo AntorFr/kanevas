@@ -25,7 +25,7 @@ const avecPortes: DeclarationModule = {
   },
 };
 
-type Methode = 'GET' | 'POST' | 'PUT';
+type Methode = 'GET' | 'POST' | 'PUT' | 'DELETE';
 /** The two weapons the profiles of the example name. */
 const EQUIPEMENT = [
   { cle: 'fusil-du-relais', nom: 'Fusil du relais', donnees: { categorie: 'arme_distance', degats: '1d10' } },

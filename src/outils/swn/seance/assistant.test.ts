@@ -189,3 +189,33 @@ test('masquer un élément de l’univers, retirer un élément du système et l
     assert.match(propre.texte, /il se masque/);
   }
 }));
+
+test('supprimer un élément de l’univers et revenir à l’original : l’agent apprend d’abord ce qui s’en sert', () => avecAgent(async (m, a) => {
+  for (const [prefixe, cle, du, source] of [
+    ['swn_profil', 'gardes-du-relais', 'rodeur', PROFILS_EXEMPLE['gardes-du-relais']!],
+    ['swn_vaisseau_combat', 'le-butor', 'vedette', FICHES_COMBAT_EXEMPLE['le-butor']!],
+  ] as const) {
+    await a.lu(`${prefixe}_poser`, { cle, nom: source.nom, donnees: source.donnees });
+    assert.equal((await a.appel(`${prefixe}_supprimer`, { cle, version_lue: 4 })).refus!.code, 'donnee_modifiee');
+    assert.equal((await a.appel(`${prefixe}_original`, { cle, version_lue: 1 })).refus!.code, 'sans_original');
+    assert.equal((await a.appel(`${prefixe}_supprimer`, { cle: du, version_lue: 1 })).refus!.code, 'element_systeme');
+    assert.deepEqual(await a.lu(`${prefixe}_supprimer`, { cle, version_lue: 1 }), { cle, supprime: true });
+    assert.equal((await a.appel(`${prefixe}_lire`, { cle })).refus!.code, 'introuvable');
+
+    const systeme = await a.lu(`${prefixe}_lire`, { cle: du });
+    await a.lu(`${prefixe}_poser`, { cle: du, nom: 'Le nôtre', donnees: systeme.donnees, version_lue: systeme.version });
+    assert.equal((await a.appel(`${prefixe}_supprimer`, { cle: du, version_lue: 1 })).refus!.code, 'element_remplace');
+    assert.deepEqual(await a.lu(`${prefixe}_original`, { cle: du, version_lue: 1 }), { cle: du, original: true });
+    assert.deepEqual(await a.lu(`${prefixe}_lire`, { cle: du }), systeme);
+  }
+
+  const nu = { v: 1, espece: 'humain' };
+  await a.lu('swn_profil_poser', { cle: 'base', nom: 'Base', donnees: { ...nu, dv: 1, ca: 12, attaque: 1, sauvegarde: 15 } });
+  await a.lu('swn_profil_poser', { cle: 'heritier', nom: 'Héritier', donnees: { ...nu, base: 'base' } });
+  const refus = await a.appel('swn_profil_supprimer', { cle: 'base', version_lue: 1 });
+  assert.equal(refus.refus!.code, 'element_utilise');
+  assert.match(refus.texte, /« Héritier »/);
+  await a.lu('swn_profil_supprimer', { cle: 'base', version_lue: 1, confirme: true });
+  assert.match((await a.lu('swn_profil_lire', { cle: 'heritier' })).faute.raison, /base/);
+  assert.equal(m.db.prepare("SELECT COUNT(*) AS n FROM swn_catalogue_profils WHERE cle = 'base'").pluck().get(), 0);
+}));

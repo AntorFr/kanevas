@@ -70,6 +70,7 @@ const SOURCES: [string, string][] = [
   ['fiche-pj.tsx', readFileSync(new URL('./fiche-pj.tsx', import.meta.url), 'utf8')],
   ['fiche-pnj.tsx', readFileSync(new URL('./fiche-pnj.tsx', import.meta.url), 'utf8')],
   ['fiche-vaisseau.tsx', readFileSync(new URL('./fiche-vaisseau.tsx', import.meta.url), 'utf8')],
+  ['regler-vaisseau.tsx', readFileSync(new URL('./regler-vaisseau.tsx', import.meta.url), 'utf8')],
   ['galerie.tsx', readFileSync(new URL('./galerie.tsx', import.meta.url), 'utf8')],
   ['gestes.ts', readFileSync(new URL('./gestes.ts', import.meta.url), 'utf8')],
   ['inventaire.tsx', readFileSync(new URL('./inventaire.tsx', import.meta.url), 'utf8')],
@@ -232,7 +233,10 @@ const GESTES: [string, string, CommandeEnvoyee][] = [
   ['moteurs', COLIBRI, surEntite('swn/vaisseau', 'systeme', COLIBRI, { id: 'moteurs', rang: 0 })],
   ['poste', COLIBRI, surEntite('swn/vaisseau', 'equipage', COLIBRI, { membre: DORIAN, poste: 'capitaine' })],
   ['poste libre', COLIBRI, surEntite('swn/vaisseau', 'poste_liberer', COLIBRI, { poste: 'comms' })],
-  ['allure', MANTE, surEntite('swn/vaisseau', 'variante', MANTE, { variante: 'Écrans levés' })],
+  ['chiffres', MANTE, surEntite('swn/vaisseau', 'regler', MANTE, { ca: 16, vitesse: 2, armure: 6, pv_max: 28 })],
+  ['arme changée', MANTE, surEntite('swn/vaisseau', 'arme_poser', MANTE, { id: 'lance-a-ions', nom: 'Lance lourde', degats: '4d6', perforant: 12, traits: ['peu_maniable'], bonus: 3 })],
+  ['comme au départ', MANTE, surEntite('swn/vaisseau', 'comme_au_depart', MANTE, {})],
+  ['arme mise de côté', MANTE, surEntite('swn/vaisseau', 'arme', MANTE, { id: 'lance-a-ions', garde: false })],
   ['camp d’un vaisseau', MANTE, surEntite('swn/vaisseau', 'camp', MANTE, { camp: 'neutre' })],
 ];
 for (const [nom, qui, commande] of GESTES) {
@@ -241,6 +245,7 @@ for (const [nom, qui, commande] of GESTES) {
     const g = gestesDe(a);
     // A first wound, so that a repair or a point given back changes something.
     if (nom === 'tout réparer') await g.faire('x', surEntite('swn/vaisseau', 'pv', COLIBRI, { delta: -4 }));
+    if (nom === 'comme au départ') await g.faire('x', surEntite('swn/vaisseau', 'regler', MANTE, { ca: 18 }));
     const avant = await etat<unknown>(a, qui);
     assert.ok(await g.faire(nom, commande), memoireDe(a).lire().avis?.phrase);
     assert.notDeepEqual(await etat<unknown>(a, qui), avant);
@@ -255,7 +260,9 @@ for (const [nom, qui, commande] of GESTES) {
 test('aucune commande envoyée par ces écrans n’échappe à l’essai « tout se défait »', () => {
   assert.deepEqual(SOURCES.map(([f]) => f).sort(), readdirSync(new URL('.', import.meta.url)).filter((f) => !f.endsWith('.test.ts')).sort());
   const sources = SOURCES.filter(([f]) => f.endsWith('.tsx')).map(([, texte]) => texte).join('\n');
-  const envoyees = new Set([...[...sources.matchAll(/surEntite\('(swn\/\w+)', '(\w+)'/g)].map((m) => `${m[1]}:${m[2]}`), ...[...sources.matchAll(/envoyer\((?:`[^`]*`|'[^']*'|[^,]+)(?:\.\w+\([^)]*\))*, '(\w+)', \{/g)].map((m) => `swn/vaisseau:${m[1]}`)]);
+  const envoyees = new Set([...[...sources.matchAll(/surEntite\('(swn\/\w+)', '(\w+)'/g)].map((m) => `${m[1]}:${m[2]}`), ...[...sources.matchAll(/envoyer\((?:`[^`]*`|'[^']*'|[^,]+)(?:\.\w+\([^)]*\))*, '(\w+)', \{/g)].map((m) => `swn/vaisseau:${m[1]}`),
+    ...[...sources.matchAll(/envoyer\('(\w+)', /g)].map((m) => `swn/vaisseau:${m[1]}`)]);
+  assert.ok(['regler', 'arme', 'arme_poser', 'comme_au_depart'].every((x) => envoyees.has(`swn/vaisseau:${x}`)));
   const essayees = new Set(GESTES.map(([, , c]) => c.sorte));
   // Giving all the Effort back at once is tried apart.
   assert.deepEqual([...envoyees].filter((s) => !essayees.has(s)), ['swn/pj:effort_rendre']);

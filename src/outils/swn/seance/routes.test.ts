@@ -182,3 +182,145 @@ test('un niveau, une nature ou un paramètre répété mal dits sont refusés av
     assert.deepEqual([r.statusCode, r.json().champ], [400, champ], q);
   }
 });
+
+// ───────────────────────────────────────────────────────────── supprimer, revenir à l'original
+
+const { SEANCE_EXEMPLE } = await import('./exemples/seance-exemple.js');
+const { poserElements } = await import('../../../services/table/elements.js');
+const { poserParticipants, poserSeance } = await import('../../../services/table/seances.js');
+
+const element = (m: Monde, nature: string, cle: string) => async () => (await m.session('antor', 'GET', `/catalogue/gestion?nature=${nature}`)).json().elements.find((e: any) => e.cle === cle);
+/** Une séance qui joue la rencontre de l'exemple, l'accrochage, et où Rhea Maddox est attendue. */
+function seancePreparee(m: Monde, cle: string, titre: string): void {
+  poserSeance(m.db, m.mj, m.u, cle, { titre });
+  const elements = SEANCE_EXEMPLE.paquet.elements.filter((e) => ['swn/rencontre', 'swn/engagement'].includes(e.genre)).map(({ cle: c, genre, forme, donnees }) => ({ cle: c, genre, forme, donnees }));
+  poserElements(m.db, m.mj, m.u, { seance: cle }, { elements });
+  const { version } = m.db.prepare('SELECT version FROM seance_seances WHERE cle = ?').get(cle) as { version: number };
+  poserParticipants(m.db, m.mj, m.u, cle, { version_lue: version, participants: [{ genre: 'swn/pnj', source: 'rhea-maddox', nom: 'Rhea Maddox' }, { genre: 'swn/vaisseau', source: 'la-mante', nom: 'La Mante' }] });
+}
+/** Les deux portes qui écrivent, sur les mêmes adresses. */
+const plumes = (m: Monde & { ecriture: string }) => [
+  ['session', (method: 'GET' | 'PUT' | 'DELETE', chemin: string, corps?: object) => m.session('antor', method, chemin, corps)],
+  ['jeton', (method: 'GET' | 'PUT' | 'DELETE', chemin: string, corps?: object) => m.parJeton(m.ecriture, method, chemin, corps)],
+] as const;
+
+test('supprimer un élément de l’univers, par les deux portes : sur la version lue, et il n’en reste rien', async () => {
+  for (const [nature, cle] of [['profils', 'gardes-du-relais'], ['vaisseaux_combat', 'le-butor']] as const) {
+    for (const i of [0, 1]) {
+      const m = await rempli();
+      const [porte, appeler] = plumes(m)[i]!;
+      const lu = element(m, nature, cle);
+      const adresse = `/catalogue/${nature}/${cle}`;
+      assert.deepEqual(ok(await appeler('GET', `${adresse}/usages`)), { seances: [], profils: [] }, porte);
+      const perime = await appeler('DELETE', `${adresse}?version=9`);
+      assert.deepEqual([perime.statusCode, perime.json().code], [409, 'donnee_modifiee'], porte);
+      for (const q of ['', '?version=un', '?version=0']) assert.deepEqual([(await appeler('DELETE', adresse + q)).statusCode, (await appeler('DELETE', adresse + q)).json().champ], [400, 'version'], q);
+      assert.ok(await lu(), 'rien n’est parti');
+      assert.deepEqual(ok(await appeler('DELETE', `${adresse}?version=1`)), { supprime: true }, porte);
+      assert.equal(await lu(), undefined);
+      assert.equal((await appeler('DELETE', `${adresse}?version=1`)).statusCode, 404);
+      assert.equal((await appeler('GET', `${adresse}/usages`)).statusCode, 404);
+    }
+  }
+});
+
+test('revenir à l’original : la version de l’univers s’efface, celle du système revient, même masquée ou retirée avant', async () => {
+  for (const [nature, cle] of [['profils', 'rodeur'], ['vaisseaux_combat', 'vedette']] as const) {
+    for (const i of [0, 1]) {
+      const m = await rempli();
+      const [porte, appeler] = plumes(m)[i]!;
+      const systeme = fichierSysteme();
+      ok(await m.parJeton(m.ecriture, 'PUT', '/catalogue?niveau=systeme', systeme));
+      const adresse = `/catalogue/${nature}/${cle}`;
+      const lu = element(m, nature, cle);
+      const original = await lu();
+      const dejaLa = await appeler('PUT', `${adresse}/original`, { version: 1 });
+      assert.deepEqual([dejaLa.statusCode, dejaLa.json().code], [400, 'element_systeme'], porte);
+      const pasLa = await appeler('DELETE', `${adresse}?version=1`);
+      assert.deepEqual([pasLa.statusCode, pasLa.json().code], [400, 'element_systeme'], porte);
+
+      // Retiré, puis remplacé par un import : l'original ne doit pas revenir retiré.
+      ok(await m.parJeton(m.ecriture, 'PUT', `${adresse}/retrait`, { retire: true }));
+      ok(await m.parJeton(m.ecriture, 'PUT', '/catalogue', { catalogue: 'swn/seance', version: 'r', [nature]: [{ ...(systeme[nature] as { cle: string }[])[0]!, nom: 'Le nôtre' }] }));
+      ok(await m.parJeton(m.ecriture, 'PUT', `${adresse}/masque`, { masque: true, version: 1 }));
+      const nôtre = await lu();
+      assert.deepEqual([nôtre.nom, nôtre.origine, nôtre.masque, nôtre.version], ['Le nôtre', 'remplace', true, 2]);
+      const refus = await appeler('DELETE', `${adresse}?version=2`);
+      assert.deepEqual([refus.statusCode, refus.json().code], [400, 'element_remplace'], porte);
+      assert.deepEqual([(await appeler('PUT', `${adresse}/original`, { version: 1 })).json().code], ['donnee_modifiee']);
+      assert.deepEqual(ok(await appeler('PUT', `${adresse}/original`, { version: 2 })), { original: true }, porte);
+      assert.deepEqual(await lu(), original);
+    }
+    const m = await rempli();
+    const seul = await m.session('antor', 'PUT', '/catalogue/profils/rhea-maddox/original', { version: 1 });
+    assert.deepEqual([seul.statusCode, seul.json().code], [400, 'sans_original']);
+  }
+});
+
+test('ce qui s’en sert est dit, et rien ne s’efface sans confirmation ; une séance close ne compte pas', async () => {
+  const m = await rempli();
+  ok(await m.parJeton(m.ecriture, 'PUT', '/catalogue', { catalogue: 'swn/seance', version: 'h', profils: [
+    { cle: 'sergent', nom: 'Sergent', donnees: { v: 1, espece: 'humain', base: 'gardes-du-relais', dv: 2 } },
+    { cle: 'capitaine', nom: 'Capitaine', donnees: { v: 1, espece: 'humain', base: 'sergent', dv: 3 } },
+    { cle: 'sirene', nom: 'Sirène', donnees: { v: 1, espece: 'robot', dv: 1, ca: 10, attaque: 0, sauvegarde: 15, actions: [
+      { cle: 'alarme', nom: 'Alarme', t: 'pouvoir', cible: 'soi', effets: [{ t: 'invocation', profil: 'gardes-du-relais', nombre: 2 }] }] } },
+  ] }));
+  seancePreparee(m, 'soir-un', 'Le quai 9');
+  seancePreparee(m, 'soir-zero', 'Une vieille soirée');
+  m.db.prepare("UPDATE seance_seances SET statut = 'close' WHERE cle = 'soir-zero'").run();
+  poserSeance(m.db, m.mj, m.u, 'soir-deux', { titre: 'La relève' });
+  poserElements(m.db, m.mj, m.u, { seance: 'soir-deux' }, { elements: [{ cle: 'ronde', genre: 'swn/rencontre', forme: 1, donnees: { titre: 'La ronde', lignes: [{ cle: 'c', profil: 'capitaine', camp: 'ennemi', vue: 'portrait' }] } }] });
+  m.db.prepare("UPDATE seance_seances SET statut = 'ouverte' WHERE cle = 'soir-deux'").run();
+
+  const usages = async (nature: string, cle: string) => ok(await m.session('antor', 'GET', `/catalogue/${nature}/${cle}/usages`));
+  assert.deepEqual(await usages('profils', 'gardes-du-relais'), {
+    seances: [
+      { cle: 'soir-deux', titre: 'La relève', statut: 'ouverte', ou: ['combat au sol « La ronde », par « Capitaine »'] },
+      { cle: 'soir-un', titre: 'Le quai 9', statut: 'preparee', ou: ['combat au sol « Embuscade au relais »'] },
+    ],
+    profils: [{ cle: 'sergent', nom: 'Sergent', lien: 'herite' }, { cle: 'sirene', nom: 'Sirène', lien: 'appelle' }],
+  });
+  assert.deepEqual((await usages('profils', 'rhea-maddox')).seances, [{ cle: 'soir-un', titre: 'Le quai 9', statut: 'preparee', ou: ['combat au sol « Embuscade au relais »', 'participant « Rhea Maddox »'] }]);
+  assert.deepEqual((await usages('vaisseaux_combat', 'la-mante')).seances[0].ou, ['combat spatial « Accrochage dans le sillage »', 'participant « La Mante »']);
+  assert.deepEqual(await usages('vaisseaux_combat', 'le-butor'), { seances: [], profils: [] });
+
+  const adresse = '/catalogue/vaisseaux_combat/la-mante?version=1';
+  const refus = await m.parJeton(m.ecriture, 'DELETE', adresse);
+  assert.deepEqual([refus.statusCode, refus.json().code], [409, 'element_utilise']);
+  assert.match(refus.json().message, /« Le quai 9 » \(combat spatial « Accrochage dans le sillage »/);
+  assert.equal((await m.session('antor', 'DELETE', `${adresse}&confirme=non`)).statusCode, 409);
+  assert.ok(await element(m, 'vaisseaux_combat', 'la-mante')());
+  ok(await m.session('antor', 'DELETE', `${adresse}&confirme=true`));
+  assert.equal(await element(m, 'vaisseaux_combat', 'la-mante')(), undefined);
+});
+
+test('une course compte aussi, par la fiche de combat de ses concurrents', async () => {
+  const m = await rempli();
+  const course = SEANCE_EXEMPLE.paquet.elements.find((e) => e.genre === 'swn/course')!;
+  const donnees = structuredClone(course.donnees) as { titre: string; concurrents: { source: object }[] };
+  donnees.concurrents[0]!.source = { combat: 'le-butor' };
+  poserSeance(m.db, m.mj, m.u, 'soir', { titre: 'La course' });
+  poserElements(m.db, m.mj, m.u, { seance: 'soir' }, { elements: [{ cle: course.cle, genre: course.genre, forme: course.forme, donnees }] });
+  const u = ok(await m.session('antor', 'GET', '/catalogue/vaisseaux_combat/le-butor/usages'));
+  assert.deepEqual(u.seances.map((s: any) => s.ou), [[`course « ${donnees.titre} »`]]);
+});
+
+test('effacer reste au MJ et à un jeton qui écrit ; une nature inconnue est refusée ; outil éteint, le rangement répond', async () => {
+  const m = await rempli();
+  const adresse = '/catalogue/profils/rhea-maddox';
+  const lecture = m.jeton('antor', 'lecture');
+  for (const [method, chemin, corps] of [['DELETE', `${adresse}?version=1`, undefined], ['PUT', `${adresse}/original`, { version: 1 }]] as const) {
+    const r = await m.parJeton(lecture, method, chemin, corps);
+    assert.deepEqual([r.statusCode, r.json().code], [403, 'lecture_seule']);
+    assert.equal((await m.session('lea', method, chemin, corps)).statusCode, 404);
+    assert.equal((await m.session('antor', method, `${chemin}${chemin.includes('?') ? '&' : '?'}mode=joueur`, corps)).statusCode, 403);
+    assert.equal((await m.parJeton(m.jeton('antor', 'ecriture', ['swn/personnages']), method, chemin, corps)).statusCode, 401);
+  }
+  ok(await m.parJeton(lecture, 'GET', `${adresse}/usages`));
+  assert.equal((await m.session('lea', 'GET', `${adresse}/usages`)).statusCode, 404);
+  const inconnue = await m.session('antor', 'DELETE', '/catalogue/licornes/rhea-maddox?version=1');
+  assert.deepEqual([inconnue.statusCode, inconnue.json().champ], [400, 'nature']);
+  assert.ok(await element(m, 'profils', 'rhea-maddox')());
+  m.eteindre();
+  ok(await m.parJeton(m.ecriture, 'DELETE', `${adresse}?version=1`));
+});

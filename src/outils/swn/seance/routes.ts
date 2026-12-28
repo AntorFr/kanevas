@@ -7,6 +7,7 @@ import { niveauDeRequete } from '../../../services/import-catalogue.js';
 import { OUTIL_SEANCE, profilsDeFiche } from '../../../services/swn/catalogue-seance.js';
 import { lireCombat } from '../../../services/swn/lecture-combat.js';
 import { combatsDeFiche, lireProfil } from '../../../services/swn/portes-seance.js';
+import { revenirOriginal, supprimerElement, usagesElement } from '../../../services/swn/suppression-catalogue.js';
 import { systemeRattache } from '../../../services/systemes.js';
 import type { Porte } from '../../table/routes.js';
 import { NATURE_VAISSEAUX_COMBAT } from './types-combat.js';
@@ -31,9 +32,12 @@ export const porteSession = (garde: (cle: string) => preHandlerHookHandler): Por
  * Both doors: what a catalogue does not say by itself, a profile unfolded, a combat sheet with its figures, and what is linked
  * to a lore sheet. A tool the caller cannot use, an unknown key and a sheet he cannot read are the 404 of an unregistered path.
  *
+ * Both doors too: taking an element out of the universe's catalogue, deleted or given back to the one of the game system, and
+ * what uses it, to be said before. No other tool has these gestures.
+ *
  * The token door alone: reading and tidying the catalogue. The session has these under the same addresses for every tool
- * (`routes/outils.ts`), and a token has the import only (`routes/import-outils.ts`). As the import, they are the GM's and
- * they answer while the tool is off: a catalogue is filled before it is opened.
+ * (`routes/outils.ts`), and a token has the import only (`routes/import-outils.ts`). As the import, all the tidying is the
+ * GM's and answers while the tool is off: a catalogue is filled before it is opened.
  */
 export function enregistrerSeanceSwn(app: FastifyInstance, porte: Porte): void {
   const { racine, universId } = porte;
@@ -54,8 +58,6 @@ export function enregistrerSeanceSwn(app: FastifyInstance, porte: Porte): void {
   app.get(`${racine}/fiches/:fiche/${NATURE_PROFILS}`, lecture, proteger((r) => profilsDeFiche(app.db, qui(r), universId(r), param(r, 'fiche'))));
   app.get(`${racine}/fiches/:fiche/${NATURE_VAISSEAUX_COMBAT}`, lecture, proteger((r) => combatsDeFiche(app.db, qui(r), universId(r), param(r, 'fiche'))));
 
-  if (!porte.jeton) return;
-
   const gestion = { config };
   /** A text of the query, or nothing; a repeated parameter is refused, not guessed. */
   const texte = (r: FastifyRequest, nom: string): string | undefined => {
@@ -65,6 +67,21 @@ export function enregistrerSeanceSwn(app: FastifyInstance, porte: Porte): void {
   };
   const corps = (r: FastifyRequest): Record<string, unknown> =>
     r.body !== null && typeof r.body === 'object' && !Array.isArray(r.body) ? r.body as Record<string, unknown> : {};
+
+  const element = `${racine}/catalogue/:nature/:cle`;
+  app.get(`${element}/usages`, gestion, proteger((r) => usagesElement(app.db, qui(r), universId(r), param(r, 'nature'), param(r, 'cle'))));
+  // A DELETE carries no body: the version read and the confirmation are in its query.
+  app.delete(element, gestion, proteger((r) => {
+    supprimerElement(app.db, qui(r), universId(r), param(r, 'nature'), param(r, 'cle'), { version: entier(texte(r, 'version')), confirme: texte(r, 'confirme') === 'true' });
+    return { supprime: true };
+  }));
+  app.put(`${element}/original`, gestion, proteger((r) => {
+    const { version, confirme } = corps(r);
+    revenirOriginal(app.db, qui(r), universId(r), param(r, 'nature'), param(r, 'cle'), { version: version as number, confirme: confirme as boolean | undefined });
+    return { original: true };
+  }));
+
+  if (!porte.jeton) return;
 
   // The level is said as the import says it, through the universe of the address.
   app.get(`${racine}/catalogue`, gestion, proteger((r) => {

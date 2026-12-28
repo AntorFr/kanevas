@@ -594,7 +594,7 @@ const lancerDegats = (t: Travail, x: TirEspace, nom: string): boolean => {
 };
 function poserTir(t: Travail, v: string, par: string | null, idArme: string, plus: { vise?: boolean; cible?: string; jet?: string } = {}): string {
   const arme = armesDe(t.m, v).find((a) => a.id === idArme)!;
-  const { etat: _e, gardee: _g, posee: _p, bonus: _b, ...resolue } = arme;
+  const { etat: _e, gardee: _g, posee: _p, changee: _c, bonus: _b, esquive: _d, ...resolue } = arme;
   const b = bonusDeTir(t.m, v, arme, par);
   const nom = t.h.cle();
   const { vise: a_vise = false, cible = null, jet = null } = plus;

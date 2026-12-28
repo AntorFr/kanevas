@@ -63,10 +63,13 @@ function lire(db: Db, cible: CibleCatalogue, cle: string): LigneCatalogue | null
   return r ? ligne(r) : null;
 }
 
+/** The storage of one nature. `supprimer` takes one row of a universe out: who may, and whether it may go, is `suppression-catalogue.ts`. */
+export type StockageNature = Omit<StockageCatalogue, 'retraits' | 'poserRetrait'> & { supprimer(db: Db, universId: number, cle: string): void };
+
 /** One nature of this tool: how it is declared, stored and checked. The withdrawals are the tool's, not the nature's. */
 export interface NatureSeance {
   nature: DeclarationCatalogue['natures'][number];
-  stockage: Omit<StockageCatalogue, 'retraits' | 'poserRetrait'>;
+  stockage: StockageNature;
   verifier?(donnees: Record<string, unknown>, ctx: ContexteImport): { champ: string; raison: string } | null;
 }
 
@@ -119,6 +122,9 @@ export const stockageProfils: NatureSeance['stockage'] = {
   effacer(db, cible) {
     const o = proprietaire(cible);
     db.prepare(`DELETE FROM ${TABLE} WHERE proprietaire = ? AND ${o.colonne} = ?`).run(o.niveau, o.id);
+  },
+  supprimer(db, universId, cle) {
+    db.prepare(`DELETE FROM ${TABLE} WHERE proprietaire = 'univers' AND univers_id = ? AND cle = ?`).run(universId, cle);
   },
 };
 

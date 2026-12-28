@@ -44,21 +44,20 @@ const PERSONNAGES: Record<string, AmorcePj> = {
   [MINA]: pj('mina', 4, {}, { commandement: 1 }), [NOE]: pj('noe', 5, {}, {}),
 };
 
-/** The ship of the players: a plain gun, a flak battery, a clumsy cannon, a missile to dodge; three systems; a drive of rating 2. */
+/** The ship of the players: a plain gun, a flak battery, a clumsy cannon; three systems; a drive of rating 2. */
 const HERON: CombatResolu = {
   v: 1, origine: 'conception', conception: 'le-heron', classe: 'fregate', pv: 30, ca: 15, armure: 5, vitesse: 3, rang_moteur: 2,
   armes: [
     { id: 'canon', cle: 'canon', nom: 'Canon d’essai', degats: '2d6', perforant: 5, traits: [] },
     { id: 'batterie', cle: 'batterie', nom: 'Batterie d’essai', degats: '1d8', perforant: 0, traits: ['flak'] },
     { id: 'obusier', cle: 'obusier', nom: 'Obusier d’essai', degats: '3d6', perforant: 10, traits: ['peu_maniable'] },
-    { id: 'missile', cle: 'missile', nom: 'Missile d’essai', degats: '3d6', perforant: 0, traits: [], esquive: 8 },
   ],
-  systemes: [{ id: 'baie/soin', nom: 'Baie de soin' }], variantes: [], equipage: { genre: 'joueurs' }, fiche: 'le-heron',
+  systemes: [{ id: 'baie/soin', nom: 'Baie de soin' }], equipage: { genre: 'joueurs' }, fiche: 'le-heron',
 };
-/** An enemy ship with a missile. */
+/** A fighter. */
 const GUEPE: CombatResolu = {
   v: 1, origine: 'saisie', conception: null, classe: 'chasseur', pv: 8, ca: 15, armure: 0, vitesse: 5, rang_moteur: null,
-  armes: [{ id: 'dard', cle: 'dard', nom: 'Dard', degats: '3d6', perforant: 0, traits: [], esquive: 9 }], systemes: [], variantes: [], equipage: { genre: 'pnj', pc: 3, competence: 1 },
+  armes: [{ id: 'dard', cle: 'dard', nom: 'Dard', degats: '3d6', perforant: 0, traits: [] }], systemes: [], equipage: { genre: 'pnj', pc: 3, competence: 1 },
 };
 const depart = (cle: string, nom: string, combat: CombatResolu, fiche: string | null, id: number | null = fiche === null ? null : 7): AmorceVaisseau => ({ nom, combat, source: { outil: 'swn/seance', cle, fiche, id, version: 1, version_etat: null } });
 const VAISSEAUX: Record<string, AmorceVaisseau> = {
@@ -74,6 +73,10 @@ const EQUIPAGE = [{ participant: ILSE, postes: ['passerelle'] }, { participant: 
 const heron = { cle: 'heron', source: { participant: H }, camp: 'joueurs', equipiers: EQUIPAGE };
 const mante = { cle: 'mante', source: { combat: 'la-mante' }, camp: 'ennemi' };
 const butor = { cle: 'butor', source: { combat: 'le-butor' }, camp: 'ennemi' };
+/** The installations that shoot weapons to dodge: only they have any. */
+const tourelle = { cle: 'tourelle', nom: 'Tourelle du quai', armes: [{ cle: 'dard', nom: 'Dard', degats: '3d6', esquive: 9 }, { cle: 'tube', nom: 'Tube', degats: '2d6', bonus: 4 }] };
+const rampe = { cle: 'rampe', nom: 'Rampe amie', camp: 'allie', armes: [{ cle: 'missile', nom: 'Missile d’essai', degats: '3d6', esquive: 8 }] };
+const [TOURELLE, RAMPE] = ['installation.tourelle', 'installation.rampe'] as const;
 
 type Donnees = { titre?: string; lignes: object[]; installations?: object[] };
 const regles = (donnees: Donnees): Regles => assemblerRegles({
@@ -517,33 +520,30 @@ test('flak et peu maniable : contre un chasseur, le meilleur des deux jets, et �
   assert.deepEqual([toucherContre(m, x[flak]!, B), toucherContre(m, x[flak]!, M), brutContre(m, x[flak]!, B), brutContre(m, x[flak]!, M)], [17, 11, 7, 3]);
   assert.deepEqual([bonusContre(m, x[lourd]!, B), bonusContre(m, x[lourd]!, M), toucherContre(m, x[lourd]!, B)], [-4, 0, 11]);
   assert.equal(p.refus(cmd('tirer', { armes: ['canon', 'batterie'], vise: true })), 'vise_une_arme');
-  assert.equal(p.refus(cmd('tirer', { armes: ['missile'] })), 'arme_a_esquiver');
+  assert.equal(p.refus(cmd('esquive', { arme: 'canon', cible: M })), 'arme_ordinaire', 'aucune arme de vaisseau ne s’esquive');
   assert.equal(p.refus(cmd('tirer', { armes: ['laser'] })), 'arme_inconnue');
 });
 
 test('une arme à esquiver : le pilote visé lance, et l\'app applique', () => {
-  const p = commence({ lignes: [heron, mante, { ...butor, source: { combat: 'la-guepe' } }] }, B);
+  const p = commence({ lignes: [heron, mante], installations: [tourelle] }, TOURELLE);
+  assert.equal(p.refus(cmd('tirer', { armes: ['dard'] })), 'arme_a_esquiver');
   joue(p, 'esquive', { arme: 'dard', cible: H }, {}, [6, 6], [5, 6], [4, 6]);
   const [nom, j] = jetDe(p, 'esquive');
   assert.deepEqual([j.v, j.par, j.bonus, j.difficulte], [H, ILSE, 2, 9]);
-  assert.equal(etat(p).vx[B]!.pc, 18);
+  assert.equal('esquive' in etat(p).tirs[dernierTir(p)]!.arme, false, 'la difficulté est sur le jet du pilote');
   const id = joue(p, 'total', { jet: nom, total: 8 });
   assert.equal(pv(p, H), 20, 'quinze moins l\'armure de cinq');
   const reglement = filles(p, id)[0]!;
   assert.equal(reglement.sorte, 'swn/espace:regler');
   p.jouer(cmd('regler', { tir: dernierTir(p), rate: true }, { remplace: reglement.id }));
   assert.deepEqual([pv(p, H), etat(p).jets[nom]!.res], [30, 'fait']);
-  assert.equal(p.refus(cmd('esquive', { arme: 'dard', cible: B })), 'cible_invalide');
 });
 
-test('une arme à esquiver des joueurs : le pilote du PNJ lance aussitôt, les dégâts dits concluent', () => {
-  const p = commence();
-  joue(p, 'esquive', { arme: 'missile', cible: M }, { pour: DORIAN }, [1, 6], [2, 6]);
-  const tir = dernierTir(p);
-  assert.equal(etat(p).tirs[tir]!.regle, null, 'raté, mais les dégâts manquent');
-  joue(p, 'tir_degats', { tir, total: 12 });
-  assert.deepEqual([pv(p, M), etat(p).tirs[tir]!.regle!.perdu], [18, 7]);
-  joue(p, 'esquive', { arme: 'missile', cible: M }, { pour: DORIAN }, [6, 6], [2, 6]);
+test('une arme à esquiver d’une installation alliée : le pilote du PNJ lance aussitôt, les dégâts concluent', () => {
+  const p = commence({ lignes: [heron, mante], installations: [rampe] }, RAMPE);
+  joue(p, 'esquive', { arme: 'missile', cible: M }, {}, [1, 6], [2, 6], [4, 6], [4, 6], [4, 6]);
+  assert.deepEqual([pv(p, M), etat(p).tirs[dernierTir(p)]!.regle!.perdu], [18, 7]);
+  joue(p, 'esquive', { arme: 'missile', cible: M }, {}, [6, 6], [2, 6]);
   assert.equal(etat(p).tirs[dernierTir(p)]!.regle!.sur, null);
 });
 
@@ -555,6 +555,7 @@ test('une installation tire à son tour, sans PC ni coque, et l\'écran des joue
   joue(p, 'regler', { tir: dernierTir(p), sur: H });
   assert.equal(pv(p, H), 23);
   assert.equal(p.refus(cmd('agir', { installation: T, action: 'evasives' })), 'donnees_invalides');
+  assert.equal(p.refus(cmd('agir', { action: 'controle' })), 'installation', 'à son tour non plus, elle n’a pas de postes');
   assert.equal(p.refus(cmd('agir', { action: 'evasives' })), 'sans_moteurs');
   suivant(p);
   const tir = tirer(p, 9);
@@ -820,9 +821,11 @@ function auHasard(p: Partie, tirage: () => number): object {
     cmd('fuite_regler', { a: v, b: w, n: Math.floor(tirage() * 4) }), cmd('sortir', { vaisseau: v, revient: true }), { sorte: 'swn/vaisseau:pv', espace: `entite:${v}`, donnees: { delta: 6 } }, ...jets, ...lesTirs, ...jets, ...lesTirs,
   ])!;
 }
+/** With an installation: a weapon to dodge is only one of its own. */
+const AU_HASARD: Donnees = { lignes: [heron, mante, butor], installations: [rampe] };
 test('au hasard : les bornes tiennent, un refus ne change rien, annuler en remontant rend l\'état d\'avant, et rejouer donne le même combat', () => {
   const jouer = (graine: number): { p: Partie; jouees: string[]; avant: Record<string, unknown>[] } => {
-    const p = commence();
+    const p = commence(AU_HASARD);
     const autre = new Partie(p.regles, graine).hasard;
     const jouees: string[] = [];
     const avant: Record<string, unknown>[] = [];
@@ -831,7 +834,7 @@ test('au hasard : les bornes tiennent, un refus ne change rien, annuler en remon
       const r = p.essayer(JSON.parse(JSON.stringify(auHasard(p, () => autre.reel()))) as object);
       if ('refus' in r) { assert.deepEqual(p.seance.etats, etats); continue; }
       jouees.push(r.lignes[0]!.entree.id); avant.push(etats);
-      for (const cle of Object.keys(etat(p).vx)) {
+      for (const cle of Object.keys(etat(p).vx).filter((k) => k !== RAMPE)) {
         const [x, n] = [etat(p).vx[cle]!, navire(p, cle)];
         assert.ok(n.coque.pv >= 0 && n.coque.pv <= n.derive.pv_max && x.pc >= 0 && Object.values(x.fuite).every((f) => f >= 0 && f <= 3));
       }
@@ -853,8 +856,8 @@ test('au hasard : les bornes tiennent, un refus ne change rien, annuler en remon
 
 test('chaque phrase du journal se dit en français, sans clé ni « undefined »', () => {
   const dites = new Set<string>();
-  for (const graine of [11, 12, 13]) {
-    const p = commence();
+  for (const [graine, donnees] of [[11], [12], [13], [14, AU_HASARD]] as [number, Donnees?][]) {
+    const p = commence(donnees);
     const autre = new Partie(p.regles, graine).hasard;
     for (let i = 0; i < 900; i += 1) p.essayer(JSON.parse(JSON.stringify(auHasard(p, () => autre.reel()))) as object);
     const noms = Object.fromEntries(Object.entries(p.etat<EtatFil>('fil').participants).map(([k, x]) => [k, x.nom]));
@@ -867,7 +870,7 @@ test('chaque phrase du journal se dit en français, sans clé ni « undefined »
   }
   // What a random game does not reach is played by hand in the test that follows.
   const ecrites = [...readFileSync('src/outils/swn/seance/espace.ts', 'utf8').matchAll(/^ {4}case '([a-z_]+)': (?:return|\{)/gm)].map((m) => m[1]!);
-  assert.deepEqual(ecrites.filter((m) => !dites.has(m)).sort(), ['a_finir', 'a_retirer', 'coche', 'crise_otee', 'departage', 'entre', 'esquive_tranchee', 'retire']);
+  assert.deepEqual(ecrites.filter((m) => !dites.has(m)).sort(), ['a_finir', 'a_retirer', 'crise_otee', 'departage', 'entre', 'esquive_tranchee', 'retire']);
 });
 
 test('les phrases que le hasard n\'atteint pas', () => {
@@ -883,14 +886,15 @@ test('les phrases que le hasard n\'atteint pas', () => {
   assert.equal(dit(joue(p, 'cocher', { jet: jetDe(p, 'fuir')[0], contre: B, res: true })), 'Le Héron : fuite, Le Butor est battu.');
   const crise = entree(p, joue(p, 'crise', { vaisseau: H, crise: 7 })).cles![0]!;
   assert.equal(dit(joue(p, 'crise_oter', { vaisseau: H, crise })), 'Le Héron : « Brèche de coque » n’est plus là.');
-  joue(p, 'esquive', { arme: 'missile', cible: M }, {}, [1, 6], [1, 6]);
-  const [nom] = jetDe(p, 'esquive');
-  joue(p, 'tir_degats', { tir: dernierTir(p), total: 9 });
-  assert.equal(p.refus(cmd('trancher', { jet: nom, res: 'fait' })), 'jet_regle');
-  joue(p, 'esquive', { arme: 'missile', cible: M }, {}, [1, 6], [1, 6]);
-  const id = joue(p, 'trancher', { jet: jetDe(p, 'esquive')[0], res: 'fait' });
-  assert.equal(dit(id), 'La Mante : esquive réussie.');
-  assert.equal(etat(p).tirs[dernierTir(p)]!.regle!.sur, null);
+  const q = commence({ lignes: [heron, mante], installations: [tourelle] }, TOURELLE);
+  joue(q, 'esquive', { arme: 'dard', cible: H });
+  const [nom] = jetDe(q, 'esquive');
+  joue(q, 'total', { jet: nom, total: 4 });
+  assert.equal(q.refus(cmd('trancher', { jet: nom, res: 'fait' })), 'jet_regle');
+  joue(q, 'esquive', { arme: 'dard', cible: H });
+  const id = joue(q, 'trancher', { jet: jetDe(q, 'esquive')[0], res: 'fait' });
+  assert.equal(espace.dire(entree(q, id).dit!, { [H]: 'Le Héron' }), 'Le Héron : esquive réussie.');
+  assert.equal(etat(q).tirs[dernierTir(q)]!.regle!.sur, null);
 });
 
 test('la séance d\'exemple : son combat spatial est lisible par le module, du premier état au dernier', () => {

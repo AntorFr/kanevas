@@ -63,7 +63,7 @@
 .ts-crs-ligne-jet { grid-template-columns: 84px minmax(0, 1fr) auto 56px 44px; }
 .ts-crs-ligne-arrivee { grid-template-columns: 40px 100px minmax(0, 1fr) 48px 84px; }
 .ts-crs-ligne-adversaire { grid-template-columns: 84px minmax(0, 1fr) auto; }
-.ts-crs-toute-ligne, .ts-crs-carte-ligne { grid-column: 1 / -1; }
+.ts-crs-carte-ligne { grid-column: 1 / -1; }
 .ts-crs-place-ligne { font-size: var(--t-24); text-align: center; }
 .ts-crs-vignette { display: block; width: 84px; height: 52px; }
 .ts-crs-ligne-arrivee > :where(.ts-crs-vignette) { width: 100px; height: 62px; }

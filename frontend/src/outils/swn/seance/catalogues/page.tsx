@@ -1,22 +1,22 @@
 // The management of the two catalogues of the session rules: the profiles of NPCs and the combat sheets of ships. One address,
 // `?onglet=profils|vaisseaux`, then `&element=<key>` for one of them, `&nouveau=1` for a new one (`&copie=<key>` starts from
 // another, `&base=<key>` inherits from it).
-import { Bot, Ellipsis, Plus, Rocket, Search } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Bot, Ellipsis, Plus, Rocket, RotateCcw, Search } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useTitreAriane } from '../../../../cadre-contexte';
 import '../../../../ecrans/liste.css';
-import { Alerte, Bouton, Champ, EtatVide, Menu, Onglets, Pastille, VideIcone, idOnglet, idPanneau, useToasts, type EntreeMenu } from '../../../../ui';
+import { Alerte, BoiteDialogue, Bouton, Champ, EtatVide, Menu, Onglets, Pastille, VideIcone, idOnglet, idPanneau, useToasts, type EntreeMenu } from '../../../../ui';
 import type { Profil } from '../../../../../../src/outils/swn/seance/types-profil';
 import type { FicheCombat } from '../../../../../../src/outils/swn/seance/types-combat';
-import { direErreur, type AccesCatalogues, type ConceptionChoisie, type VueCombat } from './acces';
+import { ElementUtilise, direErreur, type AccesCatalogues, type ConceptionChoisie, type GesteEffacer, type UsagesElement, type VueCombat } from './acces';
 import { Marques } from './atelier';
 import './catalogues.css';
 import { ChampChoix } from './formulaire';
 import { useFiches } from './liens';
 import {
-  COMBAT_VIDE, PROFIL_VIDE, brouillonDe, cleDepuis, direCombat, direProfil, fautesCombat, lectureDe, pluriel, resolu,
+  COMBAT_VIDE, PROFIL_VIDE, brouillonDe, cleDepuis, direCombat, direProfil, direUsages, fautesCombat, lectureDe, pluriel, resolu,
   type Brouillon, type Element, type ElementCombat, type ElementProfil, type Equipement, type Nature,
 } from './modele';
 import { EditeurProfil } from './profil';
@@ -50,11 +50,17 @@ export function PageCatalogues({ univers, suffixe = '', acces, lecture, relire, 
   const [q, setQ] = useSearchParams();
   const onglet: Onglet = q.get('onglet') === 'vaisseaux' ? 'vaisseaux' : 'profils';
   const nature = NATURES[onglet];
-  const cle = q.get('element');
+  // What was just deleted is no longer open: the list shows at once, and the address follows once its editor is gone.
+  const [parti, setParti] = useState<string | null>(null);
+  const demande = q.get('element');
+  const cle = parti !== null && parti === `${nature} ${demande}` ? null : demande;
   const neuf = q.get('nouveau') !== null;
   const [filtres, setFiltres] = useState<Readonly<Record<Onglet, Filtre>>>({ profils: SANS_FILTRE, vaisseaux: SANS_FILTRE });
   const [avis, setAvis] = useState<{ cle: string; textes: string[] } | null>(null);
   const [echec, setEchec] = useState<string | null>(null);
+  const [aEffacer, setAEffacer] = useState<{ geste: GesteEffacer; element: Element<unknown> } | null>(null);
+  /** How many times an editor was given another content than the one it wrote: it starts anew. */
+  const [reprises, setReprises] = useState(0);
   const { toast } = useToasts();
   const tous: readonly Element<Profil | FicheCombat>[] = onglet === 'profils' ? lecture.profils : lecture.vaisseaux;
   const element = cle === null ? undefined : tous.find((e) => e.cle === cle);
@@ -62,6 +68,11 @@ export function PageCatalogues({ univers, suffixe = '', acces, lecture, relire, 
 
   const aller = (o: Onglet, suite?: Record<string, string>, remplace = false) => { setEchec(null); setQ(adresseCatalogue(o, suite), { replace: remplace }); };
   const versListe = () => aller(onglet);
+  useEffect(() => {
+    if (parti === null) return;
+    if (parti === `${nature} ${demande}`) aller(onglet, undefined, true);
+    else setParti(null);
+  }, [parti, demande]); // eslint-disable-line react-hooks/exhaustive-deps
   async function geste(faire: () => Promise<void>, dit: string) {
     setEchec(null);
     try { await faire(); await relire(); toast(dit); } catch (e) { setEchec(direErreur(e)); }
@@ -76,8 +87,21 @@ export function PageCatalogues({ univers, suffixe = '', acces, lecture, relire, 
       ...(e.origine === 'systeme'
         ? [{ libelle: 'Retirer de cet univers', onChoisir: () => void geste(() => acces.retirer(nature, e.cle, true), `« ${e.nom} » retiré de cet univers`) }]
         : [{ libelle: e.masque ? 'Rendre visible aux joueurs' : 'Masquer aux joueurs', onChoisir: () => void geste(() => acces.masquer(nature, e.cle, !e.masque, e.version), e.masque ? `« ${e.nom} » visible` : `« ${e.nom} » masqué aux joueurs`) }]),
+      ...(e.origine === 'univers' ? [{ libelle: 'Supprimer…', danger: true, onChoisir: () => setAEffacer({ geste: 'supprimer', element: e }) }] : []),
+      ...(e.origine === 'remplace' ? [{ libelle: 'Revenir à l’original…', danger: true, onChoisir: () => setAEffacer({ geste: 'original', element: e }) }] : []),
     ];
   };
+  async function effacer(geste: GesteEffacer, e: Element<unknown>, confirme: boolean) {
+    await acces.effacer(geste, nature, e.cle, e.version, confirme);
+    setAEffacer(null);
+    setEchec(null);
+    setAvis(null);
+    if (geste === 'supprimer') setParti(`${nature} ${e.cle}`);
+    await relire();
+    if (geste === 'original') setReprises((n) => n + 1);
+    toast(geste === 'supprimer' ? `« ${e.nom} » supprimé` : `« ${e.nom} » : l’original est revenu`);
+  }
+  const boite = aEffacer && <Effacer {...aEffacer} nature={nature} acces={acces} onFermer={() => setAEffacer(null)} onConfirmer={(confirme) => effacer(aEffacer.geste, aEffacer.element, confirme)} />;
   const onEcrit = async (ecrite: string, textes: string[]) => {
     setAvis({ cle: ecrite, textes });
     await relire();
@@ -102,9 +126,10 @@ export function PageCatalogues({ univers, suffixe = '', acces, lecture, relire, 
       entrees: element ? entreesDe(element) : [],
     };
     // The key remounts the editor on another element; one saved in place keeps what is open.
-    const cleEditeur = neuf ? `neuf ${q}` : `${onglet} ${cle}`;
+    const cleEditeur = neuf ? `neuf ${q}` : `${onglet} ${cle} ${reprises}`;
     return (
       <>
+        {boite}
         {alerte}
         {onglet === 'profils'
           ? <EditeurProfil key={cleEditeur} {...communs} element={(element as ElementProfil | undefined) ?? null} depart={element ? brouillonDe(element as ElementProfil & { donnees: Profil }) : nouveauProfil(lecture.profils, q)} tous={lecture.profils} equipement={lecture.equipement} />
@@ -123,7 +148,52 @@ export function PageCatalogues({ univers, suffixe = '', acces, lecture, relire, 
       <div role="tabpanel" id={idPanneau(PREFIXE, onglet)} aria-labelledby={idOnglet(PREFIXE, onglet)}>
         <Liste key={onglet} onglet={onglet} tous={tous} lecture={lecture} acces={acces} filtre={filtres[onglet]} filtrer={(f) => setFiltres((x) => ({ ...x, [onglet]: { ...x[onglet], montres: PAGE, ...f } }))} ouvrir={(c) => aller(onglet, { element: c })} entreesDe={entreesDe} />
       </div>
+      {boite}
     </div>
+  );
+}
+
+/**
+ * Before the universe's version of an element is erased: what uses it is read and said, and the GM decides. Something that
+ * began to use it since the box opened is refused by the server: it is read again and shown, never passed over.
+ */
+function Effacer({ geste, element, nature, acces, onConfirmer, onFermer }: {
+  geste: GesteEffacer; element: Element<unknown>; nature: Nature; acces: AccesCatalogues; onConfirmer: (confirme: boolean) => Promise<void>; onFermer: () => void;
+}) {
+  const [usages, setUsages] = useState<UsagesElement | null>(null);
+  const [enCours, setEnCours] = useState(false);
+  const [echec, setEchec] = useState<string | null>(null);
+  const [lecture, setLecture] = useState(0);
+  useEffect(() => {
+    let actif = true;
+    acces.lireUsages(nature, element.cle).then((u) => { if (actif) setUsages(u); }, (e: unknown) => { if (actif) setEchec(direErreur(e)); });
+    return () => { actif = false; };
+  }, [acces, nature, element.cle, lecture]);
+  const dits = usages && direUsages(usages, geste);
+  async function confirmer() {
+    setEnCours(true);
+    setEchec(null);
+    try { await onConfirmer(dits !== null && dits.lignes.length > 0); } catch (e) {
+      setEnCours(false);
+      if (!(e instanceof ElementUtilise)) return setEchec(direErreur(e));
+      setUsages(null);
+      setLecture((n) => n + 1);
+    }
+  }
+  const quoi = nature === 'profils' ? 'le profil' : 'la fiche de combat';
+  const effet = geste === 'supprimer' ? 'Cet élément quitte le catalogue de l’univers.'
+    : `La version de cet univers est effacée, celle du système de jeu reprend sa place${element.masque ? ' et n’est plus masquée aux joueurs' : ''}.`;
+  return (
+    <BoiteDialogue titre={geste === 'supprimer' ? `Supprimer « ${element.nom} » ?` : `Revenir à l’original de « ${element.nom} » ?`}
+      texte={`${effet} Ce geste ne s’annule pas.`} icone={geste === 'original' ? RotateCcw : undefined}
+      action={geste === 'supprimer' ? `Supprimer ${quoi}` : 'Revenir à l’original'} enCours={enCours} desactive={usages === null} onConfirmer={() => void confirmer()} onFermer={onFermer} empilee>
+      <div className="cat-usages" role="status">
+        {dits === null ? echec === null && <p>Recherche de ce qui s’en sert…</p> : <p><strong>{dits.phrase}</strong></p>}
+        {dits !== null && dits.lignes.length > 0 && <ul>{dits.lignes.map((l) => <li key={l.cle}>{l.texte}{l.ou.length > 0 && <small>{l.ou.join(' ; ')}</small>}</li>)}</ul>}
+        {dits?.suite && <p>{dits.suite}</p>}
+      </div>
+      {echec && <Alerte>{echec}</Alerte>}
+    </BoiteDialogue>
   );
 }
 

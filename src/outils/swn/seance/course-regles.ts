@@ -9,7 +9,7 @@ import { FORME_ELEMENT_COURSE, PROFILS_CONDUITE, schemaElementCourse, type Concu
 import { pointsDeCommandement, valeursEquipier, type ValeursEquipier } from './equipage-joueurs.js';
 import { CLE_PJ, ficheDeSeance, type ContextePj, type EtatPj } from './pj.js';
 import { MODULE_PNJ, profilEnJeu, type EtatPnj } from './pnj.js';
-import { CLASSES_VAISSEAU, DEFAUT_BONUS_COURSE, bonusParDefaut, schemaVariante, type CombatResolu } from './types-combat.js';
+import { CLASSES_VAISSEAU, DEFAUT_BONUS_COURSE, bonusParDefaut, type CombatResolu } from './types-combat.js';
 import { armesEnJeu, chiffres as chiffresVaisseau, equipageEnJeu, schemaPoste, type EtatVaisseau, type Poste } from './vaisseau.js';
 
 /**
@@ -120,7 +120,6 @@ export const schemaConcurrent = z.strictObject({
   classe: z.enum(CLASSES_VAISSEAU), ca: z.int(), vitesse: z.int(), armure: z.int().min(0),
   competence: z.int().nullable(), reparation: z.int().min(0).nullable(), pc_tour: z.int().min(0).nullable(), bonus_initiative: z.int().nullable(),
   armes: z.record(z.string().min(1), schemaArmeCourse),
-  variantes: z.array(schemaVariante), variante: z.string().nullable(),
   /** Added to its race rolls, and to nothing else (§ 5.5). */
   bonus_course: z.int(),
   conduite: z.strictObject({ profil: z.enum(PROFILS_CONDUITE).nullable(), seul: z.boolean(), route: z.string().nullable() }),
@@ -262,8 +261,6 @@ export function engagerConcurrent(l: LectureCourse, c: ConcurrentElement, ordre:
       classe: e.combat.classe, ca: f.ca, vitesse: f.vitesse, armure: f.armure, pv: f.pv, pv_max: f.pv_max,
       competence: a.competence ?? f.competence, pc_tour: a.pc ?? f.pc, bonus_initiative: a.initiative ?? f.initiative,
       armes: Object.fromEntries(armes.map((x, i) => [x.id, { nom: x.nom, degats: x.degats, perforant: x.perforant, traits: x.traits, bonus: a.bonus?.[x.cle] ?? x.bonus, ordre: i }])),
-      // The variant in use is already in the figures: none is on offer.
-      variantes: a.variantes ?? [], variante: null,
       armes_touchees: armes.filter((x) => x.etat === 'desactive').map((x) => x.id),
       equipage: equipiers.length > 0 ? Object.fromEntries(equipiers)
         : Object.fromEntries(equipageEnJeu(e).map((m) => [m.participant, { postes: m.postes, capitaine_stellaire: m.capitaine_stellaire }])),
@@ -282,18 +279,15 @@ export function engagerConcurrent(l: LectureCourse, c: ConcurrentElement, ordre:
     classe: combat.classe, ca: combat.ca, vitesse: combat.vitesse, armure: combat.armure, pv: combat.pv, pv_max: combat.pv,
     competence: pnj?.competence ?? null, pc_tour: pnj?.pc ?? a.pc ?? null, bonus_initiative: pnj ? pnj.initiative ?? 0 : a.initiative ?? null,
     armes: Object.fromEntries(armes.map((x, i) => [x.id, { nom: x.nom, degats: x.degats, perforant: x.perforant, traits: x.traits, bonus: pnj ? bonusArme(pnj, x.cle) : a.bonus?.[x.cle] ?? null, ordre: i }])),
-    variantes: combat.variantes, variante: null, armes_touchees: [], equipage: Object.fromEntries(equipiers),
+    armes_touchees: [], equipage: Object.fromEntries(equipiers),
   } };
 }
 
 // ---- The figures of a competitor.
 
-const varianteDe = (v: Concurrent) => v.variantes.find((x) => x.nom === v.variante);
 const somme = (l: readonly number[]): number => l.reduce((a, b) => a + b, 0);
-/** Its speed, its variant counted. */
-export const vitesseDe = (v: Concurrent): number => varianteDe(v)?.vitesse ?? v.vitesse;
-/** Its AC, its variant and its effects counted. */
-export const caDe = (v: Concurrent): number => (varianteDe(v)?.ca ?? v.ca) + somme(Object.values(v.effets).map((e) => e.ca));
+/** Its AC, its effects counted. */
+export const caDe = (v: Concurrent): number => v.ca + somme(Object.values(v.effets).map((e) => e.ca));
 export const crisesDe = (v: Concurrent, n: NumeroCrise): string[] => Object.keys(v.crises).filter((k) => v.crises[k]!.crise === n);
 /** Its armour: each loss of armour halves it. */
 export const armureDe = (v: Concurrent): number => crisesDe(v, 1).reduce((a) => Math.floor(a / 2), v.armure);
@@ -362,7 +356,7 @@ export function bonusInitiative(l: LectureCourse, v: Concurrent): number {
 export function baseJet(l: LectureCourse, v: Concurrent): number | null {
   const pilote = v.competence === null ? titulaires(v, 'passerelle')[0] ?? null : null;
   const { bonus } = valeurAuPoste(l, v, pilote, 'passerelle');
-  return bonus === null ? null : bonus + vitesseDe(v) + v.bonus_course;
+  return bonus === null ? null : bonus + v.vitesse + v.bonus_course;
 }
 
 // ---- The race.

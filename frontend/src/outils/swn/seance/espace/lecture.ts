@@ -7,13 +7,14 @@ import { MODULE_ESPACE } from '../../../../../../src/outils/swn/seance/espace';
 import {
   ACTIONS, CRISES, Combat, DIFFICULTE_CRISE, DIFFICULTE_DEPASSER, FUITE_MAX, MALUS_VISE, aNous, armesDe, auPoste, bonusContre, bonusDeTir, ca, campDe, conclure, cout, difficulte,
   estInstallation, fuite, horsJeu, meneParJoueurs, ordre, pcDepart, prendrait, refusAction, refusCrise, refusMembre, refusTenezBon, reparables, sansEffet, totalDe, toucherContre, valeurDAction, visables, vitesse, armure,
-  type Action, type ActionJet, type EtatEspace, type JetEspace, type NumeroCrise, type TirEspace,
+  type Action, type ActionJet, type ArmeAuCombat, type EtatEspace, type JetEspace, type NumeroCrise, type TirEspace,
 } from '../../../../../../src/outils/swn/seance/espace-regles';
-import { chiffres, equipageEnJeu, hors, nomSysteme, varianteEnJeu, type ArmeEnJeu, type EtatVaisseau, type Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
+import type { ClasseVaisseau } from '../../../../../../src/outils/swn/seance/types-combat';
+import { chiffres, equipageEnJeu, hors, nomSysteme, type EtatVaisseau, type Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
 import type { EpisodeFil } from '../../../../../../src/outils/table/seance/types-fil';
 import type { SeanceJouee } from '../../../table/seance/donnees/port';
 import type { CampTable } from '../../../table/seance/ui';
-import { NOMS_POSTES, VAISSEAU, des, etatDe, portraitDe, sceneEnCours, signe, type Monde } from '../entites/lecture';
+import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, des, ditQualites as qualites, etatDe, portraitDe, sceneEnCours, signe, type Monde } from '../entites/lecture';
 
 const possede = (o: object, cle: string): boolean => Object.hasOwn(o, cle);
 
@@ -145,12 +146,12 @@ export function ditHors(c: Combat, cle: string): string | null {
   if (coque) return coque === 'detruit' ? 'Détruit' : 'Désemparé';
   return sorti === null ? (horsJeu(c, cle) ? 'Absent' : null) : SORTIES[sorti];
 }
-/** The side of a ship and the variant it flies under, for the line under its name. */
+/** The side of a ship and the class of its hull, for the line under its name. */
 export function sousNom(c: Combat, cle: string): string {
   const { init } = c.e.vx[cle]!;
   const n = c.navire(cle);
   const camp = { joueurs: null, ennemi: 'Ennemi', allie: 'Allié', neutre: 'Neutre' }[campDe(c, cle)];
-  return [camp, estInstallation(c, cle) ? 'Installation' : n && varianteEnJeu(n)?.nom, init === null ? null : `initiative ${init}`].filter(Boolean).join(' · ');
+  return [camp, n ? NOMS_CLASSES[n.combat.classe] : 'Installation', init === null ? null : `initiative ${init}`].filter(Boolean).join(' · ');
 }
 
 /** Two of the same side who play at the same initiative and were not put in order. */
@@ -229,11 +230,9 @@ export function offresDuPoste(c: Combat, v: string, poste: Poste): Offre[] {
 }
 
 /** One weapon, and the shots it offers. */
-export interface OffreArme { arme: ArmeEnJeu; note: string; raison?: string; tir: Offre; vise?: Offre }
-const QUALITES: Readonly<Record<string, string>> = { flak: 'antiaérien', peu_maniable: 'peu maniable' };
-export const ditQualites = (a: Pick<ArmeEnJeu, 'traits' | 'perforant' | 'esquive'>): string[] => [
-  ...(a.perforant > 0 ? [`perforant ${a.perforant}`] : []), ...a.traits.map((t) => QUALITES[t] ?? t.replace(/_/g, ' ')), ...(a.esquive === undefined ? [] : [`esquive à ${a.esquive}`]),
-];
+export interface OffreArme { arme: ArmeAuCombat; note: string; raison?: string; tir: Offre; vise?: Offre }
+/** The qualities of a weapon in this fight; `esquive` is only an installation's. */
+export const ditQualites = (a: ArmeAuCombat): string[] => [...qualites(a), ...(a.esquive === undefined ? [] : [`esquive à ${a.esquive}`])];
 /** The weapons of a ship, with the bonus of who fires. */
 export function offresArmes(c: Combat, v: string): { armes: OffreArme[]; toutes: Offre | null } {
   const x = c.e.vx[v]!;
@@ -350,8 +349,11 @@ export const formuleDegats = (t: TirEspace): string => `${des(t.arme.degats)}${t
 /** What a shot would take from a target with this total, armour and halving counted. */
 export const prendraitAvec = (c: Combat, t: TirEspace, k: string, brut: number, flak: number | null): number => prendrait(c, { ...t, degats: brut, flak: t.flak && { ...t.flak, degats: flak } }, k) ?? 0;
 
-/** Whom a shot may be given to: everyone still there but who fires, its opponents first; never filtered by the distance. */
-export interface CibleTir { cle: string; nom: string; camp: CampTable; precision: string; hors: boolean }
+/**
+ * Whom a shot may be given to: everyone still there but who fires, its opponents first; never filtered by the distance. `classe` is that
+ * of the hull (`null`: an installation), `traits` those of the weapon: a fighter is told apart, with what it changes to the shot.
+ */
+export interface CibleTir { cle: string; nom: string; camp: CampTable; classe: ClasseVaisseau | null; traits: readonly string[]; precision: string; hors: boolean }
 export function ciblesDe(c: Combat, t: TirEspace | null, v: string): CibleTir[] {
   const ennemi = campDe(c, v) === 'ennemi';
   return ordre(c).filter((k) => k !== v && c.e.vx[k]!.sorti === null)
@@ -361,7 +363,7 @@ export function ciblesDe(c: Combat, t: TirEspace | null, v: string): CibleTir[] 
       const total = t && toucherContre(c, t, k);
       const change = t ? bonusContre(c, t, k) : 0;
       return {
-        cle: k, nom: nomDe(c, k), camp: campDe(c, k), hors: horsJeu(c, k),
+        cle: k, nom: nomDe(c, k), camp: campDe(c, k), hors: horsJeu(c, k), classe: c.navire(k)?.combat.classe ?? null, traits: t?.arme.traits ?? [],
         precision: f.ca === null ? 'Installation' : `CA ${f.ca} · ${f.pv} PV · armure ${f.armure}${change === 0 || total == null ? '' : ` · toucher ${total}`}`,
       };
     });
