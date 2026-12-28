@@ -21,6 +21,14 @@ export interface NoeudsSurface {
   outil: HTMLElement | null;
   panneaux: HTMLElement | null;
   bandeaux: HTMLElement | null;
+  /** The middle of the top row, between the pill and the commands. It exists only while a screen fills it (`CentreSurface`). */
+  centre: HTMLElement | null;
+}
+
+/** What a screen that fills the middle of the top row asks of the frame (`CentreSurface`). */
+export interface CentreDeclare {
+  /** Classes added to the frame's root for as long: the screen's own palette dresses the row, and `--h-centre` there sets its height. */
+  classe?: string;
 }
 
 /** A command of the tool's row: a button with its label from 760 px, a line of « Commandes » below. */
@@ -55,6 +63,8 @@ export interface ContexteSurface {
   declarerModes?: (m: ModesDeclares | null) => void;
   /** The last command of the row, before the assistant (AD-cartes-rendu-5). */
   declarerDernier?: (c: CommandeSurface | null) => void;
+  /** A screen fills the middle of the top row, or leaves it (`CentreSurface`). */
+  declarerCentre?: (c: CentreDeclare | null) => void;
 }
 
 /** A mode of the frame's control: « Explorer », « Éditer ». */
@@ -243,6 +253,25 @@ export function CommandesSurface({ principales, secondaires, dernier, children }
   return surface.noeuds.outil ? createPortal(contenu, surface.noeuds.outil) : null;
 }
 
+/**
+ * The middle of the top row: what a screen draws BETWEEN the pill and the commands, in the row itself — a bar of its own (where it
+ * is, its tabs), not a panel floating under the row (`PanneauSurface cote="haut"`). It is a variant of the frame, on for as long as a
+ * screen fills the place: the row touches the top of the window, the pill keeps its seal, its tool and its search, and everything of
+ * the commands but the assistant is a line of « Commandes », as below 760 px (`CadreSurface.tsx`, `surface.css`). `classe` is added
+ * to the frame's root meanwhile. One screen fills the place at a time; outside a surface frame the content is drawn in place.
+ */
+export function CentreSurface({ classe, children }: CentreDeclare & { children: ReactNode }) {
+  const surface = useSurface();
+  const declarer = surface?.declarerCentre;
+  useEffect(() => {
+    if (!declarer) return;
+    declarer(classe === undefined ? {} : { classe });
+    return () => declarer(null);
+  }, [declarer, classe]);
+  if (!surface) return <>{children}</>;
+  return surface.noeuds.centre ? createPortal(children, surface.noeuds.centre) : null;
+}
+
 /** A panel of the tool, on the left, the right, the top centre or the bottom centre of the surface; a floating column, a bottom sheet below 760 px (CSS). */
 export function PanneauSurface({ cote, etiquette, children }: { cote: 'gauche' | 'droite' | 'bas' | 'haut'; etiquette: string; children: ReactNode }) {
   const surface = useSurface();
@@ -268,5 +297,6 @@ export function useNoeuds(): [NoeudsSurface, Record<keyof NoeudsSurface, (el: HT
   const [outil, setOutil] = useState<HTMLElement | null>(null);
   const [panneaux, setPanneaux] = useState<HTMLElement | null>(null);
   const [bandeaux, setBandeaux] = useState<HTMLElement | null>(null);
-  return [{ modes, outil, panneaux, bandeaux }, { modes: setModes, outil: setOutil, panneaux: setPanneaux, bandeaux: setBandeaux }];
+  const [centre, setCentre] = useState<HTMLElement | null>(null);
+  return [{ modes, outil, panneaux, bandeaux, centre }, { modes: setModes, outil: setOutil, panneaux: setPanneaux, bandeaux: setBandeaux, centre: setCentre }];
 }

@@ -43,6 +43,21 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 .commandes .emplacement-assistant:empty { display: none; }
 @media (pointer: coarse) { .commandes .bouton, .commandes .bouton-icone { min-height: 44px; } .commandes .bouton-icone { width: 44px; } }
 
+/* The centre variant (`CentreSurface`): a screen fills the middle of the top row, which becomes its bar. The row touches the top
+   of the window and is as high as the screen says (`--h-centre`, on a class it gives the root; the pill's height otherwise); the
+   panels and the banners start under it. The pill keeps its seal, its tool (the icon; the name stays its accessible name) and its
+   search; the frame folds the commands into « Commandes » (`CadreSurface.tsx`). The root stays the frame's whatever class it is given. */
+.cadre-surface.avec-centre { --h-piece: 46px; --h-pastille: var(--h-centre, var(--h-piece)); --haut: calc(var(--h-bouchon, 0px) + env(safe-area-inset-top, 0px));
+  position: fixed; align-items: center; }
+@media (pointer: coarse) { .cadre-surface.avec-centre { --h-piece: 54px; } }
+.cadre-surface.avec-centre > :is(.pastille-cadre, .commandes) { height: var(--h-piece); }
+.centre-surface { grid-column: 2; position: relative; z-index: 4; display: flex; min-width: 0; height: var(--h-pastille); }
+.centre-surface > * { flex: 1 1 auto; min-width: 0; }
+.cadre-surface.avec-centre .pastille-cadre .menu-univers-racine { min-width: 0; flex: none; }
+.cadre-surface.avec-centre .pastille-cadre :is(.bouton-univers .nom, .bouton-univers > svg, .sep, .titre-cadre) { display: none; }
+.cadre-surface.avec-centre .pastille-cadre .nom-outil .tronque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cadre-surface.avec-centre .commandes-modes { display: none; }
+
 /* The panels layer: floating over the surface, never pushing it */
 .panneaux-surface { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .panneau-surface { position: absolute; pointer-events: auto; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; box-sizing: border-box;
