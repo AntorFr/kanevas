@@ -27,6 +27,8 @@ export interface ArtefactPrepare { cle: string; manifeste: Manifeste }
 
 /** The dice the tool of the game system prepares for a cited roll (§ 7.6). `des` is a formula, `3d6`; its `+k` adds to `bonus`. */
 export interface DesPrepares { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> }
+/** What was chosen before the dice, in the words of the game system (an attribute…): the core carries it and reads nothing of it. */
+export type ChoixJet = Record<string, string>;
 
 /**
  * What one active tool brings to the thread: what the core already reads of it (`ApportOutil`), its cited rolls and its
@@ -42,7 +44,8 @@ export interface OutilFil extends ApportOutil {
   jets?: {
     verifier(cle: string, ctx: unknown): boolean;
     candidats(l: Lecture<unknown>, cle: string): { participant: string; bonus: number }[];
-    preparer(l: Lecture<unknown>, cle: string, sujet: string): DesPrepares;
+    /** `choix` counts in the dice prepared: the total falls once, right. A choice the tool does not know is refused, in words. */
+    preparer(l: Lecture<unknown>, cle: string, sujet: string, choix?: ChoixJet): DesPrepares | { refus: string };
   };
   genresEffet?: readonly {
     effet: string; schema: z.ZodObject;

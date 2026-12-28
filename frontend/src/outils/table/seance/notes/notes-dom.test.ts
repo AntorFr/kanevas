@@ -38,6 +38,23 @@ const opts = { skip: pw ? false : 'Playwright or its Chromium is missing' };
 const CAPTURES = process.env.NOTES_CAPTURES;
 const JEU = `/univers/${UNIVERS_EXEMPLE}/outils/table/seance/${CLE_SEANCE_EXEMPLE}/jeu`;
 
+/** The example with a first scene nothing was cut out of: a text, its headings, its quoted blocks, as the server renders them. */
+const PAQUET_TEXTE = (() => {
+  const { paquet } = SEANCE_EXEMPLE;
+  const quai = paquet.scenes.find((s) => s.cle === 'quai')!;
+  const autre = paquet.scenes.find((s) => s.section !== null && s !== quai)!.section;
+  const html = [
+    '<h3>L’arrivée</h3>', '<blockquote>\n<p>Le quai sent le métal froid. Au bout du ponton, une balise clignote sans jamais répondre.</p>\n<p>« Personne ne passe sans badge. »</p>\n</blockquote>',
+    '<p>Mina Ostrow connaît le chef de quai : il lui doit un service.</p>', '<div class="bloc-mj" role="note" aria-label="Bloc MJ seul">\n<blockquote>\n<p>Il ment.</p>\n</blockquote>\n</div>',
+    '<h3>La grille</h3>', '<p>Elle est fermée : <button type="button" data-jet="reparation" data-seuil="8">Réparation 8</button> pour l’ouvrir.</p>', '<p><button type="button" data-action="declencher-l-alarme">Déclencher l’alarme</button></p>',
+    '<h3>Le départ</h3>', '<blockquote>\n<p>Les amarres tombent une à une.</p>\n</blockquote>',
+  ].join('\n');
+  return {
+    ...paquet, scenes: paquet.scenes.map((s) => (s === quai ? { ...s, html } : s)),
+    elements: paquet.elements.map((e) => (e.section === quai.section && ['moment', 'obstacle', 'hote', 'issue'].includes(e.genre) ? { ...e, section: autre } : e)),
+  };
+})();
+
 const ENTREE = `
 import { createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -57,10 +74,14 @@ import { Coquille } from '/src/outils/table/seance/coquille/coquille.tsx';
 import { rassemblerCoquille } from '/src/outils/table/seance/coquille/registre.ts';
 import { FournisseurSeanceTenue, tenirSeance } from '/src/outils/table/seance/donnees/contexte.tsx';
 import { COQUILLE_NOTES } from '/src/outils/table/seance/notes/registre.ts';
-import { accesJoue, reprendre } from '/src/outils/table/seance/notes/essai-notes.ts';
+import { accesJoue, poserOutilEssai, reprendre } from '/src/outils/table/seance/notes/essai-notes.ts';
+import { OUTILS_SEANCE } from '/src/outils/table/seance/modules.ts';
+import { SWN_SEANCE } from '/src/outils/swn/seance/registre.ts';
 
 const { paquet, bail, univers } = window.__essai;
-const acces = accesJoue(paquet, bail, { univers, adresseMedia: (ref) => '/essai-media/' + ref });
+// The band of the game system, and the rolls of an invented one.
+if (!OUTILS_SEANCE.some((o) => o.bandeNotes)) poserOutilEssai(OUTILS_SEANCE, { bandeNotes: () => import('/src/outils/swn/seance/notes/bande.tsx') }); else poserOutilEssai(OUTILS_SEANCE);
+const acces = accesJoue(paquet, bail, { univers, outils: [SWN_SEANCE], adresseMedia: (ref) => '/essai-media/' + ref });
 await reprendre(acces);
 await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 'quai', mise_en_place: 'tout' } }]);
 window.__acces = acces;
@@ -93,7 +114,7 @@ let browser: Any;
 const erreurs: string[] = [];
 
 /** The notes of the example session on the reference tablet: 1366 × 1024, a finger for a pointer. */
-async function page(): Promise<Any> {
+async function page(paquet: unknown = SEANCE_EXEMPLE.paquet): Promise<Any> {
   const contexte = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, colorScheme: 'light' });
   const p = await contexte.newPage();
   await p.route('**/api/**', (r: Any) => r.fulfill({
@@ -101,7 +122,7 @@ async function page(): Promise<Any> {
     body: JSON.stringify(r.request().url().includes('/api/moi') ? { username: 'antor', groups: [], limites: { contenuSection: 1 } } : [{ id: UNIVERS_EXEMPLE, cle: 'essai', nom: 'Univers d’essai', description: '', role: 'mj' }]),
   }));
   await p.route('**/essai-media/*', (r: Any) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(r.request().url().split('/').at(-1)!) }));
-  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
+  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
   await p.goto(`${base}${JEU}`);
   await p.waitForSelector('.ts-notes .ts-moities');
@@ -111,6 +132,7 @@ async function page(): Promise<Any> {
 const fermerPage = (p: Any): Promise<void> => p.context().close();
 const filDe = (p: Any): Promise<Any> => p.evaluate('window.__acces.lireFil().then((f) => f.etat)');
 const touche = (p: Any, nom: string | RegExp) => p.getByRole('button', { name: nom, ...(typeof nom === 'string' ? { exact: true } : {}) });
+const lanceur = (p: Any, nom: string) => p.locator(`.ts-note-personne:has-text("${nom}")`);
 const lieu = (p: Any, nom: string) => p.getByRole('radio', { name: nom, exact: true });
 const capturer = async (p: Any, nom: string): Promise<void> => {
   if (!CAPTURES) return;
@@ -208,8 +230,21 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     await p.waitForSelector('[role=dialog]:has-text("Qui lance ?")');
     await verifier(p);
     await capturer(p, 'qui-lance');
-    await touche(p, 'Dorian Hale').click();
+    // The attribute is chosen before the dice: touching someone unfolds theirs and rolls nothing.
+    const lances = () => p.evaluate("window.__acces.lireJournal({ sorte: 'table/fil:jet_cite' }).then((j) => j.lignes.length)");
+    const avant = await lances();
+    await p.locator('.ts-note-personne:has-text("Dorian Hale")').click();
+    await touche(p, 'VIF +2, lancer').waitFor();
+    assert.equal(await lances(), avant);
+    await verifier(p);
+    await capturer(p, 'qui-lance-attributs');
+    await touche(p, 'VIF +2, lancer').click();
     await p.waitForSelector('[role=dialog] .entree-jet');
+    // One entry, whose total is right at once: the level, the attribute, the dice.
+    assert.equal(await lances(), avant + 1);
+    const jet = await p.evaluate("window.__acces.lireJournal({ sorte: 'table/fil:jet_cite' }).then((j) => j.lignes.at(-1).entree.jets[0])");
+    assert.deepEqual([jet.bonus, jet.total], [3, jet.des.reduce((s: number, d: Any) => s + d.valeur, 3)]);
+    assert.equal(await p.getByText('Avec quel attribut ?').count(), 0);
     assert.match(await p.getByRole('dialog').textContent(), /seuil 8/);
     assert.doesNotMatch(await p.getByRole('dialog').textContent(), /réussi|échec/i);
     await verifier(p);
@@ -217,13 +252,57 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     // On the table: the total is typed.
     await touche(p, 'Un autre lance').click();
     await p.getByRole('radio', { name: 'À la table', exact: true }).click();
-    await touche(p, 'Mina Ostrow').click();
+    await lanceur(p, 'Mina Ostrow').click();
     await verifier(p);
     await touche(p, 'Total 10').click();
     await p.waitForSelector('[role=dialog] .entree-jet:has-text("Mina Ostrow")');
     const lignes = await p.evaluate("window.__acces.lireJournal({ sorte: 'table/fil:jet_cite' }).then((j) => j.lignes.slice(-2).map((l) => l.phrase))");
     assert.match(lignes[0], /^Dorian Hale, Réparation : \d+ \(seuil 8\)\.$/);
     assert.equal(lignes[1], 'Mina Ostrow, Réparation : 10 à la table (seuil 8).');
+    await fermerPage(p);
+  });
+
+  test('un texte sans découpe : ses titres sont les moments, ses citations se lisent aux joueurs, une action ne sort qu’une fois', async () => {
+    const p = await page(PAQUET_TEXTE);
+    assert.deepEqual(await p.locator('.ts-note-moments [role=radio]').allTextContents().then((l: string[]) => l.slice(0, 3)), ['L’arrivée', 'La grille', 'Le départ']);
+    assert.match(await p.locator('.ts-moitie-joueurs').textContent(), /Le quai sent le métal froid/);
+    assert.doesNotMatch(await p.locator('.ts-moitie-mj').textContent(), /Le quai sent le métal froid/);
+    assert.equal(await p.getByRole('button', { name: /^À l’écran : / }).count(), 1);
+    await verifier(p);
+    await capturer(p, 'texte-arrivee');
+    await lieu(p, 'La grille').click();
+    assert.equal(await touche(p, 'Déclencher l’alarme').count(), 1);
+    await touche(p, 'Réparation 8').click();
+    await p.waitForSelector('[role=dialog]:has-text("Qui lance ?")');
+    await touche(p, 'Fermer').last().click();
+    await capturer(p, 'texte-grille');
+    await lieu(p, 'Le départ').click();
+    assert.equal(await touche(p, 'Déclencher l’alarme').count(), 1, 'ailleurs, l’action reste sous « Déclencher »');
+    // Shown to the players: what is read aloud, and nothing that is touched.
+    await lieu(p, 'L’arrivée').click();
+    await touche(p, 'Cacher ce qui est au MJ, pour montrer la tablette aux joueurs').click();
+    await p.waitForSelector('.ts-moities-seule');
+    assert.equal(await p.locator('.ts-centre button').count(), 0);
+    const montre = await p.locator('.ts-centre').textContent();
+    assert.match(montre, /Le quai sent le métal froid/);
+    assert.doesNotMatch(montre, /Mina Ostrow|La grille|Le Colibri/);
+    await fermerPage(p);
+  });
+
+  test('la bande : qui la note nomme, les vaisseaux des joueurs ; un nom ouvre la fiche, la coque se règle et se défait', async () => {
+    const p = await page(PAQUET_TEXTE);
+    const bande = p.locator('.ts-moitie-mj .ts-bande');
+    await bande.waitFor();
+    assert.match(await bande.textContent(), /Mina Ostrow.*Le Colibri/);
+    const chiffre = bande.getByRole('button', { name: /^Coque de Le Colibri \d+, régler$/ });
+    const avant = Number(await chiffre.textContent());
+    await chiffre.click();
+    await bande.getByRole('button', { name: /^Retirer un/ }).click();
+    await bande.getByRole('button', { name: `Coque de Le Colibri ${avant - 1}, régler` }).waitFor();
+    await verifier(p);
+    await capturer(p, 'bande-coque');
+    await touche(p, 'Annuler').click();
+    await bande.getByRole('button', { name: `Coque de Le Colibri ${avant}, régler` }).waitFor();
     await fermerPage(p);
   });
 
@@ -268,7 +347,7 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     await epreuve.getByRole('button', { name: 'Réparation 8', exact: true }).click();
     await p.waitForSelector('[role=dialog]:has-text("Qui lance ?")');
     await p.getByRole('radio', { name: 'À la table', exact: true }).click();
-    await touche(p, 'Dorian Hale').click();
+    await lanceur(p, 'Dorian Hale').click();
     await touche(p, 'Total 4').click();
     await p.waitForSelector('[role=dialog]:has-text("Raté, inscrit au journal")');
     await p.waitForSelector('text=Une diode rouge s’allume.');
@@ -282,7 +361,7 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
 
     await epreuve.getByRole('button', { name: 'Réparation 8', exact: true }).click();
     await p.waitForSelector('[role=dialog]:has-text("Qui lance ?")');
-    await touche(p, 'Dorian Hale').click();
+    await lanceur(p, 'Dorian Hale').click();
     await touche(p, 'Total 9').click();
     await p.waitForSelector('[role=dialog]:has-text("Réussi, inscrit au journal")');
     await p.waitForSelector('text=Le verrou cède sans bruit.');
@@ -314,7 +393,7 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
 
     // « Le total plus tard » shows no result: the panel closes, the notes keep the roll in sight.
     await epreuve.getByRole('button', { name: 'Réparation 8', exact: true }).click();
-    await touche(p, 'Dorian Hale').click();
+    await lanceur(p, 'Dorian Hale').click();
     await touche(p, 'Le total plus tard').click();
     await p.waitForSelector('[role=dialog]', { state: 'detached' });
     await touche(p, 'Dire le total').click();

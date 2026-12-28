@@ -118,7 +118,7 @@ export interface ReglesOutil {
   jets?: {
     verifier(cle: string, ctx: unknown): boolean;
     candidats(l: Lecture<unknown>, cle: string): { participant: string; bonus: number }[];
-    preparer(l: Lecture<unknown>, cle: string, sujet: string): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> };
+    preparer(l: Lecture<unknown>, cle: string, sujet: string, choix?: Record<string, string>): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> } | { refus: string };
   };
   contexte(part: unknown): unknown;
 }
@@ -143,8 +143,15 @@ export interface OutilSeance {
    * asked of the rules above (online, the page does not load them). Absent: « Qui lance ? » lists everyone, without figures.
    */
   candidats?: (acces: AccesSeance, cle: string) => Promise<CandidatsLus>;
+  /**
+   * The band at the foot of the GM's half of the notes: the people and the ships a place names, one touch away from their sheet.
+   * Never drawn while the tablet is shown to the players. Absent: no band.
+   */
+  bandeNotes?: () => Promise<{ default: ComponentType<PropsBandeNotes> }>;
 }
-/** One who may make a roll. `bonus` is counted by the dice; `attributs` is what may be added once they are seen. */
+/** `mots`: the words of the place on screen; `deja`: the lore sheet of who is already shown beside, and need not be again. */
+export interface PropsBandeNotes { mots: string; scene: string; deja: string | null }
+/** One who may make a roll. `bonus` is counted by the dice; `attributs` is what is chosen before they fall, each with what it adds. */
 export interface CandidatLu { participant: string; nom: string; bonus: number; des: number; attributs: { id: string; mod: number }[] }
 /** `sans_fiche`: those nothing can be worked out for, whose dice are thrown at the table. */
 export interface CandidatsLus { candidats: CandidatLu[]; sans_fiche: { participant: string; nom: string }[] }

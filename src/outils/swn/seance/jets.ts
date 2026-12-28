@@ -11,9 +11,9 @@ import { CLE_PJ, ficheDeSeance, partsAttribut, type ContextePj, type EtatPj } fr
  * have is refused (`jet_inconnu`) and shows among what a preparation lacks. The saving throws and the other rolls of a sheet are
  * not cited: they are the command `swn/pj:jet`.
  *
- * Only the characters of the players roll, never a ship nor an NPC. The attribute is chosen ONCE THE DICE ARE SEEN: what is
- * prepared counts the level alone (−1 without training), and the attribute comes after it, by `table/fil:jet_completer`, with the
- * figure `attributs` of the candidate gives. The threshold is shown; nothing here says passed or failed.
+ * Only the characters of the players roll, never a ship nor an NPC. The attribute is chosen BEFORE the dice (`choix.attribut` of
+ * `table/fil:jet_cite`): what is prepared counts the level (−1 without training) and the attribute, and the total falls once.
+ * Without a choice the level counts alone. The threshold is shown; nothing here says passed or failed.
  *
  * Pure: the same object serves the server and the page of the app.
  */
@@ -87,16 +87,19 @@ export const jetsSwn = {
   candidats: (l: Lecture<unknown>, cle: string): { participant: string; bonus: number }[] =>
     candidatsJet(l, cle).candidats.map(({ participant, bonus }) => ({ participant, bonus })),
   /** Asked for a candidate only: the core refuses any other before. */
-  preparer(l: Lecture<unknown>, cle: string, sujet: string): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> } {
+  preparer(l: Lecture<unknown>, cle: string, sujet: string, choix?: Record<string, string>): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> } | { refus: string } {
     const lu = l as Lecture<ContextePj>;
     const competence = competenceDe(cle, lu.systeme);
     const fiche = ficheLisible(lu, sujet);
     if (!competence || !fiche) throw new Error(`swn/seance: « ${sujet} » cannot roll « ${cle} ».`);
     const { bonus, des, options, relancable } = testNu(fiche, cle);
+    const attribut = choix?.attribut ?? null;
+    const parts = attribut === null ? [] : partsAttribut(fiche, attribut);
+    if (parts === null || Object.keys(choix ?? {}).some((c) => c !== 'attribut')) return { refus: 'Cette caractéristique n’existe pas.' };
     return {
-      des: `${des}d6`, ...(des > 2 ? { garder: { n: 2, sens: 'haut' as const } } : {}), bonus,
-      // `attribut: null`: none is counted yet, whatever the text suggested. The one that completes the roll says which.
-      sys: { competence: cle, bonus: [{ nom: competence.nom, valeur: bonus }], options, relancable, attribut: null },
+      des: `${des}d6`, ...(des > 2 ? { garder: { n: 2, sens: 'haut' as const } } : {}), bonus: parts.reduce((s, p) => s + p.valeur, bonus),
+      // `attribut: null`: none was chosen, whatever the text suggested.
+      sys: { competence: cle, bonus: [{ nom: competence.nom, valeur: bonus }, ...parts], options, relancable, attribut },
     };
   },
 };

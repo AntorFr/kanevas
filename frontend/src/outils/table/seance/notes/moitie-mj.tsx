@@ -8,7 +8,7 @@ import { EncadreMj, MotTouchable, Reglage, SegmentsTable, ToucheTable } from '..
 import { Facons, ToucheCompteur } from './facons';
 import { commandeFil, useGestesNotes } from './gestes';
 import { useMemoireNotes } from './memoire';
-import { LIEU_A_PART, actionsDe, direJet, elementDe, lieuxDe, nomDeCle, nomParticipant, presents, seuilsAtteints, suivisDe, versQuoi, type ElementNote, type Lieu, type Poste } from './modele';
+import { LIEU_A_PART, actionsCitees, actionsDe, direJet, elementDe, lieuxDe, nomDeCle, nomParticipant, presents, seuilsAtteints, suivisDe, versQuoi, type ElementNote, type Lieu, type Poste } from './modele';
 import { PANNEAU_JET } from './panneau-jet';
 import { TexteScene } from './texte';
 
@@ -110,10 +110,9 @@ export function MoitieMj({ scene, lieu, poste, onLancer }: { scene: SceneJouee; 
   const { faireUneFois, ouvert } = useGestesNotes();
   const etat = fil.etat;
   const attentes = Object.entries(etat.jets_attente);
-  const actions = lieu.cle === LIEU_A_PART ? [] : actionsDe(p, scene);
+  const citees = actionsCitees(lieu.texte ? `${lieu.texte.lire} ${lieu.texte.reste}` : '');
+  const actions = lieu.cle === LIEU_A_PART ? [] : actionsDe(p, scene).filter((a) => !citees.has(a.cle));
   const voulu = (jet: Parameters<typeof direJet>[0], attente?: string) => { tenue.changer({ jet: { jet, ...(attente === undefined ? {} : { attente }) } }); ouvrir(PANNEAU_JET); };
-  // The text is all there is when nothing was cut out for this place.
-  const nu = lieu.postes.length === 0 && lieu.issues.length === 0;
 
   return (
     <>
@@ -144,7 +143,7 @@ export function MoitieMj({ scene, lieu, poste, onLancer }: { scene: SceneJouee; 
           </article>
         );
       })}
-      {nu && <TexteScene html={scene.html} ouvert={ouvert} onJet={(jet) => voulu(jet)} onAction={(cle, libelle) => void faireUneFois(`${libelle}.`, commandeFil('agir', { action: cle }))} />}
+      {lieu.texte && (lieu.texte.reste !== '' || lieu.texte.lire === '') && <TexteScene html={lieu.texte.reste} ouvert={ouvert} onJet={(jet) => voulu(jet)} onAction={(cle, libelle) => void faireUneFois(`${libelle}.`, commandeFil('agir', { action: cle }))} />}
       <Suivis scene={scene} />
       {actions.length > 0 && (
         <Section titre="Déclencher">

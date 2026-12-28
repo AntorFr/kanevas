@@ -113,7 +113,7 @@ test('qui est sorti ou retiré ne lance plus ; une fiche qui ne se calcule pas e
   assert.throws(() => jetsSwn.preparer(lu, 'conduite', ILSE));
 });
 
-test('le jet cité : 2d6 et le niveau, l’attribut pas encore compté ; le journal garde de quoi le relire', () => {
+test('le jet cité sans choix : 2d6 et le niveau, aucun attribut compté ; le journal garde de quoi le relire', () => {
   const p = partie();
   // The attribute the text suggests is not taken for one that was counted.
   const j = citer(p, 'conduite', ILSE, { libelle: 'Conduite 8', sys: { attribut: 'DEX' } }, { porte: 'app' }).jets![0]!;
@@ -132,12 +132,31 @@ test('un talent qui s’applique toujours donne trois dés dont deux gardés ; u
   assert.equal(citer(p, 'negoce', MINA).jets![0]!.des!.length, 2);
 });
 
-test('l’attribut s’ajoute après les dés, avec le chiffre que donne le candidat ; l’armure y est comptée', () => {
+test('l’attribut se choisit avant les dés : le total tombe une seule fois, juste, l’armure comptée', () => {
   const p = partie();
   const { attributs } = candidatsJet(lire(p), 'conduite').candidats.find((c) => c.participant === DORIAN)!;
   assert.deepEqual(attributs, [{ id: 'FOR', mod: 1 }, { id: 'DEX', mod: 0 }, { id: 'CON', mod: 1 }, { id: 'INT', mod: 0 }, { id: 'SAG', mod: 0 }, { id: 'CHA', mod: 0 }]);
+  const lance = (attribut: string) => p.jouer(fil('jet_cite', { jet: { cle: 'conduite', seuil: 8 }, sujet: DORIAN, lance: 'app', choix: { attribut } }));
+  const e = entree(p, lance('FOR'));
+  const j = e.jets![0]!;
+  assert.deepEqual([e.jets!.length, j.bonus, j.formule, j.sys!.attribut], [1, 2, '2d6+2', 'FOR']);
+  assert.equal(j.total, j.des!.reduce((s, d) => s + d.valeur, 2));
+  assert.deepEqual(j.sys!.bonus, [{ nom: 'Conduite', valeur: 1 }, { nom: 'FOR', valeur: 1 }]);
+  // Each figure shown before the dice is the one the dice count.
+  for (const a of attributs) assert.equal(entree(p, lance(a.id)).jets![0]!.bonus, 1 + a.mod, a.id);
+});
+
+test('un attribut que la fiche n’a pas, ou un autre choix, est refusé et ne lance rien', () => {
+  const p = partie();
+  for (const choix of [{ attribut: 'XYZ' }, { attribut: 'constructor' }, { attribut: 'FOR', meteo: 'pluie' }]) {
+    assert.equal(p.refus(fil('jet_cite', { jet: { cle: 'conduite', seuil: 8 }, sujet: DORIAN, lance: 'app', choix })), 'choix_impossible');
+  }
+});
+
+test('un jet cité sans attribut se complète encore après coup, comme sur la fiche', () => {
+  const p = partie();
   const e1 = citer(p, 'conduite', DORIAN);
-  const e2 = entree(p, p.jouer(fil('jet_completer', { jet: e1.cles![0], bonus: attributs[0]!.mod, sys: { attribut: 'FOR' } })));
+  const e2 = entree(p, p.jouer(fil('jet_completer', { jet: e1.cles![0], bonus: 1, sys: { attribut: 'FOR' } })));
   assert.equal(e2.cause, e1.id);
   const complet = jetComplet(e1.jets![0]!, e2.jets!);
   assert.deepEqual([complet.total, complet.bonus, complet.sys!.attribut], [e1.jets![0]!.total! + 1, 2, 'FOR']);

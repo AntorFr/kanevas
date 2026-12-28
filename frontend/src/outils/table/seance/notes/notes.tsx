@@ -13,8 +13,9 @@ import { AvisGeste } from './avis';
 import { commandeFil, useGestesNotes } from './gestes';
 import { useLancement, useMontrer } from './lancement';
 import { useMemoireNotes } from './memoire';
-import { aDonne, aDesNotes, etatPoste, lieuxDe, nomDuPoste, numeroDe, personneDe, scenesDe, trouvaillesDe, trouvee, type Lieu, type Poste } from './modele';
-import { MoitieJoueurs, PourLesJoueurs } from './moitie-joueurs';
+import { aDonne, aDesNotes, etatPoste, lieuxDe, motsDuLieu, nomDuPoste, numeroDe, personneDe, scenesDe, trouvaillesDe, trouvee, type Lieu, type Poste } from './modele';
+import { Bandes } from './bandes';
+import { MoitieJoueurs, PourLesJoueurs, aPourJoueurs } from './moitie-joueurs';
 import { MoitieMj } from './moitie-mj';
 import './notes.css';
 
@@ -75,7 +76,7 @@ export default function Notes() {
       )}
       {!enCours && <header className="ts-note-tete"><span>Scène {numeroDe(p, scene.cle)}</span><h1>{scene.titre}</h1></header>}
       {places.length > 1 && (
-        <SegmentsTable nom="Les lieux et les moments de la scène" large valeur={lieu.cle} options={places.map((l) => ({ valeur: l.cle, libelle: l.titre }))} onChange={(l) => aller({ scene: scene.cle, lieu: l, poste: null })} />
+        <div className="ts-note-moments"><SegmentsTable nom="Les lieux et les moments de la scène" large valeur={lieu.cle} options={places.map((l) => ({ valeur: l.cle, libelle: l.titre }))} onChange={(l) => aller({ scene: scene.cle, lieu: l, poste: null })} /></div>
       )}
       {obstacles.length > 0 && lieu.postes.length > 1 && (
         <CheminEtapes
@@ -88,8 +89,9 @@ export default function Notes() {
         <div className="ts-note-place">
           <MoitiesTable
             key={`${cle}/${poste?.cle ?? ''}`}
-            joueurs={<MoitieJoueurs scene={scene} lieu={lieu} poste={poste} onMontrer={montrer} />}
+            joueurs={!aPourJoueurs(p, scene, lieu, poste) ? null : <MoitieJoueurs scene={scene} lieu={lieu} poste={poste} onMontrer={montrer} />}
             mj={<MoitieMj scene={scene} lieu={lieu} poste={poste} onLancer={lancer} />}
+            pied={<Bandes mots={motsDuLieu(lieu, poste)} scene={scene} poste={poste} />}
           />
           <AvisGeste />
         </div>
