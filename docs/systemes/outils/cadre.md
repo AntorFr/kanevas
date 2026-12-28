@@ -64,7 +64,7 @@ A game system has at most one **responsible** account (`systemes_jeu.responsable
 | GM of an attached universe, not the responsible | reads; a write is `refuse` | reads and writes (`exigerMJ`) |
 | player, foreigner, instance administrator as such | `introuvable` | `introuvable` |
 
-While **no** universe is attached, the responsible's writes at system level are accepted by the routes, but nothing shows them: E-20 and the `GET` routes of a system's tools need a GM of an attached universe (`introuvable` for the responsible too). « reads » above starts once a universe is attached.
+While **no** universe is attached, the responsible's writes at system level are accepted by the routes, but E-20 cannot show them: `GET /api/systemes/:id/outils`, `…/responsable` and `…/catalogue` need a GM of an attached universe (`introuvable` for the responsible too); only the preview of a data deletion answers the responsible ([retrait.md](retrait.md)).
 
 A GM in Player mode has no write, like every service. `transfererResponsabilite(db, compteId, systemeId, versCompteId)` is called by the responsible (or any GM when none); the target must be a GM of an attached universe (`invalide`, `champ: 'compte'`); the former responsible keeps their GM role and loses the system level. The instance administrator has no content access and is never the responsible.
 
