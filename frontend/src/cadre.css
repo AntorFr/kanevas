@@ -261,5 +261,8 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .haute-doc .ariane a { min-width: 44px; height: 44px; justify-content: center; }
   /* A crumb that gives way keeps room for its chevron and its 44 px link. */
   .haute-doc .ariane .maillon.long:not(.dernier), .haute-doc .ariane .maillon.milieu:not(.dernier) { min-width: calc(44px + 16px); }
+  /* Those floors leave less room than --avant counts: the current title is cut too, after the ancestors, never painted under the buttons. */
+  .haute-doc .ariane .maillon.dernier { flex: 0 1 auto; }
+  .haute-doc .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
   .arbre .item, .arbre .bouton { min-height: 44px; }
 }

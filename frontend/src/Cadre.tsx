@@ -17,7 +17,7 @@ import { TELEPHONE, useMedia } from './cadre/media';
 import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
 import { declarationDe } from './registre';
-import { Bandeau } from './ui';
+import { Bandeau, PageIntrouvable } from './ui';
 import { BarreLecteur } from './ui/barre-lecteur';
 import './cadre.css';
 
@@ -123,7 +123,7 @@ function CadreSurfaceUnivers({ outil, modes, role, surPied }: { outil: string | 
 }
 
 /** The frame outside a universe: the sidebar and the top bar of the home, the systems' spaces, the administration. */
-function CadreHorsUnivers() {
+function CadreHorsUnivers({ refuse = false }: { refuse?: boolean }) {
   const [tiroir, setTiroir] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
   const { bascule } = useVue();
@@ -152,9 +152,7 @@ function CadreHorsUnivers() {
           <Compte />
         </header>
         <Bandeaux />
-        <main className="principal">
-          <Outlet />
-        </main>
+        <main className="principal">{refuse ? <PageIntrouvable /> : <Outlet />}</main>
       </div>
     </div>
   );
@@ -174,7 +172,15 @@ export function Cadre() {
   const [refuse, setRefuse] = useState<string | null>(null);
   const refuseRef = useRef<string | null>(null);
   refuseRef.current = refuse;
-  const signaler = useCallback(() => {
+  // The address whose screen already said « Page introuvable. » under the documents frame, while the universes were still loading: if they
+  // then say the account has no such universe, the outside frame draws the refusal at once instead of mounting the screen again (it would
+  // show « Chargement… » and bring the refusal back).
+  const [refusDedans, setRefusDedans] = useState<string | null>(null);
+  const dedansRef = useRef(dedans);
+  dedansRef.current = dedans;
+  useLayoutEffect(() => setRefusDedans((a) => (a === adresse ? a : null)), [adresse]);
+  const signaler = useCallback((sorte?: 'introuvable') => {
+    if (sorte === 'introuvable' && dedansRef.current) setRefusDedans(adresse);
     if (refuseRef.current !== adresse) changementDeCadre.en = true;
     setRefuse(adresse);
   }, [adresse]);
@@ -188,6 +194,7 @@ export function Cadre() {
     if (modePrecedent.current === modeGM) return;
     modePrecedent.current = modeGM;
     oublierIntrouvable();
+    setRefusDedans(null);
     if (refuseRef.current === null) return;
     changementDeCadre.en = true;
     setRefuse(null);
@@ -216,7 +223,7 @@ export function Cadre() {
             {surface ? <CadreSurfaceUnivers outil={declaration?.outil} modes={declaration?.modes} role={lu?.role} surPied={setPiedSurface} /> : <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} />}
           </FournisseurOuverture>
         ) : (
-          <CadreHorsUnivers />
+          <CadreHorsUnivers refuse={ref !== null && refusDedans === adresse} />
         )}
       </FournisseurRefus>
       {/* Mounted once, whatever the frame: the bar spans the window's foot and survives a move between frames (AD-sons-5). */}
