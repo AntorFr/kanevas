@@ -12,7 +12,7 @@ export const legendeDite = (s: SeanceAccueil): string => (s.jouee_le === null &&
 export function etatDit(s: SeanceAccueil): string {
   switch (s.etat) {
     case 'prete': return 'Prête hors ligne';
-    case 'incomplete': return `Il manque ${pluriel(s.fichiersManquants, 'fichier', 'fichiers')}`;
+    case 'incomplete': return s.fichiersManquants > 0 ? `Il manque ${pluriel(s.fichiersManquants, 'fichier', 'fichiers')}` : 'Il manque ses règles de jeu';
     case 'a_emporter': return 'À emporter pour jouer';
     case 'remontee': return 'Remontée en cours';
     case 'rendue': return 'Rendue au site';

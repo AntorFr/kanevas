@@ -7,7 +7,8 @@ import type { PartieLocale, SeanceLocale } from '../donnees/contrat';
 /**
  * Where a session stands on this device.
  *
- * - `prete`: taken away, every file on the device: it plays without a network. `incomplete`: taken away, files are missing.
+ * - `prete`: taken away, every file on the device, and the page has its rules: it plays without a network. `incomplete`: taken
+ *   away, files or rules are missing (`fichiersManquants`, `sansRegles`).
  * - `a_emporter`: only downloaded. There is no party on it: it is not opened from here.
  * - `remontee`: its upload was asked; this device no longer writes it. `rendue`: the site writes it again. Both still read.
  */
@@ -29,6 +30,8 @@ export interface SeanceAccueil {
   joueurs: JoueurAccueil[];
   etat: EtatSurAppareil;
   fichiersManquants: number;
+  /** This page does not play by the rules of the package: one module at least would refuse its gestures. */
+  sansRegles: boolean;
   /** The lines played here that the site has not received. */
   aRemonter: number;
 }
@@ -49,19 +52,19 @@ export function imageAccueil(paquet: Paquet, scene: string | null): string | nul
 const derniereSoiree = (fil: EtatFil | null): string | null =>
   Object.values(fil?.soirees ?? {}).flatMap((s) => [s.ouverte_le, s.fermee_le]).filter((d) => d !== null).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
 
-/** Where the session stands, from its line on the device and its party. */
-export function etatSurAppareil(locale: SeanceLocale, partie: PartieLocale | null): EtatSurAppareil {
+/** Where the session stands, from its line on the device and its party. `regles`: the page plays by the rules of its package. */
+export function etatSurAppareil(locale: SeanceLocale, partie: PartieLocale | null, regles = true): EtatSurAppareil {
   if (locale.bail === null) return 'a_emporter';
   if (partie?.statut_bail === 'fin_demandee') return 'remontee';
   if (partie !== null && partie.statut_bail !== 'actif') return 'rendue';
-  return locale.medias.presents < locale.medias.attendus ? 'incomplete' : 'prete';
+  return !regles || locale.medias.presents < locale.medias.attendus ? 'incomplete' : 'prete';
 }
 
 /**
  * One session. `fil` is the thread of its party, or of its package while there is none; `null` when it was never opened.
- * `genresJoueurs` are the kinds of participant the players play, as the rules of the tools say.
+ * `genresJoueurs` are the kinds of participant the players play, as the rules of the tools say; `regles`, as `etatSurAppareil`.
  */
-export function seanceAccueil(d: { locale: SeanceLocale; paquet: Paquet; partie: PartieLocale | null; fil: EtatFil | null; genresJoueurs: ReadonlySet<string> }): SeanceAccueil {
+export function seanceAccueil(d: { locale: SeanceLocale; paquet: Paquet; partie: PartieLocale | null; fil: EtatFil | null; genresJoueurs: ReadonlySet<string>; regles?: boolean }): SeanceAccueil {
   const { locale, paquet, partie, fil } = d;
   const scene = paquet.scenes.find((s) => s.cle === fil?.scene);
   const participants = fil
@@ -73,8 +76,9 @@ export function seanceAccueil(d: { locale: SeanceLocale; paquet: Paquet; partie:
     arret: scene ? { rang: scene.position + 1, titre: scene.titre } : null,
     jouee_le: derniereSoiree(fil),
     joueurs: participants.filter((p) => d.genresJoueurs.has(p.genre)).map(({ cle, nom }) => ({ cle, nom })),
-    etat: etatSurAppareil(locale, partie),
+    etat: etatSurAppareil(locale, partie, d.regles),
     fichiersManquants: Math.max(0, locale.medias.attendus - locale.medias.presents),
+    sansRegles: d.regles === false,
     aRemonter: partie?.a_remonter ?? 0,
   };
 }
