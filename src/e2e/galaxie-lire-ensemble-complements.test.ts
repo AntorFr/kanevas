@@ -112,7 +112,7 @@ const adresse = (m: Monde, suite = '') => `/univers/${m.uid}/outils/swn/galaxie/
 async function ouvrir(page: Any, m: Monde, voyage = false): Promise<void> {
   // AD-modes-3: the travel bar (the one « Trajet » component) is mounted in « Voyage » only.
   await page.goto(adresse(m) + (voyage ? '?mode=voyage' : ''));
-  await page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   await page.getByRole('button', { name: 'Port-Sel' }).waitFor();
 }
 const trajetBloc = (page: Any) => page.getByRole('toolbar', { name: 'Trajet' });
@@ -149,7 +149,7 @@ test('E-21 : toucher un système généré ouvre « Système non défini » avec
   assert.ok(gen, 'un système généré est visible à l’ouverture');
   await page.touchscreen.tap(gen[0], gen[1]);
   await page.getByText('Système non défini').waitFor();
-  const t = ((await page.locator('main').innerText()) as string).replace(/\n+/g, ' ');
+  const t = ((await page.locator('body').innerText()) as string).replace(/\n+/g, ' ');
   // carte-allure: the sub line reads « hexagone q, r · N cases de <référence> »
   const mm = /hexagone (-?\d+), (-?\d+)/.exec(t);
   assert.ok(mm, `coordonnées affichées : ${t}`);
@@ -187,7 +187,7 @@ test('E-21 : toucher un hexagone vide ne sélectionne rien', opts, async () => {
   assert.ok(cible, 'un point de la carte loin de tout système');
   await page.touchscreen.tap(cible![0], cible![1]);
   await deuxFrames(page);
-  const t = (await page.locator('main').innerText()) as string;
+  const t = (await page.locator('body').innerText()) as string;
   assert.ok(!t.includes('Système non défini'));
   assert.equal(await page.getByRole('button', { name: 'Trajet depuis ici' }).count(), 0);
   assert.ok(!page.url().includes('systeme='));
@@ -267,7 +267,7 @@ test('E-21 : un nom de 80 caractères est tronqué sur la carte et entier dans l
   // carte-allure: the name catches no pointer, the star is the target
   await page.getByRole('button', { name: /^Vael-abc/ }).locator('.gx-point').tap();
   await page.getByRole('button', { name: 'Trajet depuis ici' }).waitFor();
-  const panneau = ((await page.locator('main').innerText()) as string).replace(/\n/g, '');
+  const panneau = ((await page.locator('body').innerText()) as string).replace(/\n/g, '');
   assert.ok(panneau.includes(nom), 'le nom entier dans le panneau');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'pas de débordement horizontal à 390 px');
   await page.screenshot({ path: '/tmp/shots/galaxie-nom-80-390.png' });
@@ -283,13 +283,13 @@ test('E-21 recherche : « hesp » (casse et fin de nom) trouve « Hesper », le 
   await champ.fill('H');
   await deuxFrames(page);
   assert.equal(await page.getByRole('button', { name: 'Hesper', exact: true }).count(), 1, 'seul le bouton de la carte porte ce nom');
-  assert.ok(!((await page.locator('main').innerText()) as string).includes('Aucun système ne correspond.'), 'sous 2 caractères : rien du tout');
+  assert.ok(!((await page.locator('body').innerText()) as string).includes('Aucun système ne correspond.'), 'sous 2 caractères : rien du tout');
   await champ.fill('hesp');
   const resultat = page.getByRole('button', { name: 'Hesper', exact: true }).nth(1);
   await resultat.waitFor();
   await resultat.click();
   await page.getByRole('button', { name: 'Trajet depuis ici' }).waitFor();
-  const t = (await page.locator('main').innerText()) as string;
+  const t = (await page.locator('body').innerText()) as string;
   assert.match(t, /Hesper/);
   // hex distance of Hesper (1, 5) from Port-Sel (0, 0) = (1 + 5 + 6) / 2 = 6
   assert.match(t, /6 cases de Port-Sel/);
@@ -308,7 +308,7 @@ test('E-21 trajet, portée : portée 1, moteur 2, Port-Sel vers Vael : « Aucun 
   await page.getByRole('button', { name: 'Calculer' }).click();
   await rep;
   await page.getByText('Aucun trajet avec ce moteur.').waitFor();
-  assert.ok(!((await page.locator('main').innerText()) as string).includes('cases ·'));
+  assert.ok(!((await page.locator('body').innerText()) as string).includes('cases ·'));
   await page.screenshot({ path: '/tmp/shots/galaxie-aucun-trajet-390.png' });
   // moteur 6 : portée d’une étape 7, the result appears, then « Effacer » clears it
   await page.getByLabel('Moteur').selectOption('6');
@@ -348,7 +348,7 @@ test('E-21 état « chargement » : « Chargement de la carte… » tant que les
   await page.getByText('Chargement de la carte…').waitFor();
   await page.screenshot({ path: '/tmp/shots/galaxie-chargement-390.png' });
   await page.getByRole('button', { name: 'Port-Sel' }).waitFor();
-  assert.ok(!((await page.locator('main').innerText()) as string).includes('Chargement de la carte…'));
+  assert.ok(!((await page.locator('body').innerText()) as string).includes('Chargement de la carte…'));
   await s.ctx.close();
 });
 

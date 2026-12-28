@@ -8,7 +8,8 @@ import type { DescriptionOutil, PropsOutil } from '../outils/types';
 import { ligneDeOutil, modesDeOutil, natureDeOutil } from '../outils/declaration';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
-import { Refus } from '../cadre/refus';
+import { etatDeLEntree, oublierModeJoueurDeLEntree } from '../cadre/retour';
+import { Refus, RetenirIntrouvable, useIntrouvableRetenu } from '../cadre/refus';
 import { Bouton, Chargement, ErreurChargement, PageIntrouvable } from '../ui';
 
 type Etat =
@@ -25,11 +26,27 @@ type Etat =
 export function OutilEcran() {
   const { id, module, outil, cible, astre } = useParams();
   // The address itself restarts the read: a system's inside shares `cible` with its galaxy (E-23).
-  const { pathname } = useLocation();
+  const { pathname, key: cleEntree } = useLocation();
   const cle = `${module}/${outil}`;
   const [univers] = useCharge<UniversListe>(`/api/univers/${id}`);
   const mj = univers.etat === 'ok' && univers.valeur.role === 'mj';
   const mode = useBasculeMode(mj);
+  // The entry says the surface was left in Player mode (AD-cartes-rendu-6): the GM's mode is set back before the first read.
+  const { mode: modeChoisi, setMode } = useVue();
+  // Read from `history.state`, not the router's location: leaving Player mode rewrites it without the router seeing it.
+  const [joueurAPoser, setJoueurAPoser] = useState(
+    () => etatDeLEntree((window.history.state as { usr?: unknown } | null)?.usr, cleEntree)?.modeJoueur === true,
+  );
+  const modeAvant = useRef(modeChoisi);
+  useEffect(() => {
+    if (modeAvant.current === 'joueur' && modeChoisi === 'mj') oublierModeJoueurDeLEntree(cleEntree);
+    modeAvant.current = modeChoisi;
+  }, [modeChoisi, cleEntree]);
+  useEffect(() => {
+    if (!joueurAPoser || univers.etat === 'chargement') return;
+    if (mj) setMode('joueur');
+    setJoueurAPoser(false);
+  }, [joueurAPoser, univers.etat, mj, setMode]);
   const suffixe = mj && mode === 'joueur' ? '?mode=joueur' : '';
   const [etat, setEtat] = useState<Etat>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
@@ -42,7 +59,7 @@ export function OutilEcran() {
   useEffect(() => {
     if (!client) return setEtat({ k: 'introuvable' });
     // Wait for the role: the mode of a GM must be known before the first request.
-    if (univers.etat === 'chargement') return;
+    if (univers.etat === 'chargement' || joueurAPoser) return;
     let actif = true;
     const ici = `${id}|${cle}|${cible ?? ''}|${pathname}`;
     const memeEcran = derniere.current === ici;
@@ -64,15 +81,24 @@ export function OutilEcran() {
     return () => {
       actif = false;
     };
-  }, [id, cle, cible, pathname, suffixe, essai, univers.etat, universNum]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, cle, cible, pathname, suffixe, essai, univers.etat, universNum, joueurAPoser]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useTitreAriane(etat.k === 'ok' ? etat.description.libelle : undefined, 'Outils');
+  // A tool opened on a target (a galaxy, a system) gives the crumb its own title: the parent's effect would run after and win.
+  useTitreAriane(etat.k === 'ok' && cible === undefined ? etat.description.libelle : undefined, 'Outils');
+  // The Mode is part of the address here: the toggle reads again what was not found in the other one.
+  const adresse = `${pathname}|${useVue().mode}`;
+  const dejaIntrouvable = useIntrouvableRetenu(adresse);
 
-  if (etat.k === 'introuvable') return <PageIntrouvable />;
+  if (dejaIntrouvable) return <PageIntrouvable />;
+  if (etat.k === 'introuvable') return <RetenirIntrouvable adresse={adresse}><PageIntrouvable /></RetenirIntrouvable>;
   if (etat.k === 'mode-joueur') return <><Refus /><CarteCachee /></>;
   if (etat.k === 'erreur') return <><Refus /><ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} /></>;
   if (etat.k === 'chargement') return <Chargement texte="Chargement de l'outil…" />;
-  return <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
+  return (
+    <RetenirIntrouvable adresse={adresse}>
+      <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />
+    </RetenirIntrouvable>
+  );
 }
 
 /** Player mode on a map the players cannot see (E-11's notice, shared). */

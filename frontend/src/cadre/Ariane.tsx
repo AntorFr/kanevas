@@ -10,6 +10,7 @@ import { useSysteme } from '../systeme-contexte';
 import { iconeDuType, useTypes } from '../types-contexte';
 import { Menu } from '../ui';
 import { maillons, pageDeSysteme } from './ariane';
+import { retourDeEntree } from './retour';
 
 /** Phone width (docs/ecrans.md, E-9 header): the trail folds its ancestors into the « … » menu. */
 const TELEPHONE_ARIANE = '(max-width: 480px)';
@@ -29,7 +30,9 @@ function useTelephoneAriane(): boolean {
 /** The breadcrumb. Inside a universe the universe's crumb is not drawn: the universe is the button of the bar. */
 export function Ariane({ outil }: { outil?: string }) {
   const telephone = useTelephoneAriane();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  // « Retour à … » takes the trail's room: two ancestors or more then fold as they do on a phone.
+  const retour = retourDeEntree(state, pathname) !== null;
   const { univers } = useUnivers();
   const moi = useMoi();
   const { titre, section, ancetres, bascule } = useVue();
@@ -44,7 +47,7 @@ export function Ariane({ outil }: { outil?: string }) {
   const lore = lignesArbre(types).filter((l) => l.section === 'Lore');
   const { systeme } = useSysteme();
   const pageSysteme = pageDeSysteme(pathname, systeme);
-  const complet = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined, moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN));
+  const complet = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone || (retour && (ancetres?.length ?? 0) >= 2), bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined, moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN));
   // The folding rules were written on the list that opens with the universe: its place is kept in the count.
   const decalage = dedans && complet[0]?.sceau ? 1 : 0;
   const sansUnivers = complet.slice(decalage);

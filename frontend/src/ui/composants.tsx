@@ -1,5 +1,5 @@
 import { ChevronDown, CircleAlert, Eye, Lock, PenLine, WifiOff, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 
 import { useConnexionPerdue } from '../api';
 import type { Role } from '../types';
@@ -11,8 +11,8 @@ function useInactif(disabled?: boolean, enCours?: boolean, ecrit?: boolean): boo
 }
 
 type PropsBouton = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** Visual role: neutral by default; `fantome` has no background; `mj` is the GM's amber (a writing gesture of the GM). */
-  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj';
+  /** Visual role: neutral by default; `fantome` has no background; `appuye` is a two-state command (give it `aria-pressed`); `mj` is the GM's amber (a writing gesture of the GM). */
+  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj' | 'appuye';
   petit?: boolean;
   /** Request in flight: label becomes « … », a second trigger is ignored. */
   enCours?: boolean;
@@ -67,6 +67,7 @@ export function BoutonIcone({
   /** Floating variant: a 44 px round button over an image (the film strip's arrows). */
   flottante?: boolean;
   ecrit?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const inactif = useInactif(disabled, false, ecrit);
   return (

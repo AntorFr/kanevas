@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-cometes';
 const O = { q: 90, r: 91 };
@@ -25,7 +26,7 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
     const c = await connecte(browser, srv.base, 'Antor');
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(lien());
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await c.page.waitForFunction(() => (window as Any).__carteSysteme?.()?.pret === true, undefined, { timeout: 30000 });
     await c.page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
     return c;
@@ -114,7 +115,9 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
     const db = new Database(dbPath);
     try { db.prepare("UPDATE swn_astres SET orbite = 3 WHERE cle = 'comete'").run(); } finally { db.close(); }
     try {
-      const { page, ctx } = await ouvrir(1280, 800);
+      // an odd height: the comet's centre falls on a half pixel, where the sampled blocks sit on the filament's axis (they are
+      // sensitive to that parity, and the map now takes the whole window)
+      const { page, ctx } = await ouvrir(1280, 799);
       await attendre(page, 'data-queue-comete', 'comete');
       await page.locator('.cs-corps[data-cle="p1"]').click(); // the gold line is not the thing read here
       // nor the dashed trajectory, which runs beside the tail
