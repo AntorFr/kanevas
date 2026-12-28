@@ -242,37 +242,16 @@ test('changer une arme de la fiche : elle garde sa place, son état et son bonus
   assert.deepEqual(lu(p), avant);
 });
 
-test('ce qui est changé des chiffres et des armes se propose au report, dit par une phrase qui suit ce qu’il en est devenu', () => {
+test('changer un chiffre ou une arme ne laisse aucune action au report : c’est la fiche qui se compare ; garder un vaisseau en laisse une', () => {
   const p = seance({ [B]: { source: null } });
-  const action = (c: object): Record<string, unknown> | null => {
-    const d = p.ligne(p.jouer(c)).entree.durables;
-    if (d === undefined) return null;
-    assert.equal(d.length, 1);
-    assert.ok(vaisseau.durables![d[0]!.action.type as string]!.schema.safeParse(d[0]!.action).success);
-    return d[0]!.action;
-  };
-  const chiffre = action(geste('regler', { ca: 17, armure: 4, pv_max: 36, pc_max: 6 }))!;
-  assert.deepEqual(chiffre, { type: 'regler_fiche', valeurs: { ca: 17, pv_max: 36 } }, 'ni ce qui est déjà à la fiche, ni un équipage de joueurs');
-  assert.equal(direDurable(lu(p), chiffre), '« Le Héron » : CA 17, coque au plus 36. Modifier sa conception');
-  p.jouer(geste('regler', { ca: 18 }));
-  assert.equal(direDurable(lu(p), chiffre), '« Le Héron » : CA 17 (depuis : 18), coque au plus 36. Modifier sa conception');
-  assert.equal(action(geste('regler', { ca: null })), null, 'revenir à la fiche ne lui demande rien');
-  const mante = action(geste('regler', { competence: 3, bonus: { 'lance-a-ions': 7 } }, M))!;
-  assert.equal(direDurable(lu(p, M), mante), '« La Mante » : compétence 3, Lance à ions +7 pour toucher. Modifier sa fiche de combat');
-  const lance = action(geste('arme_poser', { id: 'lance-a-ions', nom: 'Lance lourde', degats: '4d6', perforant: 12, traits: ['peu_maniable'] }, M))!;
-  assert.equal(direDurable(lu(p, M), lance), '« La Mante » : arme changée, Lance lourde (4d6, perforant 12, peu maniable). Modifier sa fiche de combat');
-  const harpon = action(geste('arme_poser', { nom: 'Harpon', degats: '1d8' }, M))!;
-  assert.equal(action(geste('arme', { id: harpon.id as string, garde: false }, M)), null, 'une arme posée à la table n’est pas à la fiche');
-  assert.match(direDurable(lu(p, M), harpon), /arme en plus, Harpon \(1d8\), mise de côté depuis\./);
-  const otee = action(geste('arme', { id: 'lance-a-ions', garde: false }, M))!;
-  assert.match(direDurable(lu(p, M), otee), /arme en moins, Lance lourde\. /);
-  p.jouer(geste('comme_au_depart', {}, M));
-  assert.match(direDurable(lu(p, M), harpon), /retirée depuis/);
-  assert.match(direDurable(lu(p, M), lance), /changée depuis/);
-  assert.match(direDurable(lu(p, M), otee), /remise depuis/);
-  assert.equal(action(geste('regler', { ca: 9 }, B)), null, 'un vaisseau improvisé n’a pas de fiche');
-  const long = action(geste('arme_poser', { nom: 'x'.repeat(120), degats: '2d6', traits: ['peu_maniable'], bonus: 2 }, M))!;
-  assert.ok(direDurable({ ...lu(p, M), nom: 'n'.repeat(200) }, long).length <= 200);
+  const actions = (c: object) => (p.ligne(p.jouer(c)).entree.durables ?? []).map((d) => d.action);
+  assert.deepEqual([
+    actions(geste('regler', { ca: 17, pv_max: 36 })), actions(geste('arme_poser', { nom: 'Harpon', degats: '1d8' }, M)), actions(geste('arme', { id: 'lance-a-ions', garde: false }, M)),
+  ], [[], [], []]);
+  const [creer] = actions(geste('garder', {}, B));
+  assert.ok(vaisseau.durables!.creer_fiche!.schema.safeParse(creer).success);
+  assert.equal(direDurable(lu(p, B), creer!), 'Créer la fiche de combat de « Le Butor »');
+  assert.notEqual(direDurable(lu(p, B), creer!, true), direDurable(lu(p, B), creer!), 'annulée dans la séance, elle se dit autrement');
   assert.match(direDurable(lu(p, M), { type: 'change_de_mains', de: 'ennemi', vers: 'joueurs' }), /change de mains : aux joueurs/);
 });
 

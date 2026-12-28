@@ -6,9 +6,9 @@ import { test } from 'node:test';
 
 import type { ChoixReport, ParticipantAReporter } from '../../outils/table/seance/contrat.js';
 import { appliquerEcart, type Ecart } from '../../outils/table/seance/ecarts.js';
-import { COMBATS_RESOLUS_EXEMPLE } from '../../outils/swn/seance/exemples/seance-exemple.js';
+import { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE } from '../../outils/swn/seance/exemples/seance-exemple.js';
 import { DURABLE_INTACT, ecartCoque, vaisseau, type DurableVaisseau, type EtatVaisseau } from '../../outils/swn/seance/vaisseau.js';
-import type { CombatLu, LireCombats } from './table-vaisseaux.js';
+import type { CombatEcrit, CombatLu, FichesCombat, LireCombats } from './table-vaisseaux.js';
 
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
@@ -62,8 +62,13 @@ const plier = (etat: EtatVaisseau, ecarts: readonly Ecart[]): EtatVaisseau => ec
 }, etat);
 const aReporter = (etat: EtatVaisseau, durables: ParticipantAReporter['durables'] = []): ParticipantAReporter =>
   ({ cle: 'vaisseau.essai', genre: 'swn/vaisseau', source: etat.source?.cle ?? null, espace, etat, durables });
-const proposer = (m: Monde, p: ParticipantAReporter) => T.proposerReportVaisseau(m.db, A(m.antor), m.u1, p);
-const reporter = (m: Monde, p: ParticipantAReporter, choix: ChoixReport[]) => T.reporterVaisseau(m.db, A(m.antor), m.u1, p, choix, LE);
+/** The combat sheets of this world, read only: what a report writes on them is in `src/outils/swn/seance/report-combat.test.ts`. */
+const fichesDe = (m: Monde): FichesCombat => ({
+  lire: (db, acteur, u, cles) => ({ combats: m.lire(db, acteur, u, cles).combats.map((c): CombatEcrit => ({ ...c, donnees: FICHES_COMBAT_EXEMPLE[c.cle]?.donnees ?? FICHES_COMBAT_EXEMPLE['le-butor']!.donnees })) }),
+  ecrire: () => assert.fail('aucune fiche de combat à écrire'), creer: () => assert.fail('aucune fiche de combat à créer'),
+});
+const proposer = (m: Monde, p: ParticipantAReporter) => T.proposerReportVaisseau(m.db, A(m.antor), m.u1, p, fichesDe(m));
+const reporter = (m: Monde, p: ParticipantAReporter, choix: ChoixReport[]) => T.reporterVaisseau(m.db, A(m.antor), m.u1, p, choix, LE, fichesDe(m));
 const champ = (chemin: string, choix: 'seance' | 'fiche' | 'difference'): ChoixReport => ({ v: 1, sorte: 'champ', chemin, choix });
 const lireEtat = (m: Monde) => T.lireEtatVaisseau(m.db, A(m.antor), m.u1, 'le-colibri');
 const poserEtat = (m: Monde, etat: DurableVaisseau, version: number | null) => T.poserEtatVaisseau(m.db, A(m.antor), m.u1, 'le-colibri', etat, version, LE);
@@ -113,7 +118,7 @@ test('le report : la séance écrit la fiche, un second report ne propose plus r
   const m = monde();
   let e = enSeance(m, 'le-colibri', [ecartCoque(espace, -7)]);
   const lignes = proposer(m, aReporter(e)).filter((l) => l.sorte === 'champ' && l.proposition !== 'rien');
-  assert.deepEqual(lignes, [{ sorte: 'champ', chemin: '/coque/pv', libelle: 'Coque', repere: { seance: 20, fiche: 20 }, seance: 13, fiche: 20, proposition: 'ecrire', difference: 13 }]);
+  assert.deepEqual(lignes, [{ sorte: 'champ', chemin: '/coque/pv', libelle: 'Coque', repere: { seance: 20, fiche: 20 }, seance: 13, fiche: 20, proposition: 'ecrire', difference: 13, attend: true }]);
   const r = reporter(m, aReporter(e), [champ('/coque/pv', 'seance')]);
   assert.deepEqual(lireEtat(m), { etat: { ...DURABLE_INTACT, pv: 13 }, version: 1 });
   e = plier(e, r.ecarts);
@@ -147,10 +152,8 @@ test('le report : les actions durables se listent, se cochent, et un choix qui n
   const p = aReporter(enSeance(m, 'le-butor', [ecartCoque(espace, -2)]), [durable(3, 'a_faire'), durable(4, 'fait'), durable(5, 'a_defaire')]);
   const lignes = proposer(m, p);
   assert.deepEqual(lignes.map((l) => (l.sorte === 'durable' ? [l.entree, l.statut, l.jouable, l.libelle] : l)), [
-    ['srv.3', 'a_faire', false, 'Créer la fiche de combat de « Le Butor »'], ['srv.5', 'a_defaire', false, 'Créer la fiche de combat de « Le Butor »'],
-  ]);
-  const retouche = proposer(m, aReporter(enSeance(m, 'le-butor'), [durable(6, 'a_faire', { type: 'regler_fiche', valeurs: { ca: 17 } })]))[0]!;
-  assert.match(retouche.sorte === 'durable' ? retouche.libelle : '', /^« Le Butor » : CA 17 .*Modifier sa fiche de combat$/, 'une retouche des chiffres se dit pour ce qu\'elle est');
+    ['srv.3', 'a_faire', false, 'Créer la fiche de combat de « Le Butor »'], ['srv.5', 'a_defaire', false, 'Annulé dans la séance : la fiche de combat créée pour « Le Butor » est à supprimer du catalogue'],
+  ], 'ce vaisseau a déjà sa fiche : elle ne se crée pas une seconde fois');
   const choisir = (n: number, statut: 'fait' | 'ecarte' | 'defait'): ChoixReport => ({ v: 1, sorte: 'durable', entree: `srv.${n}`, n: 1, statut });
   assert.deepEqual(reporter(m, p, [choisir(3, 'ecarte'), choisir(5, 'defait')]), {
     ecarts: [], durables: [{ entree: 'srv.3', n: 1, statut: 'ecarte', resultat: null }, { entree: 'srv.5', n: 1, statut: 'defait', resultat: null }],
@@ -166,8 +169,8 @@ test('les droits : le MJ de l\'univers seul ; ailleurs l\'univers n\'existe pas'
   const m = monde();
   const p = aReporter(enSeance(m, 'le-colibri'));
   const portes: ((a: ReturnType<typeof A>) => unknown)[] = [
-    (a) => T.amorcerVaisseau(m.db, a, m.u1, 'le-colibri', m.lire), (a) => T.reserveVaisseaux(m.db, a, m.u1, m.lire), (a) => T.proposerReportVaisseau(m.db, a, m.u1, p),
-    (a) => T.reporterVaisseau(m.db, a, m.u1, p, [champ('/coque/pv', 'seance')]), (a) => T.lireEtatVaisseau(m.db, a, m.u1, 'le-colibri'),
+    (a) => T.amorcerVaisseau(m.db, a, m.u1, 'le-colibri', m.lire), (a) => T.reserveVaisseaux(m.db, a, m.u1, m.lire), (a) => T.proposerReportVaisseau(m.db, a, m.u1, p, fichesDe(m)),
+    (a) => T.reporterVaisseau(m.db, a, m.u1, p, [champ('/coque/pv', 'seance')], LE, fichesDe(m)), (a) => T.lireEtatVaisseau(m.db, a, m.u1, 'le-colibri'),
     (a) => T.poserEtatVaisseau(m.db, a, m.u1, 'le-colibri', DURABLE_INTACT, null),
   ];
   for (const porte of portes) {

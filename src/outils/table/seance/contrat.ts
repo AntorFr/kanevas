@@ -453,7 +453,8 @@ export const schemaDurableAReporter = z.strictObject({
  * actions of the entries that still count.
  *
  * `source` is `null` for an improvised participant (§ 4.6, § 6.5): it has no sheet to compare with, so its report returns
- * `durable` lines ONLY (the action `creer_fiche` that proposes to make it a sheet), never a `champ` line.
+ * `durable` lines ONLY (the action `creer_fiche` that proposes to make it a sheet), never a `champ` line, until that action was
+ * reported: the state of the entity then names the sheet that was made.
  */
 export const schemaParticipantAReporter = z.strictObject({
   cle: schemaCleParticipant,
@@ -479,6 +480,9 @@ export const CHOIX_CHAMP_REPORT = ['seance', 'fiche', 'difference'] as const;
  *   choice of a conflict would write.
  * - `durable`: a durable action. `jouable` says the tool can play it itself; otherwise the GM does it by hand or sets it aside.
  *
+ * `attend` says that the line is never chosen in advance, on any screen: the GM ticks it himself, one by one. The tool lays it;
+ * a ship has it on everything its report would write.
+ *
  * `libelle` is the text the GM reads.
  */
 export const schemaLigneReport = z.discriminatedUnion('sorte', [
@@ -491,6 +495,7 @@ export const schemaLigneReport = z.discriminatedUnion('sorte', [
     fiche: z.unknown(),
     proposition: z.enum(PROPOSITIONS_REPORT),
     difference: z.unknown().optional(),
+    attend: z.literal(true).optional(),
   }),
   z.strictObject({
     sorte: z.literal('durable'),
@@ -500,6 +505,7 @@ export const schemaLigneReport = z.discriminatedUnion('sorte', [
     statut: z.enum(STATUTS_DURABLE),
     action: z.record(z.string(), z.unknown()),
     jouable: z.boolean(),
+    attend: z.literal(true).optional(),
   }),
 ]);
 /** One line the report shows the GM (§ 4.5). */

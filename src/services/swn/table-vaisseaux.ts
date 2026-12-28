@@ -1,9 +1,11 @@
 import type { Db } from '../../db/db.js';
 import type { ChoixReport, LigneReport, ParticipantAReporter, ResultatReport } from '../../outils/table/seance/contrat.js';
-import type { AjustementsCombat, CombatResolu } from '../../outils/swn/seance/types-combat.js';
+import type { Ecart } from '../../outils/table/seance/ecarts.js';
+import { appliquerFiche, estDeLaFiche, ficheDeVaisseau, lignesFiche, type FicheAReporter } from '../../outils/swn/seance/report-vaisseau.js';
+import type { AjustementsCombat, CombatResolu, FicheCombat } from '../../outils/swn/seance/types-combat.js';
 import {
   DURABLE_INTACT, FORME_DURABLE, MODULE_VAISSEAU, appliquerReport, direDurable, lignesReport, schemaDurableVaisseau, vaisseau,
-  type AmorceVaisseau, type DurableVaisseau, type EtatVaisseau,
+  type AmorceVaisseau, type DurableVaisseau, type EtatVaisseau, type SourceVaisseau,
 } from '../../outils/swn/seance/vaisseau.js';
 import { resoudreFiche } from '../cles.js';
 import { exigerMJ } from '../droits.js';
@@ -14,13 +16,29 @@ import type { Acteur } from '../types.js';
 // `swn/vaisseau` that the contribution of `swn/seance` calls, and the only SQL on two tables (AD-2):
 // `swn_vaisseaux_etat`, what a ship keeps from one session to the next, written by the REPORT and never by a command of play;
 // `swn_seance_retraits`, the elements of the tool's catalogue a universe withdraws, whatever their nature.
-// This file resolves no combat sheet: whoever reads them (`lireCombats`) is handed in. It is thus free of the designs, and the
+// This file resolves no combat sheet: whoever reads and writes them (`lireCombats`, `FichesCombat`) is handed in. It is thus free of the designs, and the
 // declaration of the tool may import it. All of it is the GM's: a ship starts and is reported with its whole sheet.
 
 /** What this file needs of a combat sheet read with its figures; `combat` is `null` when its hull has none. */
 export interface CombatLu { cle: string; nom: string; version: number; combat: CombatResolu | null }
 /** Reads combat sheets with their figures, with the rights of the actor: those named, or all of them. `lireCombats` is one. */
 export type LireCombats = (db: Db, acteur: Acteur, universId: number, cles?: readonly string[]) => { combats: readonly CombatLu[] };
+
+/** A combat sheet with what is written on it, for the report. */
+export interface CombatEcrit extends CombatLu { donnees: FicheCombat; sans_ajustements?: CombatResolu }
+/** The combat sheets as the report needs them: read, written over the version read, or made. `ecriture-combat.ts` is it. */
+export interface FichesCombat {
+  lire(db: Db, acteur: Acteur, universId: number, cles: readonly string[]): { combats: readonly CombatEcrit[] };
+  ecrire(db: Db, acteur: Acteur, universId: number, lue: { cle: string; nom: string; version: number }, donnees: FicheCombat): CombatEcrit;
+  creer(db: Db, acteur: Acteur, universId: number, nom: string, donnees: FicheCombat): CombatEcrit;
+}
+let branchees: FichesCombat | undefined;
+/** Hands over the combat sheets, once the application is up (a cycle, see above): the routes of the tool do it. */
+export function brancherFichesCombat(fiches: FichesCombat): void { branchees = fiches; }
+function fichesBranchees(): FichesCombat {
+  if (!branchees) throw new Error('The combat sheets are not laid: call brancherFichesCombat first.');
+  return branchees;
+}
 
 function garde(db: Db, acteur: Acteur, universId: number): void {
   exigerMJ(db, universId, acteur.compteId);
@@ -133,44 +151,87 @@ function ficheDuReport(db: Db, universId: number, e: EtatVaisseau): number | nul
   return id == null ? null : resoudreFiche(db, universId, String(id))?.id ?? null;
 }
 
-/** What the report shows of a ship: its fields against its durable state, then the actions still to do, which the GM does by hand. */
-export function proposerReportVaisseau(db: Db, acteur: Acteur, universId: number, p: ParticipantAReporter): LigneReport[] {
+/** The combat sheet this ship came from, `null` for an improvised one, and for a sheet that is gone or has no figure any more. */
+function ficheCombat(db: Db, acteur: Acteur, universId: number, e: EtatVaisseau, fiches: FichesCombat): { lu: CombatEcrit; f: FicheAReporter } | null {
+  if (e.source === null) return null;
+  const lu = fiches.lire(db, acteur, universId, [e.source.cle]).combats.find((c) => c.cle === e.source!.cle);
+  if (!lu || lu.combat === null) return null;
+  return { lu, f: { donnees: lu.donnees, combat: lu.combat, ...(lu.sans_ajustements === undefined ? {} : { sansAjustements: lu.sans_ajustements }) } };
+}
+/** Whether the report writes this action itself: the combat sheet of a ship that has none. The others are the GM's to do. */
+const jouable = (e: EtatVaisseau, d: ParticipantAReporter['durables'][number]): boolean => d.action.type === 'creer_fiche' && d.statut === 'a_faire' && e.source === null;
+
+/**
+ * What the report shows of a ship: its figures and its weapons against its combat sheet, its wounds against its durable state, then
+ * the actions still to do. Nothing of it that would be written is chosen in advance (`attend`): the GM ticks each one.
+ */
+export function proposerReportVaisseau(db: Db, acteur: Acteur, universId: number, p: ParticipantAReporter, fiches: FichesCombat = fichesBranchees()): LigneReport[] {
   garde(db, acteur, universId);
   const e = etatDe(p);
   const fiche = ficheDuReport(db, universId, e);
+  const combat = ficheCombat(db, acteur, universId, e, fiches);
   return [
-    ...(fiche === null ? [] : lignesReport(e, lireLigne(db, universId, fiche).etat)),
-    ...p.durables.filter((d) => d.statut === 'a_faire' || d.statut === 'a_defaire')
-      .map((d): LigneReport => ({ sorte: 'durable', entree: d.entree, n: d.n, libelle: direDurable(e, d.action), statut: d.statut, action: d.action, jouable: false })),
+    ...(combat === null ? [] : lignesFiche(e, combat.f)),
+    ...(fiche === null ? [] : lignesReport(e, lireLigne(db, universId, fiche).etat)
+      .map((l): LigneReport => (l.proposition === 'ecrire' || l.proposition === 'conflit' ? { ...l, attend: true } : l))),
+    ...p.durables.filter((d) => d.statut === 'a_faire' || d.statut === 'a_defaire').map((d): LigneReport => ({
+      sorte: 'durable', entree: d.entree, n: d.n, libelle: direDurable(e, d.action, d.statut === 'a_defaire'), statut: d.statut, action: d.action,
+      ...(jouable(e, d) ? { jouable: true, attend: true } : { jouable: false }),
+    })),
   ];
 }
 
 /**
- * Writes the choices of the GM on the durable state and gives back the deltas that move the markers. The comparison is made anew
- * on what the sheet is worth NOW. The caller files the entry in the same transaction; alone, this one is whole or nothing.
+ * Writes the choices of the GM, on the combat sheet and on the durable state, and gives back the deltas that move the markers. The
+ * comparison is made anew on what the sheets are worth NOW. The caller files the entry in the same transaction; alone, this one is
+ * whole or nothing.
  */
 export function reporterVaisseau(
-  db: Db, acteur: Acteur, universId: number, p: ParticipantAReporter, choix: readonly ChoixReport[], maintenant: Date = new Date(),
+  db: Db, acteur: Acteur, universId: number, p: ParticipantAReporter, choix: readonly ChoixReport[], maintenant: Date = new Date(), fiches: FichesCombat = fichesBranchees(),
 ): ResultatReport {
   garde(db, acteur, universId);
   const e = etatDe(p);
   const invalide = (champ: string): ErreurService => new ErreurService('invalide', 'Ce choix ne vaut pas pour ce vaisseau.', 'choix_invalide', champ);
   const champs = choix.filter((c) => c.sorte === 'champ');
-  const durables = choix.filter((c) => c.sorte === 'durable').map((c) => {
+  const [surFiche, surEtat] = [champs.filter((c) => estDeLaFiche(c.chemin)), champs.filter((c) => !estDeLaFiche(c.chemin))];
+  const actions = choix.filter((c) => c.sorte === 'durable').map((c) => {
     const d = p.durables.find((x) => x.entree === c.entree && x.n === c.n);
     // Undone is only for what was done and whose entry no longer counts; done and set aside, for what is still to do.
     if (!d || (c.statut === 'defait' ? d.statut !== 'a_defaire' : d.statut !== 'a_faire')) throw invalide(`${c.entree}/${c.n}`);
-    return { entree: c.entree, n: c.n, statut: c.statut, resultat: null };
+    return { c, creer: c.statut === 'fait' && jouable(e, d) };
   });
-  if (champs.length === 0) return { ecarts: [], durables };
-  return db.transaction(() => {
-    const fiche = ficheDuReport(db, universId, e);
-    if (fiche === null) throw invalide(champs[0]!.chemin);
-    const avant = lireLigne(db, universId, fiche);
-    const r = appliquerReport(e, p.espace, avant.etat, champs);
-    if ('invalide' in r) throw invalide(r.invalide);
-    if (JSON.stringify(r.durable) !== JSON.stringify(avant.etat)) ecrireLigne(db, universId, fiche, r.durable, avant.version, maintenant);
-    return { ecarts: r.ecarts, durables };
+  return db.transaction((): ResultatReport => {
+    const ecarts: Ecart[] = [];
+    if (surFiche.length > 0) {
+      const lue = ficheCombat(db, acteur, universId, e, fiches);
+      if (lue === null) throw invalide(surFiche[0]!.chemin);
+      const r = appliquerFiche(e, p.espace, lue.f, surFiche);
+      if ('invalide' in r) throw invalide(r.invalide);
+      if (r.donnees !== null) fiches.ecrire(db, acteur, universId, lue.lu, r.donnees);
+      ecarts.push(...r.ecarts);
+    }
+    if (surEtat.length > 0) {
+      const fiche = ficheDuReport(db, universId, e);
+      if (fiche === null) throw invalide(surEtat[0]!.chemin);
+      const avant = lireLigne(db, universId, fiche);
+      const r = appliquerReport(e, p.espace, avant.etat, surEtat);
+      if ('invalide' in r) throw invalide(r.invalide);
+      ecarts.push(...r.ecarts);
+      if (JSON.stringify(r.durable) !== JSON.stringify(avant.etat)) {
+        const version = ecrireLigne(db, universId, fiche, r.durable, avant.version, maintenant);
+        // The session follows its own write; a state someone else wrote since stays a change to take.
+        if (e.source!.version_etat === avant.version) ecarts.push({ espace: p.espace, chemin: '/source/version_etat', g: 'valeur', apres: version });
+      }
+    }
+    // Asked twice in the session, an improvised ship still makes one sheet.
+    let creee: CombatEcrit | undefined;
+    if (actions.some((a) => a.creer)) {
+      creee = fiches.creer(db, acteur, universId, e.nom, ficheDeVaisseau(e));
+      const lore = creee.combat?.fiche === undefined ? null : resoudreFiche(db, universId, creee.combat.fiche);
+      const source: SourceVaisseau = { outil: 'swn/seance', cle: creee.cle, fiche: lore?.cle ?? null, id: lore?.id ?? null, version: creee.version, version_etat: null };
+      ecarts.push({ espace: p.espace, chemin: '/source', g: 'valeur', apres: source });
+    }
+    return { ecarts, durables: actions.map(({ c, creer }) => ({ entree: c.entree, n: c.n, statut: c.statut, resultat: creer ? { combat: creee!.cle } : null })) };
   })();
 }
 

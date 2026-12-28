@@ -6,8 +6,10 @@ import { ErreurService, introuvable } from '../../../services/erreurs.js';
 import { niveauDeRequete } from '../../../services/import-catalogue.js';
 import { OUTIL_SEANCE, profilsDeFiche } from '../../../services/swn/catalogue-seance.js';
 import { lireCombat } from '../../../services/swn/lecture-combat.js';
+import { fichesCombat } from '../../../services/swn/ecriture-combat.js';
 import { combatsDeFiche, lireProfil } from '../../../services/swn/portes-seance.js';
 import { revenirOriginal, supprimerElement, usagesElement } from '../../../services/swn/suppression-catalogue.js';
+import { brancherFichesCombat } from '../../../services/swn/table-vaisseaux.js';
 import { systemeRattache } from '../../../services/systemes.js';
 import type { Porte } from '../../table/routes.js';
 import { NATURE_VAISSEAUX_COMBAT } from './types-combat.js';
@@ -40,6 +42,8 @@ export const porteSession = (garde: (cle: string) => preHandlerHookHandler): Por
  * GM's and answers while the tool is off: a catalogue is filled before it is opened.
  */
 export function enregistrerSeanceSwn(app: FastifyInstance, porte: Porte): void {
+  // The report writes the combat sheets; its service cannot import them (a cycle), this file is loaded once the application is up.
+  brancherFichesCombat(fichesCombat);
   const { racine, universId } = porte;
   const qui = (request: FastifyRequest) => porte.acteur(request);
   const param = (request: FastifyRequest, nom: string): string => (request.params as Record<string, string>)[nom]!;
