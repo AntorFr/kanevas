@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { applicable, schemaValeur, type CarteOutil, type DeclarationCarte, type DeclarationModule, type DeclarationOutil,
   type GroupeMenuOutil, type Reglages, type ValeurReglage } from '../outils/declaration.js';
 import { modulesActifs } from '../outils/registre.js';
+import { CLE_SOCLE_SEANCE, refusActivationSeance } from '../outils/table/activation.js';
 import { resumeCatalogue, type ResumeCatalogue } from './catalogues.js';
 import { exigerMJ, roleDe, vueMJ } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
@@ -259,7 +260,28 @@ export function poserActivation(db: Db, compte: number | Acteur, cible: CibleOut
           `${dependant.libelle} demande ${outil.libelle} : désactivez-le d'abord.`, 'dependant');
       }
     }
+    // AD-seance-1: the core of the session and the tools that bring it rules are not linked by `dependances`.
+    if (outil.seance || cle === CLE_SOCLE_SEANCE) {
+      const refus = refusActivationSeance({
+        outil, active: resolution(db, cible, cle).active,
+        actifs: modulesActifs().flatMap((m) => m.outils)
+          .filter((o) => o.cle !== cle && applicable(o, systeme.nom) && resolution(db, cible, o.cle).active),
+        seanceOuverte: (modules) => seanceOuverteSans(db, cible, cle, modules),
+      });
+      if (refus) throw new ErreurService('conflit', refus.message, refus.detail);
+    }
   })();
+}
+/** An open session that holds a space of one of these modules, in a universe where the tool is no longer active (AD-seance-1). */
+function seanceOuverteSans(db: Db, cible: CibleOutils, cle: string, modules: readonly string[]): { titre: string } | null {
+  if (modules.length === 0) return null;
+  const ou = cible.niveau === 'univers' ? 's.univers_id = ?' : 's.univers_id IN (SELECT id FROM univers WHERE systeme_id = ?)';
+  const seances = db.prepare(
+    `SELECT s.univers_id, s.titre FROM seance_seances s WHERE ${ou} AND s.statut = 'ouverte' AND EXISTS (
+       SELECT 1 FROM seance_etats e WHERE e.seance_id = s.id AND e.module IN (${modules.map(() => '?').join(', ')})
+     ) ORDER BY s.id`,
+  ).all(cible.id, ...modules) as { univers_id: number; titre: string }[];
+  return seances.find((s) => !resolution(db, { niveau: 'univers', id: s.univers_id }, cle).active) ?? null;
 }
 export function poserVisibilite(db: Db, compte: number | Acteur, cible: CibleOutils, cle: string,
   valeurs: { mj?: boolean | null; joueur?: boolean | null }): void {
