@@ -177,7 +177,9 @@ function enregistrerFournisseur(app: FastifyInstance, fournisseur: Fournisseur, 
       const enUserinfo = lire(userInfo);
       const source: Record<string, unknown> = enUserinfo ? userInfo : (claims as Record<string, unknown>);
       let valeur = enUserinfo || lire(claims as Record<string, unknown>);
-      if (valeur && settings.cle.champ === 'mail' && source.email_verified === false) valeur = '';
+      // Some providers send the flag as text: "false" refuses like false.
+      const nonVerifie = String(source.email_verified).trim().toLowerCase() === 'false';
+      if (valeur && settings.cle.champ === 'mail' && nonVerifie) valeur = '';
       if (!valeur) {
         request.log.error({ claim: settings.cle.claim }, 'Missing identity claim.');
         throw new Error('Missing identity claim.');

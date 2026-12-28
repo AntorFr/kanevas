@@ -40,7 +40,8 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   // Runs before any parameter or body validation, so a non-admin learns nothing.
   app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!request.url.startsWith('/api/instance')) return;
+    // The route the router retained, never the raw address: `/api/%69nstance` reaches the same handler.
+    if (!request.routeOptions.url?.startsWith('/api/instance')) return;
     if (!acteur(request).admin) return reply.callNotFound();
   });
 
