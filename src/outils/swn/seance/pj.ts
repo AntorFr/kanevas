@@ -300,6 +300,15 @@ const cleCatalogue = z.string().min(1).max(200);
 const objet = { id: cleCatalogue.optional(), nom: z.string().trim().min(1).max(120).optional() };
 const unObjet = (o: { id?: unknown; nom?: unknown }): boolean => (o.id === undefined) !== (o.nom === undefined);
 
+/** What a class gives once per scene, by the code the catalogue marks it with: its key in the state, and what it does. */
+export const CAPACITES: readonly { code: string; cle: string; nom: string; texte: string }[] = [
+  { code: 'relance_competence', cle: 'relance-competence', nom: 'Relancer une compétence', texte: 'Raté ? Le jet se relance.' },
+  { code: 'rate_touche', cle: 'rate-touche', nom: 'Toucher quand même', texte: 'Ratée ? L’attaque touche.' },
+];
+/** The name of an ability as the journal says it: the one its command brought, else the one of its class. A key is never read by anyone. */
+const nomCapacite = (d: { capacite: string; nom?: string }): string | undefined => d.nom ?? CAPACITES.find((c) => c.cle === d.capacite)?.nom;
+const nomDeCapacite = z.string().trim().min(1).max(200).optional();
+
 /** The kinds of roll of a sheet. */
 export const GENRES_JET_PJ = ['competence', 'attribut', 'sauvegarde', 'initiative', 'attaque'] as const;
 
@@ -317,8 +326,8 @@ const commandes: Record<string, DefCommande> = {
   effort: { forme: 1, schema: z.strictObject({ duree, delta: nonNul }), joueur: true, public: { soi: partEffort } },
   effort_rendre: { forme: 1, schema: z.strictObject({ duree }), joueur: true, public: { soi: partEffort } },
   usage: {
-    forme: 1, schema: z.strictObject({ capacite: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/), fait: z.boolean() }), joueur: true,
-    public: { soi: part('swn.pj.usage', { capacite: z.string(), fait: z.boolean() }) },
+    forme: 1, schema: z.strictObject({ capacite: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/), nom: nomDeCapacite, fait: z.boolean() }), joueur: true,
+    public: { soi: part('swn.pj.usage', { capacite: z.string(), nom: nomDeCapacite, fait: z.boolean() }) },
   },
   charges: { forme: 1, schema: z.strictObject({ ligne, delta: nonNul }), joueur: true, public: { soi: part('swn.pj.charges', { nom: z.string(), delta: z.int(), reste: z.int() }) } },
   objet_deplacer: { forme: 1, schema: z.strictObject({ ligne, vers: lieu, n: quantite.optional() }), joueur: true, public: { soi: partObjet } },
@@ -541,7 +550,8 @@ function decider(l: Lecture<ContextePj>, c: Commande, hasard: Hasard): Decision 
       const faite = deja !== undefined && deja.scene === scene;
       if (d.fait && faite) return refus('usage_deja_fait', 'Cette capacité a déjà servi dans cette scène.', 'capacite');
       if (!d.fait && deja === undefined) return refus('usage_pas_fait', 'Cette capacité n\'a pas servi.', 'capacite');
-      const donnees = { capacite: d.capacite, fait: d.fait };
+      const nom = nomCapacite(d);
+      const donnees = { capacite: d.capacite, ...(nom === undefined ? {} : { nom }), fait: d.fait };
       return une({ ecarts: [valeur(espace, `/usages/${d.capacite}`, deja, d.fait ? { scene } : undefined)] }, 'swn.pj.usage', donnees, { soi: donnees });
     }
     case 'charges': {
@@ -690,7 +700,10 @@ function dire(dit: Dit, noms: Noms): string {
       return `Effort : ${n} ${d.delta > 0 ? 'engagé' : 'rendu'}${Math.abs(d.delta) > 1 ? 's' : ''} ${pour}, ${d.engage} en jeu.`;
     }
     case 'swn.pj.effort_a_rendre': return phrase(`rendre ${points(d.n)} d’Effort, la scène a changé`);
-    case 'swn.pj.usage': return phrase(d.fait ? `capacité « ${d.capacite} » utilisée pour cette scène` : `capacité « ${d.capacite} » de nouveau disponible`);
+    case 'swn.pj.usage': {
+      const nom = nomCapacite(d);
+      return phrase(`${nom === undefined ? 'capacité' : `« ${nom} »,`} ${d.fait ? 'utilisée pour cette scène' : 'de nouveau disponible'}`);
+    }
     case 'swn.pj.charges': return phrase(`${d.nom}, ${signe(d.delta)} charge${Math.abs(d.delta) > 1 ? 's' : ''}${demande}, reste ${d.reste}`);
     case 'swn.pj.objet': {
       if (d.geste === 'deplace') return phrase(`${d.nom}${d.delta < d.reste || d.delta > 1 ? ` (${d.delta})` : ''}, ${NOMS_LIEU[d.lieu]}`);

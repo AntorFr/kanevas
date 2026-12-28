@@ -252,6 +252,16 @@ test('une capacité une fois par scène', () => {
   assert.equal(p.refus(pj('usage', { capacite: 'touche-automatique', fait: false })), 'usage_pas_fait');
 });
 
+test('au journal, une capacité se nomme par son nom, jamais par sa clé', () => {
+  const p = partie();
+  const dite = (donnees: Record<string, unknown>) => { const { entree } = p.ligne(p.jouer(pj('usage', donnees))); return modulePj.dire(entree.dit!, { [PJ]: 'Maëlle' }); };
+  assert.equal(dite({ capacite: 'rate-touche', nom: 'Bonne étoile', fait: true }), 'Maëlle : « Bonne étoile », utilisée pour cette scène.');
+  assert.equal(dite({ capacite: 'rate-touche', fait: false }), 'Maëlle : « Toucher quand même », de nouveau disponible.', 'celle d\'une classe se nomme sans qu\'on le dise');
+  assert.equal(dite({ capacite: 'sans-nom', fait: true }), 'Maëlle : capacité utilisée pour cette scène.', 'faute de nom, la clé ne se dit pas');
+  // An entry filed before the name was kept says it too.
+  assert.equal(modulePj.dire({ modele: 'swn.pj.usage', donnees: { capacite: 'relance-competence', fait: true } }, {}), '« Relancer une compétence », utilisée pour cette scène.');
+});
+
 // ── the inventory in three places
 
 const noms = (e: EtatPj) => Object.fromEntries(Object.entries(inventaireDe(e, CTX)).map(([l, o]) => [l, o.map((x) => `${x.nom} ×${x.qte}`)]));

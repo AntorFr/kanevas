@@ -571,6 +571,8 @@ test('une capacité de classe, sans Effort, une fois par scène : elle partage s
   assert.equal(direSol(q.propositions('reaction')[0]!.dit, { [VENN]: 'Marta Venn' }), 'Marta Venn peut annuler ce coup : Bonne étoile (une fois par scène).');
   const r = q.joueur(VENN, 'reaction', { tir: a.tir, reglement: a.reglement, reaction: 'medium' });
   assert.deepEqual([usages(), q.effort(VENN)], [{ 'rate-touche': { scene: null } }, 4]);
+  const suite = q.seance.journal.find((l) => 'entree' in l && l.entree.cause === r && l.entree.sorte === 'swn/pj:usage');
+  assert.equal(modulePj.dire((suite as { entree: { dit: never } }).entree.dit, { [VENN]: 'Marta Venn' }), 'Marta Venn : « Bonne étoile », utilisée pour cette scène.');
   const regle = q.sol('regler', reglementApresReaction(q.s, a.tir)!.donnees, { remplace: a.id });
   assert.deepEqual([usages(), q.pv(VENN)], [{ 'rate-touche': { scene: null } }, 11]);
   const b = touche(q, VENN, 14, 1);

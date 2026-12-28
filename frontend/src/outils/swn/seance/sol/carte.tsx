@@ -76,7 +76,7 @@ function DuPj({ c, x }: PropsQui) {
           }} />
       )}
       {fiche && capacitesDuPj(c.monde, etat, fiche).map((k) => (
-        <Capacite key={k.cle} nom={k.nom} texte={k.texte} utilisee={k.utilisee} disabled={!c.ouvert} onChange={(fait) => void c.faire(surEntite('swn/pj', 'usage', x.cle, { capacite: k.cle, fait }))} />
+        <Capacite key={k.cle} nom={k.nom} texte={k.texte} utilisee={k.utilisee} disabled={!c.ouvert} onChange={(fait) => void c.faire(surEntite('swn/pj', 'usage', x.cle, { capacite: k.cle, nom: k.nom, fait }))} />
       ))}
     </>
   );

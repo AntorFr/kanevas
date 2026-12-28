@@ -195,8 +195,3 @@ export const contreChasseur = (traits: readonly string[]): string[] => [
   ...(traits.includes('peu_maniable') ? [`Peu maniable\u00a0: −${-MALUS_PEU_MANIABLE} pour toucher`] : []),
 ];
 export const NOMS_POSTES: Readonly<Record<Poste, string>> = { passerelle: 'Passerelle', artillerie: 'Artillerie', ingenierie: 'Ingénierie', comms: 'Comms', capitaine: 'Capitaine' };
-/** What a class gives once per scene, by the code the catalogue marks it with: its key in the state, and what it does. */
-export const CAPACITES: readonly { code: string; cle: string; nom: string; texte: string }[] = [
-  { code: 'relance_competence', cle: 'relance-competence', nom: 'Relancer une compétence', texte: 'Raté ? Le jet se relance.' },
-  { code: 'rate_touche', cle: 'rate-touche', nom: 'Toucher quand même', texte: 'Ratée ? L’attaque touche.' },
-];

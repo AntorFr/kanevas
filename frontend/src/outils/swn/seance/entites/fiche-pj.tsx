@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, FileText } from 'lucide-react';
 
-import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
+import { CAPACITES, type EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import type { Fiche } from '../../../../../../src/outils/swn/personnages/types';
 import { useQuitterSurface } from '../../../../cadre/retour';
 import { useEtatAcces, useSeance } from '../../../table/seance/donnees/contexte';
@@ -9,7 +9,7 @@ import { BlocTable, Capacite, CaseTable, Effort, PastilleTable, Reglage, ToucheT
 import { CadrePanneau, Cases, PortraitDe, Reglee, TableArmes, useJets, useReglerPv } from './commun';
 import { surEntite, useGestes } from './gestes';
 import { Inventaire } from './inventaire';
-import { CAPACITES, NOMS_ATTRIBUTS, NOMS_POSTES, PJ, bordDe, des, etatDe, ficheDe, portraitDe, signe } from './lecture';
+import { NOMS_ATTRIBUTS, NOMS_POSTES, PJ, bordDe, des, etatDe, ficheDe, portraitDe, signe } from './lecture';
 import { useMemoire } from './memoire';
 import { useMonde } from './monde';
 import { PropreA } from './propres';
@@ -136,7 +136,7 @@ function Competences({ participant, nom, etat, fiche }: PropsBloc & { fiche: Fic
         const utilisee = deja !== undefined && deja.scene === fil.scene;
         return (
           <Capacite key={c.cle} nom={c.nom} texte={c.texte} utilisee={utilisee} disabled={!ouvert}
-            onChange={(fait) => void faire(`${nom} : ${c.nom.toLowerCase()}, ${fait ? 'utilisé' : 'rendu'}`, surEntite('swn/pj', 'usage', participant, { capacite: c.cle, fait }))} />
+            onChange={(fait) => void faire(`${nom} : ${c.nom.toLowerCase()}, ${fait ? 'utilisé' : 'rendu'}`, surEntite('swn/pj', 'usage', participant, { capacite: c.cle, nom: c.nom, fait }))} />
         );
       })}
     </BlocTable>

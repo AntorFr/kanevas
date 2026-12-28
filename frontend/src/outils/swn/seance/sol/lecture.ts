@@ -3,7 +3,7 @@
 import type { CommandeEnvoyee, Lecture, Proposition } from '../../../../../../src/outils/table/seance/contrat';
 import { GENRE_RENCONTRE, type LigneRencontre, type Rencontre } from '../../../../../../src/outils/swn/seance/elements-sol';
 import type { Fiche } from '../../../../../../src/outils/swn/personnages/types';
-import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
+import { CAPACITES, type EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import { MOTIF_DES_PROFIL } from '../../../../../../src/outils/swn/seance/types-profil';
 import { debout, empechement, membresDe, profilEnJeu, type EtatPnj } from '../../../../../../src/outils/swn/seance/pnj';
 import {
@@ -14,7 +14,7 @@ import type { Jet } from '../../../../../../src/outils/table/seance/entree';
 import type { PreparationJouee } from '../../../table/seance/donnees/port';
 import { estDite, type Journal, type LigneDite } from '../../../table/seance/journal/lecture';
 import type { CampTable } from '../../../table/seance/ui';
-import { CAPACITES, PJ, etatDe, ficheDe, inventaire, nomDeCle, portraitDe, signe, type Monde } from '../entites/lecture';
+import { PJ, etatDe, ficheDe, inventaire, nomDeCle, portraitDe, signe, type Monde } from '../entites/lecture';
 
 /** The names of the profiles of NPC, by key. Empty while they are not read: a profile is then named by its key. */
 export type Profils = Readonly<Record<string, { nom: string; resume?: string }>>;

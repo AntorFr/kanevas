@@ -810,8 +810,8 @@ class Encaisse {
   }
 }
 
-/** What an answer costs (§ 5.3): the Effort it commits, and the use of the scene, which the character's own module writes. */
-function payer(j: Coupe, cle: string, c: CoutDefense, rang: number): { ecarts: Ecart[]; mesures: Mesure[]; suites: Commande[] } {
+/** What an answer costs (§ 5.3): the Effort it commits, and the use of the scene, which the character's own module writes under the name of the ability. */
+function payer(j: Coupe, cle: string, { cout: c, nom }: { cout: CoutDefense; nom: string }, rang: number): { ecarts: Ecart[]; mesures: Mesure[]; suites: Commande[] } {
   const scene = j.c.ou.scene ?? null;
   const { effort, usage } = c;
   return {
@@ -820,7 +820,7 @@ function payer(j: Coupe, cle: string, c: CoutDefense, rang: number): { ecarts: E
       ...(effort.duree === 'jour' || pjDe(j.l, cle)!.scene_effort === scene ? [] : [valeur(entite(cle), '/scene_effort', scene)]),
     ] : [],
     mesures: effort ? [{ nom: 'swn.effort_engage', valeur: effort.n, cible: cle, ecart: rang }] : [],
-    suites: usage === undefined ? [] : [{ ...j.suite(`${CLE_PJ}:usage`, { capacite: usage, fait: true }, false), espace: entite(cle), acteur: { ...j.c.acteur, pour: cle } }],
+    suites: usage === undefined ? [] : [{ ...j.suite(`${CLE_PJ}:usage`, { capacite: usage, nom, fait: true }, false), espace: entite(cle), acteur: { ...j.c.acteur, pour: cle } }],
   };
 }
 const suivie = (d: Decision, suites: Commande[]): Decision => ('refus' in d || suites.length === 0 ? d : { ...d, suites });
@@ -1140,7 +1140,7 @@ const DECISIONS: Decide = {
       const prix = r.cout ?? COUT_RELANCE;
       const non = impayable(j.l, e, prix);
       if (non) return non;
-      const paye = payer(j, qui, prix, ecarts.length);
+      const paye = payer(j, qui, { cout: prix, nom: r.nom }, ecarts.length);
       ecarts.push(...paye.ecarts);
       mesures.push(...paye.mesures);
       suites.push(...paye.suites);
@@ -1190,7 +1190,7 @@ const DECISIONS: Decide = {
       jouee = { pouvoir: cle, nom, effet, absorbe: pris, touche: recus > pris, degats: recus - pris, cout: prix };
     }
     const { touche, degats } = jouee;
-    const paye = payer(j, qui, prix, 0);
+    const paye = payer(j, qui, { cout: prix, nom }, 0);
     return suivie(j.une('reaction', { qui, nom, ...('effet' in jouee ? { effet: jouee.effet, absorbe: jouee.absorbe } : { total: jouee.total, ca: jouee.ca }), touche, degats }, {
       ...(jets.length > 0 ? { jets } : {}), ecarts: [...paye.ecarts, j.pose(`/tirs/${d.tir}/regle/reaction`, jouee)], ...(paye.mesures.length > 0 ? { mesures: paye.mesures } : {}),
       public: { table: { modele: 'swn.sol.reaction', donnees: { qui: j.l.participant(qui)!.pid, evite: !touche, ...(effet === 'absorbe' ? { absorbe: true } : {}) } } },
