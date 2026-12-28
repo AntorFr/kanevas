@@ -1111,11 +1111,6 @@
       "forme": 1
     },
     {
-      "cle": "swn/sol",
-      "regles": 1,
-      "forme": 1
-    },
-    {
       "cle": "swn/espace",
       "regles": 1,
       "forme": 1
@@ -1137,6 +1132,11 @@
     },
     {
       "cle": "swn/vaisseau",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/sol",
       "regles": 1,
       "forme": 1
     }
@@ -1614,7 +1614,7 @@
     "entite:pj.ilse-varn": {
       "module": "swn/pj",
       "forme": 1,
-      "version": 3,
+      "version": 1,
       "etat": {
         "source": {
           "outil": "swn/personnages",
@@ -2222,7 +2222,7 @@
     "entite:pj.mina-ostrow": {
       "module": "swn/pj",
       "forme": 1,
-      "version": 2,
+      "version": 5,
       "etat": {
         "source": {
           "outil": "swn/personnages",
@@ -2252,7 +2252,7 @@
           "pv_actuels": 11,
           "tension": 0,
           "effort_engage": {
-            "scene": 1,
+            "scene": 2,
             "jour": 0
           },
           "lignes": {
@@ -2273,7 +2273,7 @@
             }
           }
         },
-        "scene_effort": "quai",
+        "scene_effort": "relais",
         "stock": {
           "1": {
             "delta": 0
@@ -3155,7 +3155,7 @@
     "episode:embuscade-au-relais": {
       "module": "swn/sol",
       "forme": 1,
-      "version": 13,
+      "version": 17,
       "etat": {
         "phase": "cours",
         "round": 1,
@@ -3165,95 +3165,152 @@
           "pj.ilse-varn": {
             "init": 5,
             "de": 5,
-            "rang": 2,
+            "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 1
           },
           "pj.dorian-hale": {
             "init": 8,
             "de": 7,
-            "rang": 0,
+            "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 2
           },
           "pj.mina-ostrow": {
             "init": 3,
-            "de": 3,
-            "rang": 4,
+            "de": 2,
+            "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 3
           },
           "pj.teo-brandt": {
             "init": 2,
             "de": 2,
-            "rang": 5,
+            "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 4
           },
           "embuscade-au-relais.gardes": {
             "init": 6,
             "de": 6,
-            "rang": 1,
+            "rang": null,
             "present": true,
-            "vue": "silhouette"
+            "vue": "silhouette",
+            "saisie": 5,
+            "arme": "fusil"
           },
           "pnj.rhea-maddox": {
             "init": 4,
             "de": 4,
-            "rang": 3,
+            "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 6
           }
         },
+        "renforts": {},
         "tirs": {
-          "t-cy8v6xui": {
+          "cy8v6xui": {
+            "membre": null,
+            "naturel": null,
+            "round": 1,
+            "regle": {
+              "cle": "d5yrf1i9",
+              "round": 1,
+              "sur": "embuscade-au-relais.gardes",
+              "membre": "m1",
+              "degats": 7,
+              "perdu": 5,
+              "reaction": null,
+              "res": "applique"
+            },
             "de": "pj.dorian-hale",
             "arme": "fusil-d-assaut",
+            "nom": "Fusil d’assaut",
+            "formule": "1d12+1",
+            "bonus": 5,
             "toucher": 17,
-            "degats": 7,
-            "regle": {
-              "sur": "embuscade-au-relais.gardes",
-              "membre": "m1"
-            }
+            "degats": 7
           },
-          "t-czsg1cz9": {
-            "de": "embuscade-au-relais.gardes",
+          "czsg1cz9": {
             "membre": "m2",
-            "arme": "fusil",
-            "toucher": 17,
-            "degats": 6,
+            "naturel": 16,
+            "round": 1,
             "regle": {
-              "rate": true,
-              "par": "reaction"
-            }
-          },
-          "t-d1c0vs40": {
+              "cle": "d91x3vrr",
+              "round": 1,
+              "sur": "pj.mina-ostrow",
+              "membre": null,
+              "degats": 0,
+              "perdu": 0,
+              "reaction": {
+                "pouvoir": "ecran-reflexe",
+                "nom": "Écran réflexe",
+                "de": 6,
+                "total": 7,
+                "ca": 11,
+                "touche": false,
+                "degats": 0
+              },
+              "res": "rate"
+            },
             "de": "embuscade-au-relais.gardes",
-            "membre": "m3",
             "arme": "fusil",
-            "toucher": 5,
-            "degats": 3,
+            "nom": "Fusil du relais",
+            "formule": "1d10",
+            "bonus": 1,
+            "toucher": 17,
+            "degats": 6
+          },
+          "d1c0vs40": {
+            "membre": "m3",
+            "naturel": 4,
+            "round": 1,
             "regle": {
-              "rate": true
-            }
+              "cle": "dalhyawi",
+              "round": 1,
+              "sur": null,
+              "membre": null,
+              "degats": 0,
+              "perdu": 0,
+              "reaction": null,
+              "res": "rate"
+            },
+            "de": "embuscade-au-relais.gardes",
+            "arme": "fusil",
+            "nom": "Fusil du relais",
+            "formule": "1d10",
+            "bonus": 1,
+            "toucher": 5,
+            "degats": 3
           }
         },
         "attentes": {},
         "etats": {
-          "e-d2vlq78r": {
-            "sur": "pnj.rhea-maddox",
-            "membre": "m1",
+          "d2vlq78r": {
             "etat": "sonne",
+            "nom": "Sonné",
+            "dit": "Perd sa prochaine action.",
             "fin": {
               "round": 2
-            }
+            },
+            "sur": "pnj.rhea-maddox",
+            "membre": null,
+            "de": null,
+            "pas": 3,
+            "round": 1
           }
         },
         "nuages": {},
         "moral": {
           "embuscade-au-relais.gardes": {
-            "seuil": 8,
-            "perte_round": 1
+            "seuil": 1,
+            "perte_round": 1,
+            "teste": true
           }
         }
       },
@@ -3268,44 +3325,52 @@
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 1
           },
           "pj.dorian-hale": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 2
           },
           "pj.mina-ostrow": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 3
           },
           "pj.teo-brandt": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 4
           },
           "embuscade-au-relais.gardes": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "silhouette"
+            "vue": "silhouette",
+            "saisie": 5,
+            "arme": "fusil"
           },
           "pnj.rhea-maddox": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 6
           }
         },
+        "renforts": {},
         "tirs": {},
         "attentes": {},
         "etats": {},
@@ -3324,44 +3389,52 @@
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 1
           },
           "pj.dorian-hale": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 2
           },
           "pj.mina-ostrow": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 3
           },
           "pj.teo-brandt": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 4
           },
           "embuscade-au-relais.gardes": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "silhouette"
+            "vue": "silhouette",
+            "saisie": 5,
+            "arme": "fusil"
           },
           "pnj.rhea-maddox": {
             "init": null,
             "de": null,
             "rang": null,
             "present": true,
-            "vue": "portrait"
+            "vue": "portrait",
+            "saisie": 6
           }
         },
+        "renforts": {},
         "tirs": {},
         "attentes": {},
         "etats": {},
@@ -4217,7 +4290,7 @@
         "jets": {},
         "tirs": {}
       },
-      "pli_rang": 48,
+      "pli_rang": 52,
       "depart": {
         "phase": "preparation",
         "round": 0,
@@ -4488,7 +4561,7 @@
           }
         }
       },
-      "pli_rang": 49,
+      "pli_rang": 53,
       "depart": {
         "source": {
           "outil": "swn/seance",
@@ -4713,7 +4786,7 @@
         "patrouille": 0,
         "classement": []
       },
-      "pli_rang": 57,
+      "pli_rang": 61,
       "depart": {
         "phase": "preparation",
         "etape": 0,
@@ -4730,7 +4803,7 @@
     }
   },
   "journal": {
-    "dernier_rang": 72,
+    "dernier_rang": 76,
     "entrees": [
       {
         "rang": 1,
@@ -6810,44 +6883,52 @@
                     "de": null,
                     "rang": null,
                     "present": true,
-                    "vue": "portrait"
+                    "vue": "portrait",
+                    "saisie": 1
                   },
                   "pj.dorian-hale": {
                     "init": null,
                     "de": null,
                     "rang": null,
                     "present": true,
-                    "vue": "portrait"
+                    "vue": "portrait",
+                    "saisie": 2
                   },
                   "pj.mina-ostrow": {
                     "init": null,
                     "de": null,
                     "rang": null,
                     "present": true,
-                    "vue": "portrait"
+                    "vue": "portrait",
+                    "saisie": 3
                   },
                   "pj.teo-brandt": {
                     "init": null,
                     "de": null,
                     "rang": null,
                     "present": true,
-                    "vue": "portrait"
+                    "vue": "portrait",
+                    "saisie": 4
                   },
                   "embuscade-au-relais.gardes": {
                     "init": null,
                     "de": null,
                     "rang": null,
                     "present": true,
-                    "vue": "silhouette"
+                    "vue": "silhouette",
+                    "saisie": 5,
+                    "arme": "fusil"
                   },
                   "pnj.rhea-maddox": {
                     "init": null,
                     "de": null,
                     "rang": null,
                     "present": true,
-                    "vue": "portrait"
+                    "vue": "portrait",
+                    "saisie": 6
                   }
                 },
+                "renforts": {},
                 "tirs": {},
                 "attentes": {},
                 "etats": {},
@@ -7340,14 +7421,21 @@
             {
               "cle": "initiative",
               "formule": "1d8+1",
-              "des": null,
               "bonus": 1,
+              "des": null,
               "total": 8,
               "source": "table",
-              "sujet": "pj.dorian-hale"
+              "sujet": "pj.dorian-hale",
+              "famille": "initiative"
             }
           ],
           "ecarts": [
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.dorian-hale/init",
+              "g": "valeur",
+              "apres": 8
+            },
             {
               "espace": "episode:embuscade-au-relais",
               "chemin": "/lignes/pj.dorian-hale/de",
@@ -7356,9 +7444,9 @@
             },
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.dorian-hale/init",
+              "chemin": "/lignes/pj.dorian-hale/rang",
               "g": "valeur",
-              "apres": 8
+              "apres": null
             }
           ],
           "dit": {
@@ -7368,9 +7456,31 @@
               "total": 8
             }
           },
+          "vues": {
+            "pj.dorian-hale": "portrait"
+          },
           "annulable": "dernier"
         },
-        "public": null
+        "public": {
+          "v": 1,
+          "ref": "84mtiirr",
+          "table": {
+            "modele": "swn.sol.initiative",
+            "donnees": {
+              "qui": "0k2izgpr",
+              "total": 8,
+              "jets": [
+                {
+                  "famille": "initiative",
+                  "des": null,
+                  "total": 8,
+                  "source": "table",
+                  "sujet": "0k2izgpr"
+                }
+              ]
+            }
+          }
+        }
       },
       {
         "rang": 29,
@@ -7378,6 +7488,309 @@
           "v": 1,
           "id": "srv.29",
           "le": "2027-03-06T20:21:09.000Z",
+          "sorte": "swn/sol:initiative",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "pour": "pj.ilse-varn",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "relais",
+            "episode": "embuscade-au-relais"
+          },
+          "donnees": {
+            "qui": "pj.ilse-varn",
+            "lancer": true
+          },
+          "jets": [
+            {
+              "cle": "initiative",
+              "formule": "1d8",
+              "bonus": 0,
+              "des": [
+                {
+                  "faces": 8,
+                  "valeur": 5,
+                  "garde": true
+                }
+              ],
+              "total": 5,
+              "source": "serveur",
+              "sujet": "pj.ilse-varn",
+              "famille": "initiative"
+            }
+          ],
+          "ecarts": [
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.ilse-varn/init",
+              "g": "valeur",
+              "apres": 5
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.ilse-varn/de",
+              "g": "valeur",
+              "apres": 5
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.ilse-varn/rang",
+              "g": "valeur",
+              "apres": null
+            }
+          ],
+          "dit": {
+            "modele": "swn.sol.initiative",
+            "donnees": {
+              "qui": "pj.ilse-varn",
+              "total": 5
+            }
+          },
+          "vues": {
+            "pj.ilse-varn": "portrait"
+          },
+          "annulable": "dernier"
+        },
+        "public": {
+          "v": 1,
+          "ref": "866ecxwi",
+          "table": {
+            "modele": "swn.sol.initiative",
+            "donnees": {
+              "qui": "0iiy51l0",
+              "total": 5,
+              "jets": [
+                {
+                  "famille": "initiative",
+                  "des": [
+                    {
+                      "faces": 8,
+                      "valeur": 5,
+                      "garde": true
+                    }
+                  ],
+                  "total": 5,
+                  "source": "serveur",
+                  "sujet": "0iiy51l0"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "rang": 30,
+        "entree": {
+          "v": 1,
+          "id": "srv.30",
+          "le": "2027-03-06T20:21:56.000Z",
+          "sorte": "swn/sol:initiative",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "pour": "pj.mina-ostrow",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "relais",
+            "episode": "embuscade-au-relais"
+          },
+          "donnees": {
+            "qui": "pj.mina-ostrow",
+            "lancer": true
+          },
+          "jets": [
+            {
+              "cle": "initiative",
+              "formule": "1d8+1",
+              "bonus": 1,
+              "des": [
+                {
+                  "faces": 8,
+                  "valeur": 2,
+                  "garde": true
+                }
+              ],
+              "total": 3,
+              "source": "serveur",
+              "sujet": "pj.mina-ostrow",
+              "famille": "initiative"
+            }
+          ],
+          "ecarts": [
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.mina-ostrow/init",
+              "g": "valeur",
+              "apres": 3
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.mina-ostrow/de",
+              "g": "valeur",
+              "apres": 2
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.mina-ostrow/rang",
+              "g": "valeur",
+              "apres": null
+            }
+          ],
+          "dit": {
+            "modele": "swn.sol.initiative",
+            "donnees": {
+              "qui": "pj.mina-ostrow",
+              "total": 3
+            }
+          },
+          "vues": {
+            "pj.mina-ostrow": "portrait"
+          },
+          "annulable": "dernier"
+        },
+        "public": {
+          "v": 1,
+          "ref": "87pz7d19",
+          "table": {
+            "modele": "swn.sol.initiative",
+            "donnees": {
+              "qui": "0lm3tvui",
+              "total": 3,
+              "jets": [
+                {
+                  "famille": "initiative",
+                  "des": [
+                    {
+                      "faces": 8,
+                      "valeur": 2,
+                      "garde": true
+                    }
+                  ],
+                  "total": 3,
+                  "source": "serveur",
+                  "sujet": "0lm3tvui"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "rang": 31,
+        "entree": {
+          "v": 1,
+          "id": "srv.31",
+          "le": "2027-03-06T20:22:43.000Z",
+          "sorte": "swn/sol:initiative",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "pour": "pj.teo-brandt",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "relais",
+            "episode": "embuscade-au-relais"
+          },
+          "donnees": {
+            "qui": "pj.teo-brandt",
+            "lancer": true
+          },
+          "jets": [
+            {
+              "cle": "initiative",
+              "formule": "1d8",
+              "bonus": 0,
+              "des": [
+                {
+                  "faces": 8,
+                  "valeur": 2,
+                  "garde": true
+                }
+              ],
+              "total": 2,
+              "source": "serveur",
+              "sujet": "pj.teo-brandt",
+              "famille": "initiative"
+            }
+          ],
+          "ecarts": [
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.teo-brandt/init",
+              "g": "valeur",
+              "apres": 2
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.teo-brandt/de",
+              "g": "valeur",
+              "apres": 2
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/lignes/pj.teo-brandt/rang",
+              "g": "valeur",
+              "apres": null
+            }
+          ],
+          "dit": {
+            "modele": "swn.sol.initiative",
+            "donnees": {
+              "qui": "pj.teo-brandt",
+              "total": 2
+            }
+          },
+          "vues": {
+            "pj.teo-brandt": "portrait"
+          },
+          "annulable": "dernier"
+        },
+        "public": {
+          "v": 1,
+          "ref": "899k1s60",
+          "table": {
+            "modele": "swn.sol.initiative",
+            "donnees": {
+              "qui": "0n5ooaz9",
+              "total": 2,
+              "jets": [
+                {
+                  "famille": "initiative",
+                  "des": [
+                    {
+                      "faces": 8,
+                      "valeur": 2,
+                      "garde": true
+                    }
+                  ],
+                  "total": 2,
+                  "source": "serveur",
+                  "sujet": "0n5ooaz9"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "rang": 32,
+        "entree": {
+          "v": 1,
+          "id": "srv.32",
+          "le": "2027-03-06T20:23:30.000Z",
           "sorte": "swn/sol:debuter",
           "forme": 1,
           "regles": 1,
@@ -7395,51 +7808,6 @@
           "donnees": {},
           "jets": [
             {
-              "cle": "initiative.pj.ilse-varn",
-              "formule": "1d8",
-              "des": [
-                {
-                  "faces": 8,
-                  "valeur": 5,
-                  "garde": true
-                }
-              ],
-              "bonus": 0,
-              "total": 5,
-              "source": "app",
-              "sujet": "pj.ilse-varn"
-            },
-            {
-              "cle": "initiative.pj.mina-ostrow",
-              "formule": "1d8",
-              "des": [
-                {
-                  "faces": 8,
-                  "valeur": 3,
-                  "garde": true
-                }
-              ],
-              "bonus": 0,
-              "total": 3,
-              "source": "app",
-              "sujet": "pj.mina-ostrow"
-            },
-            {
-              "cle": "initiative.pj.teo-brandt",
-              "formule": "1d8",
-              "des": [
-                {
-                  "faces": 8,
-                  "valeur": 2,
-                  "garde": true
-                }
-              ],
-              "bonus": 0,
-              "total": 2,
-              "source": "app",
-              "sujet": "pj.teo-brandt"
-            },
-            {
               "cle": "initiative.embuscade-au-relais.gardes",
               "formule": "1d8",
               "des": [
@@ -7451,8 +7819,9 @@
               ],
               "bonus": 0,
               "total": 6,
-              "source": "app",
-              "sujet": "embuscade-au-relais.gardes"
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "initiative"
             },
             {
               "cle": "initiative.pnj.rhea-maddox",
@@ -7466,8 +7835,9 @@
               ],
               "bonus": 0,
               "total": 4,
-              "source": "app",
-              "sujet": "pnj.rhea-maddox"
+              "source": "serveur",
+              "sujet": "pnj.rhea-maddox",
+              "famille": "initiative"
             }
           ],
           "ecarts": [
@@ -7497,12 +7867,6 @@
             },
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.dorian-hale/rang",
-              "g": "valeur",
-              "apres": 0
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
               "chemin": "/lignes/embuscade-au-relais.gardes/init",
               "g": "valeur",
               "apres": 6
@@ -7515,30 +7879,6 @@
             },
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/embuscade-au-relais.gardes/rang",
-              "g": "valeur",
-              "apres": 1
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.ilse-varn/init",
-              "g": "valeur",
-              "apres": 5
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.ilse-varn/de",
-              "g": "valeur",
-              "apres": 5
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.ilse-varn/rang",
-              "g": "valeur",
-              "apres": 2
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
               "chemin": "/lignes/pnj.rhea-maddox/init",
               "g": "valeur",
               "apres": 4
@@ -7548,61 +7888,16 @@
               "chemin": "/lignes/pnj.rhea-maddox/de",
               "g": "valeur",
               "apres": 4
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pnj.rhea-maddox/rang",
-              "g": "valeur",
-              "apres": 3
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.mina-ostrow/init",
-              "g": "valeur",
-              "apres": 3
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.mina-ostrow/de",
-              "g": "valeur",
-              "apres": 3
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.mina-ostrow/rang",
-              "g": "valeur",
-              "apres": 4
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.teo-brandt/init",
-              "g": "valeur",
-              "apres": 2
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.teo-brandt/de",
-              "g": "valeur",
-              "apres": 2
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
-              "chemin": "/lignes/pj.teo-brandt/rang",
-              "g": "valeur",
-              "apres": 5
             }
           ],
           "dit": {
             "modele": "swn.sol.debut",
             "donnees": {
-              "premier": "pj.dorian-hale"
+              "a": "pj.dorian-hale",
+              "round": 1
             }
           },
           "vues": {
-            "pj.ilse-varn": "portrait",
-            "pj.dorian-hale": "portrait",
-            "pj.mina-ostrow": "portrait",
-            "pj.teo-brandt": "portrait",
             "embuscade-au-relais.gardes": "silhouette",
             "pnj.rhea-maddox": "portrait"
           },
@@ -7610,7 +7905,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "866ecxwi",
+          "ref": "8at4w7ar",
           "table": {
             "modele": "swn.sol.debut",
             "donnees": {
@@ -7620,11 +7915,11 @@
         }
       },
       {
-        "rang": 30,
+        "rang": 33,
         "entree": {
           "v": 1,
-          "id": "srv.30",
-          "le": "2027-03-06T20:21:56.000Z",
+          "id": "srv.33",
+          "le": "2027-03-06T20:24:17.000Z",
           "sorte": "swn/sol:tir_joueur",
           "forme": 1,
           "regles": 1,
@@ -7650,14 +7945,22 @@
               "des": null,
               "total": 17,
               "source": "table",
-              "sujet": "pj.dorian-hale"
+              "sujet": "pj.dorian-hale",
+              "famille": "combat",
+              "sys": {
+                "arme": "fusil-d-assaut"
+              }
             },
             {
               "cle": "degats",
               "des": null,
               "total": 7,
               "source": "table",
-              "sujet": "pj.dorian-hale"
+              "sujet": "pj.dorian-hale",
+              "famille": "combat",
+              "sys": {
+                "arme": "fusil-d-assaut"
+              }
             }
           ],
           "cles": [
@@ -7666,14 +7969,20 @@
           "ecarts": [
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/tirs/t-cy8v6xui",
+              "chemin": "/tirs/cy8v6xui",
               "g": "valeur",
               "apres": {
+                "membre": null,
+                "naturel": null,
+                "round": 1,
+                "regle": null,
                 "de": "pj.dorian-hale",
                 "arme": "fusil-d-assaut",
+                "nom": "Fusil d’assaut",
+                "formule": "1d12+1",
+                "bonus": 5,
                 "toucher": 17,
-                "degats": 7,
-                "regle": null
+                "degats": 7
               }
             }
           ],
@@ -7681,7 +7990,7 @@
             "modele": "swn.sol.tir",
             "donnees": {
               "de": "pj.dorian-hale",
-              "arme": "fusil-d-assaut",
+              "arme": "Fusil d’assaut",
               "toucher": 17,
               "degats": 7
             }
@@ -7693,22 +8002,37 @@
         },
         "public": {
           "v": 1,
-          "ref": "87pz7d19",
+          "ref": "8ccpqmfi",
           "table": {
             "modele": "swn.sol.tir",
             "donnees": {
               "de": "0k2izgpr",
-              "toucher": 17
+              "jets": [
+                {
+                  "famille": "combat",
+                  "des": null,
+                  "total": 17,
+                  "source": "table",
+                  "sujet": "0k2izgpr"
+                },
+                {
+                  "famille": "combat",
+                  "des": null,
+                  "total": 7,
+                  "source": "table",
+                  "sujet": "0k2izgpr"
+                }
+              ]
             }
           }
         }
       },
       {
-        "rang": 31,
+        "rang": 34,
         "entree": {
           "v": 1,
-          "id": "srv.31",
-          "le": "2027-03-06T20:22:43.000Z",
+          "id": "srv.34",
+          "le": "2027-03-06T20:25:04.000Z",
           "sorte": "swn/sol:regler",
           "forme": 1,
           "regles": 1,
@@ -7723,12 +8047,15 @@
             "episode": "embuscade-au-relais"
           },
           "donnees": {
-            "tir": "t-cy8v6xui",
+            "tir": "cy8v6xui",
             "sur": {
               "qui": "embuscade-au-relais.gardes",
               "membre": "m1"
             }
           },
+          "cles": [
+            "d5yrf1i9"
+          ],
           "ecarts": [
             {
               "espace": "entite:embuscade-au-relais.gardes",
@@ -7744,11 +8071,27 @@
             },
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/tirs/t-cy8v6xui/regle",
+              "chemin": "/tirs/cy8v6xui/regle",
               "g": "valeur",
               "apres": {
+                "cle": "d5yrf1i9",
+                "round": 1,
                 "sur": "embuscade-au-relais.gardes",
-                "membre": "m1"
+                "membre": "m1",
+                "degats": 7,
+                "perdu": 5,
+                "reaction": null,
+                "res": "applique"
+              }
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/moral/embuscade-au-relais.gardes",
+              "g": "valeur",
+              "apres": {
+                "seuil": 1,
+                "perte_round": 1,
+                "teste": false
               }
             }
           ],
@@ -7758,7 +8101,9 @@
               "de": "pj.dorian-hale",
               "sur": "embuscade-au-relais.gardes",
               "membre": "m1",
-              "perdu": 7
+              "degats": 7,
+              "perdu": 5,
+              "tombe": true
             }
           },
           "vues": {
@@ -7767,18 +8112,19 @@
           },
           "mesures": [
             {
-              "nom": "swn.sol.degats",
-              "valeur": 7,
+              "nom": "swn.pv_perdus",
+              "valeur": 5,
               "sujet": "pj.dorian-hale",
               "cible": "embuscade-au-relais.gardes",
               "ecart": 0
             }
           ],
+          "cause": "srv.33",
           "annulable": "toujours"
         },
         "public": {
           "v": 1,
-          "ref": "899k1s60",
+          "ref": "8dwal1k9",
           "table": {
             "modele": "swn.sol.touche",
             "donnees": {
@@ -7790,11 +8136,11 @@
         }
       },
       {
-        "rang": 32,
+        "rang": 35,
         "entree": {
           "v": 1,
-          "id": "srv.32",
-          "le": "2027-03-06T20:23:30.000Z",
+          "id": "srv.35",
+          "le": "2027-03-06T20:25:51.000Z",
           "sorte": "swn/sol:suivant",
           "forme": 1,
           "regles": 1,
@@ -7814,19 +8160,19 @@
           "ecarts": [
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/pas",
-              "g": "valeur",
-              "apres": 2
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
               "chemin": "/courant",
               "g": "valeur",
               "apres": "embuscade-au-relais.gardes"
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/pas",
+              "g": "valeur",
+              "apres": 2
             }
           ],
           "dit": {
-            "modele": "swn.sol.suivant",
+            "modele": "swn.sol.tour",
             "donnees": {
               "a": "embuscade-au-relais.gardes"
             }
@@ -7836,11 +8182,11 @@
         "public": null
       },
       {
-        "rang": 33,
+        "rang": 36,
         "entree": {
           "v": 1,
-          "id": "srv.33",
-          "le": "2027-03-06T20:24:17.000Z",
+          "id": "srv.36",
+          "le": "2027-03-06T20:26:38.000Z",
           "sorte": "swn/sol:attaquer",
           "forme": 1,
           "regles": 1,
@@ -7864,7 +8210,7 @@
           },
           "jets": [
             {
-              "cle": "toucher.m2",
+              "cle": "toucher.1",
               "formule": "1d20+1",
               "des": [
                 {
@@ -7875,11 +8221,16 @@
               ],
               "bonus": 1,
               "total": 17,
-              "source": "app",
-              "sujet": "embuscade-au-relais.gardes"
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "combat",
+              "sys": {
+                "membre": "m2",
+                "arme": "fusil"
+              }
             },
             {
-              "cle": "degats.m2",
+              "cle": "degats.1",
               "formule": "1d10",
               "des": [
                 {
@@ -7890,11 +8241,12 @@
               ],
               "bonus": 0,
               "total": 6,
-              "source": "app",
-              "sujet": "embuscade-au-relais.gardes"
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "combat"
             },
             {
-              "cle": "toucher.m3",
+              "cle": "toucher.2",
               "formule": "1d20+1",
               "des": [
                 {
@@ -7905,11 +8257,16 @@
               ],
               "bonus": 1,
               "total": 5,
-              "source": "app",
-              "sujet": "embuscade-au-relais.gardes"
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "combat",
+              "sys": {
+                "membre": "m3",
+                "arme": "fusil"
+              }
             },
             {
-              "cle": "degats.m3",
+              "cle": "degats.2",
               "formule": "1d10",
               "des": [
                 {
@@ -7920,8 +8277,9 @@
               ],
               "bonus": 0,
               "total": 3,
-              "source": "app",
-              "sujet": "embuscade-au-relais.gardes"
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "combat"
             }
           ],
           "cles": [
@@ -7931,28 +8289,38 @@
           "ecarts": [
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/tirs/t-czsg1cz9",
+              "chemin": "/tirs/czsg1cz9",
               "g": "valeur",
               "apres": {
-                "de": "embuscade-au-relais.gardes",
                 "membre": "m2",
+                "naturel": 16,
+                "round": 1,
+                "regle": null,
+                "de": "embuscade-au-relais.gardes",
                 "arme": "fusil",
+                "nom": "Fusil du relais",
+                "formule": "1d10",
+                "bonus": 1,
                 "toucher": 17,
-                "degats": 6,
-                "regle": null
+                "degats": 6
               }
             },
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/tirs/t-d1c0vs40",
+              "chemin": "/tirs/d1c0vs40",
               "g": "valeur",
               "apres": {
-                "de": "embuscade-au-relais.gardes",
                 "membre": "m3",
+                "naturel": 4,
+                "round": 1,
+                "regle": null,
+                "de": "embuscade-au-relais.gardes",
                 "arme": "fusil",
+                "nom": "Fusil du relais",
+                "formule": "1d10",
+                "bonus": 1,
                 "toucher": 5,
-                "degats": 3,
-                "regle": null
+                "degats": 3
               }
             }
           ],
@@ -7960,19 +8328,23 @@
             "modele": "swn.sol.attaque",
             "donnees": {
               "de": "embuscade-au-relais.gardes",
+              "arme": "Fusil du relais",
               "tirs": 2
             }
+          },
+          "vues": {
+            "embuscade-au-relais.gardes": "silhouette"
           },
           "annulable": "toujours"
         },
         "public": null
       },
       {
-        "rang": 34,
+        "rang": 37,
         "entree": {
           "v": 1,
-          "id": "srv.34",
-          "le": "2027-03-06T20:25:04.000Z",
+          "id": "srv.37",
+          "le": "2027-03-06T20:27:25.000Z",
           "sorte": "swn/sol:regler",
           "forme": 1,
           "regles": 1,
@@ -7987,14 +8359,17 @@
             "episode": "embuscade-au-relais"
           },
           "donnees": {
-            "tir": "t-czsg1cz9",
+            "tir": "czsg1cz9",
             "sur": {
-              "qui": "pj.ilse-varn"
+              "qui": "pj.mina-ostrow"
             }
           },
+          "cles": [
+            "d7ic9gn0"
+          ],
           "ecarts": [
             {
-              "espace": "entite:pj.ilse-varn",
+              "espace": "entite:pj.mina-ostrow",
               "chemin": "/jeu/pv_actuels",
               "g": "nombre",
               "delta": -6,
@@ -8007,10 +8382,17 @@
             },
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/tirs/t-czsg1cz9/regle",
+              "chemin": "/tirs/czsg1cz9/regle",
               "g": "valeur",
               "apres": {
-                "sur": "pj.ilse-varn"
+                "cle": "d7ic9gn0",
+                "round": 1,
+                "sur": "pj.mina-ostrow",
+                "membre": null,
+                "degats": 6,
+                "perdu": 6,
+                "reaction": null,
+                "res": "applique"
               }
             }
           ],
@@ -8018,59 +8400,65 @@
             "modele": "swn.sol.touche",
             "donnees": {
               "de": "embuscade-au-relais.gardes",
-              "sur": "pj.ilse-varn",
-              "perdu": 6
+              "de_membre": "m2",
+              "sur": "pj.mina-ostrow",
+              "degats": 6,
+              "perdu": 6,
+              "tombe": false
             }
           },
           "vues": {
-            "pj.ilse-varn": "portrait",
+            "pj.mina-ostrow": "portrait",
             "embuscade-au-relais.gardes": "silhouette"
           },
           "mesures": [
             {
-              "nom": "swn.sol.degats",
+              "nom": "swn.pv_perdus",
               "valeur": 6,
               "sujet": "embuscade-au-relais.gardes",
-              "cible": "pj.ilse-varn",
+              "cible": "pj.mina-ostrow",
               "ecart": 0
             }
           ],
+          "cause": "srv.36",
           "annulable": "toujours"
         },
         "public": {
           "v": 1,
-          "ref": "8dwal1k9",
+          "ref": "8ij14ayi",
           "table": {
             "modele": "swn.sol.touche",
             "donnees": {
               "de": "1dej1g80",
-              "sur": "0iiy51l0"
+              "sur": "0lm3tvui"
             }
           },
           "soi": {
-            "pj.ilse-varn": {
+            "pj.mina-ostrow": {
               "modele": "swn.sol.touche_soi",
               "donnees": {
+                "de": "1dej1g80",
+                "sur": "0lm3tvui",
                 "perdu": 6,
-                "reste": 8
+                "reste": 5
               }
             }
           }
         }
       },
       {
-        "rang": 35,
+        "rang": 38,
         "entree": {
           "v": 1,
-          "id": "srv.35",
-          "le": "2027-03-06T20:25:51.000Z",
+          "id": "srv.38",
+          "le": "2027-03-06T20:28:12.000Z",
           "sorte": "swn/sol:reaction",
           "forme": 1,
           "regles": 1,
           "acteur": {
             "compte": 3,
             "role": "mj",
-            "pour": "pj.ilse-varn",
+            "pour": "pj.mina-ostrow",
             "porte": "ecran"
           },
           "ou": {
@@ -8079,73 +8467,107 @@
             "episode": "embuscade-au-relais"
           },
           "donnees": {
-            "tir": "t-czsg1cz9",
-            "reaction": "esquive"
+            "tir": "czsg1cz9",
+            "reglement": "d7ic9gn0",
+            "reaction": "ecran-reflexe"
           },
           "jets": [
             {
               "cle": "relance",
-              "formule": "1d20+2",
+              "formule": "1d20+1",
               "des": [
                 {
                   "faces": 20,
-                  "valeur": 13,
+                  "valeur": 6,
                   "garde": true
                 }
               ],
-              "bonus": 2,
-              "total": 15,
-              "source": "app",
-              "sujet": "pj.ilse-varn",
-              "seuil": 14
+              "bonus": 1,
+              "total": 7,
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "combat",
+              "seuil": 11
             }
           ],
           "ecarts": [
             {
+              "espace": "entite:pj.mina-ostrow",
+              "chemin": "/jeu/effort_engage/scene",
+              "g": "nombre",
+              "delta": 1,
+              "bornes": [
+                0,
+                {
+                  "chemin": "/derive/effort_max"
+                }
+              ]
+            },
+            {
+              "espace": "entite:pj.mina-ostrow",
+              "chemin": "/scene_effort",
+              "g": "valeur",
+              "apres": "relais"
+            },
+            {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/tirs/t-czsg1cz9/regle",
+              "chemin": "/tirs/czsg1cz9/regle/reaction",
               "g": "valeur",
               "apres": {
-                "rate": true,
-                "par": "reaction"
+                "pouvoir": "ecran-reflexe",
+                "nom": "Écran réflexe",
+                "de": 6,
+                "total": 7,
+                "ca": 11,
+                "touche": false,
+                "degats": 0
               }
             }
           ],
           "dit": {
             "modele": "swn.sol.reaction",
             "donnees": {
-              "qui": "pj.ilse-varn",
-              "reaction": "esquive",
-              "total": 15
+              "qui": "pj.mina-ostrow",
+              "nom": "Écran réflexe",
+              "total": 7,
+              "ca": 11,
+              "touche": false,
+              "degats": 0
             }
           },
           "vues": {
-            "pj.ilse-varn": "portrait",
+            "pj.mina-ostrow": "portrait",
             "embuscade-au-relais.gardes": "silhouette"
           },
-          "remplace": "srv.34",
+          "mesures": [
+            {
+              "nom": "swn.effort_engage",
+              "valeur": 1,
+              "cible": "pj.mina-ostrow",
+              "ecart": 0
+            }
+          ],
+          "cause": "srv.37",
           "annulable": "toujours"
         },
         "public": {
           "v": 1,
-          "ref": "8ffvfgp0",
+          "ref": "8k2lyq39",
           "table": {
-            "modele": "swn.sol.esquive",
+            "modele": "swn.sol.reaction",
             "donnees": {
-              "qui": "0iiy51l0"
+              "qui": "0lm3tvui",
+              "evite": true
             }
-          },
-          "annule": [
-            "8dwal1k9"
-          ]
+          }
         }
       },
       {
-        "rang": 36,
+        "rang": 39,
         "entree": {
           "v": 1,
-          "id": "srv.36",
-          "le": "2027-03-06T20:26:38.000Z",
+          "id": "srv.39",
+          "le": "2027-03-06T20:28:59.000Z",
           "sorte": "swn/sol:regler",
           "forme": 1,
           "regles": 1,
@@ -8160,16 +8582,148 @@
             "episode": "embuscade-au-relais"
           },
           "donnees": {
-            "tir": "t-d1c0vs40",
+            "tir": "czsg1cz9",
+            "sur": {
+              "qui": "pj.mina-ostrow"
+            },
+            "reaction": {
+              "pouvoir": "ecran-reflexe",
+              "nom": "Écran réflexe",
+              "de": 6,
+              "total": 7,
+              "ca": 11,
+              "touche": false,
+              "degats": 0
+            }
+          },
+          "cles": [
+            "d91x3vrr"
+          ],
+          "ecarts": [
+            {
+              "espace": "entite:pj.mina-ostrow",
+              "chemin": "/jeu/effort_engage/scene",
+              "g": "nombre",
+              "delta": 1,
+              "bornes": [
+                0,
+                {
+                  "chemin": "/derive/effort_max"
+                }
+              ]
+            },
+            {
+              "espace": "entite:pj.mina-ostrow",
+              "chemin": "/scene_effort",
+              "g": "valeur",
+              "apres": "relais"
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/tirs/czsg1cz9/regle",
+              "g": "valeur",
+              "apres": {
+                "cle": "d91x3vrr",
+                "round": 1,
+                "sur": "pj.mina-ostrow",
+                "membre": null,
+                "degats": 0,
+                "perdu": 0,
+                "reaction": {
+                  "pouvoir": "ecran-reflexe",
+                  "nom": "Écran réflexe",
+                  "de": 6,
+                  "total": 7,
+                  "ca": 11,
+                  "touche": false,
+                  "degats": 0
+                },
+                "res": "rate"
+              }
+            }
+          ],
+          "dit": {
+            "modele": "swn.sol.rate",
+            "donnees": {
+              "de": "embuscade-au-relais.gardes",
+              "de_membre": "m2",
+              "sur": "pj.mina-ostrow",
+              "degats": 0,
+              "perdu": 0,
+              "tombe": false,
+              "reaction": "Écran réflexe"
+            }
+          },
+          "vues": {
+            "pj.mina-ostrow": "portrait"
+          },
+          "mesures": [
+            {
+              "nom": "swn.effort_engage",
+              "valeur": 1,
+              "cible": "pj.mina-ostrow",
+              "ecart": 0
+            }
+          ],
+          "cause": "srv.36",
+          "remplace": "srv.37",
+          "annulable": "toujours"
+        },
+        "public": {
+          "v": 1,
+          "ref": "8lm6t580",
+          "table": {
+            "modele": "swn.sol.rate",
+            "donnees": {
+              "de": "1dej1g80"
+            }
+          },
+          "annule": [
+            "8ij14ayi",
+            "8k2lyq39"
+          ]
+        }
+      },
+      {
+        "rang": 40,
+        "entree": {
+          "v": 1,
+          "id": "srv.40",
+          "le": "2027-03-06T20:29:46.000Z",
+          "sorte": "swn/sol:regler",
+          "forme": 1,
+          "regles": 1,
+          "acteur": {
+            "compte": 3,
+            "role": "mj",
+            "porte": "ecran"
+          },
+          "ou": {
+            "soiree": 1,
+            "scene": "relais",
+            "episode": "embuscade-au-relais"
+          },
+          "donnees": {
+            "tir": "d1c0vs40",
             "rate": true
           },
+          "cles": [
+            "dalhyawi"
+          ],
           "ecarts": [
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/tirs/t-d1c0vs40/regle",
+              "chemin": "/tirs/d1c0vs40/regle",
               "g": "valeur",
               "apres": {
-                "rate": true
+                "cle": "dalhyawi",
+                "round": 1,
+                "sur": null,
+                "membre": null,
+                "degats": 0,
+                "perdu": 0,
+                "reaction": null,
+                "res": "rate"
               }
             }
           ],
@@ -8180,16 +8734,26 @@
               "membre": "m3"
             }
           },
+          "cause": "srv.36",
           "annulable": "toujours"
         },
-        "public": null
+        "public": {
+          "v": 1,
+          "ref": "8n5rnkcr",
+          "table": {
+            "modele": "swn.sol.rate",
+            "donnees": {
+              "de": "1dej1g80"
+            }
+          }
+        }
       },
       {
-        "rang": 37,
+        "rang": 41,
         "entree": {
           "v": 1,
-          "id": "srv.37",
-          "le": "2027-03-06T20:27:25.000Z",
+          "id": "srv.41",
+          "le": "2027-03-06T20:30:33.000Z",
           "sorte": "table/fil:compteur",
           "forme": 1,
           "regles": 1,
@@ -8231,7 +8795,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "8ij14ayi",
+          "ref": "8opchzhi",
           "table": {
             "modele": "fil.compteur",
             "donnees": {
@@ -8243,11 +8807,11 @@
         }
       },
       {
-        "rang": 38,
+        "rang": 42,
         "entree": {
           "v": 1,
-          "id": "srv.38",
-          "le": "2027-03-06T20:28:12.000Z",
+          "id": "srv.42",
+          "le": "2027-03-06T20:31:20.000Z",
           "sorte": "swn/sol:suivant",
           "forme": 1,
           "regles": 1,
@@ -8267,19 +8831,19 @@
           "ecarts": [
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/pas",
-              "g": "valeur",
-              "apres": 3
-            },
-            {
-              "espace": "episode:embuscade-au-relais",
               "chemin": "/courant",
               "g": "valeur",
               "apres": "pj.ilse-varn"
+            },
+            {
+              "espace": "episode:embuscade-au-relais",
+              "chemin": "/pas",
+              "g": "valeur",
+              "apres": 3
             }
           ],
           "dit": {
-            "modele": "swn.sol.suivant",
+            "modele": "swn.sol.tour",
             "donnees": {
               "a": "pj.ilse-varn"
             }
@@ -8289,11 +8853,11 @@
         "public": null
       },
       {
-        "rang": 39,
+        "rang": 43,
         "entree": {
           "v": 1,
-          "id": "srv.39",
-          "le": "2027-03-06T20:28:59.000Z",
+          "id": "srv.43",
+          "le": "2027-03-06T20:32:07.000Z",
           "sorte": "swn/sol:etat_poser",
           "forme": 1,
           "regles": 1,
@@ -8309,7 +8873,6 @@
           },
           "donnees": {
             "sur": "pnj.rhea-maddox",
-            "membre": "m1",
             "etat": "sonne",
             "fin": {
               "round": 2
@@ -8321,15 +8884,20 @@
           "ecarts": [
             {
               "espace": "episode:embuscade-au-relais",
-              "chemin": "/etats/e-d2vlq78r",
+              "chemin": "/etats/d2vlq78r",
               "g": "valeur",
               "apres": {
-                "sur": "pnj.rhea-maddox",
-                "membre": "m1",
                 "etat": "sonne",
+                "nom": "Sonné",
+                "dit": "Perd sa prochaine action.",
                 "fin": {
                   "round": 2
-                }
+                },
+                "sur": "pnj.rhea-maddox",
+                "membre": null,
+                "de": null,
+                "pas": 3,
+                "round": 1
               }
             }
           ],
@@ -8337,19 +8905,23 @@
             "modele": "swn.sol.etat_pose",
             "donnees": {
               "sur": "pnj.rhea-maddox",
-              "etat": "sonne"
+              "nom": "Sonné",
+              "round": 2
             }
+          },
+          "vues": {
+            "pnj.rhea-maddox": "portrait"
           },
           "annulable": "toujours"
         },
         "public": null
       },
       {
-        "rang": 40,
+        "rang": 44,
         "entree": {
           "v": 1,
-          "id": "srv.40",
-          "le": "2027-03-06T20:29:46.000Z",
+          "id": "srv.44",
+          "le": "2027-03-06T20:32:54.000Z",
           "sorte": "swn/pnj:pv",
           "forme": 1,
           "regles": 1,
@@ -8415,11 +8987,11 @@
         "public": null
       },
       {
-        "rang": 41,
+        "rang": 45,
         "entree": {
           "v": 1,
-          "id": "srv.41",
-          "le": "2027-03-06T20:30:33.000Z",
+          "id": "srv.45",
+          "le": "2027-03-06T20:33:41.000Z",
           "sorte": "swn/sol:declencher",
           "forme": 1,
           "regles": 1,
@@ -8453,20 +9025,24 @@
             "modele": "swn.sol.declencheur",
             "donnees": {
               "qui": "pnj.rhea-maddox",
-              "declencheur": "fuite"
+              "nom": "Fuite vers La Mante",
+              "tactique": "Elle court au hangar."
             }
           },
-          "cause": "srv.40",
+          "vues": {
+            "pnj.rhea-maddox": "portrait"
+          },
+          "cause": "srv.44",
           "annulable": "toujours"
         },
         "public": null
       },
       {
-        "rang": 42,
+        "rang": 46,
         "entree": {
           "v": 1,
-          "id": "srv.42",
-          "le": "2027-03-06T20:31:20.000Z",
+          "id": "srv.46",
+          "le": "2027-03-06T20:34:28.000Z",
           "sorte": "swn/sol:test",
           "forme": 1,
           "regles": 1,
@@ -8486,7 +9062,7 @@
           },
           "jets": [
             {
-              "cle": "moral",
+              "cle": "moral.m2",
               "formule": "2d6",
               "des": [
                 {
@@ -8502,8 +9078,53 @@
               ],
               "bonus": 0,
               "total": 10,
-              "source": "app",
+              "source": "serveur",
               "sujet": "embuscade-au-relais.gardes",
+              "famille": "moral",
+              "seuil": 8
+            },
+            {
+              "cle": "moral.m3",
+              "formule": "2d6",
+              "des": [
+                {
+                  "faces": 6,
+                  "valeur": 3,
+                  "garde": true
+                },
+                {
+                  "faces": 6,
+                  "valeur": 4,
+                  "garde": true
+                }
+              ],
+              "bonus": 0,
+              "total": 7,
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "moral",
+              "seuil": 8
+            },
+            {
+              "cle": "moral.m4",
+              "formule": "2d6",
+              "des": [
+                {
+                  "faces": 6,
+                  "valeur": 2,
+                  "garde": true
+                },
+                {
+                  "faces": 6,
+                  "valeur": 4,
+                  "garde": true
+                }
+              ],
+              "bonus": 0,
+              "total": 6,
+              "source": "serveur",
+              "sujet": "embuscade-au-relais.gardes",
+              "famille": "moral",
               "seuil": 8
             }
           ],
@@ -8513,8 +9134,9 @@
               "chemin": "/moral/embuscade-au-relais.gardes",
               "g": "valeur",
               "apres": {
-                "seuil": 8,
-                "perte_round": 1
+                "seuil": 1,
+                "perte_round": 1,
+                "teste": true
               }
             }
           ],
@@ -8523,20 +9145,36 @@
             "donnees": {
               "qui": "embuscade-au-relais.gardes",
               "genre": "moral",
-              "total": 10,
-              "seuil": 8
+              "seuil": 8,
+              "resultats": [
+                {
+                  "membre": "m2",
+                  "total": 10
+                },
+                {
+                  "membre": "m3",
+                  "total": 7
+                },
+                {
+                  "membre": "m4",
+                  "total": 6
+                }
+              ]
             }
+          },
+          "vues": {
+            "embuscade-au-relais.gardes": "silhouette"
           },
           "annulable": "toujours"
         },
         "public": null
       },
       {
-        "rang": 43,
+        "rang": 47,
         "entree": {
           "v": 1,
-          "id": "srv.43",
-          "le": "2027-03-06T20:32:07.000Z",
+          "id": "srv.47",
+          "le": "2027-03-06T20:35:15.000Z",
           "sorte": "swn/pnj:fuite",
           "forme": 1,
           "regles": 1,
@@ -8589,11 +9227,11 @@
         "public": null
       },
       {
-        "rang": 44,
+        "rang": 48,
         "entree": {
           "v": 1,
-          "id": "srv.44",
-          "le": "2027-03-06T20:32:54.000Z",
+          "id": "srv.48",
+          "le": "2027-03-06T20:36:02.000Z",
           "sorte": "table/socle:episode_clore",
           "forme": 1,
           "regles": 1,
@@ -8629,11 +9267,11 @@
         "public": null
       },
       {
-        "rang": 45,
+        "rang": 49,
         "entree": {
           "v": 1,
-          "id": "srv.45",
-          "le": "2027-03-06T20:33:41.000Z",
+          "id": "srv.49",
+          "le": "2027-03-06T20:36:49.000Z",
           "sorte": "table/fil:calque",
           "forme": 1,
           "regles": 1,
@@ -8669,11 +9307,11 @@
         "public": null
       },
       {
-        "rang": 46,
+        "rang": 50,
         "entree": {
           "v": 1,
-          "id": "srv.46",
-          "le": "2027-03-06T20:34:28.000Z",
+          "id": "srv.50",
+          "le": "2027-03-06T20:37:36.000Z",
           "sorte": "table/socle:participant_sortir",
           "forme": 1,
           "regles": 1,
@@ -8712,11 +9350,11 @@
         "public": null
       },
       {
-        "rang": 47,
+        "rang": 51,
         "entree": {
           "v": 1,
-          "id": "srv.47",
-          "le": "2027-03-06T20:35:15.000Z",
+          "id": "srv.51",
+          "le": "2027-03-06T20:38:23.000Z",
           "sorte": "table/fil:lancer",
           "forme": 1,
           "regles": 1,
@@ -8798,11 +9436,11 @@
         "public": null
       },
       {
-        "rang": 48,
+        "rang": 52,
         "entree": {
           "v": 1,
-          "id": "srv.48",
-          "le": "2027-03-06T20:36:02.000Z",
+          "id": "srv.52",
+          "le": "2027-03-06T20:39:10.000Z",
           "sorte": "table/socle:episode_creer",
           "forme": 1,
           "regles": 1,
@@ -8895,11 +9533,11 @@
         "public": null
       },
       {
-        "rang": 49,
+        "rang": 53,
         "entree": {
           "v": 1,
-          "id": "srv.49",
-          "le": "2027-03-06T20:36:02.000Z",
+          "id": "srv.53",
+          "le": "2027-03-06T20:39:10.000Z",
           "sorte": "table/socle:participant_ajouter",
           "forme": 1,
           "regles": 1,
@@ -9137,17 +9775,17 @@
               "qui": "vaisseau.la-mante"
             }
           },
-          "cause": "srv.48",
+          "cause": "srv.52",
           "annulable": "toujours"
         },
         "public": null
       },
       {
-        "rang": 50,
+        "rang": 54,
         "entree": {
           "v": 1,
-          "id": "srv.50",
-          "le": "2027-03-06T20:36:49.000Z",
+          "id": "srv.54",
+          "le": "2027-03-06T20:39:57.000Z",
           "sorte": "swn/espace:debuter",
           "forme": 1,
           "regles": 1,
@@ -9260,11 +9898,11 @@
         "public": null
       },
       {
-        "rang": 51,
+        "rang": 55,
         "entree": {
           "v": 1,
-          "id": "srv.51",
-          "le": "2027-03-06T20:37:36.000Z",
+          "id": "srv.55",
+          "le": "2027-03-06T20:40:44.000Z",
           "sorte": "swn/espace:agir",
           "forme": 1,
           "regles": 1,
@@ -9349,11 +9987,11 @@
         "public": null
       },
       {
-        "rang": 52,
+        "rang": 56,
         "entree": {
           "v": 1,
-          "id": "srv.52",
-          "le": "2027-03-06T20:38:23.000Z",
+          "id": "srv.56",
+          "le": "2027-03-06T20:41:31.000Z",
           "sorte": "swn/espace:total",
           "forme": 1,
           "regles": 1,
@@ -9416,7 +10054,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "95opslxr",
+          "ref": "9bv16agr",
           "table": {
             "modele": "swn.espace.action",
             "donnees": {
@@ -9428,11 +10066,11 @@
         }
       },
       {
-        "rang": 53,
+        "rang": 57,
         "entree": {
           "v": 1,
-          "id": "srv.53",
-          "le": "2027-03-06T20:39:10.000Z",
+          "id": "srv.57",
+          "le": "2027-03-06T20:42:18.000Z",
           "sorte": "swn/espace:tirer",
           "forme": 1,
           "regles": 1,
@@ -9526,7 +10164,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "978an12i",
+          "ref": "9dem0pli",
           "table": {
             "modele": "swn.espace.touche",
             "donnees": {
@@ -9537,11 +10175,11 @@
         }
       },
       {
-        "rang": 54,
+        "rang": 58,
         "entree": {
           "v": 1,
-          "id": "srv.54",
-          "le": "2027-03-06T20:39:57.000Z",
+          "id": "srv.58",
+          "le": "2027-03-06T20:43:05.000Z",
           "sorte": "swn/espace:suivant",
           "forme": 1,
           "regles": 1,
@@ -9601,11 +10239,11 @@
         "public": null
       },
       {
-        "rang": 55,
+        "rang": 59,
         "entree": {
           "v": 1,
-          "id": "srv.55",
-          "le": "2027-03-06T20:40:44.000Z",
+          "id": "srv.59",
+          "le": "2027-03-06T20:43:52.000Z",
           "sorte": "swn/vaisseau:pv",
           "forme": 1,
           "regles": 1,
@@ -9656,7 +10294,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9abgbvc0",
+          "ref": "9ghrpjv0",
           "table": {
             "modele": "swn.vaisseau.touche",
             "donnees": {
@@ -9704,11 +10342,11 @@
         }
       },
       {
-        "rang": 56,
+        "rang": 60,
         "entree": {
           "v": 1,
-          "id": "srv.56",
-          "le": "2027-03-06T20:41:31.000Z",
+          "id": "srv.60",
+          "le": "2027-03-06T20:44:39.000Z",
           "sorte": "table/socle:episode_clore",
           "forme": 1,
           "regles": 1,
@@ -9744,11 +10382,11 @@
         "public": null
       },
       {
-        "rang": 57,
+        "rang": 61,
         "entree": {
           "v": 1,
-          "id": "srv.57",
-          "le": "2027-03-06T20:42:18.000Z",
+          "id": "srv.61",
+          "le": "2027-03-06T20:45:26.000Z",
           "sorte": "table/socle:episode_creer",
           "forme": 1,
           "regles": 1,
@@ -9810,11 +10448,11 @@
         "public": null
       },
       {
-        "rang": 58,
+        "rang": 62,
         "entree": {
           "v": 1,
-          "id": "srv.58",
-          "le": "2027-03-06T20:43:05.000Z",
+          "id": "srv.62",
+          "le": "2027-03-06T20:46:13.000Z",
           "sorte": "swn/course:engager",
           "forme": 1,
           "regles": 1,
@@ -9908,11 +10546,11 @@
         "public": null
       },
       {
-        "rang": 59,
+        "rang": 63,
         "entree": {
           "v": 1,
-          "id": "srv.59",
-          "le": "2027-03-06T20:43:52.000Z",
+          "id": "srv.63",
+          "le": "2027-03-06T20:47:00.000Z",
           "sorte": "swn/course:route",
           "forme": 1,
           "regles": 1,
@@ -9950,7 +10588,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9ghrpjv0",
+          "ref": "9mo338e0",
           "table": {
             "modele": "swn.course.route",
             "donnees": {
@@ -9961,11 +10599,11 @@
         }
       },
       {
-        "rang": 60,
+        "rang": 64,
         "entree": {
           "v": 1,
-          "id": "srv.60",
-          "le": "2027-03-06T20:44:39.000Z",
+          "id": "srv.64",
+          "le": "2027-03-06T20:47:47.000Z",
           "sorte": "swn/course:partir",
           "forme": 1,
           "regles": 1,
@@ -10005,7 +10643,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9i1cjyzr",
+          "ref": "9o7nxnir",
           "table": {
             "modele": "swn.course.etape",
             "donnees": {
@@ -10016,11 +10654,11 @@
         }
       },
       {
-        "rang": 61,
+        "rang": 65,
         "entree": {
           "v": 1,
-          "id": "srv.61",
-          "le": "2027-03-06T20:45:26.000Z",
+          "id": "srv.65",
+          "le": "2027-03-06T20:48:34.000Z",
           "sorte": "table/fil:artefact",
           "forme": 1,
           "regles": 1,
@@ -10074,11 +10712,11 @@
         "public": null
       },
       {
-        "rang": 62,
+        "rang": 66,
         "entree": {
           "v": 1,
-          "id": "srv.62",
-          "le": "2027-03-06T20:46:13.000Z",
+          "id": "srv.66",
+          "le": "2027-03-06T20:49:21.000Z",
           "sorte": "table/fil:montrer",
           "forme": 1,
           "regles": 1,
@@ -10143,11 +10781,11 @@
         "public": null
       },
       {
-        "rang": 63,
+        "rang": 67,
         "entree": {
           "v": 1,
-          "id": "srv.63",
-          "le": "2027-03-06T20:47:00.000Z",
+          "id": "srv.67",
+          "le": "2027-03-06T20:50:08.000Z",
           "sorte": "swn/course:jeter",
           "forme": 1,
           "regles": 1,
@@ -10260,7 +10898,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9mo338e0",
+          "ref": "9suegwx0",
           "table": {
             "modele": "swn.course.jet",
             "donnees": {
@@ -10280,11 +10918,11 @@
         }
       },
       {
-        "rang": 64,
+        "rang": 68,
         "entree": {
           "v": 1,
-          "id": "srv.64",
-          "le": "2027-03-06T20:47:47.000Z",
+          "id": "srv.68",
+          "le": "2027-03-06T20:50:55.000Z",
           "sorte": "swn/course:jets_lancer",
           "forme": 1,
           "regles": 1,
@@ -10376,11 +11014,11 @@
         "public": null
       },
       {
-        "rang": 65,
+        "rang": 69,
         "entree": {
           "v": 1,
-          "id": "srv.65",
-          "le": "2027-03-06T20:48:34.000Z",
+          "id": "srv.69",
+          "le": "2027-03-06T20:51:42.000Z",
           "sorte": "swn/course:valider",
           "forme": 1,
           "regles": 1,
@@ -10474,7 +11112,7 @@
         },
         "public": {
           "v": 1,
-          "ref": "9pr8s2ni",
+          "ref": "9vxk5r6i",
           "table": {
             "modele": "swn.course.classement",
             "donnees": {
@@ -10498,11 +11136,11 @@
         }
       },
       {
-        "rang": 66,
+        "rang": 70,
         "entree": {
           "v": 1,
-          "id": "srv.66",
-          "le": "2027-03-06T20:49:21.000Z",
+          "id": "srv.70",
+          "le": "2027-03-06T20:52:29.000Z",
           "sorte": "table/fil:artefact",
           "forme": 1,
           "regles": 1,
@@ -10547,11 +11185,11 @@
         "public": null
       },
       {
-        "rang": 67,
+        "rang": 71,
         "entree": {
           "v": 1,
-          "id": "srv.67",
-          "le": "2027-03-06T20:50:08.000Z",
+          "id": "srv.71",
+          "le": "2027-03-06T20:53:16.000Z",
           "sorte": "table/fil:sons_couper",
           "forme": 1,
           "regles": 1,
@@ -10590,11 +11228,11 @@
         "public": null
       },
       {
-        "rang": 68,
+        "rang": 72,
         "entree": {
           "v": 1,
-          "id": "srv.68",
-          "le": "2027-03-06T20:50:55.000Z",
+          "id": "srv.72",
+          "le": "2027-03-06T20:54:03.000Z",
           "sorte": "table/fil:son",
           "forme": 1,
           "regles": 1,
@@ -10634,11 +11272,11 @@
         "public": null
       },
       {
-        "rang": 69,
+        "rang": 73,
         "entree": {
           "v": 1,
-          "id": "srv.69",
-          "le": "2027-03-06T20:51:42.000Z",
+          "id": "srv.73",
+          "le": "2027-03-06T20:54:50.000Z",
           "sorte": "table/fil:noter",
           "forme": 1,
           "regles": 1,
@@ -10680,11 +11318,11 @@
         "public": null
       },
       {
-        "rang": 70,
+        "rang": 74,
         "entree": {
           "v": 1,
-          "id": "srv.70",
-          "le": "2027-03-06T20:52:29.000Z",
+          "id": "srv.74",
+          "le": "2027-03-06T20:55:37.000Z",
           "sorte": "table/socle:annuler",
           "forme": 1,
           "regles": 1,
@@ -10698,24 +11336,24 @@
             "scene": "sillage"
           },
           "donnees": {
-            "cible": "srv.69"
+            "cible": "srv.73"
           },
           "ecarts": [],
           "dit": {
             "modele": "socle.annuler",
             "donnees": {}
           },
-          "cible": "srv.69",
+          "cible": "srv.73",
           "annulable": "jamais"
         },
         "public": null
       },
       {
-        "rang": 71,
+        "rang": 75,
         "entree": {
           "v": 1,
-          "id": "srv.71",
-          "le": "2027-03-06T20:53:16.000Z",
+          "id": "srv.75",
+          "le": "2027-03-06T20:56:24.000Z",
           "sorte": "table/socle:retablir",
           "forme": 1,
           "regles": 1,
@@ -10729,24 +11367,24 @@
             "scene": "sillage"
           },
           "donnees": {
-            "cible": "srv.70"
+            "cible": "srv.74"
           },
           "ecarts": [],
           "dit": {
             "modele": "socle.retablir",
             "donnees": {}
           },
-          "cible": "srv.70",
+          "cible": "srv.74",
           "annulable": "jamais"
         },
         "public": null
       },
       {
-        "rang": 72,
+        "rang": 76,
         "entree": {
           "v": 1,
-          "id": "srv.72",
-          "le": "2027-03-06T20:54:03.000Z",
+          "id": "srv.76",
+          "le": "2027-03-06T20:57:11.000Z",
           "sorte": "table/socle:corriger",
           "forme": 1,
           "regles": 1,
