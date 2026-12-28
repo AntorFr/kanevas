@@ -252,3 +252,14 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .retour-surface .lib-retour-court { display: inline; }
 }
 @media (pointer: coarse) { .retour-surface { min-height: 44px; } }
+
+/* Touch (B-172): every target of the documents frame, top bar and tree, is at least 44 px both ways. */
+@media (pointer: coarse) {
+  .haute-doc .bouton-univers, .haute-doc .nom-outil, .haute-doc .recherche-haute, .haute-doc .mode button, .haute-doc .menu-declencheur, .haute-doc .menu-entree { min-width: 44px; min-height: 44px; }
+  .haute-doc .bouton-icone { width: 44px; height: 44px; min-height: 44px; }
+  .haute-doc .mode button, .haute-doc .menu-declencheur { justify-content: center; }
+  .haute-doc .ariane a { min-width: 44px; height: 44px; justify-content: center; }
+  /* A crumb that gives way keeps room for its chevron and its 44 px link. */
+  .haute-doc .ariane .maillon.long:not(.dernier), .haute-doc .ariane .maillon.milieu:not(.dernier) { min-width: calc(44px + 16px); }
+  .arbre .item, .arbre .bouton { min-height: 44px; }
+}
