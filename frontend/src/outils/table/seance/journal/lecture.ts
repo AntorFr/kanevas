@@ -169,7 +169,7 @@ const texte = (v: unknown): string | null => (typeof v === 'string' && v !== '' 
  * An entry that completes a roll. The thread completes those of the notes; a module that rolls its own dice completes them by a
  * command of the same name, which says which roll by the name that roll drew.
  */
-const estComplement = (sorte: string): boolean => sorte.endsWith(':jet_completer');
+export const estComplement = (sorte: string): boolean => sorte.endsWith(':jet_completer');
 
 /**
  * Who rolled, and what for: « Teo Brandt, Réparation »; the dice alone for a free roll of the GM. A roll of another module has
@@ -210,4 +210,16 @@ export function jetsDe(l: LigneDite, suites: readonly LigneDite[] = []): JetDuJo
     const jet = n === 0 ? jetComplet(premier, suites.filter((s) => ajoute(s.entree)).flatMap((s) => s.entree.jets ?? [])) : premier;
     return { cle: `${l.entree.id}-${n}`, nom: nomComplete(nomDuJet(l, jet), premier, jet), jet, attendu: typeof jet.total !== 'number' };
   });
+}
+
+/**
+ * The roll an entry speaks of, whole: its own first roll, or the one it COMPLETES (« Jet complété » alone would not say who
+ * rolled, nor what for), with everything added to it so far. `null`: it speaks of no roll.
+ */
+export function jetDeLEntree(j: Journal, l: LigneDite): JetDuJournal | null {
+  const { cause, donnees, sorte } = l.entree;
+  const mere = !estComplement(sorte) ? l : j.lignes.find((x): x is LigneDite => estDite(x) && !estComplement(x.entree.sorte) && !!x.entree.jets?.length
+    && (x.entree.id === cause || (typeof donnees.jet === 'string' && (x.entree.cles ?? []).includes(donnees.jet))));
+  if (!mere) return null;
+  return jetsDe(mere, j.lignes.filter((x): x is LigneDite => estDite(x) && x.compte && estComplement(x.entree.sorte)))[0] ?? null;
 }

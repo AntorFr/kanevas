@@ -11,6 +11,7 @@
 // (`etat.ts`). It mounts neither `CommandesSurface` nor `CentreSurface` nor `useEtatDeVue`: the shell does, once;
 // a part says what is open in it with `useSelectionDeVue` (`etat.ts`).
 import { Dices, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import type { SeanceOuverte } from '../donnees/contexte';
 import { OUTILS_SEANCE, type ComposantCharge } from '../modules';
@@ -54,19 +55,26 @@ export interface PanneauSeance {
   auMj?: boolean;
 }
 
+/** What the column receives: the brief messages, already mounted, to lay in the place it keeps for them. */
+export interface PropsRegieSeance {
+  messages?: ReactNode;
+}
+
 /**
  * What the core or ONE tool brings to the shell. Everything is optional.
  *
  * - `parties`: its tabs. - `panneaux`: its panels.
  * - `scene`: the left of the bar, where we are in the session (the scene under way; it opens the panel it wants).
- * - `regie`: the right-hand column, 344 px wide, the whole height under the bar. It draws its own ground.
- * - `messages`: the brief messages, mounted once over the centre whatever the tab and the panel. It lays itself out.
+ * - `regie`: the right-hand column, 344 px wide, the whole height under the bar. It draws its own ground, and lays the
+ *   messages it is given (`PropsRegieSeance`).
+ * - `messages`: the brief messages, mounted once in the column whatever the tab and the panel: over the centre they would
+ *   cover the keys of a part.
  */
 export interface CoquilleOutil {
   parties?: readonly PartieSeance[];
   panneaux?: readonly PanneauSeance[];
   scene?: ComposantCharge<object>;
-  regie?: ComposantCharge<object>;
+  regie?: ComposantCharge<PropsRegieSeance>;
   messages?: ComposantCharge<object>;
 }
 
@@ -75,7 +83,7 @@ export interface RegistreCoquille {
   parties: Readonly<Partial<Record<CleOnglet, PartieSeance>>>;
   panneaux: readonly PanneauSeance[];
   scene: ComposantCharge<object> | null;
-  regie: ComposantCharge<object> | null;
+  regie: ComposantCharge<PropsRegieSeance> | null;
   messages: ComposantCharge<object> | null;
 }
 
@@ -88,7 +96,7 @@ export function rassemblerCoquille(socle: CoquilleOutil, outils: readonly { outi
   const parties: Partial<Record<CleOnglet, PartieSeance>> = {};
   const panneaux: PanneauSeance[] = [];
   let scene: ComposantCharge<object> | null = null;
-  let regie: ComposantCharge<object> | null = null;
+  let regie: ComposantCharge<PropsRegieSeance> | null = null;
   let messages: ComposantCharge<object> | null = null;
   const poser = (c: CoquilleOutil, qui: string): void => {
     for (const p of c.parties ?? []) {

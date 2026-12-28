@@ -198,7 +198,7 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     const pv = p.getByRole('textbox', { name: 'PV de Dorian Hale' });
     await touche(p, 'Retirer un : PV de Dorian Hale').click();
     await touche(p, 'Retirer un : PV de Dorian Hale').click();
-    await p.waitForSelector('.ts-centre .ts-geste:has-text("Dorian Hale")');
+    await p.waitForSelector('.ts-colonne .ts-geste:has-text("Dorian Hale")');
     assert.deepEqual([await p.locator('.ts-ent-avis').count(), await p.getByRole('button', { name: 'Annuler', exact: true }).count()], [0, 1]);
     await p.waitForFunction("document.querySelector('input[aria-label=\"PV de Dorian Hale\"]').value === '20'");
     assert.equal((await etatDe(p, 'pj.dorian-hale')).jeu.pv_actuels, 20);

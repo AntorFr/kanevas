@@ -2,9 +2,11 @@
 // players: pure functions, no component, no access. The rules stay in the core: nothing here decides what a gesture writes.
 import type { EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import type { PreparationJouee, RefusSon, SceneJouee } from '../donnees/port';
-import { manifesteDe, rangees, type Rangee } from '../joueurs/reglages';
-import { aConfirmer, direMiseEnPlace, elementsDe, imageDe, imageMontree, imagesDe, nomDeCle, numeroDe, scenesDe, type ImageNote } from '../notes/modele';
+import { direVue, manifesteDe, rangees, type Rangee } from '../joueurs/reglages';
+import { aConfirmer, direMiseEnPlace, elementsDe, imageDe, imageMontree, imagesDe, nomDeCle, nomSon, numeroDe, scenesDe, type ImageNote } from '../notes/modele';
 import { sonsDemandes, type SonConnu } from './sons-regles';
+
+const de = <T,>(o: Readonly<Record<string, T>>, cle: string): T | undefined => (Object.hasOwn(o, cle) ? o[cle] : undefined);
 
 type Preparation = Pick<PreparationJouee, 'scenes' | 'elements' | 'participants' | 'artefacts' | 'fichiers'>;
 
@@ -18,7 +20,7 @@ export interface Suite {
   scene: SceneJouee;
   /** « Ensuite · Scène 2 »; « Pour commencer · Scène 1 » before any scene was launched. */
   rang: string;
-  /** What its setting shows and plays, one line each. */
+  /** What its setting shows and plays, one line each; without a setting, what the scene has ready, said as such. */
   details: string[];
   /** The surprise its setting would show (`null`: none, or already seen): going there asks first. */
   surprise: ImageNote | null;
@@ -31,11 +33,22 @@ export function suiteDe(p: Preparation, fil: EtatFil): Suite | null {
   // A scene in play the preparation no longer lists has no « after »: the panel of the scenes still leads anywhere.
   if (!scene || (fil.scene !== null && !scenes.some((s) => s.cle === fil.scene))) return null;
   const { lignes, surprise } = direMiseEnPlace(p, fil, scene);
+  const dit = (debut: string): string[] => lignes.filter((l) => l.startsWith(debut));
   return {
     scene, surprise,
     rang: `${fil.scene === null ? 'Pour commencer' : 'Ensuite'} · Scène ${numeroDe(p, scene.cle)}`,
-    details: lignes.filter((l) => l.startsWith('Image') || l.startsWith('Sons')),
+    details: [dit('Image'), dit('Sons')].flatMap((l, i) => (l.length > 0 ? l : i === 0 ? imagePrete(p, fil, scene) : sonsPrets(p, scene))),
   };
+}
+
+// Launching a scene shows and plays what its setting says, and nothing else: what is only READY is never said as « Image : ».
+function imagePrete(p: Preparation, fil: EtatFil, scene: SceneJouee): string[] {
+  const image = imagesDe(p, scene)[0];
+  return image ? [`Image prête : ${aConfirmer(image, fil) ? 'surprise, à confirmer' : image.titre}`] : [];
+}
+function sonsPrets(p: Preparation, scene: SceneJouee): string[] {
+  const sons = [...scene.sons.filter((s) => s.lecture === 'fond'), ...scene.sons.filter((s) => s.lecture === 'musique').slice(0, 1)];
+  return sons.length > 0 ? [`Sons prêts : ${sons.map((s) => nomSon(p, s.cle)).join(', ')}`] : [];
 }
 
 /** The same words for a scene that was just launched: « C’est parti · Scène 2 ». */
@@ -46,21 +59,54 @@ export const rangFait = (p: Preparation, scene: string): string => `C’est part
 /** One layer the block of the moment lays or takes off: its key, what to lay, whether it is laid. */
 export interface CalqueDuMoment { cle: string; calque: Rangee['calque']; pose: boolean }
 
+export interface Moment {
+  initiative?: CalqueDuMoment & { titre: string };
+  suivi?: Extract<Rangee, { genre: 'suivi' }> & { /** The picture of its stage: a file. */ image: string | null };
+  compteur?: Extract<Rangee, { genre: 'compteur' }>;
+  alerte?: CalqueDuMoment;
+}
+
 /**
- * What the moment asks for. `initiative`: the order of the episode under way (a fight, a chase), shown to the players or not;
- * absent when no episode runs. `alerte`: offered while an episode runs, and everywhere while it sounds, so that it can always
- * be taken off.
+ * What the moment asks for. `initiative`: the order of the episode under way (a fight, a chase), shown to the players or not.
+ * Otherwise, what the scene follows: `suivi`, its first tracker, and `compteur`, its first
+ * counter with one value for all (the enlarged view has the others). `alerte`: offered while an episode runs or beside a
+ * counter, and everywhere while it sounds, so that it can always be taken off. An episode left under way in ANOTHER scene does
+ * not hide what this one follows, but on the tab where it is played (`auCombat`).
  */
-export function momentDe(p: PreparationJouee, fil: EtatFil, vue: VueTable): { initiative?: CalqueDuMoment & { titre: string }; alerte?: CalqueDuMoment } {
+export function momentDe(p: PreparationJouee, fil: EtatFil, vue: VueTable, auCombat = false): Moment {
   const lignes = rangees(p, fil, vue);
   // The episode of the scene in play first: two may run at once.
   const episodes = lignes.filter((r) => r.genre === 'episode');
-  const episode = episodes.find((r) => r.calque.genre === 'episode' && fil.episodes[r.calque.episode]?.scene === fil.scene) ?? episodes[0];
+  const episode = episodes.find((r) => r.calque.genre === 'episode' && de(fil.episodes, r.calque.episode)?.scene === fil.scene) ?? episodes[0];
   const alerte = lignes.find((r) => r.genre === 'alerte');
+  const suivi = lignes.find((r) => r.genre === 'suivi' && r.jalons.length > 0) as Moment['suivi'];
+  const compteur = lignes.find((r) => r.genre === 'compteur' && !r.parPersonne) as Moment['compteur'];
+  const dIci = episode?.calque.genre === 'episode' && de(fil.episodes, episode.calque.episode)?.scene === fil.scene;
+  if (episode && (auCombat || dIci || !(suivi || compteur))) {
+    return {
+      initiative: { cle: episode.cle, calque: episode.calque, pose: episode.pose, titre: episode.nom },
+      ...(alerte ? { alerte: { cle: alerte.cle, calque: alerte.calque, pose: alerte.pose } } : {}),
+    };
+  }
+  const jalon = suivi?.jalons[suivi.rang]?.cle;
   return {
-    ...(episode ? { initiative: { cle: episode.cle, calque: episode.calque, pose: episode.pose, titre: episode.nom } } : {}),
-    ...(alerte && (alerte.pose || episode) ? { alerte: { cle: alerte.cle, calque: alerte.calque, pose: alerte.pose } } : {}),
+    ...(suivi ? { suivi: { ...suivi, image: elementsDe(p, 'jalon').find((e) => e.cle === jalon)?.donnees.image ?? null } } : {}),
+    ...(compteur ? { compteur } : {}),
+    ...(alerte && (alerte.pose || compteur) ? { alerte: { cle: alerte.cle, calque: alerte.calque, pose: alerte.pose } } : {}),
   };
+}
+
+// ───────────────────────────────────────────────────────────── closing the session
+
+/** What is still open when the GM closes, one line each: the episodes under way, the rolls that wait for a total, what the players see. */
+export function resteOuvert(p: PreparationJouee, fil: EtatFil, vue: VueTable | null): string[] {
+  const attente = Object.keys(fil.jets_attente).length;
+  const vu = vue ? direVue(p, fil, vue) : null;
+  return [
+    ...Object.values(fil.episodes).filter((e) => e.statut === 'en_cours').map((e) => `« ${e.titre} » n’est pas terminé.`),
+    ...(attente > 0 ? [attente === 1 ? 'Un jet attend son total.' : `${attente} jets attendent leur total.`] : []),
+    ...(vu === null ? [] : [`Les joueurs voient encore : ${vu}.`]),
+  ];
 }
 
 // ───────────────────────────────────────────────────────────── the pictures
@@ -111,18 +157,28 @@ export function sonsEnCours(fil: EtatFil, connus: ReadonlyMap<string, SonConnu>,
   });
 }
 
+/** What plays, in the two lines the column has: beyond two sounds, the first and how many more. */
+export const direJouent = (noms: readonly string[]): string[] => (noms.length <= 2 ? [...noms] : [noms[0]!, `et ${noms.length - 1} autres`]);
+
 const demande = (fil: EtatFil, s: SonConnu): boolean => sonsDemandes(fil.son).some((d) => d.cle === s.cle && d.lecture === s.lecture);
 
 /**
- * The sounds of the scene the column speaks of, by way of playing, and those that play and are NOT of this scene (a touch
- * stops them). `favoris`: two to four at hand in the column: the ones the scene marks, else its first one-shot sounds.
+ * The sounds of the session. Those of the scene the column speaks of, by way of playing; those that play and are NOT of this
+ * scene (a touch stops them); then those of each other scene, in the order of the session. `favoris`: up to four at hand in
+ * the column: the ones the scene marks, then its one-shot sounds, then its others.
  */
-export function sonsOfferts(p: PreparationJouee, fil: EtatFil, connus: ReadonlyMap<string, SonConnu>): { scene: SceneJouee | null; favoris: SonOffert[]; fonds: SonOffert[]; musiques: SonOffert[]; bruitages: SonOffert[]; ailleurs: SonOffert[] } {
+export function sonsOfferts(p: PreparationJouee, fil: EtatFil, connus: ReadonlyMap<string, SonConnu>): {
+  scene: SceneJouee | null; favoris: SonOffert[]; fonds: SonOffert[]; musiques: SonOffert[]; bruitages: SonOffert[]; ailleurs: SonOffert[];
+  autres: { scene: SceneJouee; sons: SonOffert[] }[];
+} {
   const scene = sceneDeRegie(p, fil);
   const offrir = (s: SonConnu): SonOffert => ({ ...s, joue: demande(fil, s) });
-  const ici = (scene?.sons ?? []).map((s) => offrir(connus.get(s.cle) ?? { ...s, nom: nomDeCle(s.cle) }));
+  // Each scene has its own way to play a sound and its own gain.
+  const sonsDe = (s: SceneJouee | null): SonOffert[] => (s?.sons ?? []).map((x) => offrir({ ...x, nom: connus.get(x.cle)?.nom ?? nomDeCle(x.cle) }));
+  const ici = sonsDe(scene);
   const marques = scene === null || scene.section === null ? [] : elementsDe(p, 'son').filter((e) => e.section === scene.section && e.donnees.favori).map((e) => e.donnees.son);
-  const favoris = marques.length > 0 ? marques.flatMap((cle) => ici.filter((s) => s.cle === cle)) : ici.filter((s) => s.lecture === 'bruitage');
+  const favoris = [...new Set([...marques.flatMap((cle) => ici.filter((s) => s.cle === cle)), ...ici.filter((s) => s.lecture === 'bruitage'), ...ici])];
+  const RANG = { fond: 0, musique: 1, bruitage: 2 } as const;
   return {
     scene, favoris: favoris.slice(0, 4),
     fonds: ici.filter((s) => s.lecture === 'fond'), musiques: ici.filter((s) => s.lecture === 'musique'), bruitages: ici.filter((s) => s.lecture === 'bruitage'),
@@ -130,5 +186,6 @@ export function sonsOfferts(p: PreparationJouee, fil: EtatFil, connus: ReadonlyM
       const connu = connus.get(d.cle);
       return { ...(connu ?? { cle: d.cle, media: '', nom: nomDeCle(d.cle), boucle: true, gain_db: d.gainDb }), lecture: d.lecture, joue: true };
     }),
+    autres: scenesDe(p).filter((s) => s.cle !== scene?.cle && s.sons.length > 0).map((s) => ({ scene: s, sons: sonsDe(s).sort((a, b) => RANG[a.lecture] - RANG[b.lecture]) })),
   };
 }

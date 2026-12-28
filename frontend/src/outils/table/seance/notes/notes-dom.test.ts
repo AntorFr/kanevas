@@ -196,12 +196,12 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     await verifier(p);
     await capturer(p, 'texte');
     await p.getByRole('dialog').getByRole('button', { name: 'Déclencher l’alarme', exact: true }).click();
-    await p.waitForSelector('.ts-centre .ts-geste');
+    await p.waitForSelector('.ts-colonne .ts-geste');
     assert.equal((await filDe(p)).compteurs.mefiance.valeur, 2);
-    // What was done is said once, by the banner of the journal, above the panel: no second message, one key « Annuler ».
+    // What was done is said once, by the message of the journal, in the column: no second message, one key « Annuler ».
     assert.deepEqual([await p.locator('.ts-note-avis').count(), await p.getByRole('button', { name: 'Annuler', exact: true }).count()], [0, 1]);
     await touche(p, 'Annuler').click();
-    await p.waitForSelector('.ts-centre .ts-geste:has-text("Annulé")');
+    await p.waitForSelector('.ts-colonne .ts-geste:has-text("Annulé")');
     assert.equal((await filDe(p)).compteurs.mefiance.valeur, 0);
 
     await touche(p, 'Réparation 8').click();
@@ -329,8 +329,8 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     const badge = p.locator('.ts-note-trouvailles button').first();
     await badge.click();
     await p.waitForSelector('.ts-note-trouvailles button[aria-pressed=true]');
-    // The banner of the journal covers the foot of the centre: no key moved.
-    await p.waitForSelector('.ts-centre .ts-geste');
+    // The message of the journal is in the column: it covers no key, and none moved.
+    await p.waitForSelector('.ts-colonne .ts-geste');
     await p.waitForSelector('.ts-facon-ouverte:has-text("Passer le badge")');
     await p.locator('.ts-facon:has-text("Fouiller les caisses")').getByRole('button', { name: 'Fait', exact: true }).click();
     await p.waitForSelector('.ts-facon:has-text("Fouiller les caisses") >> text=Ils ont : Journal du relais');

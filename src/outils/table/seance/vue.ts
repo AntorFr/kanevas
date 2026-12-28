@@ -236,12 +236,16 @@ export function construireVue(e: EntreesVue): VueConstruite {
     if (vu !== null) fautes.push(`calques: a layer is named after ${vu}`);
     if (rendu) calques[cle] = rendu;
   }
-  // The register holds those the view names, and no one else: a list of everyone would tell who is still to come.
+  // The register holds those the view names, and no one else: a list of everyone would tell who is still to come. Someone on
+  // the side of the players has their name; an opponent has theirs as soon as the GM made them visible, never as a silhouette.
   const annuaire: VueTable['annuaire'] = {};
   const nommer = (ref: string): boolean => {
     for (const [cle, x] of Object.entries(fil.participants)) {
       const alias = Object.values(fil.episodes).some((ep) => ep.alias[cle] === ref);
-      if (x.pid === ref && !['cache', 'silhouette'].includes(vues.get(cle) ?? '')) annuaire[ref] = { nom: coteJoueurs(p, { cle, genre: x.genre }, l.etat(`entite:${cle}`)) ? x.nom : null, media: portrait(cle) };
+      if (x.pid === ref && !['cache', 'silhouette'].includes(vues.get(cle) ?? '')) {
+        const nomme = vues.get(cle) === 'portrait' || coteJoueurs(p, { cle, genre: x.genre }, l.etat(`entite:${cle}`));
+        annuaire[ref] = { nom: nomme ? x.nom : null, media: portrait(cle) };
+      }
       else if (alias && vues.get(cle) !== 'cache') annuaire[ref] = { nom: null, media: null };
     }
     return false;

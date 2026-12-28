@@ -7,10 +7,34 @@
 .ts-regie-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); }
 .ts-regie-vide { margin: 0; color: var(--texte-2); }
 .ts-regie-volumes { display: grid; margin: 0; padding: 0; list-style: none; }
-.ts-regie-volumes > :where(li) { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) 0; border-top: 1px solid var(--trait); }
-.ts-regie-volumes > :where(li:first-child) { padding-top: 0; border-top: 0; }
+.ts-regie-volumes > :where(li) { display: grid; grid-template-columns: var(--cible) 128px minmax(0, 1fr) 56px; align-items: center; gap: var(--e-3); min-height: 60px; border-top: 1px solid var(--trait); }
+.ts-regie-volumes > :where(li:first-child) { border-top: 0; }
+.ts-regie-volume-dit { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.ts-regie-coupe { color: var(--texte-2); }
+/* The slider of the site, dressed for a finger: 44 px to touch, a track of 6 px, a thumb of 28 px. */
+.ts-regie-volumes .champ input.curseur { min-height: var(--cible); touch-action: none; }
+.ts-regie-volumes .champ input.curseur::-webkit-slider-runnable-track { height: 6px; }
+.ts-regie-volumes .champ input.curseur::-moz-range-track, .ts-regie-volumes .champ input.curseur::-moz-range-progress { height: 6px; }
+.ts-regie-volumes .champ input.curseur::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; border: 0; background: var(--blanc); }
+.ts-regie-volumes .champ input.curseur::-moz-range-thumb { width: 28px; height: 28px; border: 0; background: var(--blanc); }
 .ts-regie-volume-nom { display: grid; min-width: 0; }
 .ts-regie-volume-nom > :where(small) { color: var(--texte-2); font-size: var(--t-14); }
+/* The moment, outside of a fight: the stage of the tracker, then the counter with the alert beside it. */
+.ts-regie-suivi { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ts-regie-suivi > :where(img) { flex: none; width: 56px; height: 56px; border-radius: var(--rayon-carte); object-fit: cover; }
+.ts-regie-suivi > :where(.ts-touche) { flex: none; }
+.ts-regie-suivi-mots { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ts-regie-suivi-mots > :where(b) { overflow: hidden; font: 500 var(--t-18)/1.2 var(--police-titre); text-overflow: ellipsis; }
+.ts-regie-suivi-mots > :where(small) { color: var(--texte-2); font-size: var(--t-14); line-height: 1.3; }
+.ts-regie-compteur { display: flex; align-items: center; gap: var(--ecart-h); }
+.ts-regie-compteur > :where(.ts-touche) { flex: none; }
+.ts-regie-compteur > :where(.ts-large) { flex: 1 1 0; width: auto; min-width: 0; }
+.ts-regie-compteur-nom { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--t-14); line-height: 1.15; text-align: left; white-space: normal; }
+.ts-regie-valeur { font-size: var(--t-19); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* The question that closes the session. */
+.ts-regie-clore { display: grid; gap: var(--e-3); }
+.ts-regie-clore :where(p, ul) { margin: 0; }
+.ts-regie-clore > :where(ul) { padding-left: 1.2em; }
 .ts-regie-etat { display: grid; gap: var(--e-3); }
 .ts-regie-etat > :where(p) { margin: 0; }
 /* The offer to open a session, in the middle of the centre: it keeps its own height, whatever the part's place would give it. */
@@ -19,6 +43,15 @@
 .ts-ouvrir > :where(h2) { margin: 0; font: 500 var(--t-22)/1.2 var(--police-titre); }
 .ts-ouvrir > :where(p) { margin: 0; color: var(--texte-2); }
 .ts-ouvrir-manques { display: grid; gap: var(--e-2); margin: 0; padding: 0; list-style: none; text-align: left; }
+/* What plays, on three short lines: two names must fit beside « Tout couper ». */
+.ts-colonne .ts-sons-joue { -webkit-line-clamp: 3; font-size: var(--t-14); line-height: 1.2; }
+/* The one block that gives way: when the others take more than the tablet has, the preview gets smaller, whole, never the keys. */
+.ts-colonne > .ts-regie > .ts-regie-ecran { flex: 0 1 auto; min-height: 216px; }
+.ts-colonne > .ts-regie > .ts-regie-ecran:has(> .ts-ecran-echec) { flex: none; }
+.ts-colonne > .ts-regie > .ts-regie-ecran > :where(:not(.ts-apercu)) { flex: none; }
+.ts-colonne > .ts-regie > .ts-regie-ecran > .ts-apercu { position: relative; flex: 0 1 184px; min-height: 96px; }
+.ts-colonne > .ts-regie > .ts-regie-ecran > .ts-apercu > .ts-apercu-vue { position: absolute; top: 5px; left: 50%; height: calc(100% - 10px); translate: -50% 0; }
+.ts-colonne .ts-regie-vu > :where(span) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* The column never scrolls on the tablet: each block keeps to its place. In a window lower than its blocks (a small laptop)
    it scrolls rather than hide its foot: the sounds must stay within reach. */
 .ts-colonne > .ts-regie { overflow-y: auto; scrollbar-width: none; }

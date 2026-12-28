@@ -37,20 +37,21 @@ export const valeursParPersonne = (par: Readonly<Record<string, number>> | undef
 export const enBriques = (c: CompteurRendu): boolean => c.presentation === 'jauge' && c.par === undefined;
 
 /** The bricks of a gauge, the lowest first; from `neuves` on, they fall in. No figure is written: nobody counts for the players. */
-const Briques = ({ valeur, hauteur, neuves = Infinity }: { valeur: number; hauteur?: number; neuves?: number }) =>
-  Array.from({ length: nombreDeBriques(valeur) }, (_, i) => (
+const Briques = ({ nombre, hauteur, neuves = Infinity }: { nombre: number; hauteur?: number; neuves?: number }) =>
+  Array.from({ length: nombre }, (_, i) => (
     <i key={i} className={`ts-brique-joueurs${i >= neuves ? ' tsj-neuve' : ''}`} style={{ '--j-rang': `${rangBrique(i)}%`, ...(hauteur === undefined ? {} : { '--tsj-h': `${hauteur.toFixed(2)}cqh` }) } as CSSProperties} />
   ));
 
 function Jauge({ compteur, surUnOrdre }: { compteur: CompteurRendu; surUnOrdre: boolean }) {
   // The bricks that were there when it appeared come with it; those that are added fall.
   const [premiere] = useState(compteur.valeur);
-  return <li className="tsj-jauge"><span>{compteur.nom}</span><Briques valeur={compteur.valeur} hauteur={hauteurBrique(nombreDeBriques(compteur.valeur), surUnOrdre)} neuves={premiere} /></li>;
+  const nombre = nombreDeBriques(compteur.valeur, surUnOrdre);
+  return <li className="tsj-jauge"><span>{compteur.nom}</span><Briques nombre={nombre} hauteur={hauteurBrique(nombre, surUnOrdre)} neuves={premiere} /></li>;
 }
 
-/** The gauges, at the bottom right, above an order when there is one; red during the alert. At zero, a gauge shows nothing. */
+/** The gauges, at the bottom right; above an order, name included (it goes up to 51cqh), when there is one; red during the alert. At zero, a gauge shows nothing. */
 export const Jauges = ({ poses, surUnOrdre, rouges }: { poses: readonly CalquePose<'compteur'>[]; surUnOrdre: boolean; rouges: boolean }) => (
-  <div className={`tsj-jauges${rouges ? ' tsj-rouges' : ''}`} style={{ '--tsj-bas': surUnOrdre ? '40cqh' : '5cqh' } as CSSProperties}>
+  <div className={`tsj-jauges${rouges ? ' tsj-rouges' : ''}`} style={{ '--tsj-bas': surUnOrdre ? '55cqh' : '5cqh' } as CSSProperties}>
     <ul>{poses.filter(({ calque }) => calque.valeur > 0).map(({ cle, calque }) => <Jauge key={cle} compteur={calque} surUnOrdre={surUnOrdre} />)}</ul>
   </div>
 );
@@ -97,7 +98,7 @@ export function CompteurSeul({ compteur, annuaire, adresseMedia }: { compteur: P
       <b>{compteur.nom}</b>
       {compteur.par !== undefined
         ? <ul className="tsj-personnes" style={{ '--tsj-colonnes': chacun.length > 5 ? 2 : 1 } as CSSProperties}>{chacun.map((p) => <li key={p.ref}><Visage src={p.media === null ? null : adresseMedia(p.media)} /><span>{p.nom}</span><b>{p.valeur}</b></li>)}</ul>
-        : rangee ? <div className="tsj-rangee"><Briques valeur={compteur.valeur} /></div> : <span className="tsj-nombre">{compteur.valeur}</span>}
+        : rangee ? <div className="tsj-rangee"><Briques nombre={nombreDeBriques(compteur.valeur)} /></div> : <span className="tsj-nombre">{compteur.valeur}</span>}
     </div>
   );
 }

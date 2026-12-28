@@ -233,6 +233,10 @@ function episodeDe(p: PreparationFil, etat: EtatFil, cle: string, depuis?: strin
     .find((k) => de(etat.episodes, k) !== undefined || p.elements.some((e) => e.cle === k));
 }
 
+/** Takes off the layers that show an episode, all but the one at `sauf`. */
+const retirerOrdres = (chemin: string, calques: Readonly<Record<string, Calque>>, sauf?: string): Ecart[] =>
+  Object.entries(calques).filter(([cle, c]) => c.genre === 'episode' && cle !== sauf).map(([cle]) => poser(`${chemin}/${segment(cle)}`));
+
 /**
  * Changes what the screen shows (§ 8.1 « `garde`, l'écran d'avant »). A portrait and a display put the screen before away, if
  * nothing is there already; any other view but the waiting one empties it: an old picture must not come back.
@@ -276,12 +280,17 @@ export function montrer(p: PreparationFil, etat: EtatFil, vue: Vue, depuis?: str
   if (vue.genre === 'portrait' || vue.genre === 'artefact') {
     if (etat.ecran.garde === null) ecarts.push(poser('/ecran/garde', ecranActuel(etat)));
   } else if (vue.genre !== 'rien') ecarts.push(poser('/ecran/garde', null));
+  // One episode at a time on their screen: shown as the whole view, it takes the place of the order that was laid over it.
+  if (posee.genre === 'episode') ecarts.push(...retirerOrdres('/ecran/calques', etat.ecran.calques));
   return { ecarts: [...ecarts, poser('/ecran/vue', posee)], ...(cree ? { cree } : {}) };
 }
 
 /**
  * Lays or removes a layer (§ 8.1). While the screen before is kept, the layer follows it: an alert that goes off during a
  * portrait is still there when the picture comes back. The KEY of a layer is read by the players' screen.
+ *
+ * The players see ONE episode at a time: an order that is laid takes the place of the one before it, whatever its key, and of
+ * an episode shown as the whole view. It is all in the same entry: one undo gives the order before back.
  */
 export function calquer(p: PreparationFil, etat: EtatFil, calque: string, pose: Calque | null, depuis?: string): Fait {
   if (de(etat.participants, calque) !== undefined || de(etat.episodes, calque) !== undefined) {
@@ -301,8 +310,17 @@ export function calquer(p: PreparationFil, etat: EtatFil, calque: string, pose: 
     if (k === undefined) return non('episode_inconnu', `L’épisode « ${pose.episode} » n’est pas dans la séance.`, 'pose.episode');
     posee = { ...pose, episode: k };
   }
-  const ou = [`/ecran/calques/${segment(calque)}`, ...(etat.ecran.garde === null ? [] : [`/ecran/garde/calques/${segment(calque)}`])];
-  return { ecarts: ou.map((chemin) => (posee === null ? poser(chemin) : poser(chemin, posee))) };
+  const ecarts: Ecart[] = [];
+  for (const [ou, ecran] of [['/ecran', etat.ecran], ['/ecran/garde', etat.ecran.garde]] as const) {
+    if (ecran === null) continue;
+    if (posee?.genre === 'episode') {
+      ecarts.push(...retirerOrdres(`${ou}/calques`, ecran.calques, calque));
+      if (ecran.vue.genre === 'episode') ecarts.push(poser(`${ou}/vue`, { genre: 'rien' }));
+    }
+    const chemin = `${ou}/calques/${segment(calque)}`;
+    ecarts.push(posee === null ? poser(chemin) : poser(chemin, posee));
+  }
+  return { ecarts };
 }
 
 /** The gain a scene prepared for a sound, else none (0 dB). */

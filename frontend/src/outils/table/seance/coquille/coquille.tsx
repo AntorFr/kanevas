@@ -22,6 +22,7 @@ import { journalDe } from '../journal/tenue';
 import { CHEMIN_ACCUEIL_APP, CHEMIN_SEANCES } from '../modes';
 import type { ComposantCharge } from '../modules';
 import { OuvrirSeance } from '../regie/ouvrir';
+import { PANNEAU_CLORE } from '../regie/registre';
 import { CLASSE_RACINE, RacineTable, ToucheTable } from '../ui';
 import { ContexteCoquille, ContexteSelection, type EtatCoquille, type SelectionDeVue } from './etat';
 import { LIBELLES_ONGLETS, adresseDeLOnglet, ongletDeLAdresse, ongletsMontres, type CleOnglet } from './onglets';
@@ -126,23 +127,24 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
   const acces = ouverte && ouverte.seance.role === 'mj' ? ouverte.acces : null;
   const statut = acces ? ouverte!.seance.entete.statut : null;
   const secondaires = useMemo<EntreeMenu[]>(() => {
-    // Through the store of the journal: a refusal is said by its banner, mounted over the centre. Closing is not undone: it is opened again.
-    const jouer = (nom: 'clore' | 'rouvrir') => () => { if (acces) void journalDe(acces).jouer([commandeSocle(nom)]); };
     return [
-      ...(statut === 'ouverte' ? [{ libelle: 'Clore la séance', icone: CircleStop, onChoisir: jouer('clore') }] : []),
-      ...(statut === 'close' ? [{ libelle: 'Rouvrir la séance', icone: RotateCcw, onChoisir: jouer('rouvrir') }] : []),
+      // Closing asks first, over the centre: what it says is the GM's, so it is not offered while the tablet is shown to the players.
+      ...(statut === 'ouverte' && !montrable ? [{ libelle: 'Clore la séance', icone: CircleStop, onChoisir: () => ouvrir(PANNEAU_CLORE) }] : []),
+      // Through the store of the journal: a refusal is said by its message.
+      ...(statut === 'close' ? [{ libelle: 'Rouvrir la séance', icone: RotateCcw, onChoisir: () => { if (acces) void journalDe(acces).jouer([commandeSocle('rouvrir')]); } }] : []),
       // The app holds its sessions itself: its home lists them. Online, the list of the universe does.
       dansLApp
         ? { libelle: 'Changer de séance', icone: LayoutList, onChoisir: () => navigate(CHEMIN_ACCUEIL_APP) }
         : { libelle: 'Changer de séance', icone: LayoutList, onChoisir: () => quitterSurface(CHEMIN_SEANCES.replace(':id', encodeURIComponent(univers))) },
     ];
-  }, [acces, statut, dansLApp, navigate, quitterSurface, univers]);
+  }, [acces, statut, montrable, ouvrir, dansLApp, navigate, quitterSurface, univers]);
 
   if ((ouverture.etat === 'echec' && ouverture.code === 'introuvable') || (ouverte && ouverte.seance.role !== 'mj')) return <PageIntrouvable />;
 
   const Scene = ouverte && registre.scene ? composantDe(registre.scene) : null;
   const Regie = ouverte && registre.regie ? composantDe(registre.regie) : null;
   const Messages = ouverte && registre.messages ? composantDe(registre.messages) : null;
+  const messages = Messages && <Suspense fallback={null}><Messages /></Suspense>;
   const partie = ouverte ? registre.parties[onglet] : undefined;
   const Partie = partie ? composantDe(partie.charger) : null;
   const ouvert = ouverte ? registre.panneaux.find((p) => p.cle === panneau) : undefined;
@@ -191,10 +193,9 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
               {Partie && <ContexteSelection.Provider value={selection}><Suspense fallback={null}><Partie key={onglet} /></Suspense></ContexteSelection.Provider>}
             </div>
             {Panneau && <Suspense fallback={null}><Panneau key={ouvert!.cle} onFermer={fermer} /></Suspense>}
-            {Messages && <Suspense fallback={null}><Messages /></Suspense>}
           </main>
           <aside className={Regie ? 'ts-colonne' : 'ts-colonne ts-colonne-vide'} aria-label="Régie de la séance">
-            {Regie && <Suspense fallback={null}><Regie /></Suspense>}
+            {Regie ? <Suspense fallback={null}><Regie messages={messages} /></Suspense> : messages}
           </aside>
         </div>
       </ContexteCoquille.Provider>

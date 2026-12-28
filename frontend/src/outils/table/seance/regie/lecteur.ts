@@ -6,7 +6,7 @@
 import type { SonDemande } from '../../../../../../src/outils/table/seance/types-fil';
 import { sortieDeLAcces } from '../donnees/sortie-son';
 import type { AccesSeance, RefusSon, SonADemarrer, SortieSon } from '../donnees/port';
-import { accorder, type OrdreSortie, type SonConnu } from './sons-regles';
+import { FONDU_S, accorder, type OrdreSortie, type SonConnu } from './sons-regles';
 
 /** What the device could not do with the sound asked. */
 export interface EtatLecteur {
@@ -22,6 +22,8 @@ export interface LecteurSon {
   accorder(demande: SonDemande, connus: ReadonlyMap<string, SonConnu>): void;
   /** Plays one-shot sounds, once. */
   jouer(sons: readonly SonADemarrer[]): void;
+  /** Stops the one-shot sounds still playing: the session was closed. */
+  taireBruitages(): void;
   /** Resolves when everything asked so far was ordered: for a test, and for nothing else. */
   repos(): Promise<void>;
   lire(): EtatLecteur;
@@ -88,6 +90,7 @@ export function tenirLecteur({ sortie, survit, pret }: { sortie: SortieSon; surv
     jouer(sons) {
       for (const son of sons) apres(() => executer({ ordre: 'demarrer', son }));
     },
+    taireBruitages: () => apres(() => sortie.toutCouper(FONDU_S, ['bruitage']).catch(() => {})),
     repos: () => file,
     lire: () => etat,
     abonner(surChangement) {

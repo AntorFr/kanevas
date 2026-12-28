@@ -201,6 +201,7 @@ describe('L’écran des joueurs dans un vrai DOM', { skip: pw ? false : 'Playwr
     const PLEINE: VueTable = { ...COMBAT, efface: [], calques: { ...compteurs, ronde: { ...ronde, nom: 'Au loin, derrière la troisième balise du quai' } } };
     const vues: [string, VueTable][] = [
       ['attente', VUES.attente], ['image', VUES.quai], ['combat', COMBAT], ['tout', PLEINE],
+      ['ordre-et-compteur', { ...COMBAT, efface: [], calques: { ordre: COMBAT.calques.ordre!, mefiance: { genre: 'compteur', nom: 'La méfiance des gardes du quai', presentation: 'jauge', valeur: 6 } } }],
       ['alerte-et-compteurs', { ...PLEINE, efface: ['ronde'], calques: { ...PLEINE.calques, alerte: alerte! } }],
       ['titre', { ...VUES.attente, vue: { genre: 'titre', texte: 'Trois jours plus tard, au large des balises', sous_titre: 'Le Colibri dérive' } }],
       ['compteur-par-personne', { ...COMBAT, calques: {}, efface: [], vue: COMBAT.calques.air as VueTable['vue'] }],
@@ -222,6 +223,12 @@ describe('L’écran des joueurs dans un vrai DOM', { skip: pw ? false : 'Playwr
         if (!/alerte-mot|annonce/.test(e.quoi)) assert.ok(x >= 5 - 0.1 && x + l <= large - 5 + 0.1 && y >= 5 - 0.6 && y + h <= 95 + 0.6, `${nom} : « ${e.texte} » sort de la marge : ${e.boite.map((v) => v.toFixed(1)).join(' ')}`);
       }
       assert.deepEqual(await recouvrements(p), [], nom);
+      // A gauge stands above the order, whole: neither its bricks nor its name on the card, the name or the row.
+      if (vue.calques.ordre) {
+        const pied = grand.filter((e) => /tsj-jauge\b|ts-brique-joueurs/.test(e.quoi)).map((e) => e.boite[1]! + e.boite[3]!);
+        const haut = Math.min(...grand.filter((e) => /tsj-tete|tsj-ordre-nom|tsj-file/.test(e.quoi)).map((e) => e.boite[1]!));
+        assert.ok(pied.every((y) => y <= haut + 0.1), `${nom} : ${Math.max(...pied)} et ${haut}`);
+      }
       await capturer(p.locator('.ts-vue-joueurs'), `kanevas-${nom}`);
       const q = await tele(vue, 320);
       if (vue.calques.ordre) await q.waitForSelector('[data-tsj-cle]');
