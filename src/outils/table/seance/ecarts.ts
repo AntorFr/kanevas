@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 /**
  * The shapes of a delta (session model § 3.3): what an entry of the journal ASKS of a state document. Folding applies it;
- * the state of a space is the fold of the deltas that count. Shapes only: the functions that fold live in the files of the core
- * (`plier.ts`, `compter.ts`).
+ * the state of a space is the fold of the deltas that count. The shapes come first, then what ONE delta does to ONE document
+ * (`appliquerEcart`). Which deltas count is `compter.ts`; folding a journal is `plier.ts`.
  */
 
 /** The three kinds of delta (§ 3.3): add to a number, put a value, change a set. */
@@ -90,3 +90,108 @@ export interface Annulation { cible: string; par: string; motif: 'annulee' | 're
  * deltas written in `espace` no longer count; `par` is the id of the entry that asked it.
  */
 export interface Remise { par: string; espace: string; du_rang: number; au_rang: number }
+
+const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The segments of a path (a JSON pointer, § 3.3); none for the whole document. */
+export const segmentsDe = (chemin: string): string[] =>
+  chemin === '' ? [] : chemin.slice(1).split('/').map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
+
+/**
+ * The value at a path, `undefined` when there is none. A path goes through objects only: a state never holds an indexed
+ * array (§ 3.3), so a segment is never the rank of a member.
+ */
+export function lireChemin(doc: unknown, chemin: string): unknown {
+  let v = doc;
+  for (const s of segmentsDe(chemin)) {
+    if (!estObjet(v) || !Object.hasOwn(v, s)) return undefined;
+    v = v[s];
+  }
+  return v;
+}
+
+/** What applying one delta gives: the new document, or why this delta means nothing on this document. */
+export type Pli = { doc: unknown } | { impossible: string };
+
+type Feuille = { valeur: unknown } | { retirer: true } | { impossible: string };
+
+/** A copy of `doc` where `f` has changed the value at `segments`; the document received is never touched. */
+function changer(doc: unknown, segments: readonly string[], f: (avant: unknown) => Feuille): Pli {
+  const [tete, ...reste] = segments;
+  if (tete === undefined) {
+    const r = f(doc);
+    if ('impossible' in r) return r;
+    return { doc: 'retirer' in r ? null : r.valeur };
+  }
+  if (!estObjet(doc)) return { impossible: `nothing holds « ${tete} »` };
+  const present = Object.hasOwn(doc, tete);
+  if (reste.length > 0) {
+    if (!present) return { impossible: `« ${tete} » does not exist` };
+    const r = changer(doc[tete], reste, f);
+    return 'impossible' in r ? r : { doc: { ...doc, [tete]: r.doc } };
+  }
+  const r = f(present ? doc[tete] : undefined);
+  if ('impossible' in r) return r;
+  if ('valeur' in r) return { doc: { ...doc, [tete]: r.valeur } };
+  return { doc: Object.fromEntries(Object.entries(doc).filter(([k]) => k !== tete)) };
+}
+
+/** What makes two members of a set the same (§ 3.3): their value for scalars, their `cle` for objects; `null` for none. */
+function identite(membre: unknown): string | null {
+  if (estObjet(membre)) return typeof membre.cle === 'string' ? `cle:${membre.cle}` : null;
+  return Array.isArray(membre) || membre === undefined ? null : `valeur:${JSON.stringify(membre)}`;
+}
+
+/** A bound read at the moment of folding (§ 3.3): a number, `null` for none, `undefined` when its path leads to neither. */
+function lireBorne(doc: unknown, borne: Borne | undefined): number | null | undefined {
+  if (borne === undefined || borne === null || typeof borne === 'number') return borne ?? null;
+  const v = lireChemin(doc, borne.chemin);
+  return v === null || typeof v === 'number' ? v : undefined;
+}
+
+/**
+ * Applies one delta to one document (§ 3.3) and returns the new document; the one received is left as it is. `null` is the
+ * ABSENT document: only a `valeur` with an empty path gives it a content.
+ *
+ * A delta may mean nothing on this document (« impossible »): the object that holds the field is not there, the field to add
+ * to is not a number, the set is not a list. It then changes NOTHING; it never builds half an object. Who folds decides
+ * what that is worth: a fault for a fresh entry, a delta without effect when an earlier entry was undone since.
+ */
+export function appliquerEcart(doc: unknown, ecart: Ecart): Pli {
+  if (doc === null && ecart.chemin !== '') return { impossible: 'the document does not exist' };
+  const segments = segmentsDe(ecart.chemin);
+  if (ecart.g === 'valeur') {
+    return changer(doc, segments, () => (ecart.apres === undefined ? { retirer: true } : { valeur: ecart.apres }));
+  }
+  if (ecart.g === 'nombre') {
+    const bas = lireBorne(doc, ecart.bornes?.[0]);
+    const haut = lireBorne(doc, ecart.bornes?.[1]);
+    if (bas === undefined || haut === undefined) return { impossible: 'a bound leads to no number' };
+    return changer(doc, segments, (avant) => {
+      if (typeof avant !== 'number') return { impossible: `« ${ecart.chemin} » is not a number` };
+      let v = avant + ecart.delta;
+      if (bas !== null) v = Math.max(bas, v);
+      if (haut !== null) v = Math.min(haut, v);
+      return Number.isSafeInteger(v) ? { valeur: v } : { impossible: `« ${ecart.chemin} » leaves the integers` };
+    });
+  }
+  const plus = ecart.plus ?? [];
+  const moins = (ecart.moins ?? []).map(identite);
+  if (moins.includes(null) || plus.some((m) => identite(m) === null)) return { impossible: 'a member of the set has no identity' };
+  return changer(doc, segments, (avant) => {
+    if (!Array.isArray(avant)) return { impossible: `« ${ecart.chemin} » is not a set` };
+    const membres = avant.filter((m) => !moins.includes(identite(m)));
+    for (const m of plus) {
+      const place = membres.findIndex((x) => identite(x) === identite(m));
+      if (place < 0) membres.push(m); else membres[place] = m;
+    }
+    return { valeur: membres };
+  });
+}
+
+/** Whether a path is one an owner opened (§ 5.1): segment by segment, `*` standing for exactly one. */
+export function cheminCorrespond(motif: string, chemin: string): boolean {
+  const m = segmentsDe(motif);
+  const c = segmentsDe(chemin);
+  return m.length === c.length && m.every((s, i) => s === '*' || s === c[i]);
+}
