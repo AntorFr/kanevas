@@ -357,7 +357,7 @@ function ongletCreation(){
 }
 function etatPage(){
   if(S.etat==='charge') return `<p class="raison" style="font-style:normal;margin:0 0 8px" role="status">Chargement du personnage…</p><div class="sq" style="height:110px;margin-bottom:12px"></div><div class="sq" style="height:40px;width:60%;margin-bottom:12px"></div><div class="grille"><div class="sq" style="height:380px"></div><div class="sq" style="height:380px"></div><div class="sq" style="height:380px"></div></div>`;
-  if(S.etat==='erreur') return `<div class="etat-page"><div><h3>Impossible de calculer ce personnage.</h3><button class="b pri" onclick="document.querySelector('#c-etat span').click()">Réessayer</button></div></div>`;
+  if(S.etat==='erreur') return `<div class="etat-page"><div><h3>Impossible de calculer ce personnage.</h3>${S.cause==='progression'?`<p>La progression n’est pas au catalogue.${S.qui==='mj'?' Importez-la (<a href="#">Outils</a>).':''}</p>`:''}<button class="b pri" onclick="document.querySelector('#c-etat span').click()">Réessayer</button></div></div>`;
   if(S.etat==='introuvable') return `<div class="etat-page"><div><h3>Page introuvable.</h3><p>Ce personnage n’existe pas pour vous.</p><button class="b" onclick="S.vue='liste';document.querySelector('#c-etat span').click()">Tous les personnages</button></div></div>`;
 }
 function rendre(){
@@ -384,6 +384,7 @@ if(h.get('vue')) S.vue=h.get('vue');
 if(h.get('montee')){S.montee=true;S.achats.cPilotage=1;S.libres=1;S.expert=0;}
 if(h.get('cas')) S.cas=h.get('cas'); /* ajout d'equiper : onglet=equip&cas=detail (un objet déplié, un objet rangé faute de place, les genres) ; ajouts de monter : cas=a-lancer (dés à lancer), cas=psy (technique gratuite due) */
 if(h.get('etat')){S.etat=h.get('etat');document.querySelectorAll('#c-etat span').forEach(x=>x.classList.toggle('on',x.dataset.v===S.etat));}
+if(h.get('cause')) S.cause=h.get('cause');
 if(h.get('menu')) S.menu=h.get('menu');
 if(h.get('etape')) {S.crea.etape=+h.get('etape'); S.crea.attrs={FOR:10,DEX:14,CON:12,INT:11,SAG:9,CHA:7}; if(+h.get('etape')>1){S.crea.histo='Pilote de ligne';}}
 if(h.get('jet')) { S.jets=[{nom:'Pilotage',html:'<span class="face d6"><b>5</b></span><span class="face d6"><b>4</b></span> <span class="tot">11</span>contre 8 · <span class="ok">réussi</span><div class="raison" style="font-style:normal">2d6 + Pilotage +1 + Dextérité +1</div>'},{nom:'Sauvegarde Évasion',html:'<span class="face d20"><b>9</b></span> <span class="tot">9</span>contre 12 · <span class="rate">raté</span><div class="raison" style="font-style:normal">1d20 ≥ 12</div>'}]; }
