@@ -1,0 +1,41 @@
+/* The race on the players' screen. Every size is in cqh, none under 4.5; 5cqh of margin. No colour here: ui/palette.css holds them. */
+.tsj-crs { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); gap: 5cqh; padding: 7cqh; }
+.tsj-crs-etape { display: flex; flex-direction: column; gap: 3cqh; min-width: 0; padding-top: 6cqh; color: var(--j-clair); text-shadow: var(--j-texte-ombre); }
+.tsj-crs-etape > :where(span) { font-size: 5.5cqh; }
+.tsj-crs-etape > :where(b) { color: var(--j-encre); font: 600 var(--tsj-corps)/1.08 var(--police-titre); overflow-wrap: anywhere; }
+.tsj-crs-pastilles { display: flex; gap: 2cqh; margin-top: auto; }
+.tsj-crs-pastilles > :where(i) { width: 3.4cqh; height: 3.4cqh; border: .4cqh solid var(--j-plaque-bord); border-radius: 50%; background: var(--j-plaque); }
+.tsj-crs-pastilles > :where(.tsj-crs-courue) { background: var(--j-clair); }
+.tsj-crs-pastilles > :where(.tsj-crs-ici) { width: 7cqh; border-radius: 2cqh; border-color: var(--j-lisere); background: var(--j-lisere); }
+.tsj-crs-droite { display: flex; flex-direction: column; justify-content: center; gap: 2.4cqh; min-width: 0; min-height: 0; }
+.tsj-crs-quoi { color: var(--j-gris); font-size: 5cqh; text-shadow: var(--j-texte-ombre); }
+
+/* The lines share the height: four large ones or eight smaller ones, never under the floor of the text. */
+.tsj-crs-rangs { --rang: min(13cqh, calc((72cqh - (var(--tsj-crs-n) - 1) * 1.4cqh) / var(--tsj-crs-n))); display: grid; gap: 1.4cqh; padding: 0; list-style: none; }
+.tsj-crs-rangs > :where(li) { display: flex; align-items: center; gap: 2.4cqh; height: var(--rang); padding: 0 3.4cqh; border-radius: calc(var(--rang) / 2); background: var(--j-plaque); box-shadow: inset 0 0 0 .25cqh var(--j-plaque-bord); font-size: clamp(4.5cqh, calc(var(--rang) * .5), 6.2cqh); }
+.tsj-crs-rangs > :where(.tsj-crs-nous) { background: var(--j-annonce); box-shadow: inset 0 0 0 .5cqh var(--j-lisere), 0 0 3cqh var(--j-halo); }
+.tsj-crs-place { flex: none; width: 1.3em; color: var(--j-clair); font-weight: 700; text-align: center; }
+.tsj-crs-image { flex: none; height: 78%; aspect-ratio: 1.6; }
+.tsj-crs-nom { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tsj-crs-tour > :where(.tsj-crs-nom)::after { content: "◂"; margin-left: .5em; color: var(--j-clair); }
+.tsj-crs-points { flex: none; min-width: 1.4em; font-weight: 800; text-align: right; }
+.tsj-crs-gain { flex: none; color: var(--j-clair); font-weight: 600; }
+
+/* Laid over a picture: the ranking alone, at the right. */
+.tsj-crs-calque { display: block; inset: auto 5cqh auto auto; top: 50%; width: 70cqh; padding: 0; translate: 0 -50%; }
+
+/* The podium: the first in the middle, higher. */
+.tsj-crs-fin { display: block; }
+.tsj-crs-podium { display: flex; flex-direction: column; justify-content: flex-end; gap: 4cqh; height: 100%; }
+.tsj-crs-marches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 48cqh); justify-content: center; align-items: end; gap: 3cqh; padding: 0; list-style: none; text-align: center; }
+.tsj-crs-marches > :where(li) { display: flex; flex-direction: column; align-items: center; gap: 1cqh; min-width: 0; text-shadow: var(--j-texte-ombre); }
+.tsj-crs-marches :where(svg) { width: 13cqh; height: 13cqh; color: var(--j-clair); }
+.tsj-crs-marches :where(b) { max-width: 100%; font: 600 7cqh/1.1 var(--police-titre); overflow-wrap: anywhere; }
+.tsj-crs-marches :where(span) { color: var(--j-gris); font-size: 4.5cqh; }
+.tsj-crs-marches :where(i) { display: grid; place-items: start center; width: 100%; height: var(--marche); margin-top: 1cqh; padding-top: 1.6cqh; border-radius: 1.6cqh 1.6cqh 0 0; background: var(--j-plaque); box-shadow: inset 0 0 0 .25cqh var(--j-plaque-bord); font: 700 9cqh/1 var(--police-titre); }
+.tsj-crs-marches :where(.tsj-crs-nous) :where(i) { background: var(--j-annonce); box-shadow: inset 0 0 0 .5cqh var(--j-lisere), 0 0 3cqh var(--j-halo); }
+.tsj-crs-marche-1 { --marche: 30cqh; }
+.tsj-crs-marche-2 { --marche: 21cqh; }
+.tsj-crs-marche-3 { --marche: 15cqh; }
+.tsj-crs-suite { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqh 4cqh; color: var(--j-gris); font-size: 4.5cqh; }
+.tsj-crs-suite > :where(.tsj-crs-nous) { color: var(--j-encre); font-weight: 700; }
