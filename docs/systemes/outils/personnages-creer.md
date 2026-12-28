@@ -130,7 +130,7 @@ Seed « Éneria d'essai » (Mira GM, Léa and Roxane players), its catalogue com
 - Given the connection lost, then the choices are locked and the two texts show; back, they unlock; given a write that fails, « Réessayer » sends it; given « Créer » failing, the draft stays.
 - Given an empty catalogue, then its text shows, with a link for Mira only.
 - Given a catalogue with its entries but no progression and a draft of Léa, when she opens E-46, then the title, « La progression n'est pas au catalogue. » and « Réessayer » show, neither step nor « Reprendre »; Mira sees « Importez-la (Outils). » too; once it is imported, « Réessayer » gives « Reprendre votre personnage en cours ? » with every choice kept.
-- Given E-46 open and the progression withdrawn meanwhile, when Léa makes a choice, then the page turns to that state and her draft is as last saved; the same on E-45 when Mira presses « Poser la base », whose window closes.
+- Given E-46 open and the progression withdrawn meanwhile, when Léa makes a choice, then the page turns to that state and her draft is as last saved; given a character open on E-45 and the progression withdrawn, when Mira presses « Poser la base », then the window closes, the page turns to that state, and the character's creation, levels and version are as before.
 - Given the journal of a draft without a line, « Aucune ligne. »; failing, its error and « Réessayer ».
 - Given 834 and 1280 px, in light and dark, then the captures match the mockup's views `?etape=0` to `?etape=4`, nothing scrolls sideways, and under a coarse pointer every command is at least 44 px and none is covered by the banner or the assistant's button.
 
