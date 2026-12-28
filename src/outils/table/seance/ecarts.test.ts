@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appliquerEcart, cheminCorrespond, lireChemin, type Ecart } from './ecarts.js';
+import { appliquerEcart, cheminCorrespond, lireChemin, seChevauchent, type Ecart } from './ecarts.js';
 
 const doc = { vie: 6, max: 8, libre: null, sac: { corde: { reste: 1 } }, titres: ['guide'], objets: [{ cle: 'a', n: 1 }, { cle: 'b', n: 1 }] };
 const plie = (e: Partial<Ecart>, sur: unknown = doc) => appliquerEcart(sur, { espace: 'x', ...e } as Ecart);
@@ -56,6 +56,34 @@ test('un chemin ne traverse ni une liste, ni ce que l\'objet hérite', () => {
   assert.match(impossible({ chemin: '/__proto__/x', g: 'valeur', apres: 1 }), /does not exist/);
   assert.equal(({} as Record<string, unknown>).x, undefined);
   assert.equal(lireChemin({ 'a/b': { '~': 1 } }, '/a~1b/~0'), 1, 'un pointeur JSON');
+});
+
+test('deux écarts se chevauchent sur le même champ, ou quand l\'un tient l\'autre, dans le même espace', () => {
+  const e = (chemin: string, espace = 'x'): Ecart => ({ espace, chemin, g: 'valeur', apres: 1 });
+  assert.equal(seChevauchent(e('/sac/corde'), e('/sac/corde')), true);
+  assert.equal(seChevauchent(e('/sac/corde/reste'), e('/sac/corde')), true);
+  assert.equal(seChevauchent(e(''), e('/sac/corde')), true, 'le document entier tient tout');
+  assert.equal(seChevauchent(e('/sac/corde'), e('/sac/cordelette')), false);
+  assert.equal(seChevauchent(e('/sac/corde'), e('/sac/corde', 'y')), false);
+});
+
+test('un pli change sur place ce qu\'il a fait lui-même, et rien d\'autre ; une clé « __proto__ » n\'est qu\'une clé', () => {
+  const propres = new WeakSet<object>();
+  const pose = Object.freeze({ reste: 3 });
+  const jouer = (sur: unknown, e: object): Record<string, Record<string, unknown>> => {
+    const r = appliquerEcart(sur, { espace: 'x', ...e } as Ecart, propres);
+    assert.ok('doc' in r, JSON.stringify(r));
+    return r.doc as Record<string, Record<string, unknown>>;
+  };
+  const un = jouer(doc, { chemin: '/sac/lampe', g: 'valeur', apres: pose });
+  const deux = jouer(un, { chemin: '/sac/lampe/reste', g: 'nombre', delta: -1 });
+  assert.equal(deux, un, 'le document qu\'il a fait ne se recopie pas');
+  assert.deepEqual([deux.sac!.lampe, pose, Object.keys(doc.sac)], [{ reste: 2 }, { reste: 3 }, ['corde']], 'ni l\'écart ni le document reçu ne bougent');
+  const r = appliquerEcart(deux, { espace: 'x', chemin: '/sac/lampe/x/y', g: 'valeur', apres: 1 }, propres);
+  assert.ok('impossible' in r);
+  assert.deepEqual(deux.sac!.lampe, { reste: 2 }, 'un écart sans effet ne laisse rien à moitié fait');
+  const trois = jouer(deux, { chemin: '/sac/__proto__', g: 'valeur', apres: { piege: 1 } });
+  assert.deepEqual([Object.keys(trois.sac!), trois.sac!.piege], [['corde', 'lampe', '__proto__'], undefined]);
 });
 
 test('un chemin ouvert se compare segment par segment, l\'étoile valant un seul segment', () => {

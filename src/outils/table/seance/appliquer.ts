@@ -7,7 +7,7 @@ import {
   type Naissance, type Refus,
 } from './contrat.js';
 import {
-  bascules, compter, descendance, durableCompte, entreeCompte, estLue, estNaissance, porteuseDuRepere, refusAnnulable, suite,
+  bascules, compter, descendance, durableCompte, entreeCompte, estLue, estNaissance, porteuseDuRepere, refusAnnulable, refusRetablir, suite,
   type Bascule, type Compte, type Ligne, type LigneLue,
 } from './compter.js';
 import { appliquerEcart, cheminCorrespond, type Ecart } from './ecarts.js';
@@ -20,7 +20,7 @@ import {
   type Etats, type Frontiere, type LectureSocle, type Regles,
 } from './frontiere.js';
 import { compterHasard } from './hasard.js';
-import { cleDeRef, contient, parcourirRefs } from './joueur.js';
+import { cleDeRef, contient, parcourirRefs, refsAReprendre } from './joueur.js';
 import { repliEntreeIllisible, type EtatPaquet, type RepliEntreeIllisible } from './paquet.js';
 import { replier } from './plier.js';
 import type { EpisodeFil, EtatFil, ParticipantFil } from './types-fil.js';
@@ -112,8 +112,8 @@ export function lecture(etats: Etats, regles: Regles, module: string): Lecture<u
   };
 }
 
-/** The spaces an entry changes in the documents, or why it cannot be folded. */
-type Repli = { etats: Etats; touches: Set<string> } | { impossible: string };
+/** What filing an entry gives: the documents, the spaces that moved, the journal, what flipped in it; or why it does not fold. */
+type Repli = { etats: Etats; touches: Set<string>; journal: readonly Ligne[]; bascules: readonly Bascule[] } | { impossible: string };
 
 /** The data of `table/socle:migrer`, when an entry is one. */
 const migration = (e: Entree): { espace: string; de: number; vers: number } | null =>
@@ -131,7 +131,8 @@ function plierLigne(seance: Seance, ligne: LigneLue, regles: Regles, formes?: Re
   const etats: Record<string, EtatPaquet> = { ...seance.etats };
   const touches = new Set<string>();
   const journal = suite(seance.journal, ligne);
-  for (const espace of new Set(bascules(seance.journal, journal).flatMap((b) => b.ecarts.map((e) => e.espace)))) {
+  const basculent = bascules(seance.journal, journal);
+  for (const espace of new Set(basculent.flatMap((b) => b.ecarts.map((e) => e.espace)))) {
     const doc = etats[espace];
     if (!doc) continue;
     etats[espace] = { ...doc, etat: replier(seance.journal, espace, doc, compter(journal)) };
@@ -169,7 +170,7 @@ function plierLigne(seance: Seance, ligne: LigneLue, regles: Regles, formes?: Re
     const doc = etats[espace]!;
     etats[espace] = { ...doc, depart: doc.etat, ...(entree.annulable === 'jamais' ? { pli: doc.etat, pli_rang: rang } : {}) };
   }
-  return { etats, touches };
+  return { etats, touches, journal, bascules: basculent };
 }
 
 /** Has the owners check documents (§ 5.1, step 5). `invalides`: those that were valid, or did not exist, and no longer are. */
@@ -201,7 +202,7 @@ interface Recue {
 }
 
 /** What the core adds to a decided entry. */
-interface Pose { acteur: ActeurEntree; ou: Ou; cles?: string[]; vues?: Entree['vues']; public?: PartPublique | null }
+interface Pose { acteur: ActeurEntree; ou: Ou; cles?: string[]; vues?: Entree['vues'] }
 
 /** The work in progress on a session: every step replaces its session; a refusal throws it away whole. */
 class Cycle {
@@ -260,13 +261,24 @@ class Cycle {
     throw new FauteModule(code, module, `${String(d.sorte)}: /${i.path.join('/')} ${i.message}`);
   }
 
-  /** Files an entry and folds it. A fresh delta that means nothing is a fault: it was decided on this very state. */
+  /**
+   * Files an entry and folds it. A fresh delta that means nothing is a fault: it was decided on this very state. When it
+   * changes what counted, its public part says which earlier parts no longer hold (§ 3.2); it is made for that alone if the
+   * entry had none, and there is still none when no reader had been told anything.
+   */
   poser(entree: Entree, publique: PartPublique | null): LigneLue {
-    const ligne: LigneLue = { rang: this.rang, entree, public: publique && enJson(publique), pliee: true };
+    let ligne: LigneLue = { rang: this.rang, entree, public: publique && enJson(publique), pliee: true };
     const r = plierLigne(this.seance, ligne, this.regles);
     if ('impossible' in r) throw new FauteModule('ecart_interdit', entree.sorte.split(':')[0]!, `${entree.sorte}: ${r.impossible}`);
-    const journal = suite(this.seance.journal, ligne);
-    if (bascules(this.seance.journal, journal).length > 0 || entree.sorte === `${MODULE_SOCLE}:remettre`) this.compteChange = true;
+    let { journal } = r;
+    if (r.bascules.length > 0) {
+      const annule = refsAReprendre(journal);
+      if (annule.length > 0) {
+        ligne = { ...ligne, public: { ...(ligne.public ?? { v: 1, ref: this.ecriture.hasard.cle() }), annule } };
+        journal = suite(this.seance.journal, ligne);
+      }
+    }
+    if (r.bascules.length > 0 || entree.sorte === `${MODULE_SOCLE}:remettre`) this.compteChange = true;
     this.seance = { etats: r.etats, journal };
     this.lignes.push(ligne);
     for (const e of r.touches) this.touches.add(e);
@@ -279,7 +291,7 @@ class Cycle {
     const decidee: EntreeDecidee = {
       sorte: `${MODULE_SOCLE}:${nom}`, forme: FORME_SOCLE, regles: REGLES_SOCLE, donnees, ecarts: [], dit: { modele: `socle.${nom}`, donnees }, ...d,
     };
-    return this.poser(this.composer(decidee, pose, MODULE_SOCLE), pose.public ?? null);
+    return this.poser(this.composer(decidee, pose, MODULE_SOCLE), null);
   }
 
   /** Has the owners check what moved; what becomes invalid refuses the whole command. */
@@ -469,51 +481,28 @@ class Cycle {
   }
 
   /**
-   * Undo, or undo an undo. The first entry aims at what was asked and does everything; it is followed by one daughter per
-   * OTHER public part to take back, because a public part names a single `ref` and the reader of a daughter's part must be
-   * told too (§ 3.2). These daughters add nothing to the fold.
+   * Undo, or undo an undo: ONE entry, which aims at what was asked. What it changes for the readers of the public parts is
+   * in its own part, as for every entry that changes what counts (`poser`).
    */
   defaire(nom: 'annuler' | 'retablir', cible: string, acteur: ActeurEntree): string {
     const visee = this.compte.entrees.get(cible);
     if (!visee) return refuser('entree_inconnue', 'Cette entrée n\'est pas dans le journal.', 'cible');
-    const deja = this.compte.sans.get(cible);
-    if (nom === 'annuler') {
-      if (!visee.pliee || deja?.motif === 'annulee') refuser('deja_annulee', 'Cette entrée est déjà annulée.', 'cible');
-      const non = refusAnnulable(this.seance.journal, cible);
-      if (non) throw new Refuse(non);
-    } else {
-      if (visee.entree.sorte !== `${MODULE_SOCLE}:annuler`) refuser('cible_invalide', 'On ne rétablit qu\'une annulation.', 'cible');
-      if (deja || !visee.pliee) refuser('deja_retablie', 'Cette annulation est déjà défaite.', 'cible');
-    }
-    const ou = this.ou(visee.entree.ou?.episode);
+    if (nom === 'annuler' && (!visee.pliee || this.compte.sans.get(cible)?.motif === 'annulee')) refuser('deja_annulee', 'Cette entrée est déjà annulée.', 'cible');
+    const non = nom === 'annuler' ? refusAnnulable(this.seance.journal, cible) : refusRetablir(this.seance.journal, cible);
+    if (non) throw new Refuse(nom === 'annuler' ? non : { ...non, champ: 'cible' });
     const donnees = { cible };
     const dit = { modele: `socle.${nom}`, donnees: { cible, sorte: visee.entree.sorte, ...(visee.entree.dit ? { dit: visee.entree.dit } : {}) } };
-    const essai = this.composer({ sorte: `${MODULE_SOCLE}:${nom}`, forme: FORME_SOCLE, regles: REGLES_SOCLE, donnees, ecarts: [], dit, cible, annulable: ANNULABLES_IMPOSES[nom] }, { acteur, ou }, MODULE_SOCLE);
-    const b = bascules(this.seance.journal, suite(this.seance.journal, { rang: this.rang, entree: essai, public: null, pliee: true }));
-    if (nom === 'retablir') {
-      if (b.some((x) => sousLaBase(this.seance.etats, x))) refuser(REFUS_ENTREE_TROP_ANCIENNE, 'Cette entrée est trop ancienne : corrigez à la main.');
-      if (b.every((x) => x.ligne.entree.id === cible)) refuser('sans_effet', 'Rien ne serait rétabli.', 'cible');
-    } else this.repliable(cible, b);
-
-    // Whose public part is to be taken back: what is undone now, or the undos themselves when they are undone. An entry that
-    // is REPLACED again by a redo is not one: no part said so the first time either, and a daughter aiming at it would undo it.
-    const avant = this.compte;
-    const apres = compter(suite(this.seance.journal, { rang: this.rang, entree: essai, public: null, pliee: true }));
-    const parts = b.filter((x) => x.ligne.public !== null && entreeCompte(avant, x.ligne) && apres.sans.get(x.ligne.entree.id)?.motif === 'annulee');
-    const premiere = parts.find((x) => x.ligne.entree.id === cible) ?? parts[0];
-    const publique = (x: Bascule | undefined): PartPublique | null => (x ? { v: 1, ref: this.ecriture.hasard.cle(), annule: x.ligne.public!.ref } : null);
-
+    const entree = this.composer({ sorte: `${MODULE_SOCLE}:${nom}`, forme: FORME_SOCLE, regles: REGLES_SOCLE, donnees, ecarts: [], dit, cible, annulable: ANNULABLES_IMPOSES[nom] },
+      { acteur, ou: this.ou(visee.entree.ou?.episode) }, MODULE_SOCLE);
+    const b = bascules(this.seance.journal, suite(this.seance.journal, { rang: this.rang, entree, public: null, pliee: true }));
+    if (nom === 'annuler') this.repliable(cible, b);
+    else if (b.some((x) => sousLaBase(this.seance.etats, x))) refuser(REFUS_ENTREE_TROP_ANCIENNE, 'Cette entrée est trop ancienne : corrigez à la main.');
     const etats = this.seance.etats;
-    const mere = this.poser(essai, publique(premiere)).entree.id;
+    const { id } = this.poser(entree, null).entree;
     const touches = new Set(b.flatMap((x) => x.ecarts.map((e) => e.espace)));
-    for (const x of parts) {
-      if (x === premiere) continue;
-      const id = x.ligne.entree.id;
-      this.poserSocle(nom, { cible: id }, { cible: id, cause: mere, annulable: ANNULABLES_IMPOSES[nom] }, { acteur, ou, public: publique(x) });
-    }
     this.verifier(etats, touches);
     this.migrer(touches);
-    return mere;
+    return id;
   }
 
   remettre(espaces: string[], repere: string, acteur: ActeurEntree): string {
@@ -861,10 +850,10 @@ export function recevoir(seance: Seance, regles: Regles, r: EntreeRecue): Recu {
     const gardee: LigneLue = { ...ligne, pliee: false };
     return { seance: { ...seance, journal: suite(seance.journal, gardee) }, ligne: gardee, touches: [], refus: plie.impossible.slice(0, 500), repli: null, compteChange: false };
   }
-  const journal = suite(seance.journal, ligne);
+  const { journal } = plie;
   const etats: Record<string, EtatPaquet> = { ...valider(seance.etats, plie.etats, plie.touches, regles).etats };
   for (const e of plie.touches) etats[e] = { ...etats[e]!, version: (seance.etats[e]?.version ?? 0) + 1 };
-  const compteChange = bascules(seance.journal, journal).length > 0 || ligne.entree.sorte === `${MODULE_SOCLE}:remettre`;
+  const compteChange = plie.bascules.length > 0 || ligne.entree.sorte === `${MODULE_SOCLE}:remettre`;
   return { seance: { etats, journal }, ligne, touches: [...plie.touches], refus: null, repli: null, compteChange };
 }
 

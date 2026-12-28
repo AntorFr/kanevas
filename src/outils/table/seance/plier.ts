@@ -11,13 +11,15 @@ export interface EcartVain { ecart: Ecart; raison: string }
 
 /**
  * Folds deltas one after the other. One that means nothing on the document as it then is changes nothing and is named in
- * `vains`: undoing what created a thing leaves without effect what was done to it since, and never fails.
+ * `vains`: undoing what created a thing leaves without effect what was done to it since, and never fails. The base received
+ * is left as it is.
  */
 export function plier(base: unknown, ecarts: Iterable<Ecart>): { doc: unknown; vains: EcartVain[] } {
   let doc = base;
   const vains: EcartVain[] = [];
+  const propres = new WeakSet<object>();
   for (const ecart of ecarts) {
-    const r = appliquerEcart(doc, ecart);
+    const r = appliquerEcart(doc, ecart, propres);
     if ('impossible' in r) vains.push({ ecart, raison: r.impossible }); else doc = r.doc;
   }
   return { doc, vains };

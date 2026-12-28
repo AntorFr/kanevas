@@ -1,5 +1,5 @@
 import type { Refus } from './contrat.js';
-import type { Annulation, Ecart, MotifNeComptePlus, Remise } from './ecarts.js';
+import { seChevauchent, type Annulation, type Ecart, type MotifNeComptePlus, type Remise } from './ecarts.js';
 import { MODULE_SOCLE, type Durable, type Entree, type Mesure, type PartPublique } from './entree.js';
 
 /**
@@ -256,6 +256,58 @@ export function refusAnnulable(journal: readonly Ligne[], id: string): Refus | n
   if (annulable === 'dernier' && apres.length > 0) return { code: 'pas_le_dernier', raison: 'Un autre geste a été joué depuis : annulez-le d\'abord.' };
   if (annulable === 'repere' && apres.some((x) => x.entree.ou?.repere !== undefined)) {
     return { code: 'repere_passe', raison: 'L\'étape est passée : ce geste ne s\'annule plus seul.' };
+  }
+  return null;
+}
+
+/**
+ * Whether what an undo would give back meets another entry played without it (§ 3.4): one that counts, writes the same
+ * field, and was written while the entry given back did not count. Two settlements of one shot would then both live.
+ *
+ * Two entries that counted TOGETHER once may do so again: undoing two gestures then redoing them, in either order, is no
+ * conflict. That is judged at the last undo, and, for an entry given back since, at the birth of the younger of the two.
+ *
+ * Resets are left out of it: a reset can itself be undone, and would then bring both back. So is a change of shape, which is
+ * nobody's gesture: what lies under it is too old to be given back, and the documents say so.
+ */
+function ecritDepuis(journal: readonly Ligne[], undo: LigneLue, apres: Compte, rendues: readonly LigneLue[]): boolean {
+  const revenus = rendues.filter((ligne) => entreeCompte(apres, ligne)).flatMap((ligne) => ligne.entree.ecarts.map((ecart) => ({ ligne, ecart })));
+  if (revenus.length === 0) return false;
+  const rendue = new Set(rendues.map((l) => l.entree.id));
+  const comptes = new Map<number, Compte>();
+  const juste = (rang: number): Compte => {
+    const deja = comptes.get(rang) ?? compter(journal.filter((l) => l.rang < rang));
+    comptes.set(rang, deja);
+    return deja;
+  };
+  const ensemble = (x: LigneLue, y: LigneLue): boolean => {
+    if (x.rang > undo.rang) return false;
+    if (entreeCompte(juste(undo.rang), x)) return true;
+    const [ancienne, jeune] = x.rang < y.rang ? [x, y] : [y, x];
+    return entreeCompte(juste(jeune.rang), ancienne);
+  };
+  return journal.some((x) => estLue(x) && !rendue.has(x.entree.id) && x.entree.sorte !== MIGRER && entreeCompte(apres, x)
+    && x.entree.ecarts.some((e) => revenus.some((r) => seChevauchent(e, r.ecart) && !ensemble(x, r.ligne))));
+}
+
+/**
+ * Whether an undo may be undone now (§ 3.4): `null`, or the refusal, as `refusAnnulable` for an undo. It says nothing of an
+ * entry too old to be folded again: only the documents know.
+ */
+export function refusRetablir(journal: readonly Ligne[], id: string): Refus | null {
+  const c = compter(journal);
+  const undo = c.entrees.get(id);
+  if (!undo) return { code: 'entree_inconnue', raison: 'Cette entrée n\'est pas dans le journal.' };
+  if (undo.entree.sorte !== ANNULER) return { code: 'cible_invalide', raison: 'On ne rétablit qu\'une annulation.' };
+  if (!entreeCompte(c, undo)) return { code: 'deja_retablie', raison: 'Cette annulation est déjà défaite.' };
+  const { cause: _cause, remplace: _remplace, ...reste } = undo.entree;
+  const apres = suite(journal, {
+    rang: journal.at(-1)!.rang + 1, public: null, pliee: true, entree: { ...reste, id: `${id}:retablir`, sorte: RETABLIR, cible: id, ecarts: [] },
+  });
+  const changees = bascules(journal, apres).map((b) => b.ligne).filter((l) => l.entree.id !== id);
+  if (changees.length === 0) return { code: 'sans_effet', raison: 'Rien ne serait rétabli.' };
+  if (ecritDepuis(journal, undo, compter(apres), changees.filter((l) => !entreeCompte(c, l)))) {
+    return { code: 'ecrit_depuis', raison: 'Un autre geste a changé la même chose depuis : annulez-le d\'abord, ou corrigez à la main.' };
   }
   return null;
 }

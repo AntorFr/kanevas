@@ -694,9 +694,12 @@ function ecrire(gestes: readonly GesteExemple[], plume: string, porte: 'ecran' |
       const cible = e.cible === undefined ? null : etiquette(e.cible);
       const cause = e.cause === undefined ? mere : etiquette(e.cause).id;
       const ref = nomTireExemple(1000 + c.rang);
+      // What no longer holds for the readers: what is undone, the undo that is undone, the entry this one replaces.
+      const reprise = cible?.ref ?? (e.remplace === undefined ? null : etiquette(e.remplace).ref);
+      const annule = reprise === null ? {} : { annule: [reprise] };
       const publique: PartPublique | null = e.public
-        ? { v: 1, ref, table: e.public.table, ...(e.public.soi ? { soi: e.public.soi } : {}) }
-        : e.sorte === 'table/socle:annuler' && cible?.ref ? { v: 1, ref, annule: cible.ref } : null;
+        ? { v: 1, ref, table: e.public.table, ...(e.public.soi ? { soi: e.public.soi } : {}), ...annule }
+        : reprise === null ? null : { v: 1, ref, annule: [reprise] };
       const entree: Entree = {
         v: 1, id, le: heureExemple(c.secondes), sorte: e.sorte, forme: e.forme ?? 1, regles: e.regles ?? 1,
         acteur: { compte: COMPTE_MJ_EXEMPLE, role: 'mj', ...(e.pour ? { pour: e.pour } : {}), porte },

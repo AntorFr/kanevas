@@ -223,10 +223,18 @@ export const schemaPartLue = z.strictObject({
 /** What one audience reads of an entry: a template name and its data (§ 3.2). */
 export type PartLue = z.infer<typeof schemaPartLue>;
 
+const refPublique = z.string().regex(MOTIF_NOM_TIRE);
+/**
+ * What a public part takes back (§ 3.2, § 3.4): the `ref` of EARLIER parts, at least one. A part no longer holds as soon as
+ * a later part THAT HOLDS names it: taking back a part therefore gives back what that one had taken. The core writes the
+ * list (`refsAReprendre` in `joueur.ts`), a module never does.
+ */
+export const schemaRefsReprises = z.array(refPublique).min(1);
 /**
  * The public part of an ordinary entry AS STORED (§ 3.2), the column `seance_entrees.public`: written once, never rebuilt.
  * `table` is what the whole table reads, or `null`; `soi` is, per participant key, what the player who holds that
- * participant reads. `ref` is a random name: the cursor of a player's reading, never an entry id nor a rank.
+ * participant reads. `ref` is a random name: the cursor of a player's reading, never an entry id nor a rank. `annule`: the
+ * earlier parts it takes the place of, when the entry changes another one (a settlement given to another target).
  *
  * The rule of reading (§ 3.2): a reader gets THEIR `soi` part if they have one, otherwise the one of the table; never both,
  * never the part of someone else, never an internal key. This stored shape therefore NEVER leaves the server towards a
@@ -234,35 +242,42 @@ export type PartLue = z.infer<typeof schemaPartLue>;
  */
 export const schemaPartPubliqueEntree = z.strictObject({
   v: z.literal(1),
-  ref: z.string().regex(MOTIF_NOM_TIRE),
+  ref: refPublique,
   table: schemaPartLue.nullable(),
   soi: z.record(schemaCleParticipant, schemaPartLue).optional(),
+  annule: schemaRefsReprises.optional(),
 });
 /**
- * The public part of an undo (§ 3.2): it names the `ref` of its target, for the same readers as the target and never more.
+ * The public part of an entry that says nothing by itself and takes earlier parts back (§ 3.2): an undo, a redo, a reset, a
+ * change the table does not see. Each reader learns of the parts they had read, and never of the others.
+ *
+ * A single `ref` instead of a list is the FIRST form: it is still read (`refsReprises`), and never written any more.
  */
 export const schemaPartPubliqueAnnulation = z.strictObject({
   v: z.literal(1),
-  ref: z.string().regex(MOTIF_NOM_TIRE),
-  annule: z.string().regex(MOTIF_NOM_TIRE),
+  ref: refPublique,
+  annule: z.union([schemaRefsReprises, refPublique]),
 });
-/** The public part of an entry: either what the audiences read, or the undo of an earlier part (§ 3.2). */
+/** The public part of an entry: what the audiences read, or only the earlier parts it takes back (§ 3.2). */
 export const schemaPartPublique = z.union([schemaPartPubliqueEntree, schemaPartPubliqueAnnulation]);
 /** What players may read of an entry, as stored beside it (§ 3.2). An entry with no public part is read by the GM alone. */
 export type PartPublique = z.infer<typeof schemaPartPublique>;
 
 /**
- * The public part AS ONE READER RECEIVES IT (§ 3.2, § 10.4): `{ v, ref, part, pour? }`, or `{ v, ref, annule }` for an undo.
+ * The public part AS ONE READER RECEIVES IT (§ 3.2, § 10.4): `{ v, ref, part, pour?, annule? }`, or `{ v, ref, annule }` when it
+ * only takes back.
  *
  * - `part` is the reader's own `soi` part when they have one, otherwise the part of the table. Never both.
  * - `pour` is the `pid` of the participant the part is for. It is present only when the reader holds SEVERAL participants
  *   that each have a `soi` part in the entry: there is then one line per participant, all with the same `ref`.
- * - An entry with neither part for this reader is LEFT OUT: no line, nothing that says it exists.
+ * - `annule`: ALWAYS A LIST here, of the `ref` THIS READER HAS RECEIVED and that no longer hold (`refsMortes` in `joueur.ts`
+ *   says which lines are still to be shown). A ref they never received is left out of it.
+ * - An entry with neither part nor anything taken back for this reader is LEFT OUT: no line, nothing that says it exists.
  * - Never a participant key, an entry id, a rank nor a time.
  */
 export const schemaPartRecue = z.union([
-  z.strictObject({ v: z.literal(1), ref: z.string().regex(MOTIF_NOM_TIRE), part: schemaPartLue, pour: schemaPid.optional() }),
-  schemaPartPubliqueAnnulation,
+  z.strictObject({ v: z.literal(1), ref: refPublique, part: schemaPartLue, pour: schemaPid.optional(), annule: schemaRefsReprises.optional() }),
+  z.strictObject({ v: z.literal(1), ref: refPublique, annule: schemaRefsReprises }),
 ]);
 /** One line of what a player reads of the journal (§ 10.4). */
 export type PartRecue = z.infer<typeof schemaPartRecue>;

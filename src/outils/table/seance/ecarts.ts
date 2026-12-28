@@ -115,8 +115,26 @@ export type Pli = { doc: unknown } | { impossible: string };
 
 type Feuille = { valeur: unknown } | { retirer: true } | { impossible: string };
 
-/** A copy of `doc` where `f` has changed the value at `segments`; the document received is never touched. */
-function changer(doc: unknown, segments: readonly string[], f: (avant: unknown) => Feuille): Pli {
+/**
+ * The objects a fold has itself made since it began: they are its own, nobody else holds them, so it changes them in place
+ * instead of copying them again. Without it, folding thousands of deltas over a large collection copies it thousands of times.
+ */
+export type Propres = WeakSet<object>;
+
+/** An object this fold may change: `o` when it made it, else a copy, which becomes its own. */
+function aSoi(o: Record<string, unknown>, propres: Propres | undefined): Record<string, unknown> {
+  if (propres?.has(o)) return o;
+  const copie = { ...o };
+  propres?.add(copie);
+  return copie;
+}
+
+/** Puts a field, `__proto__` included: a key of a state is only ever a key. */
+const mettre = (o: Record<string, unknown>, cle: string, value: unknown): Record<string, unknown> =>
+  Object.defineProperty(o, cle, { value, enumerable: true, writable: true, configurable: true });
+
+/** `doc` where `f` has changed the value at `segments`, as a copy but for what is in `propres`. Nothing moves when it is impossible. */
+function changer(doc: unknown, segments: readonly string[], f: (avant: unknown) => Feuille, propres: Propres | undefined): Pli {
   const [tete, ...reste] = segments;
   if (tete === undefined) {
     const r = f(doc);
@@ -127,13 +145,15 @@ function changer(doc: unknown, segments: readonly string[], f: (avant: unknown) 
   const present = Object.hasOwn(doc, tete);
   if (reste.length > 0) {
     if (!present) return { impossible: `« ${tete} » does not exist` };
-    const r = changer(doc[tete], reste, f);
-    return 'impossible' in r ? r : { doc: { ...doc, [tete]: r.doc } };
+    const r = changer(doc[tete], reste, f, propres);
+    return 'impossible' in r ? r : { doc: mettre(aSoi(doc, propres), tete, r.doc) };
   }
   const r = f(present ? doc[tete] : undefined);
   if ('impossible' in r) return r;
-  if ('valeur' in r) return { doc: { ...doc, [tete]: r.valeur } };
-  return { doc: Object.fromEntries(Object.entries(doc).filter(([k]) => k !== tete)) };
+  const out = aSoi(doc, propres);
+  if ('valeur' in r) return { doc: mettre(out, tete, r.valeur) };
+  delete out[tete];
+  return { doc: out };
 }
 
 /** What makes two members of a set the same (§ 3.3): their value for scalars, their `cle` for objects; `null` for none. */
@@ -156,12 +176,15 @@ function lireBorne(doc: unknown, borne: Borne | undefined): number | null | unde
  * A delta may mean nothing on this document (« impossible »): the object that holds the field is not there, the field to add
  * to is not a number, the set is not a list. It then changes NOTHING; it never builds half an object. Who folds decides
  * what that is worth: a fault for a fresh entry, a delta without effect when an earlier entry was undone since.
+ *
+ * `propres` is for who folds SEVERAL deltas in a row and drops the documents in between (`plier`): what it made itself is
+ * then changed in place. What a delta carries is never its own: an entry is never changed.
  */
-export function appliquerEcart(doc: unknown, ecart: Ecart): Pli {
+export function appliquerEcart(doc: unknown, ecart: Ecart, propres?: Propres): Pli {
   if (doc === null && ecart.chemin !== '') return { impossible: 'the document does not exist' };
   const segments = segmentsDe(ecart.chemin);
   if (ecart.g === 'valeur') {
-    return changer(doc, segments, () => (ecart.apres === undefined ? { retirer: true } : { valeur: ecart.apres }));
+    return changer(doc, segments, () => (ecart.apres === undefined ? { retirer: true } : { valeur: ecart.apres }), propres);
   }
   if (ecart.g === 'nombre') {
     const bas = lireBorne(doc, ecart.bornes?.[0]);
@@ -173,7 +196,7 @@ export function appliquerEcart(doc: unknown, ecart: Ecart): Pli {
       if (bas !== null) v = Math.max(bas, v);
       if (haut !== null) v = Math.min(haut, v);
       return Number.isSafeInteger(v) ? { valeur: v } : { impossible: `« ${ecart.chemin} » leaves the integers` };
-    });
+    }, propres);
   }
   const plus = ecart.plus ?? [];
   const moins = (ecart.moins ?? []).map(identite);
@@ -186,7 +209,14 @@ export function appliquerEcart(doc: unknown, ecart: Ecart): Pli {
       if (place < 0) membres.push(m); else membres[place] = m;
     }
     return { valeur: membres };
-  });
+  }, propres);
+}
+
+/** Whether two deltas write the same field, or one a field the other holds: same space, and one path begins the other. */
+export function seChevauchent(a: Ecart, b: Ecart): boolean {
+  if (a.espace !== b.espace) return false;
+  const [x, y] = [segmentsDe(a.chemin), segmentsDe(b.chemin)];
+  return x.slice(0, y.length).every((s, i) => s === y[i]);
 }
 
 /** Whether a path is one an owner opened (§ 5.1): segment by segment, `*` standing for exactly one. */

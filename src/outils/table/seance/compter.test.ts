@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  compter, dernierGeste, ecartCompte, entreeCompte, pourquoi, projections, refusAnnulable, suite, type Ligne, type LigneLue,
+  compter, dernierGeste, ecartCompte, entreeCompte, pourquoi, projections, refusAnnulable, refusRetablir, suite, type Ligne, type LigneLue,
 } from './compter.js';
 import { schemaEntree, type Entree } from './entree.js';
 
@@ -101,6 +101,37 @@ test('« repere » tient jusqu\'au repère suivant du même épisode ; « jamais
   assert.equal(refusAnnulable([...j, l(4, { ou: { episode: 'a', repere: 'etape-2' } })], 'srv.1')!.code, 'repere_passe');
   assert.equal(refusAnnulable([l(1), l(2, { cause: 'srv.1', annulable: 'jamais' })], 'srv.1')!.code, 'non_annulable');
   assert.equal(refusAnnulable(j, 'srv.9')!.code, 'entree_inconnue');
+});
+
+test('rétablir : refusé quand une autre entrée qui compte a écrit le même champ depuis, ou un champ qui le tient', () => {
+  const sur = (n: number, chemin: string, plus: Partial<Entree> = {}) => l(n, { ecarts: [{ espace: 'x', chemin, g: 'valeur', apres: n }], ...plus });
+  const j = [sur(1, '/a/b'), annuler(2, 1)];
+  assert.equal(refusRetablir(j, 'srv.2'), null);
+  for (const chemin of ['/a/b', '/a', '/a/b/c']) assert.equal(refusRetablir([...j, sur(3, chemin)], 'srv.2')?.code, 'ecrit_depuis', chemin);
+  assert.equal(refusRetablir([...j, sur(3, '/a/c')], 'srv.2'), null, 'un autre champ ne gêne pas');
+  assert.equal(refusRetablir([...j, l(3, { ecarts: [{ espace: 'y', chemin: '/a/b', g: 'valeur', apres: 3 }] })], 'srv.2'), null, 'ni un autre espace');
+  assert.equal(refusRetablir([...j, sur(3, '/a/b'), annuler(4, 3)], 'srv.2'), null, 'ni une entrée qui ne compte plus');
+  assert.equal(refusRetablir([sur(1, '/a/b'), sur(2, '/a/b'), annuler(3, 1)], 'srv.3'), null, 'ni ce qui était écrit avant l\'annulation');
+  assert.equal(refusRetablir([sur(1, '/a/b'), l(2, { cause: 'srv.1' }), annuler(3, 1), l(4)], 'srv.3')?.code, 'ecrit_depuis', 'une fille rendue compte aussi');
+});
+
+test('rétablir deux annulations, dans un ordre ou dans l\'autre, n\'est pas un conflit ; faire revivre deux entrées qui n\'ont jamais compté ensemble en est un', () => {
+  const deux: Ligne[] = [l(1), l(2), annuler(3, 1), annuler(4, 2)];
+  assert.equal(refusRetablir([...deux, retablir(5, 4)], 'srv.3'), null);
+  assert.equal(refusRetablir([...deux, retablir(5, 3)], 'srv.4'), null);
+  const rejouee: Ligne[] = [l(1), annuler(2, 1), l(3), annuler(4, 3), retablir(5, 2)];
+  assert.deepEqual(comptent(rejouee), [1, 4, 5]);
+  assert.equal(refusRetablir(rejouee, 'srv.4')?.code, 'ecrit_depuis', 'la plus vieille compte de nouveau : la seconde ne revient pas à côté');
+  const remise: Ligne[] = [l(1, { ou: { repere: 'r' } }), l(2), annuler(3, 2), l(4), remettre(5, 'r')];
+  assert.equal(refusRetablir(remise, 'srv.3')?.code, 'ecrit_depuis', 'une remise les cache, mais l\'annuler rendrait les deux');
+});
+
+test('rétablir : ce qui n\'est pas une annulation qui tient se refuse', () => {
+  const j = [l(1), annuler(2, 1)];
+  assert.equal(refusRetablir(j, 'srv.1')?.code, 'cible_invalide');
+  assert.equal(refusRetablir(j, 'srv.9')?.code, 'entree_inconnue');
+  assert.equal(refusRetablir([...j, retablir(3, 2)], 'srv.2')?.code, 'deja_retablie');
+  assert.equal(refusRetablir([l(1), l(2, { cause: 'srv.1' }), annuler(3, 2), annuler(4, 1)], 'srv.3')?.code, 'sans_effet', 'sa mère est annulée aussi');
 });
 
 test('le bouton « Annuler » vise le dernier geste qui compte, de ce compte en ligne, sa mère si elle est du même toucher', () => {
