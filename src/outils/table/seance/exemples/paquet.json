@@ -1046,38 +1046,7 @@
         "xp": 3,
         "credits": 60,
         "libre": false,
-        "derive": {
-          "pv_max": 18,
-          "effort_max": 0,
-          "stock": {}
-        },
-        "jeu": {
-          "pv_actuels": 18,
-          "tension": 0,
-          "effort_engage": {
-            "scene": 0,
-            "jour": 0
-          },
-          "lignes": {
-            "1": {
-              "etat": "pret"
-            }
-          }
-        },
-        "scene_effort": null,
-        "stock": {},
-        "credits_delta": 0,
-        "usages": {},
-        "reperes": {
-          "/jeu/pv_actuels": {
-            "seance": 18,
-            "fiche": 18
-          },
-          "/jeu/tension": {
-            "seance": 0,
-            "fiche": 0
-          }
-        }
+        "jeu": {}
       }
     },
     {
@@ -1655,11 +1624,6 @@
         "xp": 3,
         "credits": 220,
         "libre": false,
-        "derive": {
-          "pv_max": 14,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 14,
           "tension": 0,
@@ -1676,8 +1640,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 14,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -220,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -1688,6 +1674,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -1721,11 +1723,6 @@
         "xp": 3,
         "credits": 220,
         "libre": false,
-        "derive": {
-          "pv_max": 14,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 14,
           "tension": 0,
@@ -1742,8 +1739,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 14,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -220,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -1754,6 +1773,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -1788,11 +1823,6 @@
         "xp": 3,
         "credits": 220,
         "libre": false,
-        "derive": {
-          "pv_max": 14,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 14,
           "tension": 0,
@@ -1809,8 +1839,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 14,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -220,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -1821,6 +1873,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -1860,11 +1928,6 @@
         "xp": 3,
         "credits": 90,
         "libre": false,
-        "derive": {
-          "pv_max": 22,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 22,
           "tension": 0,
@@ -1881,8 +1944,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 22,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -90,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -2
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -1893,6 +1978,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -1926,11 +2027,6 @@
         "xp": 3,
         "credits": 90,
         "libre": false,
-        "derive": {
-          "pv_max": 22,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 22,
           "tension": 0,
@@ -1947,8 +2043,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 22,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -90,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -2
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -1959,6 +2077,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -1993,11 +2127,6 @@
         "xp": 3,
         "credits": 90,
         "libre": false,
-        "derive": {
-          "pv_max": 22,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 22,
           "tension": 0,
@@ -2014,8 +2143,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 22,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -90,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -2
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -2026,6 +2177,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -2060,11 +2227,6 @@
         "xp": 3,
         "credits": 150,
         "libre": false,
-        "derive": {
-          "pv_max": 11,
-          "effort_max": 3,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 11,
           "tension": 0,
@@ -2078,8 +2240,24 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 11,
+          "effort_max": 3,
+          "tension_max": 11,
+          "credits_plancher": -150,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": "quai",
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -2090,6 +2268,18 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -2118,11 +2308,6 @@
         "xp": 3,
         "credits": 150,
         "libre": false,
-        "derive": {
-          "pv_max": 11,
-          "effort_max": 3,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 11,
           "tension": 0,
@@ -2136,8 +2321,24 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 11,
+          "effort_max": 3,
+          "tension_max": 11,
+          "credits_plancher": -150,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -2148,6 +2349,18 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -2177,11 +2390,6 @@
         "xp": 3,
         "credits": 150,
         "libre": false,
-        "derive": {
-          "pv_max": 11,
-          "effort_max": 3,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 11,
           "tension": 0,
@@ -2195,8 +2403,24 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 11,
+          "effort_max": 3,
+          "tension_max": 11,
+          "credits_plancher": -150,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -2207,6 +2431,18 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -2246,11 +2482,6 @@
         "xp": 3,
         "credits": 310,
         "libre": false,
-        "derive": {
-          "pv_max": 12,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 12,
           "tension": 0,
@@ -2267,8 +2498,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 12,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -310,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -2279,6 +2532,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -2312,11 +2581,6 @@
         "xp": 3,
         "credits": 310,
         "libre": false,
-        "derive": {
-          "pv_max": 12,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 12,
           "tension": 0,
@@ -2333,8 +2597,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 12,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -310,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -2345,6 +2631,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -2379,11 +2681,6 @@
         "xp": 3,
         "credits": 310,
         "libre": false,
-        "derive": {
-          "pv_max": 12,
-          "effort_max": 0,
-          "stock": {}
-        },
         "jeu": {
           "pv_actuels": 12,
           "tension": 0,
@@ -2400,8 +2697,30 @@
             }
           }
         },
+        "derive": {
+          "pv_max": 12,
+          "effort_max": 0,
+          "tension_max": 11,
+          "credits_plancher": -310,
+          "charges": {},
+          "stock": {
+            "1": {
+              "plancher": -1
+            },
+            "2": {
+              "plancher": -1
+            }
+          }
+        },
         "scene_effort": null,
-        "stock": {},
+        "stock": {
+          "1": {
+            "delta": 0
+          },
+          "2": {
+            "delta": 0
+          }
+        },
         "credits_delta": 0,
         "usages": {},
         "reperes": {
@@ -2412,6 +2731,22 @@
           "/jeu/tension": {
             "seance": 0,
             "fiche": 0
+          },
+          "/jeu/effort_engage/scene": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/effort_engage/jour": {
+            "seance": 0,
+            "fiche": 0
+          },
+          "/jeu/lignes/1/etat": {
+            "seance": "pret",
+            "fiche": "pret"
+          },
+          "/jeu/lignes/2/etat": {
+            "seance": "pret",
+            "fiche": "pret"
           }
         }
       },
@@ -3876,11 +4211,6 @@
                 "xp": 3,
                 "credits": 220,
                 "libre": false,
-                "derive": {
-                  "pv_max": 14,
-                  "effort_max": 0,
-                  "stock": {}
-                },
                 "jeu": {
                   "pv_actuels": 14,
                   "tension": 0,
@@ -3897,8 +4227,30 @@
                     }
                   }
                 },
+                "derive": {
+                  "pv_max": 14,
+                  "effort_max": 0,
+                  "tension_max": 11,
+                  "credits_plancher": -220,
+                  "charges": {},
+                  "stock": {
+                    "1": {
+                      "plancher": -1
+                    },
+                    "2": {
+                      "plancher": -1
+                    }
+                  }
+                },
                 "scene_effort": null,
-                "stock": {},
+                "stock": {
+                  "1": {
+                    "delta": 0
+                  },
+                  "2": {
+                    "delta": 0
+                  }
+                },
                 "credits_delta": 0,
                 "usages": {},
                 "reperes": {
@@ -3909,6 +4261,22 @@
                   "/jeu/tension": {
                     "seance": 0,
                     "fiche": 0
+                  },
+                  "/jeu/effort_engage/scene": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/effort_engage/jour": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/lignes/1/etat": {
+                    "seance": "pret",
+                    "fiche": "pret"
+                  },
+                  "/jeu/lignes/2/etat": {
+                    "seance": "pret",
+                    "fiche": "pret"
                   }
                 }
               }
@@ -3947,11 +4315,6 @@
                 "xp": 3,
                 "credits": 90,
                 "libre": false,
-                "derive": {
-                  "pv_max": 22,
-                  "effort_max": 0,
-                  "stock": {}
-                },
                 "jeu": {
                   "pv_actuels": 22,
                   "tension": 0,
@@ -3968,8 +4331,30 @@
                     }
                   }
                 },
+                "derive": {
+                  "pv_max": 22,
+                  "effort_max": 0,
+                  "tension_max": 11,
+                  "credits_plancher": -90,
+                  "charges": {},
+                  "stock": {
+                    "1": {
+                      "plancher": -1
+                    },
+                    "2": {
+                      "plancher": -2
+                    }
+                  }
+                },
                 "scene_effort": null,
-                "stock": {},
+                "stock": {
+                  "1": {
+                    "delta": 0
+                  },
+                  "2": {
+                    "delta": 0
+                  }
+                },
                 "credits_delta": 0,
                 "usages": {},
                 "reperes": {
@@ -3980,6 +4365,22 @@
                   "/jeu/tension": {
                     "seance": 0,
                     "fiche": 0
+                  },
+                  "/jeu/effort_engage/scene": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/effort_engage/jour": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/lignes/1/etat": {
+                    "seance": "pret",
+                    "fiche": "pret"
+                  },
+                  "/jeu/lignes/2/etat": {
+                    "seance": "pret",
+                    "fiche": "pret"
                   }
                 }
               }
@@ -4013,11 +4414,6 @@
                 "xp": 3,
                 "credits": 150,
                 "libre": false,
-                "derive": {
-                  "pv_max": 11,
-                  "effort_max": 3,
-                  "stock": {}
-                },
                 "jeu": {
                   "pv_actuels": 11,
                   "tension": 0,
@@ -4031,8 +4427,24 @@
                     }
                   }
                 },
+                "derive": {
+                  "pv_max": 11,
+                  "effort_max": 3,
+                  "tension_max": 11,
+                  "credits_plancher": -150,
+                  "charges": {},
+                  "stock": {
+                    "1": {
+                      "plancher": -1
+                    }
+                  }
+                },
                 "scene_effort": null,
-                "stock": {},
+                "stock": {
+                  "1": {
+                    "delta": 0
+                  }
+                },
                 "credits_delta": 0,
                 "usages": {},
                 "reperes": {
@@ -4043,6 +4455,18 @@
                   "/jeu/tension": {
                     "seance": 0,
                     "fiche": 0
+                  },
+                  "/jeu/effort_engage/scene": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/effort_engage/jour": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/lignes/1/etat": {
+                    "seance": "pret",
+                    "fiche": "pret"
                   }
                 }
               }
@@ -4081,11 +4505,6 @@
                 "xp": 3,
                 "credits": 310,
                 "libre": false,
-                "derive": {
-                  "pv_max": 12,
-                  "effort_max": 0,
-                  "stock": {}
-                },
                 "jeu": {
                   "pv_actuels": 12,
                   "tension": 0,
@@ -4102,8 +4521,30 @@
                     }
                   }
                 },
+                "derive": {
+                  "pv_max": 12,
+                  "effort_max": 0,
+                  "tension_max": 11,
+                  "credits_plancher": -310,
+                  "charges": {},
+                  "stock": {
+                    "1": {
+                      "plancher": -1
+                    },
+                    "2": {
+                      "plancher": -1
+                    }
+                  }
+                },
                 "scene_effort": null,
-                "stock": {},
+                "stock": {
+                  "1": {
+                    "delta": 0
+                  },
+                  "2": {
+                    "delta": 0
+                  }
+                },
                 "credits_delta": 0,
                 "usages": {},
                 "reperes": {
@@ -4114,6 +4555,22 @@
                   "/jeu/tension": {
                     "seance": 0,
                     "fiche": 0
+                  },
+                  "/jeu/effort_engage/scene": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/effort_engage/jour": {
+                    "seance": 0,
+                    "fiche": 0
+                  },
+                  "/jeu/lignes/1/etat": {
+                    "seance": "pret",
+                    "fiche": "pret"
+                  },
+                  "/jeu/lignes/2/etat": {
+                    "seance": "pret",
+                    "fiche": "pret"
                   }
                 }
               }
@@ -5234,6 +5691,7 @@
               "espace": "entite:pj.mina-ostrow",
               "chemin": "/scene_effort",
               "g": "valeur",
+              "avant": null,
               "apres": "quai"
             }
           ],
@@ -5242,9 +5700,18 @@
             "donnees": {
               "qui": "pj.mina-ostrow",
               "duree": "scene",
-              "delta": 1
+              "delta": 1,
+              "engage": 1
             }
           },
+          "mesures": [
+            {
+              "nom": "swn.effort_engage",
+              "valeur": 1,
+              "cible": "pj.mina-ostrow",
+              "ecart": 0
+            }
+          ],
           "annulable": "toujours"
         },
         "public": {
@@ -5256,6 +5723,7 @@
               "modele": "swn.pj.effort",
               "donnees": {
                 "duree": "scene",
+                "delta": 1,
                 "engage": 1
               }
             }
