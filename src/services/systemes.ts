@@ -2,6 +2,7 @@ import type { Db } from '../db/db.js';
 import { exigerMJ, lectureSysteme } from './droits.js';
 import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
 import type { Role } from './types.js';
+import { garderRestrictionsAuDetachement } from './outils-detachement.js';
 
 export interface SystemeCatalogue {
   id: number;
@@ -135,6 +136,7 @@ function changerSysteme(db: Db, compteId: number, universId: number, systemeId: 
     const avant = (db.prepare('SELECT systeme_id FROM univers WHERE id = ?').get(universId) as { systeme_id: number | null }).systeme_id;
     // A first attachment has no copy to detach (copies need a system): the column may not even exist on an old schema.
     if (avant !== null && avant !== systemeId) detacheurDUnivers(db, compteId, universId);
+    if (avant !== null && systemeId === null) garderRestrictionsAuDetachement(db, universId, avant);
     db.prepare('UPDATE univers SET systeme_id = ? WHERE id = ?').run(systemeId, universId);
   })();
 }
