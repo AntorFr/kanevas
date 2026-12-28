@@ -27,4 +27,5 @@ export const blocs: Partial<Record<TypeEvenement, ComponentType<PropsBloc>>> = {
   lot_prepare: BlocLot,
   carte_composee: BlocCarte,
   son_ecrit: Ecriture,
+  seance_ecrite: Ecriture,
 };

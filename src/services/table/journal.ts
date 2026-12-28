@@ -10,7 +10,7 @@ import {
   SORTE_ILLISIBLE, schemaEntree, schemaPartPublique, type Entree, type GenreJournal, type PartPublique, type PartRecue,
 } from '../../outils/table/seance/entree.js';
 import { documentDe, type Regles } from '../../outils/table/seance/frontiere.js';
-import { partsRecues } from '../../outils/table/seance/joueur.js';
+import { partsRecues, type Tenu } from '../../outils/table/seance/joueur.js';
 import { repliEntreeIllisible, type RepliEntreeIllisible } from '../../outils/table/seance/paquet.js';
 import {
   schemaJournalDemande, schemaJournalDemandeJoueur, type GENRES_JOURNAL_ANNEXE, type JournalAnnexe, type LigneJournal, type schemaJournalAnnexeLu,
@@ -235,6 +235,17 @@ export function lireJournalMj(db: Db, moteur: Moteur, acteur: Acteur, universId:
 // ---- Reading, as a player (§ 10.4).
 
 /**
+ * Every part of the journal that is for a reader who holds `tenus`, in order, one list per entry: an entry that has none for
+ * them is not there. What a player reads, and what the stream compares before it signals anything to them.
+ */
+export function partsDuLecteur(db: Db, seance: LigneSeance, tenus: readonly Tenu[]): PartRecue[][] {
+  const publiques = lireJournalSeance(db, journalDeSeance(db, seance.id)?.id)
+    .filter((l): l is LigneLue & { public: PartPublique } => estLue(l) && l.pliee && l.public !== null).map((l) => l.public);
+  const parRef = new Map(publiques.map((p) => [p.ref, p]));
+  return publiques.map((p) => partsRecues(p, tenus, (ref) => parRef.get(ref))).filter((p) => p.length > 0);
+}
+
+/**
  * One page of what a PLAYER reads of the journal (`schemaJournalJoueur`): the parts that are for them, in order, and nothing
  * that says an entry was left out. The cursor is the `ref` of the last part read; one this reader never received is
  * refused alike whether it exists or not. An entry that was never folded has no part: nothing of it took place.
@@ -243,10 +254,7 @@ export function lireJournalJoueur(db: Db, moteur: Moteur, acteur: Acteur, univer
   const { seance, tenus } = lecteurDe(db, moteur, { ...acteur, modeJoueur: true }, universId, cle);
   const lue = schemaJournalDemandeJoueur.safeParse(demande);
   if (!lue.success) throw demandeInvalide(lue.error);
-  const publiques = lireJournalSeance(db, journalDeSeance(db, seance.id)?.id)
-    .filter((l): l is LigneLue & { public: PartPublique } => estLue(l) && l.pliee && l.public !== null).map((l) => l.public);
-  const parRef = new Map(publiques.map((p) => [p.ref, p]));
-  const siennes = publiques.map((p) => partsRecues(p, tenus, (ref) => parRef.get(ref))).filter((p) => p.length > 0);
+  const siennes = partsDuLecteur(db, seance, tenus);
   const { apres } = lue.data;
   const debut = apres === undefined ? 0 : siennes.findIndex((p) => p[0]!.ref === apres) + 1;
   if (apres !== undefined && debut === 0) throw curseurInconnu();

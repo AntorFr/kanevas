@@ -31,6 +31,8 @@ const EVENEMENTS = 'src/outils/table/seance/exemples/pont/evenements';
 // ───────────────────────────────────────────────────────────── what the examples say
 
 const S = SEANCE_EXEMPLE;
+/** The last rank the package carries: the entries of the device come after it. */
+const R = S.paquet.journal.dernier_rang;
 const v = VERSION_PONT;
 const UNIVERS = S.univers;
 const SEANCE = S.paquet.seance.cle;
@@ -362,7 +364,7 @@ test('les exemples racontent une seule partie : sa clé, ses versions, ses rangs
 
   const partie = schemaPartieLocale.parse((json(lus.reponses['lire-partie.json']!) as { partie: unknown }).partie);
   assert.equal(partie.cle, clePartie(partie.univers, partie.seance, partie.plume));
-  assert.deepEqual([partie.version, partie.dernier_n, partie.rang_depart, partie.dernier_rang, partie.rang_remonte, partie.a_remonter], [4, 4, 72, 76, 72, 4]);
+  assert.deepEqual([partie.version, partie.dernier_n, partie.rang_depart, partie.dernier_rang, partie.rang_remonte, partie.a_remonter], [4, 4, R, R + 4, R, 4]);
   assert.equal(partie.dernier_rang, partie.rang_depart + partie.dernier_n);
 
   // A gesture is sent at the version the party has, and answered with the next one.
@@ -370,7 +372,7 @@ test('les exemples racontent une seule partie : sa clé, ses versions, ses rangs
     assert.equal((json(lus.reponses[nom]!) as { version: number }).version, (json(lus.messages[nom]!) as { version: number }).version + 1, nom);
   }
   const journal = json(lus.reponses['lire-journal.json']!) as { entrees: { rang: number; origine: string }[]; dernier_rang: number };
-  assert.deepEqual(journal.entrees.map((l) => [l.rang, l.origine]), [[71, 'paquet'], [72, 'paquet'], [73, 'ici'], [74, 'ici'], [75, 'ici'], [76, 'ici']]);
+  assert.deepEqual(journal.entrees.map((l) => [l.rang, l.origine]), [[R - 1, 'paquet'], [R, 'paquet'], [R + 1, 'ici'], [R + 2, 'ici'], [R + 3, 'ici'], [R + 4, 'ici']]);
   assert.equal(journal.dernier_rang, partie.dernier_rang);
 });
 

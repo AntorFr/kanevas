@@ -11,7 +11,7 @@ This page is a skeleton: it states what is frozen today — the two tools, the f
 | Role | the core: sessions, journal, states, lease, package, upload, preparation, players' screen, displays | the rules: entities, episodes, the combat profile of an NPC, the combat sheet of a ship, the report |
 | Declaration | `src/outils/table/index.ts`; type `aide`, every game system, no dependency, open to a token (`parJeton`) | `src/outils/swn/seance/index.ts`; type `aide`, depends on `swn/personnages` and `swn/vaisseaux`, declares `seance` |
 | Registered | the module `table`, last in `src/outils/modules.ts` | among the tools of the module `swn` |
-| Routes | `src/outils/table/routes.ts` (session scope), `src/routes/import-table.ts` (token scope); both empty today | none of its own |
+| Routes | `src/outils/table/routes.ts` (one body, both doors), `src/outils/table/routes-hors-ligne.ts` (package, lease, upload), `src/routes/import-table.ts` (the token door) | `src/outils/swn/seance/routes.ts` (both scopes), `src/routes/import-seance-swn.ts` (token scope) |
 
 Both are off by default, like every tool. The name « seance » is in every identifier: « table » already names the sounds table and the battle map table.
 
@@ -126,6 +126,55 @@ Counters, marks and displays exist from the opening (a counter starts at 0): und
 - The rules are built with the eyes of a GM, whoever plays.
 - Who holds a participant also holds what that participant is aboard of: a kind of participant says who is linked to it (`lies`).
 
+## The routes, the engine of the server and the stream
+
+| File | What it holds |
+|---|---|
+| `src/services/table/moteur.ts` | THE engine of the server (`moteurSeance`): the thread closed over the preparation of one session, the starts of the opening |
+| `src/services/table/lecture-jeu.ts` | what a page opens with, the versions, the view built for one reader, the bytes of a medium while it is shown |
+| `src/services/table/flux.ts` | the live streams, in memory, one process |
+| `src/services/table/artefacts.ts` | listing and removing a display |
+
+- The addresses and their shapes are `ROUTES_SEANCE` (`seance/portes.ts`), under `/api/univers/:id/outils/table/seance` and `/api/v1/univers/:id/outils/table/seance`. The two doors share handlers, body readers and refusals. Tests: `routes.test.ts`, `jeton-routes.test.ts`, `flux-routes.test.ts`, on the world `monde-table.ts`.
+- Three addresses of that table are not laid yet, those that deposit and serve the files of a display (`PAS_ENCORE` in the tests).
+- What a reader may not see answers as an address nobody laid. A session taken away answers 423 `seance_emportee`. A refused batch gives the rank of its faulty element or command (`index`).
+- A player reads the list, the header, `jeu`, `vue` and `journal` of a session open to them, and nothing else. The door of the commands is a GM's, outside player mode; a GM's write token may send commands.
+- `?lot=` counts elements in a batch of the import, by token only.
+- The stream carries a signal (`maj`, `battement`) and never a datum; it is not laid at the token door, where a script reads `…/versions`. Each stream keeps a print of what its reader may read, and is signalled only when that print moves: a hidden gesture tells a player nothing. Whoever writes a session calls `signaler`; what is written elsewhere is seen at the next heartbeat (20 s). The streams close on `preClose`: `onClose` comes after the wait for open connections, so one open stream would hold the stop of the server.
+- A medium is served by the token the view gives it, only while that view cites it, whatever its visibility in the library.
+
+## The agent's tools
+
+`src/outils/table/assistant.ts`, offered to a GM by the assistant and the MCP door (`outilsAssistant` of `table/seance`); a token that only reads gets the five reads. An agent prepares and reads back: no tool sends a command of the play.
+
+| Tool | Does |
+|---|---|
+| `seance_lister`, `seance_lire` | the sessions; one session as it will be played, or one scene with its text |
+| `seance_poser`, `seance_composer` | the header; scenarios, scenes and expected participants, in that order, all or nothing |
+| `seance_elements_lire` | the elements of a scenario or of a session; with `genre`, the JSON Schema of its data |
+| `seance_element_poser`, `seance_element_retirer` | one element; overwriting or removing one asks the `version` read |
+| `seance_manques` | what would keep from playing |
+| `seance_journal_lire` | the journal with its sentences, and the branches and orphans brought back |
+| `seance_artefact_poser` | files a display; offered once the service of the displays plugs itself (`brancherDepotArtefact`) |
+
+Entrusting a participant to an account, deleting a session, listing or removing a display and marking a branch as settled have a screen and a route, and no tool.
+
+## The lease, the package and the upload
+
+| File | What it holds |
+|---|---|
+| `src/services/table/paquet.ts` | the package of ONE moment, its print, the media with the address of an existing door; writes nothing |
+| `src/services/table/baux.ts` | taking, giving back and breaking the lease; whether the sheets the session copied changed |
+| `src/services/table/remontee.ts` | the upload: filing, folding, control replay, branches and orphans |
+| `src/outils/table/routes-hors-ligne.ts` | the five routes, on both doors, laid by `enregistrerTable` |
+
+- Only an open session is taken away. The lease is refused (409) when the page or the package is out of date, and (423) while any device holds it, the asking one included: after a lost answer a device reads its lease in the session and adopts it.
+- Breaking a lease is a gesture of the site: a token is refused.
+- An upload is never refused, but for a body that is not JSON. Entries follow the journal while the lease holds, or when nothing was written since it ended; otherwise they go to a branch, and what comes later under that lease joins it. An unknown lease, an unknown session, an entry that differs from the one already filed, a body that does not read: an orphan.
+- Each entry is filed in its own savepoint. One that cannot be read or folded is kept as it came, and the next ones go on.
+- The deltas of the device are folded as they are. The replay by the modules is a control: it warns, and corrects nothing. It is skipped, and says so, when the rules, the shapes, the elements, the scenes or the share of a tool changed.
+- The pictures of a package follow one convention: a field `portrait` (the key or the id of a file) or `fiche` (the key of a sheet, whose illustration is taken), at any depth of what a tool brings.
+
 ## The entities of the game system
 
 The tool `swn/seance` brings three entities (`swn/pj`, `swn/pnj`, `swn/vaisseau`), their measures and their kinds of participant, and a catalogue of two natures (`profils`, `vaisseaux_combat`): `src/outils/swn/seance/index.ts`. A kind of participant marked `joueurs` is the players' side. The reader of the combat sheets reaches the lore sheets, which the declaration cannot import: the module lays it when its routes are registered (`brancherLectureCombats`).
@@ -158,6 +207,41 @@ One hull, one place: the card of a ship, the notes and the space fight read and 
 ### The combat sheets of ships
 
 Nature `vaisseaux_combat`, two levels. The hull is either taken from a design (never typed again: an extra figure is refused) or typed in. A sheet of the system level has a typed-in hull. One combat sheet at most per lore sheet and per level, held by the storage; the universe's wins over the system's. The figures of a design are read at each read, never stored. A players' ship carries no crew figure: command points, skills and bonuses are computed from the characters' sheets. An NPC crew is set as a whole; default bonus to hit: skill + 2.
+
+## The episodes of the game system
+
+Three episode modules, each born of an element of its own genre; `swn/seance` declares the six modules and the three genres. The share the tool brings down (`descendre`) carries `vaisseaux`, the start of every combat sheet that has its figures, by its key: the fight in space is born of them and the race copies their figures.
+
+### The fight on the ground (`swn/sol`)
+
+An episode module (`src/outils/swn/seance/sol.ts`), born of an element `swn/rencontre` (`elements-sol.ts`). Its state holds the order, the turn, the shots to settle, what waits for a choice, the states laid and the smoke; hit points, Effort and resources stay in the entities. The app rolls and adds; the GM settles each shot, chooses who is in an area and reads morale. A squad throws one die per member standing; a blow goes to the first one standing and its excess is lost. A member taken out of a squad no longer counts in it. The answer of a player to a shot (`reaction`) is a delta on the settlement it answers and its daughter; the GM then settles again in place of the first one. The players' screen gets the order and the turn under drawn names, and no figure.
+
+### The space fight (`swn/espace`)
+
+The rules are pure functions (`espace-regles.ts`); the episode module (`espace.ts`) turns them into entries, born of an element `swn/engagement` (`elements-espace.ts`). The app compares two totals and applies what follows; it stops and hands over to the GM at a tie, when a system must be chosen, for a roll of the players against all, and always for a shot: it never compares a roll with an AC. A conclusion is an entry of its own, daughter of the total; « change » is the same command with `remplace`. The fields of a turn are laid by value when it begins: undoing an action of a turn already over gives nothing back to the present one. A ship with a lore sheet is one hull and joins the session; any other lives as long as the fight. The crew of the players' ship is worth what the real sheets say; any other crew is one, set as a whole, and the app rolls for it. An installation is not a participant: it has no hull, no command points, and the players' screen does not show it.
+
+### The race (`swn/course`)
+
+An episode module (`course.ts`, its pure readers in `course-regles.ts`) and an element of the same genre (`elements-course.ts`). The element holds everything that makes ONE race: stages with their flags and routes, cards with a closed effect code, points per place. The rules read the codes, never a name. A competitor is engaged by COPY: its figures are frozen in the episode, the shots are simulated on them, and no entity, no durable action and no report ever comes out of a race. Race roll: 2d6 + pilot + speed + `bonus_course`; the total said by the players holds the base, the module adds what the stage changes. An aimed shot does half its damage, rounded up, before the armour. Whatever can be changed alone is an entry of its own, and what follows it names the name it drew (`suit`), so that undoing it takes the rest away. Starting a stage again is the `remettre` of the core on the mark `etape-<n>`. The table sees the stage, the turn and the ranking; hit points, rolls and cards are only for those aboard.
+
+## The doors of the two catalogues
+
+A batch is written by the import of every catalogue (`PUT …/outils/swn/seance/catalogue?niveau=univers|systeme&lot=`): replayed, it changes nothing. What the import does not give is under `…/outils/swn/seance`, the same in session and by token:
+
+| Route | Answers |
+|---|---|
+| `GET /profils/:cle` | a profile as written (`donnees`) and unfolded (`resolu`); the GM's |
+| `GET /vaisseaux_combat/:cle` | a combat sheet with its figures (`combat`, `manques`) |
+| `GET /fiches/:fiche/profils` | the profile that IS this sheet, and those that belong to it |
+| `GET /fiches/:fiche/vaisseaux_combat` | the same for the combat sheets |
+
+By token only, at the addresses the session has for every tool: `GET /catalogue?niveau=&nature=&curseur=`, `PUT /catalogue/:nature/:cle/masque`, `PUT /catalogue/:nature/:cle/retrait`. As the import, they answer while the tool is off.
+
+Eleven MCP tools prepare the two catalogues (`src/outils/swn/seance/assistant.ts`); none plays. A write goes through the import, takes the version that was read as soon as the key exists, and writes the universe alone. They are the GM's, even when the tool is open to the players.
+
+The page of the two catalogues is `frontend/src/outils/swn/seance/catalogues/`, a page of documents in the theme of the reader: `?onglet=profils|vaisseaux`, then `&element=<key>`, or `&nouveau=1` (`&copie=<key>`, `&base=<key>`). It writes the universe only; editing an element of the game system makes the universe's own. The form is drawn from the schemas the server checks (`champs.ts`); a field or a value without a French word fails a test. The figures of a hull taken from a design are read, never typed. The block « Combat » of a lore sheet (`src/outils/swn/seance/blocs-fiche.ts`) lists the profile and the combat sheet that ARE this sheet, then those that belong to it: profiles for the GM alone, ships as the service gives them to the reader.
+
+Removing an element written for the universe exists nowhere: it is hidden, not deleted.
 
 ## How the core finds the rules
 
@@ -214,6 +298,47 @@ The screens speak to one port (`donnees/port.ts`), never to a server nor to the 
 
 The components of the table are under `frontend/src/outils/table/seance/ui/` and are taken from its `index.ts`, which brings the palette and the three style sheets; `planche.tsx` is their control board.
 
+## The shell and what fills it
+
+The game screen is a shell (`coquille/`): the bar, the tabs, the centre, the right-hand column. Each tab, each panel, the scene of the bar, the column and the place of the brief messages are a line of a registry: `coquille/registre.ts` for the core, `outils/swn/seance/registre.ts` for the game system. Filled today: the tabs « Notes » and « Personnages », the scene of the bar, the panels of the notes, « Dés et journal » and the enlarged players' screen, the brief messages, and a column that shows what the players see and the last rolls (`coquille/regie.tsx`). The tabs « Combat », « Vaisseaux », « Course » and « Carte » are empty.
+
+### The home of the app and the journal
+
+`accueil/` is the first screen of the app. It reads the device only (`donnees/accueil.ts`, over the bridge); the site is asked for one thing, the sessions one may bring down. It never starts nor stops a sound, and never shows an image marked as a surprise. It has no address yet: no screen of the registry loads it.
+
+`journal/` holds ONE reading of the journal per open session (`tenue.ts`): the whole of it once, then its tail after each signal. An undone line stays, struck out; the line of the undo carries « Rétablir ». The banner offers the way back for six seconds after each gesture of the GM. None of it is in the page while the tablet is shown to the players.
+
+### The notes
+
+`notes/` fills the tab « Notes », the scene of the bar, and three panels: `notes-scenes`, `notes-texte`, `notes-jet`.
+
+- A scene is read place by place (its moments, then its outcomes and asides). Each place has two halves: what the players see and hear, what is the GM's. While the tablet is shown to the players, the GM's half is not in the document.
+- The server renders `jet:` and `action:` links as inert marked spans. The page turns them into keys: an action sends `table/fil:agir`; a roll opens « Qui lance ? » and is written with its threshold, never a verdict.
+- Reading another scene writes nothing. Launching one is a single command, so one undo takes its whole setting back.
+- A consequence is offered as a key; marking a way passed or failed applies nothing by itself.
+- Where the GM is reading is the memory of the screen (`memoire.ts`), one per access, never the session's.
+
+### The players' screen
+
+`joueurs/` draws what the players see. `VueJoueurs` is the only drawing: the television (`…/table/seance/:cible/affichage`), the preview of the column and the enlarged view of the GM call it with the same built view.
+
+- It draws what `VueTable` carries and nothing more: no hit points, no maximum, no threshold, no reason why a layer steps back.
+- Every size is in `cqh`, hundredths of the height of the drawing. No text under 4.5, 5 of margin on the four edges.
+- The alert never blinks. `clignote: false` removes its two slow beams.
+- A display (artefact) lives in a sandboxed frame: scripts, never the same origin. It receives `kanevas.artefact` (`pour`, `reglages`, `etat`); only the copy of the GM is listened to, for a change of state.
+- The order of a fight is drawn by `OrdreJoueurs`, which knows no rule; the module of a fight calls it from its `vueJoueurs`.
+- Its colours are in `ui/palette.css` (`.ts-vue-joueurs`): they do not depend on the theme.
+
+### The characters
+
+`frontend/src/outils/swn/seance/entites/` fills the tab « Personnages » and gives the panels of `swn/pj`, `swn/pnj` and `swn/vaisseau`.
+
+- Hit points are a figure in a box, never a gauge. Every gesture writes a difference, and is undone by one key.
+- The figures of a character are computed by the Characters tool on the state of the session. Its catalogue is read by `donnees/part-outil.ts`: from the package in the app, from the server on the site. Without it, the sheet says so and keeps what the state says by itself.
+- A roll shows its dice and its total, never a verdict. The attribute of a skill is added after the dice, on the screen only.
+- Who is in the scene is worked out: the hosts of its section, and whoever one of its episodes names.
+- While the tablet is shown to the players, no figure, no key and no NPC is in the document.
+
 ## Decisions
 
 | ID | Decision | ADR |
@@ -225,4 +350,4 @@ The components of the table are under `frontend/src/outils/table/seance/ui/` and
 
 ## To be written with their slices
 
-The doors (routes) of the preparation and of the play; the lease, the package and the upload; the report to the durable sheets; the episodes of the game system; the screens.
+The preparation page of a session (its slice is not assembled yet); the deposit and the files of a display; the report of a character to its durable sheet; the panels, the drawings on the players' screen and the tabs of the three episodes; the map; the block of the moment and the sounds of the column; the pure rules of the game system for the page (`regles` of `outils/swn/seance/registre.ts`), without which a session is not played in the app; the address of the home of the app.

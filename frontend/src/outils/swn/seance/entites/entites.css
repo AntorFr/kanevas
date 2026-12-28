@@ -1,0 +1,158 @@
+/* The characters, the NPCs and the ships in session: where the pieces of ui/ sit. No colour is written here: palette.css holds
+   them all. Measures of the validated design: 16 px around, 12 px between the blocks. */
+.ts-ent { box-sizing: border-box; min-height: 0; display: flex; flex-direction: column; }
+.ts-ent-ruban { flex: none; padding: var(--e-4) var(--e-4) 0; }
+.ts-ent-defile { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: var(--e-4); }
+.ts-ent-ruban + .ts-ent-defile { padding-top: 10px; }
+.ts-ent-fiche { display: flex; flex-direction: column; gap: var(--e-3); }
+/* The end of a sheet scrolls clear of the message laid over the foot. */
+.ts-ent-fiche::after { content: ""; grid-column: 1 / -1; height: 64px; }
+.ts-ent-fiche :where(ul, dl, h3, p) { margin: 0; padding: 0; list-style: none; }
+.ts-ent-fait { color: var(--encre-2); font-size: var(--t-16); line-height: 1.4; }
+.ts-ent-fait > :where(b) { color: var(--encre); font-weight: 600; }
+
+/* ---- What was just done, laid over the foot ---- */
+.ts-ent-pied { flex: none; }
+.ts-ent-avis { position: absolute; left: var(--e-4); bottom: var(--e-4); z-index: var(--etage-jet); box-sizing: border-box; display: flex; align-items: center; gap: var(--e-3); min-height: 56px; max-width: 560px; padding: 6px 6px 6px var(--e-4); border-radius: var(--rayon-carte); background: var(--s-bulle); box-shadow: var(--r-flottant); color: var(--encre); font-size: var(--t-16); line-height: 1.3; }
+.ts-ent-avis > :where(span) { flex: 1; min-width: 0; }
+.ts-ent-avis-echec { background: var(--menace-forte); box-shadow: inset 0 0 0 1.5px var(--menace-forte-cerne), var(--r-flottant); }
+.ts-ent-suite { display: flex; align-items: center; gap: var(--e-2); margin: 0; }
+.ts-ent-suite > :where(b) { flex: 1; font-weight: 600; }
+.ts-ent-suite > :where(strong) { font: 700 var(--t-24)/1 var(--police-texte); }
+.ts-ent-suite > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-ent-attributs { display: grid; gap: 6px; }
+.ts-ent-attributs .ts-segments [role="radiogroup"] { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---- Gallery ---- */
+.ts-ent-outils { display: flex; align-items: center; gap: var(--e-4); color: var(--texte-2); }
+.ts-ent-outils > :where(.ts-champ) { width: 340px; }
+.ts-ent-rien { display: grid; justify-items: center; gap: var(--e-4); padding: 72px 0; color: var(--texte-2); font-size: var(--t-18); }
+.ts-ent-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ts-ent-carte { display: grid; grid-template-columns: 98px minmax(0, 1fr); min-height: 124px; border-radius: var(--rayon-carte); overflow: hidden; background: var(--s-carte); box-shadow: var(--r-pose); }
+.ts-ent-carte > :where(div) { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 8px 10px 12px; }
+.ts-ent-visage { position: relative; display: block; margin: 0; padding: 0; border: 0; background: none; color: var(--blanc); font: 400 var(--t-14)/1 var(--police-texte); }
+.ts-ent-visage > :where(.ts-portrait) { border-radius: 0; box-shadow: none; }
+.ts-ent-visage > :where(.ts-portrait) > :where(.ts-initiales) { font-size: var(--t-32); }
+.ts-ent-ca { position: absolute; inset: auto 0 0; padding: 20px 0 8px; background: var(--image-fondu); text-align: center; text-shadow: var(--image-ombre-texte); }
+.ts-ent-ca > :where(b) { font-size: var(--t-22); }
+.ts-ent-nom { margin: 0; padding: 0; border: 0; background: none; color: var(--encre); font: 500 var(--t-22)/1.2 var(--police-titre); text-align: left; overflow-wrap: anywhere; }
+:where(button).ts-ent-nom { position: relative; }
+:where(button).ts-ent-nom::after { content: ""; position: absolute; inset: -9px -8px; }
+:where(button):is(.ts-ent-nom, .ts-ent-visage, .ts-ent-tuile, .ts-ent-lancer, .ts-ent-competence) { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:where(button):is(.ts-ent-nom, .ts-ent-visage, .ts-ent-tuile, .ts-ent-lancer, .ts-ent-competence):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--rayon-item); }
+.ts-ent-pv { display: flex; align-items: center; gap: var(--ecart-l); margin-top: auto; }
+.ts-ent-pv > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-ent-tuiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.ts-ent-tuile { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; margin: 0; padding: 0; border: 0; border-radius: var(--rayon-carte); overflow: hidden; background: var(--s-carte); box-shadow: var(--r-pose); color: var(--blanc); font: 500 var(--t-16)/1.15 var(--police-titre); text-align: left; }
+.ts-ent-tuile > :where(.ts-portrait) { box-shadow: none; }
+.ts-ent-tuile > :where(.ts-portrait) > :where(.ts-initiales) { font-size: var(--t-32); translate: 0 -14px; }
+.ts-ent-tuile > :where(span:last-child) { position: absolute; inset: auto 0 0; padding: 26px 10px 9px; background: var(--image-fondu); text-shadow: var(--image-ombre-texte); overflow-wrap: anywhere; }
+.ts-ent-tuile :where(small) { display: none; }
+.ts-ent-tuiles-larges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ts-ent-tuiles-larges :where(.ts-ent-tuile) { display: grid; grid-template-columns: 98px minmax(0, 1fr); align-items: center; aspect-ratio: auto; height: 96px; }
+.ts-ent-tuiles-larges :where(.ts-portrait) { border-radius: 0; }
+.ts-ent-tuiles-larges :where(.ts-ent-tuile) > :where(.ts-portrait) > :where(.ts-initiales) { translate: none; }
+.ts-ent-tuiles-larges :where(.ts-ent-tuile) > :where(span:last-child) { position: static; padding: 0 14px; background: none; color: var(--encre); font-size: var(--t-18); text-shadow: none; }
+.ts-ent-tuiles-larges :where(small) { display: block; margin-top: 2px; color: var(--encre-2); font: 400 var(--t-14)/1.3 var(--police-texte); }
+
+/* ---- The head of a sheet: who, the health, the fight ---- */
+.ts-ent-tete { display: grid; grid-template-columns: minmax(0, 1fr) 304px 252px; gap: var(--e-3); }
+.ts-ent-qui { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: stretch; min-height: 164px; border-radius: var(--rayon-carte); overflow: hidden; background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-ent-qui > :where(.ts-portrait) { border-radius: 0; box-shadow: none; }
+.ts-ent-qui :where(.ts-portrait) > :where(.ts-initiales) { font-size: var(--t-40); }
+.ts-ent-qui > :where(div) { align-self: center; display: grid; justify-items: start; gap: 2px; padding: 10px var(--e-4); color: var(--encre-2); line-height: 1.35; }
+.ts-ent-qui :where(p) > :where(b) { color: var(--encre); font-weight: 600; }
+.ts-ent-qui :where(h1), .ts-ent-droite :where(h1) { margin: 0; color: var(--encre); font: 500 var(--t-32)/1.08 var(--police-titre); letter-spacing: -.01em; }
+.ts-ent-navire { grid-template-columns: 160px minmax(0, 1fr); }
+.ts-ent-navire :where(.ts-touche) { margin-top: 6px; }
+.ts-ent-reglees { display: grid; gap: var(--ecart-h); }
+.ts-ent-reglee { display: flex; align-items: center; gap: 10px; }
+.ts-ent-reglee > :where(span:last-child) { display: grid; line-height: 1.25; }
+.ts-ent-reglee :where(b) { font-size: var(--t-14); font-weight: 600; }
+.ts-ent-reglee > :where(span:last-child) > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-ent-cases { display: flex; justify-content: space-around; gap: var(--e-2); }
+
+/* ---- The sheet of a character ---- */
+.ts-ent-colonnes { display: grid; grid-template-columns: 252px 304px minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+.ts-ent-paire { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+.ts-ent-colonnes > :where(div), .ts-ent-paire > :where(div) { display: grid; gap: var(--e-3); min-width: 0; }
+.ts-ent-liste { display: grid; gap: 6px; }
+.ts-ent-traits { gap: 0; }
+.ts-ent-traits + .ts-capacite { margin-top: var(--e-2); padding-top: var(--e-3); border-top: 1px solid var(--trait); }
+.ts-ent-traits > :where(li + li) { border-top: 1px solid var(--trait); }
+.ts-ent-attribut { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--e-3); }
+.ts-ent-attribut > :where(span:nth-child(2)) { display: grid; line-height: 1.25; }
+.ts-ent-attribut :where(b) { font-weight: 600; }
+.ts-ent-attribut > :where(span:nth-child(2)) > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-ent-mod { display: grid; place-items: center; border-radius: 50%; corner-shape: round; font-weight: 700; }
+.ts-ent-competence { display: grid; grid-template-columns: minmax(0, 1fr) auto 30px; align-items: center; gap: 10px; width: 100%; min-height: var(--cible); margin: 0; padding: 0; border: 0; background: none; color: var(--encre); font: 400 var(--t-16)/1.25 var(--police-texte); text-align: left; }
+.ts-ent-competence > :where(i) { display: flex; gap: 4px; }
+.ts-ent-competence :where(u) { width: 12px; height: 12px; box-sizing: border-box; border: 1.5px solid var(--ct-trait); border-radius: 50%; }
+.ts-ent-competence :where(u.ts-plein) { border: 0; background: var(--ct-plein); }
+.ts-ent-competence > :where(b) { font-weight: 700; text-align: right; }
+.ts-ent-competence:where(:disabled) { color: var(--encre-eteinte); cursor: default; }
+.ts-ent-pouvoir { display: grid; gap: 2px; padding: 8px 0; }
+.ts-ent-pouvoir > :where(b) { font-weight: 600; }
+.ts-ent-pouvoir > :where(small) { color: var(--encre-2); font-size: var(--t-14); line-height: 1.4; }
+
+/* ---- Weapons ---- */
+.ts-ent-armes { display: grid; column-gap: var(--e-4); }
+.ts-ent-armes-tete, .ts-ent-arme { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.ts-ent-armes-tete { align-items: start; padding-bottom: 6px; border-bottom: 2px solid var(--trait-titre); }
+.ts-ent-armes-tete > :where(b) { font-size: var(--t-14); font-weight: 600; text-align: center; }
+.ts-ent-armes-tete > :where(b:first-child) { text-align: left; }
+.ts-ent-armes-tete :where(small) { display: block; color: var(--encre-2); font-size: var(--t-14); font-weight: 400; }
+.ts-ent-arme { min-height: 48px; }
+.ts-ent-arme + .ts-ent-arme { border-top: 1px solid var(--trait); }
+.ts-ent-arme > :where(strong) { font-weight: 700; text-align: center; white-space: nowrap; }
+.ts-ent-arme :where(small) { display: block; color: var(--encre-2); font-size: var(--t-14); }
+.ts-ent-armes + .ts-ent-fait { margin-top: 10px; }
+
+/* A name one touches: the dots under it, as every word that is touched, over a finger's height. */
+.ts-ent-lancer { position: relative; min-height: var(--cible); margin: 0; padding: 0; border: 0; background: none; color: var(--encre); font: 500 var(--t-16)/1.25 var(--police-texte); text-align: left; text-decoration: underline dotted 1.5px var(--encre-3); text-underline-offset: 4px; overflow-wrap: anywhere; }
+.ts-ent-lancer:where(:disabled) { color: var(--encre-eteinte); text-decoration: none; cursor: default; }
+
+/* ---- Inventory ---- */
+.ts-ent-lieu + .ts-ent-lieu { margin-top: var(--e-3); }
+.ts-ent-lieu > :where(h3) { margin: 0 0 6px; color: var(--encre-2); font: 400 var(--t-14)/1.3 var(--police-texte); }
+.ts-ent-lieu > :where(ul) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--e-5); }
+.ts-ent-lieu :where(li) { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 56px; border-top: 1px solid var(--trait); }
+.ts-ent-credits { display: flex; align-items: center; gap: var(--e-3); margin-top: var(--e-3); padding-top: 10px; border-top: 1px solid var(--trait); }
+.ts-ent-credits > :where(b) { font-weight: 600; }
+.ts-ent-panneau { display: grid; gap: var(--e-3); }
+.ts-ent-ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); }
+.ts-ent-objets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ecart-h); }
+
+/* ---- Someone the GM plays: the face and the figures, the words ---- */
+.ts-ent-pnj { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 20px; align-items: start; }
+.ts-ent-gauche { display: grid; gap: var(--e-3); min-width: 0; }
+.ts-ent-portrait { aspect-ratio: 3 / 4; }
+.ts-ent-portrait > :where(.ts-camp) { display: block; height: 100%; border-radius: var(--rayon-carte); }
+.ts-ent-portrait :where(.ts-initiales) { font-size: var(--t-52); }
+.ts-ent-combat { display: grid; gap: var(--e-3); }
+.ts-ent-combat .ts-ent-reglees > :where(div) { display: grid; gap: var(--ecart-h); }
+.ts-ent-reserve { display: grid; gap: 6px; }
+.ts-ent-reserve > :where(b) { font-weight: 600; }
+.ts-ent-droite { display: grid; gap: var(--e-3); min-width: 0; }
+.ts-ent-droite > :where(header) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 52px; }
+.ts-ent-droite > :where(header) > :where(p) { color: var(--texte-2); font-size: var(--t-18); }
+.ts-ent-sauts { display: flex; gap: var(--ecart-h); margin-left: auto; }
+.ts-ent-droite > :where(section) { scroll-margin-top: var(--e-4); }
+.ts-ent-notes { display: grid; gap: var(--e-2); line-height: 1.45; }
+.ts-ent-notes > :where(h3) { margin: 10px 0 0; color: var(--ct); font: 600 var(--t-14)/1.3 var(--police-texte); }
+.ts-ent-notes > :where(h3:first-child) { margin-top: 0; }
+.ts-ent-info { padding-top: var(--e-2); border-top: 1px solid var(--trait); }
+.ts-ent-info > :where(b) { display: block; font-weight: 600; }
+.ts-ent-info > :where(small) { color: var(--encre-2); font-size: var(--t-16); }
+.ts-ent-dires { display: grid; gap: var(--e-3); }
+.ts-ent-dires > :where(div) { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: var(--e-3); }
+.ts-ent-dires :where(dt) { color: var(--ct); font-weight: 600; }
+.ts-ent-dires :where(dd) { margin: 0; font: 400 var(--t-18)/1.45 var(--police-lecture); }
+.ts-ent-tait { display: flex; align-items: flex-start; gap: 10px; margin-top: var(--e-2); padding-top: var(--e-3); border-top: 1px solid var(--trait); }
+.ts-ent-tait > :where(svg) { flex: none; margin-top: 2px; color: var(--mj); }
+
+/* ---- Ship ---- */
+.ts-ent-systeme, .ts-ent-poste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px var(--e-3); min-height: 60px; padding: 4px 0; }
+.ts-ent-systeme > :where(b), .ts-ent-poste > :where(b) { flex: 1; min-width: 0; font-weight: 500; }
+.ts-ent-systeme > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-ent-epuise :where(.ts-ent-lancer) { color: var(--encre-eteinte); }

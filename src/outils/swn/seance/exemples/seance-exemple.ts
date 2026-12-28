@@ -8,23 +8,28 @@
 // files). The package it gives passes `schemaPaquet`; it is filed as JSON beside the core share (`paquet.json`).
 //
 // ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-// │ PROVISIONAL. The states of the episodes are NOT fixed yet: each one is fixed with its episode module. Everything │
-// │ this file writes under `swn/sol`, `swn/espace` and `swn/course` (state documents, data of commands, sentence     │
-// │ templates, measures, public parts, what an episode shows the table) and the data of the three genres             │
-// │ `swn/rencontre`, `swn/engagement` and `swn/course` follow the EXTRACTS of the session model (§ 5.3 to § 5.5,     │
-// │ § 6.5, § 7.5) and nothing more. The slice that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists │
-// │ them for a test to read.                                                                                         │
-// │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and │
-// │ the resolved ones (`schemaCombatResolu`); the three rule entities and their commands (`FIXES_EXEMPLE`).          │
+// │ NOTHING IS PROVISIONAL ANY MORE. Each episode module has fixed its share: what this file writes under `swn/sol`, │
+// │ `swn/espace` and `swn/course` (state documents, data of commands, sentences, measures, public parts, what an     │
+// │ episode shows the table) comes from the module itself, and the three genres of element have their schema.        │
+// │ `PROVISOIRE_EXEMPLE` stays, empty, for the test that reads it: a new episode module would be named there first.  │
+// │ FIXED, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and the     │
+// │ resolved ones (`schemaCombatResolu`); the three rule entities, the ground fight, the space fight, the race,      │
+// │ their commands (`FIXES_EXEMPLE`), and the elements they open on (`GENRES_FIXES_EXEMPLE`).                        │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+import type { ElementLu, EntreeDecidee, Hasard, Lecture } from '../../../table/seance/contrat.js';
+import { appliquerEcart } from '../../../table/seance/ecarts.js';
 import type { ElementPaquet } from '../../../table/seance/paquet.js';
 import {
   FICHIERS_SOCLE_EXEMPLE, FIL, GESTES_SOCLE_EXEMPLE, SCENES, VUES_SOCLE_EXEMPLE, composerSeanceExemple, ens, fichierExemple, gesteEpisodeCreer,
-  gesteOuvrir, nb, nomTireExemple, nomsExemple, pidExemple, val,
+  gesteOuvrir, nb, nomTireExemple, nomsExemple, PARTICIPANTS_EXEMPLE, pidExemple, val,
   type EntreeExemple, type FichierExemple, type GesteExemple, type SeanceExemple,
 } from '../../../table/seance/exemples/seance-exemple.js';
 import type { ParticipantFil, VueTable } from '../../../table/seance/types-fil.js';
+import { espace as moduleEspace, MODULE_ESPACE, type ContexteEspace } from '../espace.js';
 import { ecartsDeclencheur, pnj as modulePnj, type AmorcePnj, type ContextePnj, type EtatPnj } from '../pnj.js';
+import { course as moduleCourse, type VueCourse } from '../course.js';
+import type { EtatCourse, LectureCourse } from '../course-regles.js';
+import type { ElementCourse } from '../elements-course.js';
 import type { CombatResolu, FicheCombat } from '../types-combat.js';
 import type { Profil } from '../types-profil.js';
 import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } from '../vaisseau.js';
@@ -34,17 +39,21 @@ import { vaisseau as moduleVaisseau, type AmorceVaisseau, type CampVaisseau } fr
  * them, and the genres of element not yet schematised.
  */
 export const PROVISOIRE_EXEMPLE = {
-  modules: ['swn/sol', 'swn/espace', 'swn/course'],
-  genres: ['swn/rencontre', 'swn/engagement', 'swn/course'],
+  modules: [] as readonly string[],
+  genres: [] as readonly string[],
   contributions: ['swn/seance', 'swn/personnages'],
 } as const;
 
 /**
  * The modules whose state and commands are FIXED: what this file writes for them comes from the module itself, or a test
  * replays it (`pj.test.ts` checks the states, the start and the two gestures written here; `pnj.ts` and `vaisseau.ts` make the
- * states written here, and their tests play the gestures again).
+ * states written here, and their tests play the gestures again; `sol.test.ts` plays the whole ground fight on the core). The entries
+ * of the space fight are those `espace.ts` decides, with the dice and the names written here; `course.ts` writes every entry of the
+ * race here.
  */
-export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau'] as const;
+export const FIXES_EXEMPLE = ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course'] as const;
+/** The genres of element of the tool that have their schema. */
+export const GENRES_FIXES_EXEMPLE = ['swn/rencontre', 'swn/engagement', 'swn/course'] as const;
 
 // ───────────────────────────────────────────────────────────── keys
 
@@ -225,7 +234,29 @@ const DEPARTS = {
 
 // ───────────────────────────────────────────────────────────── the elements the game system brings (PROVISIONAL shapes)
 
-/** The elements of the three genres the tool brings, after § 7.5 of the session model. PROVISIONAL: these genres have no schema yet. */
+/** The race of the example, as its genre checks it (`schemaElementCourse`). */
+const ELEMENT_COURSE: ElementCourse = {
+  titre: 'La course des épaves',
+  bareme: [5, 3, 1], zero_pv: { points: 2, pv: 5 },
+  concurrents: [
+    { cle: 'colibri', nom: 'Le Colibri', source: { participant: COLIBRI }, a_nous: true },
+    { cle: 'mante', nom: 'La Mante', source: { combat: 'la-mante' }, bonus_course: 1, profil: 'champion' },
+    { cle: 'butor', nom: 'Le Butor', source: { combat: 'le-butor' }, seul: true },
+  ],
+  etapes: [
+    { cle: 'carcasse', titre: 'La carcasse du cargo', court: 'Cargo', scene: SCENES.sillage, lire: 'La coque éventrée d’un cargo barre le passage : la contourner, ou passer dedans.', obstacle: 'la carcasse', drapeaux: {}, routes: [{ cle: 'large', nom: 'Au large', bonus: 0 }, { cle: 'dedans', nom: 'Dedans', bonus: 2, choc: 12 }] },
+    { cle: 'nuee', titre: 'La nuée', court: 'Nuée', scene: SCENES.sillage, infos: 'Les débris fins aveuglent les capteurs.', drapeaux: { aveugle: true, caisses: 2 }, routes: [{ cle: 'large', nom: 'Au large', bonus: 0 }] },
+  ],
+  cartes: [
+    { cle: 'poussee', nom: 'Poussée', texte: '+2 au jet de course de cette étape.', effet: { t: 'jet', n: 2 } },
+    { cle: 'ecran-de-debris', nom: 'Écran de débris', texte: '+2 de CA jusqu’à la fin de l’étape.', effet: { t: 'ca', n: 2 } },
+  ],
+};
+
+/**
+ * The elements of the three genres the tool brings, after § 7.5 of the session model. PROVISIONAL, but for the race: the two
+ * others have no schema yet.
+ */
 const ELEMENTS: ElementPaquet[] = [
   {
     cle: SOL, genre: 'swn/rencontre', section: 'le-relais-kestrel', position: 100, forme: 1, version: 1,
@@ -244,7 +275,7 @@ const ELEMENTS: ElementPaquet[] = [
       lignes: [
         {
           cle: 'colibri', source: { participant: COLIBRI }, camp: 'joueurs', vue: 'portrait',
-          equipiers: [{ participant: ILSE, postes: ['passerelle'], capitaine_stellaire: true }, { participant: DORIAN, postes: ['artillerie'] }, { participant: TEO, postes: ['ingenierie'] }, { participant: MINA, postes: ['comms'] }],
+          equipiers: [{ participant: ILSE, postes: ['passerelle', 'capitaine'], capitaine_stellaire: true }, { participant: DORIAN, postes: ['artillerie'] }, { participant: TEO, postes: ['ingenierie'] }, { participant: MINA, postes: ['comms'] }],
         },
         { cle: 'mante', source: { combat: 'la-mante' }, nom: 'La Mante', camp: 'ennemi', vue: 'portrait', pc: 4, competence: 2, bonus: { 'lance-a-ions': 5 }, initiative: 1 },
       ],
@@ -252,31 +283,16 @@ const ELEMENTS: ElementPaquet[] = [
   },
   {
     cle: COURSE, genre: 'swn/course', section: 'le-sillage', position: 102, forme: 1, version: 1,
-    donnees: {
-      bareme: [5, 3, 1], zero_pv: { points: -2, pv: 5 }, patrouille: 0,
-      concurrents: [
-        { cle: 'colibri', nom: 'Le Colibri', source: { participant: COLIBRI }, a_nous: true },
-        { cle: 'mante', nom: 'La Mante', source: { combat: 'la-mante' }, bonus_course: 1 },
-        { cle: 'butor', nom: 'Le Butor', source: { combat: 'le-butor' } },
-      ],
-      etapes: [
-        { cle: 'carcasse', titre: 'La carcasse du cargo', court: 'Cargo', scene: SCENES.sillage, lire: 'La coque éventrée d’un cargo barre le passage : la contourner, ou passer dedans.', drapeaux: [], routes: [{ cle: 'large', bonus: 0 }, { cle: 'dedans', bonus: 2, choc: '4d6' }] },
-        { cle: 'nuee', titre: 'La nuée', court: 'Nuée', scene: SCENES.sillage, infos: 'Les débris fins aveuglent les capteurs.', drapeaux: ['a-l-aveugle'], routes: [{ cle: 'large', bonus: 0 }] },
-      ],
-      cartes: [{ cle: 'poussee', nom: 'Poussée', texte: '+2 au prochain jet de course.' }, { cle: 'ecran-de-debris', nom: 'Écran de débris', texte: 'Le suivant perd son bonus de route.' }],
-    },
+    donnees: ELEMENT_COURSE,
   },
 ];
 
 // ───────────────────────────────────────────────────────────── the gestures of the game system (PROVISIONAL shapes)
 
 const de = (faces: number, valeur: number) => ({ faces, valeur, garde: true });
-const TIR_1 = `t-${nomTireExemple(301)}`;
-const TIR_2 = `t-${nomTireExemple(302)}`;
-const TIR_3 = `t-${nomTireExemple(303)}`;
-const ETAT_1 = `e-${nomTireExemple(304)}`;
-const JET_1 = `j-${nomTireExemple(305)}`;
-const drawn = (nom: string): string => nom.slice(2);
+// The names drawn by the ground fight: its shots, a state, the settlements. Kept bare: a command finds the entry that drew them.
+const [TIR_1, TIR_2, TIR_3, ETAT_1] = [nomTireExemple(301), nomTireExemple(302), nomTireExemple(303), nomTireExemple(304)];
+const [REGLE_1, REGLE_2, REGLE_3, REGLE_4] = [nomTireExemple(306), nomTireExemple(307), nomTireExemple(308), nomTireExemple(309)];
 
 /** One entry of an episode: the space it aims at and `ou.episode` follow from the key of the episode. */
 const dans = (episode: string, e: EntreeExemple): EntreeExemple => ({ espace: `episode:${episode}`, episode, ...e });
@@ -290,16 +306,40 @@ const EFFORT_DE_MINA: GesteExemple[] = [[{
   dit: { modele: 'swn.pj.effort', donnees: { qui: MINA, duree: 'scene', delta: 1, engage: 1 } }, noms: noms(MINA), phrase: 'Mina Ostrow engage 1 point d’Effort pour la scène.',
 }]];
 
-const ligneSol = (vue: string) => ({ init: null, de: null, rang: null, present: true, vue });
+const ligneSol = (vue: string, saisie: number, plus: object = {}) => ({ init: null, de: null, rang: null, present: true, vue, saisie, ...plus });
 /** The ground fight as `naitre` lays it: in preparation, nobody has rolled. */
 const SOL_DEPART = {
   phase: 'preparation', round: 0, pas: 0, courant: null,
-  lignes: { [ILSE]: ligneSol('portrait'), [DORIAN]: ligneSol('portrait'), [MINA]: ligneSol('portrait'), [TEO]: ligneSol('portrait'), [GARDES]: ligneSol('silhouette'), [RHEA]: ligneSol('portrait') },
-  tirs: {}, attentes: {}, etats: {}, nuages: {}, moral: {},
+  lignes: {
+    [ILSE]: ligneSol('portrait', 1), [DORIAN]: ligneSol('portrait', 2), [MINA]: ligneSol('portrait', 3), [TEO]: ligneSol('portrait', 4),
+    [GARDES]: ligneSol('silhouette', 5, { arme: 'fusil' }), [RHEA]: ligneSol('portrait', 6),
+  },
+  renforts: {}, tirs: {}, attentes: {}, etats: {}, nuages: {}, moral: {},
 };
-const ordreSol = (cle: string, init: number, d: number, rang: number) => [val(E_SOL, `/lignes/${cle}/init`, init), val(E_SOL, `/lignes/${cle}/de`, d), val(E_SOL, `/lignes/${cle}/rang`, rang)];
+/** The initiative of a character: said at the table, or rolled by the app. The table reads it. */
+const initiativeSol = (cle: string, nom: string, valeurDe: number, bonus: number, dite: boolean): EntreeExemple => {
+  const jet = { des: dite ? null : [de(8, valeurDe)], total: valeurDe + bonus, source: dite ? 'table' as const : 'serveur' as const };
+  return dans(SOL, {
+    sorte: 'swn/sol:initiative', pour: cle, donnees: { qui: cle, ...(dite ? { de: valeurDe } : { lancer: true }) }, annulable: 'dernier',
+    jets: [{ cle: 'initiative', formule: bonus === 0 ? '1d8' : `1d8+${bonus}`, bonus, ...jet, sujet: cle, famille: 'initiative' }],
+    ecarts: [val(E_SOL, `/lignes/${cle}/init`, valeurDe + bonus), val(E_SOL, `/lignes/${cle}/de`, valeurDe), val(E_SOL, `/lignes/${cle}/rang`, null)],
+    vues: { [cle]: 'portrait' },
+    public: { table: { modele: 'swn.sol.initiative', donnees: { qui: pidExemple(cle), total: valeurDe + bonus, jets: [{ famille: 'initiative', ...jet, sujet: pidExemple(cle) }] } } },
+    dit: { modele: 'swn.sol.initiative', donnees: { qui: cle, total: valeurDe + bonus } }, noms: noms(cle), phrase: `${nom}, initiative : ${valeurDe + bonus}.`,
+  });
+};
+const PV_ESCOUADE: [number, { chemin: string }] = [0, { chemin: '/derive/pv_max' }];
+const regleSol = (cle: string, r: object) => ({ cle, round: 1, sur: null, membre: null, degats: 0, perdu: 0, reaction: null, ...r });
+const tirSol = (t: object) => ({ membre: null, naturel: null, round: 1, regle: null, ...t });
+const jetSol = (cle: string, sujet: string, faces: number, valeurDe: number, bonus: number, arme: object = {}) => ({
+  cle, formule: bonus === 0 ? `1d${faces}` : `1d${faces}+${bonus}`, des: [de(faces, valeurDe)], bonus, total: valeurDe + bonus, source: 'serveur' as const, sujet, famille: 'combat', ...arme,
+});
+const RELANCE = { pouvoir: 'ecran-reflexe', nom: 'Écran réflexe', de: 6, total: 7, ca: 11, touche: false, degats: 0 };
 
-/** The ground fight, from its creation to its end: order, shots, a defensive reroll that REPLACES a settlement, a state laid, a rout. */
+/**
+ * The ground fight, from its creation to its end: order, shots, a defensive reroll (written IN the settlement it answers, which
+ * the GM then settles anew in place of the first), a state laid, a rout. `sol.test.ts` plays these gestures on the real module.
+ */
 const COMBAT_AU_SOL: GesteExemple[] = [
   gesteEpisodeCreer({
     cle: SOL, module: 'swn/sol', forme: 1, element: SOL, titre: 'Embuscade au relais', scene: SCENES.relais, etat: SOL_DEPART, alias: ALIAS_SOL,
@@ -312,81 +352,111 @@ const COMBAT_AU_SOL: GesteExemple[] = [
     sorte: 'table/fil:calque', donnees: { calque: 'ordre', pose: { genre: 'episode', episode: SOL } }, ecarts: [val(FIL, '/ecran/calques/ordre', { genre: 'episode', episode: SOL })],
     dit: { modele: 'fil.calque', donnees: { calque: 'ordre', pose: true } }, phrase: 'L’ordre du combat est montré aux joueurs.',
   }],
-  [dans(SOL, {
-    sorte: 'swn/sol:initiative', pour: DORIAN, donnees: { qui: DORIAN, de: 7 }, annulable: 'dernier',
-    jets: [{ cle: 'initiative', formule: '1d8+1', des: null, bonus: 1, total: 8, source: 'table', sujet: DORIAN }],
-    ecarts: [val(E_SOL, `/lignes/${DORIAN}/de`, 7), val(E_SOL, `/lignes/${DORIAN}/init`, 8)],
-    dit: { modele: 'swn.sol.initiative', donnees: { qui: DORIAN, total: 8 } }, noms: noms(DORIAN), phrase: 'Dorian Hale, initiative : 8.',
-  })],
+  [initiativeSol(DORIAN, 'Dorian Hale', 7, 1, true)],
+  [initiativeSol(ILSE, 'Ilse Varn', 5, 0, false)],
+  [initiativeSol(MINA, 'Mina Ostrow', 2, 1, false)],
+  [initiativeSol(TEO, 'Teo Brandt', 2, 0, false)],
   [dans(SOL, {
     sorte: 'swn/sol:debuter', donnees: {}, repere: 'debut', annulable: 'dernier',
     jets: [
-      { cle: `initiative.${ILSE}`, formule: '1d8', des: [de(8, 5)], bonus: 0, total: 5, source: 'app', sujet: ILSE },
-      { cle: `initiative.${MINA}`, formule: '1d8', des: [de(8, 3)], bonus: 0, total: 3, source: 'app', sujet: MINA },
-      { cle: `initiative.${TEO}`, formule: '1d8', des: [de(8, 2)], bonus: 0, total: 2, source: 'app', sujet: TEO },
-      { cle: `initiative.${GARDES}`, formule: '1d8', des: [de(8, 6)], bonus: 0, total: 6, source: 'app', sujet: GARDES },
-      { cle: `initiative.${RHEA}`, formule: '1d8', des: [de(8, 4)], bonus: 0, total: 4, source: 'app', sujet: RHEA },
+      { cle: `initiative.${GARDES}`, formule: '1d8', des: [de(8, 6)], bonus: 0, total: 6, source: 'serveur', sujet: GARDES, famille: 'initiative' },
+      { cle: `initiative.${RHEA}`, formule: '1d8', des: [de(8, 4)], bonus: 0, total: 4, source: 'serveur', sujet: RHEA, famille: 'initiative' },
     ],
     ecarts: [
       val(E_SOL, '/phase', 'cours'), val(E_SOL, '/round', 1), val(E_SOL, '/pas', 1), val(E_SOL, '/courant', DORIAN),
-      val(E_SOL, `/lignes/${DORIAN}/rang`, 0), ...ordreSol(GARDES, 6, 6, 1), ...ordreSol(ILSE, 5, 5, 2), ...ordreSol(RHEA, 4, 4, 3), ...ordreSol(MINA, 3, 3, 4), ...ordreSol(TEO, 2, 2, 5),
+      val(E_SOL, `/lignes/${GARDES}/init`, 6), val(E_SOL, `/lignes/${GARDES}/de`, 6), val(E_SOL, `/lignes/${RHEA}/init`, 4), val(E_SOL, `/lignes/${RHEA}/de`, 4),
     ],
-    vues: { [ILSE]: 'portrait', [DORIAN]: 'portrait', [MINA]: 'portrait', [TEO]: 'portrait', [GARDES]: 'silhouette', [RHEA]: 'portrait' },
+    vues: { [GARDES]: 'silhouette', [RHEA]: 'portrait' },
     public: { table: { modele: 'swn.sol.debut', donnees: { round: 1 } } },
-    dit: { modele: 'swn.sol.debut', donnees: { premier: DORIAN } }, noms: noms(DORIAN), phrase: 'Le combat commence : round 1, à Dorian Hale.',
+    dit: { modele: 'swn.sol.debut', donnees: { a: DORIAN, round: 1 } }, noms: noms(DORIAN), phrase: 'Le combat commence. Round 1. Au tour de Dorian Hale.',
   })],
   [dans(SOL, {
-    sorte: 'swn/sol:tir_joueur', pour: DORIAN, donnees: { arme: 'fusil-d-assaut', toucher: 17, degats: 7 }, cles: [drawn(TIR_1)],
-    jets: [{ cle: 'toucher', des: null, total: 17, source: 'table', sujet: DORIAN }, { cle: 'degats', des: null, total: 7, source: 'table', sujet: DORIAN }],
-    ecarts: [val(E_SOL, `/tirs/${TIR_1}`, { de: DORIAN, arme: 'fusil-d-assaut', toucher: 17, degats: 7, regle: null })],
+    sorte: 'swn/sol:tir_joueur', etiquette: 'tir-de-dorian', pour: DORIAN, donnees: { arme: 'fusil-d-assaut', toucher: 17, degats: 7 }, cles: [TIR_1],
+    jets: [
+      { cle: 'toucher', des: null, total: 17, source: 'table', sujet: DORIAN, famille: 'combat', sys: { arme: 'fusil-d-assaut' } },
+      { cle: 'degats', des: null, total: 7, source: 'table', sujet: DORIAN, famille: 'combat', sys: { arme: 'fusil-d-assaut' } },
+    ],
+    ecarts: [val(E_SOL, `/tirs/${TIR_1}`, tirSol({ de: DORIAN, arme: 'fusil-d-assaut', nom: 'Fusil d’assaut', formule: '1d12+1', bonus: 5, toucher: 17, degats: 7 }))],
     vues: { [DORIAN]: 'portrait' },
-    public: { table: { modele: 'swn.sol.tir', donnees: { de: pidExemple(DORIAN), toucher: 17 } } },
-    dit: { modele: 'swn.sol.tir', donnees: { de: DORIAN, arme: 'fusil-d-assaut', toucher: 17, degats: 7 } }, noms: noms(DORIAN), phrase: 'Dorian Hale tire (fusil d’assaut) : 17 pour toucher, 7 dégâts.',
+    public: { table: { modele: 'swn.sol.tir', donnees: { de: pidExemple(DORIAN), jets: [17, 7].map((total) => ({ famille: 'combat', des: null, total, source: 'table', sujet: pidExemple(DORIAN) })) } } },
+    dit: { modele: 'swn.sol.tir', donnees: { de: DORIAN, arme: 'Fusil d’assaut', toucher: 17, degats: 7 } }, noms: noms(DORIAN), phrase: 'Dorian Hale tire (Fusil d’assaut) : 17 pour toucher, 7 dégâts.',
   })],
+  // The squad has 5 hit points a member: what the shot does beyond is lost.
   [dans(SOL, {
-    sorte: 'swn/sol:regler', donnees: { tir: TIR_1, sur: { qui: GARDES, membre: 'm1' } },
-    ecarts: [nb(entite(GARDES), '/membres/m1/pv', -7, [0, { chemin: '/derive/pv_max' }]), val(E_SOL, `/tirs/${TIR_1}/regle`, { sur: GARDES, membre: 'm1' })],
-    mesures: [{ nom: 'swn.sol.degats', valeur: 7, sujet: DORIAN, cible: GARDES, ecart: 0 }],
+    sorte: 'swn/sol:regler', cause: 'tir-de-dorian', donnees: { tir: TIR_1, sur: { qui: GARDES, membre: 'm1' } }, cles: [REGLE_1],
+    ecarts: [
+      nb(entite(GARDES), '/membres/m1/pv', -7, PV_ESCOUADE), val(E_SOL, `/tirs/${TIR_1}/regle`, regleSol(REGLE_1, { res: 'applique', sur: GARDES, membre: 'm1', degats: 7, perdu: 5 })),
+      val(E_SOL, `/moral/${GARDES}`, { seuil: 1, perte_round: 1, teste: false }),
+    ],
+    mesures: [{ nom: 'swn.pv_perdus', valeur: 5, sujet: DORIAN, cible: GARDES, ecart: 0 }],
     vues: { [DORIAN]: 'portrait', [GARDES]: 'silhouette' },
     public: { table: { modele: 'swn.sol.touche', donnees: { de: pidExemple(DORIAN), sur: ALIAS_GARDES, a_terre: true } } },
-    dit: { modele: 'swn.sol.touche', donnees: { de: DORIAN, sur: GARDES, membre: 'm1', perdu: 7 } }, noms: noms(DORIAN, GARDES), phrase: 'Dorian Hale touche Gardes du relais (m1) : 7 dégâts, à terre.',
+    dit: { modele: 'swn.sol.touche', donnees: { de: DORIAN, sur: GARDES, membre: 'm1', degats: 7, perdu: 5, tombe: true } }, noms: noms(DORIAN, GARDES),
+    phrase: 'Dorian Hale touche Gardes du relais n° 1 : 7 dégâts, 5 PV perdus, à terre.',
   })],
-  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 1 }, annulable: 'dernier', ecarts: [val(E_SOL, '/pas', 2), val(E_SOL, '/courant', GARDES)], dit: { modele: 'swn.sol.suivant', donnees: { a: GARDES } }, noms: noms(GARDES), phrase: 'Au tour de Gardes du relais.' })],
+  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 1 }, annulable: 'dernier', ecarts: [val(E_SOL, '/courant', GARDES), val(E_SOL, '/pas', 2)], dit: { modele: 'swn.sol.tour', donnees: { a: GARDES } }, noms: noms(GARDES), phrase: 'Au tour de Gardes du relais.' })],
   [dans(SOL, {
-    sorte: 'swn/sol:attaquer', donnees: { de: GARDES, membres: ['m2', 'm3'], arme: 'fusil' }, cles: [drawn(TIR_2), drawn(TIR_3)],
+    sorte: 'swn/sol:attaquer', etiquette: 'tirs-des-gardes', donnees: { de: GARDES, membres: ['m2', 'm3'], arme: 'fusil' }, cles: [TIR_2, TIR_3],
     jets: [
-      { cle: 'toucher.m2', formule: '1d20+1', des: [de(20, 16)], bonus: 1, total: 17, source: 'app', sujet: GARDES }, { cle: 'degats.m2', formule: '1d10', des: [de(10, 6)], bonus: 0, total: 6, source: 'app', sujet: GARDES },
-      { cle: 'toucher.m3', formule: '1d20+1', des: [de(20, 4)], bonus: 1, total: 5, source: 'app', sujet: GARDES }, { cle: 'degats.m3', formule: '1d10', des: [de(10, 3)], bonus: 0, total: 3, source: 'app', sujet: GARDES },
+      jetSol('toucher.1', GARDES, 20, 16, 1, { sys: { membre: 'm2', arme: 'fusil' } }), jetSol('degats.1', GARDES, 10, 6, 0),
+      jetSol('toucher.2', GARDES, 20, 4, 1, { sys: { membre: 'm3', arme: 'fusil' } }), jetSol('degats.2', GARDES, 10, 3, 0),
     ],
     ecarts: [
-      val(E_SOL, `/tirs/${TIR_2}`, { de: GARDES, membre: 'm2', arme: 'fusil', toucher: 17, degats: 6, regle: null }),
-      val(E_SOL, `/tirs/${TIR_3}`, { de: GARDES, membre: 'm3', arme: 'fusil', toucher: 5, degats: 3, regle: null }),
+      val(E_SOL, `/tirs/${TIR_2}`, tirSol({ de: GARDES, membre: 'm2', arme: 'fusil', nom: 'Fusil du relais', formule: '1d10', bonus: 1, toucher: 17, naturel: 16, degats: 6 })),
+      val(E_SOL, `/tirs/${TIR_3}`, tirSol({ de: GARDES, membre: 'm3', arme: 'fusil', nom: 'Fusil du relais', formule: '1d10', bonus: 1, toucher: 5, naturel: 4, degats: 3 })),
     ],
-    dit: { modele: 'swn.sol.attaque', donnees: { de: GARDES, tirs: 2 } }, noms: noms(GARDES), phrase: 'Gardes du relais attaquent : deux tirs à régler.',
+    vues: { [GARDES]: 'silhouette' },
+    dit: { modele: 'swn.sol.attaque', donnees: { de: GARDES, arme: 'Fusil du relais', tirs: 2 } }, noms: noms(GARDES), phrase: 'Gardes du relais, Fusil du relais : 2 tirs à régler.',
   })],
   [dans(SOL, {
-    sorte: 'swn/sol:regler', etiquette: 'reglement-sur-ilse', donnees: { tir: TIR_2, sur: { qui: ILSE } },
-    ecarts: [nb(entite(ILSE), '/jeu/pv_actuels', -6, [0, { chemin: '/derive/pv_max' }]), val(E_SOL, `/tirs/${TIR_2}/regle`, { sur: ILSE })],
-    mesures: [{ nom: 'swn.sol.degats', valeur: 6, sujet: GARDES, cible: ILSE, ecart: 0 }],
-    vues: { [ILSE]: 'portrait', [GARDES]: 'silhouette' },
-    public: { table: { modele: 'swn.sol.touche', donnees: { de: ALIAS_GARDES, sur: pidExemple(ILSE) } }, soi: { [ILSE]: { modele: 'swn.sol.touche_soi', donnees: { perdu: 6, reste: 8 } } } },
-    dit: { modele: 'swn.sol.touche', donnees: { de: GARDES, sur: ILSE, perdu: 6 } }, noms: noms(GARDES, ILSE), phrase: 'Gardes du relais (m2) touchent Ilse Varn : 6 dégâts.',
+    sorte: 'swn/sol:regler', etiquette: 'reglement-sur-mina', cause: 'tirs-des-gardes', donnees: { tir: TIR_2, sur: { qui: MINA } }, cles: [REGLE_2],
+    ecarts: [nb(entite(MINA), '/jeu/pv_actuels', -6, [0, { chemin: '/derive/pv_max' }]), val(E_SOL, `/tirs/${TIR_2}/regle`, regleSol(REGLE_2, { res: 'applique', sur: MINA, degats: 6, perdu: 6 }))],
+    mesures: [{ nom: 'swn.pv_perdus', valeur: 6, sujet: GARDES, cible: MINA, ecart: 0 }],
+    vues: { [MINA]: 'portrait', [GARDES]: 'silhouette' },
+    public: {
+      table: { modele: 'swn.sol.touche', donnees: { de: ALIAS_GARDES, sur: pidExemple(MINA) } },
+      soi: { [MINA]: { modele: 'swn.sol.touche_soi', donnees: { de: ALIAS_GARDES, sur: pidExemple(MINA), perdu: 6, reste: 5 } } },
+    },
+    dit: { modele: 'swn.sol.touche', donnees: { de: GARDES, de_membre: 'm2', sur: MINA, degats: 6, perdu: 6, tombe: false } }, noms: noms(GARDES, MINA), phrase: 'Gardes du relais n° 2 touche Mina Ostrow : 6 dégâts, 6 PV perdus.',
+  })],
+  // The answer of the player: a delta of the episode, daughter of the settlement. It gives no hit point back.
+  [dans(SOL, {
+    sorte: 'swn/sol:reaction', pour: MINA, cause: 'reglement-sur-mina', donnees: { tir: TIR_2, reglement: REGLE_2, reaction: 'ecran-reflexe' },
+    jets: [{ ...jetSol('relance', GARDES, 20, 6, 1), seuil: 11 }],
+    ecarts: [
+      nb(entite(MINA), '/jeu/effort_engage/scene', 1, [0, { chemin: '/derive/effort_max' }]), val(entite(MINA), '/scene_effort', SCENES.relais),
+      val(E_SOL, `/tirs/${TIR_2}/regle/reaction`, RELANCE),
+    ],
+    mesures: [{ nom: 'swn.effort_engage', valeur: 1, cible: MINA, ecart: 0 }],
+    vues: { [MINA]: 'portrait', [GARDES]: 'silhouette' },
+    public: { table: { modele: 'swn.sol.reaction', donnees: { qui: pidExemple(MINA), evite: true } } },
+    dit: { modele: 'swn.sol.reaction', donnees: { qui: MINA, nom: 'Écran réflexe', total: 7, ca: 11, touche: false, degats: 0 } }, noms: noms(MINA),
+    phrase: 'Mina Ostrow, Écran réflexe : 7 contre CA 11, manqué. Le tir est à régler de nouveau.',
+  })],
+  // The GM settles again, with that answer, in place of the first settlement: that one and its daughter no longer count.
+  [dans(SOL, {
+    sorte: 'swn/sol:regler', cause: 'tirs-des-gardes', remplace: 'reglement-sur-mina', donnees: { tir: TIR_2, sur: { qui: MINA }, reaction: RELANCE }, cles: [REGLE_3],
+    ecarts: [
+      nb(entite(MINA), '/jeu/effort_engage/scene', 1, [0, { chemin: '/derive/effort_max' }]), val(entite(MINA), '/scene_effort', SCENES.relais),
+      val(E_SOL, `/tirs/${TIR_2}/regle`, regleSol(REGLE_3, { res: 'rate', sur: MINA, reaction: RELANCE })),
+    ],
+    mesures: [{ nom: 'swn.effort_engage', valeur: 1, cible: MINA, ecart: 0 }],
+    vues: { [MINA]: 'portrait' },
+    public: { table: { modele: 'swn.sol.rate', donnees: { de: ALIAS_GARDES } } },
+    dit: { modele: 'swn.sol.rate', donnees: { de: GARDES, de_membre: 'm2', sur: MINA, degats: 0, perdu: 0, tombe: false, reaction: 'Écran réflexe' } }, noms: noms(GARDES, MINA), phrase: 'Gardes du relais n° 2 : manqué (Écran réflexe).',
   })],
   [dans(SOL, {
-    sorte: 'swn/sol:reaction', pour: ILSE, remplace: 'reglement-sur-ilse', donnees: { tir: TIR_2, reaction: 'esquive' },
-    jets: [{ cle: 'relance', formule: '1d20+2', des: [de(20, 13)], bonus: 2, total: 15, source: 'app', sujet: ILSE, seuil: 14 }],
-    ecarts: [val(E_SOL, `/tirs/${TIR_2}/regle`, { rate: true, par: 'reaction' })],
-    vues: { [ILSE]: 'portrait', [GARDES]: 'silhouette' },
-    public: { table: { modele: 'swn.sol.esquive', donnees: { qui: pidExemple(ILSE) } } },
-    dit: { modele: 'swn.sol.reaction', donnees: { qui: ILSE, reaction: 'esquive', total: 15 } }, noms: noms(ILSE), phrase: 'Ilse Varn esquive (15) : le tir est manqué, le règlement d’avant ne compte plus.',
+    sorte: 'swn/sol:regler', cause: 'tirs-des-gardes', donnees: { tir: TIR_3, rate: true }, cles: [REGLE_4], ecarts: [val(E_SOL, `/tirs/${TIR_3}/regle`, regleSol(REGLE_4, { res: 'rate' }))],
+    public: { table: { modele: 'swn.sol.rate', donnees: { de: ALIAS_GARDES } } },
+    dit: { modele: 'swn.sol.rate', donnees: { de: GARDES, membre: 'm3' } }, noms: noms(GARDES), phrase: 'Gardes du relais n° 3 : manqué.',
   })],
-  [dans(SOL, { sorte: 'swn/sol:regler', donnees: { tir: TIR_3, rate: true }, ecarts: [val(E_SOL, `/tirs/${TIR_3}/regle`, { rate: true })], dit: { modele: 'swn.sol.rate', donnees: { de: GARDES, membre: 'm3' } }, noms: noms(GARDES), phrase: 'Gardes du relais (m3) : manqué.' })],
   ...GESTES_SOCLE_EXEMPLE.air,
-  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 2 }, annulable: 'dernier', ecarts: [val(E_SOL, '/pas', 3), val(E_SOL, '/courant', ILSE)], dit: { modele: 'swn.sol.suivant', donnees: { a: ILSE } }, noms: noms(ILSE), phrase: 'Au tour d’Ilse Varn.' })],
+  [dans(SOL, { sorte: 'swn/sol:suivant', donnees: { depuis_pas: 2 }, annulable: 'dernier', ecarts: [val(E_SOL, '/courant', ILSE), val(E_SOL, '/pas', 3)], dit: { modele: 'swn.sol.tour', donnees: { a: ILSE } }, noms: noms(ILSE), phrase: 'Au tour d’Ilse Varn.' })],
   [dans(SOL, {
-    sorte: 'swn/sol:etat_poser', donnees: { sur: RHEA, membre: 'm1', etat: 'sonne', fin: { round: 2 } }, cles: [drawn(ETAT_1)],
-    ecarts: [val(E_SOL, `/etats/${ETAT_1}`, { sur: RHEA, membre: 'm1', etat: 'sonne', fin: { round: 2 } })],
-    dit: { modele: 'swn.sol.etat_pose', donnees: { sur: RHEA, etat: 'sonne' } }, noms: noms(RHEA), phrase: 'Rhea Maddox est sonnée jusqu’au round 2.',
+    sorte: 'swn/sol:etat_poser', donnees: { sur: RHEA, etat: 'sonne', fin: { round: 2 } }, cles: [ETAT_1],
+    ecarts: [val(E_SOL, `/etats/${ETAT_1}`, { etat: 'sonne', nom: 'Sonné', dit: 'Perd sa prochaine action.', fin: { round: 2 }, sur: RHEA, membre: null, de: null, pas: 3, round: 1 })],
+    vues: { [RHEA]: 'portrait' },
+    dit: { modele: 'swn.sol.etat_pose', donnees: { sur: RHEA, nom: 'Sonné', round: 2 } }, noms: noms(RHEA), phrase: 'Rhea Maddox : Sonné, jusqu’au round 2.',
   })],
   [{
     sorte: 'swn/pnj:pv', etiquette: 'coup-sur-rhea', espace: entite(RHEA), donnees: { membre: 'm1', delta: -17 },
@@ -398,13 +468,16 @@ const COMBAT_AU_SOL: GesteExemple[] = [
   [dans(SOL, {
     sorte: 'swn/sol:declencher', cause: 'coup-sur-rhea', donnees: { qui: RHEA, declencheur: 'fuite' },
     ecarts: ecartsDeclencheur(etatPnj(AMORCE_RHEA), RHEA, 'fuite', { round: 1, episode: SOL }),
-    dit: { modele: 'swn.sol.declencheur', donnees: { qui: RHEA, declencheur: 'fuite' } }, noms: noms(RHEA), phrase: 'Rhea Maddox : Fuite vers La Mante.',
+    vues: { [RHEA]: 'portrait' },
+    dit: { modele: 'swn.sol.declencheur', donnees: { qui: RHEA, nom: 'Fuite vers La Mante', tactique: 'Elle court au hangar.' } }, noms: noms(RHEA), phrase: 'Rhea Maddox : Fuite vers La Mante. Elle court au hangar.',
   })],
   [dans(SOL, {
     sorte: 'swn/sol:test', donnees: { qui: GARDES, genre: 'moral' },
-    jets: [{ cle: 'moral', formule: '2d6', des: [de(6, 5), de(6, 5)], bonus: 0, total: 10, source: 'app', sujet: GARDES, seuil: 8 }],
-    ecarts: [val(E_SOL, `/moral/${GARDES}`, { seuil: 8, perte_round: 1 })],
-    dit: { modele: 'swn.sol.test', donnees: { qui: GARDES, genre: 'moral', total: 10, seuil: 8 } }, noms: noms(GARDES), phrase: 'Gardes du relais, moral : 10 (seuil 8).',
+    jets: ([['m2', 5, 5], ['m3', 3, 4], ['m4', 2, 4]] as const).map(([m, a, b]) => ({ cle: `moral.${m}`, formule: '2d6', des: [de(6, a), de(6, b)], bonus: 0, total: a + b, source: 'serveur', sujet: GARDES, famille: 'moral', seuil: 8 })),
+    ecarts: [val(E_SOL, `/moral/${GARDES}`, { seuil: 1, perte_round: 1, teste: true })],
+    vues: { [GARDES]: 'silhouette' },
+    dit: { modele: 'swn.sol.test', donnees: { qui: GARDES, genre: 'moral', seuil: 8, resultats: [{ membre: 'm2', total: 10 }, { membre: 'm3', total: 7 }, { membre: 'm4', total: 6 }] } }, noms: noms(GARDES),
+    phrase: 'Gardes du relais, moral : n° 2 : 10, n° 3 : 7, n° 4 : 6 (seuil 8).',
   })],
   [{
     sorte: 'swn/pnj:fuite', espace: entite(GARDES), donnees: { en_fuite: true },
@@ -419,60 +492,77 @@ const COMBAT_AU_SOL: GesteExemple[] = [
   }],
 ];
 
-const tourEspace = (pc: number) => ({ pc, joues: [], faites: [], qui: {}, soutien: null, effets: [], contre: null, malus: 0, cap_engage: null });
-/** The space fight as `naitre` lays it: two ships, nobody has rolled. */
-const ESPACE_DEPART = {
-  phase: 'preparation', round: 0, pas: 0, courant: null,
-  vx: { [COLIBRI]: { init: null, vue: 'portrait', ...tourEspace(0) }, [MANTE]: { init: null, vue: 'portrait', ...tourEspace(0) } },
-  jets: {}, tirs: {},
-};
+/** The starts of the ships, by the key of their combat sheet: what the tool hands the rules of the space fight. */
+const VAISSEAUX_EXEMPLE: Record<string, AmorceVaisseau> = Object.fromEntries(Object.entries(COMBATS_RESOLUS_EXEMPLE).map(([cle, combat], i) => [cle, {
+  nom: FICHES_COMBAT_EXEMPLE[cle]!.nom, combat, etat: null, source: { outil: 'swn/seance', cle, fiche: combat.fiche ?? null, id: combat.fiche == null ? null : 12 + i, version: 3, version_etat: null },
+}]));
 
-/** The space fight: an action that costs command points and waits for a total, a shot, the fields of the turn reset by `valeur`. */
+/** One gesture of the space fight: what is sent, the faces of the dice, the names drawn, and the gesture it follows. */
+interface GesteEspace { nom: string; donnees: Record<string, unknown>; pour?: string; des?: [face: number, faces: number][]; cles?: string[]; etiquette?: string; cause?: string }
+/**
+ * The space fight as ITS MODULE decides it, from the element, the dice and the names said here: the entries of the example are
+ * those the rules write, and cannot drift from them. The bonuses of the characters are 0: this catalogue has no character entry.
+ */
+function combatSpatial(gestes: readonly GesteEspace[]): GesteExemple[] {
+  const docs = new Map<string, unknown>(Object.entries(DEPARTS).map(([cle, d]) => [entite(cle), d.etat]));
+  const participants: Record<string, ParticipantFil> = { ...PARTICIPANTS_EXEMPLE, [MANTE]: NES[MANTE]! };
+  const vus = new Set(Object.keys(PARTICIPANTS_EXEMPLE));
+  docs.set(FIL, { participants, compteurs: {}, episodes: { [ACCROCHAGE]: { alias: ALIAS_ACCROCHAGE } } });
+  const l: Lecture<ContexteEspace> = {
+    etat: <T,>(e: string) => docs.get(e) as T | undefined, espaces: (prefixe) => [...docs.keys()].filter((e) => e.startsWith(prefixe)), element: () => undefined,
+    participant: (cle) => (vus.has(cle) ? participants[cle] : undefined), systeme: { vaisseaux: VAISSEAUX_EXEMPLE },
+  };
+  const plier = (ecarts: EntreeDecidee['ecarts']): void => {
+    for (const e of ecarts) { const r = appliquerEcart(docs.get(e.espace), e); if ('impossible' in r) throw new Error(`example: ${e.espace} ${e.chemin}: ${r.impossible}`); docs.set(e.espace, r.doc); }
+  };
+  const chance = (des: [number, number][] = [], cles: string[] = []): Hasard => {
+    const [reste, noms_] = [[...des], [...cles]];
+    return { reel: () => { const [face, faces] = reste.shift()!; return (face - 0.5) / faces; }, cle: () => noms_.shift()! };
+  };
+
+  const ne = moduleEspace.naitre!(l, ELEMENTS.find((e) => e.cle === ACCROCHAGE) as unknown as ElementLu, chance());
+  const [mere, ...filles] = gesteEpisodeCreer({
+    cle: ACCROCHAGE, module: MODULE_ESPACE, forme: moduleEspace.forme, element: ACCROCHAGE, titre: ne.titre!, scene: SCENES.sillage, etat: ne.etat, alias: ALIAS_ACCROCHAGE,
+    nes: ne.participants.map((p) => ({ cle: p.cle, participant: NES[p.cle]!, module: p.module, forme: 1, amorce: p.amorce, etat: etatVaisseau(p.amorce as AmorceVaisseau) })),
+  });
+  plier(ne.ecarts ?? []);
+  docs.set(E_ACCROCHAGE, ne.etat);
+  for (const p of ne.participants) { docs.set(entite(p.cle), etatVaisseau(p.amorce as AmorceVaisseau)); vus.add(p.cle); }
+
+  const joues = gestes.map((g): GesteExemple => {
+    const acteur = { compte: 1, role: 'mj' as const, porte: 'ecran' as const, ...(g.pour === undefined ? {} : { pour: g.pour }) };
+    const d = moduleEspace.decider(l, { sorte: `${MODULE_ESPACE}:${g.nom}`, forme: 1, donnees: g.donnees, acteur, ou: { episode: ACCROCHAGE }, espace: E_ACCROCHAGE }, chance(g.des, g.cles));
+    if ('refus' in d) throw new Error(`example: ${g.nom}: ${d.refus.code}`);
+    return d.entrees.map((e, i): EntreeExemple => {
+      const { ou, public: part, dit, ...reste } = e;
+      plier(e.ecarts);
+      const texte = JSON.stringify([e.donnees, dit, e.jets, e.mesures]);
+      const cites = [...vus].filter((cle) => texte.includes(`"${cle}"`));
+      const navires = cites.filter((cle) => cle === COLIBRI || cle === MANTE);
+      return dans(ACCROCHAGE, {
+        ...reste, dit: dit!, noms: noms(...cites), phrase: moduleEspace.dire(dit!, noms(...cites)), ...(navires.length > 0 ? { vues: Object.fromEntries(navires.map((cle) => [cle, 'portrait' as const])) } : {}),
+        ...(g.pour === undefined ? {} : { pour: g.pour }), ...(ou?.repere === undefined ? {} : { repere: ou.repere }), ...(part ? { public: { table: part.table ?? null, ...(part.soi ? { soi: part.soi } : {}) } } : {}),
+        ...(i > 0 ? {} : { ...(g.cles ? { cles: g.cles } : {}), ...(g.etiquette === undefined ? {} : { etiquette: g.etiquette }), ...(g.cause === undefined ? {} : { cause: g.cause }) }),
+      });
+    });
+  });
+  return [[{ ...mere!, ecarts: [...mere!.ecarts!, ...(ne.ecarts ?? [])] }, ...filles], ...joues];
+}
+const [JET_1, TIR_4] = [nomTireExemple(305), nomTireExemple(310)];
+
+/** The space fight: the captain supports the guns, an action that waits for its total, a shot told step by step, the turn that passes. */
 const COMBAT_SPATIAL: GesteExemple[] = [
-  gesteEpisodeCreer({
-    cle: ACCROCHAGE, module: 'swn/espace', forme: 1, element: ACCROCHAGE, titre: 'Accrochage dans le sillage', scene: SCENES.sillage, etat: ESPACE_DEPART, alias: ALIAS_ACCROCHAGE,
-    nes: [{ cle: MANTE, participant: NES[MANTE]!, module: 'swn/vaisseau', forme: 1, amorce: AMORCE_MANTE, etat: etatVaisseau(AMORCE_MANTE) }],
-  }),
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:debuter', donnees: {}, repere: 'debut', annulable: 'dernier',
-    jets: [{ cle: `initiative.${COLIBRI}`, formule: '1d8+2', des: [de(8, 6)], bonus: 2, total: 8, source: 'app', sujet: COLIBRI }, { cle: `initiative.${MANTE}`, formule: '1d8+1', des: [de(8, 3)], bonus: 1, total: 4, source: 'app', sujet: MANTE }],
-    ecarts: [
-      val(E_ACCROCHAGE, '/phase', 'cours'), val(E_ACCROCHAGE, '/round', 1), val(E_ACCROCHAGE, '/pas', 1), val(E_ACCROCHAGE, '/courant', COLIBRI),
-      val(E_ACCROCHAGE, `/vx/${COLIBRI}/init`, 8), val(E_ACCROCHAGE, `/vx/${MANTE}/init`, 4), val(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, 5), val(E_ACCROCHAGE, `/vx/${MANTE}/pc`, 4),
-    ],
-    vues: { [COLIBRI]: 'portrait', [MANTE]: 'portrait' },
-    dit: { modele: 'swn.espace.debut', donnees: { premier: COLIBRI } }, noms: noms(COLIBRI), phrase: 'Le combat spatial commence : round 1, au Colibri.',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:agir', pour: ILSE, donnees: { vaisseau: COLIBRI, poste: 'passerelle', action: 'evitement' }, cles: [drawn(JET_1)],
-    jets: [{ cle: 'action', des: null, total: null, source: 'table', sujet: ILSE, seuil: 9 }],
-    ecarts: [
-      nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -2, [0, null]), ens(E_ACCROCHAGE, `/vx/${COLIBRI}/faites`, ['evitement']), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${ILSE}`, 'passerelle'),
-      val(E_ACCROCHAGE, `/jets/${JET_1}`, { action: 'evitement', v: COLIBRI, par: ILSE, niveau: 1, total: null, res: null }),
-    ],
-    dit: { modele: 'swn.espace.action_tentee', donnees: { v: COLIBRI, action: 'evitement', par: ILSE } }, noms: noms(COLIBRI, ILSE), phrase: 'Le Colibri, Ilse Varn au pilotage : manœuvre d’évitement, total attendu (−2 PC).',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:total', pour: ILSE, donnees: { jet: JET_1, total: 10 },
-    jets: [{ cle: 'action', des: null, total: 10, source: 'table', sujet: ILSE, seuil: 9 }],
-    ecarts: [val(E_ACCROCHAGE, `/jets/${JET_1}/total`, 10), val(E_ACCROCHAGE, `/jets/${JET_1}/res`, 'reussi'), ens(E_ACCROCHAGE, `/vx/${COLIBRI}/effets`, ['evitement'])],
-    public: { table: { modele: 'swn.espace.action', donnees: { v: pidExemple(COLIBRI), action: 'evitement', reussi: true } } },
-    dit: { modele: 'swn.espace.action_reussie', donnees: { v: COLIBRI, action: 'evitement', total: 10 } }, noms: noms(COLIBRI), phrase: 'Le Colibri : manœuvre d’évitement réussie (10).',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:tirer', pour: DORIAN, donnees: { vaisseau: COLIBRI, arme: 'canon-jumele', sur: MANTE, toucher: 18, degats: 9 },
-    jets: [{ cle: 'toucher', des: null, total: 18, source: 'table', sujet: DORIAN }, { cle: 'degats', des: null, total: 9, source: 'table', sujet: DORIAN }],
-    ecarts: [nb(E_ACCROCHAGE, `/vx/${COLIBRI}/pc`, -1, [0, null]), nb(entite(MANTE), '/coque/pv', -4, [0, { chemin: '/derive/pv_max' }]), val(E_ACCROCHAGE, `/vx/${COLIBRI}/qui/${DORIAN}`, 'artillerie')],
-    mesures: [{ nom: 'swn.espace.coque_perdue', valeur: 4, sujet: COLIBRI, cible: MANTE, ecart: 1 }],
-    vues: { [COLIBRI]: 'portrait', [MANTE]: 'portrait' },
-    public: { table: { modele: 'swn.espace.touche', donnees: { de: pidExemple(COLIBRI), sur: NES[MANTE]!.pid } } },
-    dit: { modele: 'swn.espace.touche', donnees: { de: COLIBRI, sur: MANTE, arme: 'canon-jumele', perdu: 4 } }, noms: noms(COLIBRI, MANTE, DORIAN), phrase: 'Le Colibri (Dorian Hale, canon jumelé) touche La Mante : 9 dégâts, 4 après l’armure.',
-  })],
-  [dans(ACCROCHAGE, {
-    sorte: 'swn/espace:suivant', donnees: { depuis_pas: 1 }, annulable: 'dernier',
-    ecarts: [val(E_ACCROCHAGE, '/pas', 2), val(E_ACCROCHAGE, '/courant', MANTE), val(E_ACCROCHAGE, `/vx/${MANTE}`, { init: 4, vue: 'portrait', ...tourEspace(4) })],
-    dit: { modele: 'swn.espace.suivant', donnees: { a: MANTE } }, noms: noms(MANTE), phrase: 'Au tour de La Mante.',
-  })],
+  ...combatSpatial([
+    { nom: 'debuter', donnees: {}, des: [[8, 8], [3, 8]] },
+    { nom: 'soutenir', donnees: { poste: 'artillerie' }, pour: ILSE },
+    { nom: 'agir', donnees: { action: 'booster' }, pour: TEO, cles: [JET_1], etiquette: 'booster' },
+    { nom: 'total', donnees: { jet: JET_1, total: 10 }, pour: TEO, cause: 'booster' },
+    { nom: 'tirer', donnees: { armes: ['canon-jumele'] }, pour: DORIAN, cles: [TIR_4], etiquette: 'tir' },
+    { nom: 'tir_total', donnees: { tir: TIR_4, total: 18 }, pour: DORIAN, cause: 'tir' },
+    { nom: 'tir_degats', donnees: { tir: TIR_4, total: 4 }, pour: DORIAN, cause: 'tir' },
+    { nom: 'regler', donnees: { tir: TIR_4, sur: MANTE }, cause: 'tir' },
+    { nom: 'suivant', donnees: { depuis_pas: 1 } },
+  ]),
   [{
     sorte: 'swn/vaisseau:pv', espace: entite(COLIBRI), donnees: { delta: -6 },
     ecarts: [nb(entite(COLIBRI), '/coque/pv', -6, [0, { chemin: '/derive/pv_max' }])],
@@ -486,66 +576,82 @@ const COMBAT_SPATIAL: GesteExemple[] = [
   [{ sorte: 'table/socle:episode_clore', episode: ACCROCHAGE, donnees: { cle: ACCROCHAGE }, ecarts: [val(FIL, `/episodes/${ACCROCHAGE}/statut`, 'fini')], dit: { modele: 'socle.episode_clore', donnees: { titre: 'Accrochage dans le sillage' } }, phrase: 'Épisode fini : Accrochage dans le sillage.' }],
 ];
 
-const concurrent = (nom: string, pv: number, armure: number, aNous: boolean) => ({ nom, a_nous: aNous, points: 0, chauffe: 0, pv, pv_max: pv, armure, main: [], crises: [], effets: [], route: null, jet: null, choc: null });
-/** The race as `naitre` lays it: nobody engaged yet. It keeps its OWN copies of the competitors and writes no ship entity. */
-const COURSE_DEPART = { phase: 'preparation', etape: 0, pas: 0, v: {}, pioche: ['poussee', 'ecran-de-debris'], patrouille: 0, classement: [] };
-const CLASSEMENT = [{ concurrent: 'mante', nom: 'La Mante', points: 5 }, { concurrent: 'butor', nom: 'Le Butor', points: 3 }, { concurrent: 'colibri', nom: 'Le Colibri', points: 1 }];
+/**
+ * The race, WRITTEN BY ITS MODULE: each gesture below goes through `course.decider`, on the state the ones before left, with
+ * the dice and the names said here. It reads its element, the ship of the players as the space fight leaves it (14 hit
+ * points of 20) and the resolved sheets; it writes in its own space alone.
+ */
+const course = (() => {
+  const participants: Record<string, ParticipantFil> = { ...PARTICIPANTS_EXEMPLE, ...NES };
+  const colibri = etatVaisseau(AMORCE_COLIBRI);
+  const etats: Record<string, unknown> = { [FIL]: { scene: SCENES.sillage }, [entite(COLIBRI)]: { ...colibri, coque: { pv: 14 } } };
+  const lecture = {
+    etat: (espace: string) => etats[espace], espaces: (prefixe: string) => Object.keys(etats).filter((e) => e.startsWith(prefixe)), participant: (cle: string) => participants[cle],
+    element: (cle: string) => { const e = ELEMENTS.find((x) => x.cle === cle); return e && { cle, genre: e.genre, forme: e.forme, donnees: e.donnees }; },
+    systeme: { vaisseaux: VAISSEAUX_EXEMPLE }, le: '2030-01-09T21:00:00.000Z',
+  } as unknown as LectureCourse;
+  const ne = moduleCourse.naitre!(lecture, { cle: COURSE, genre: 'swn/course', forme: 1, donnees: ELEMENT_COURSE } as never, undefined as never);
+  let etat = ne.etat;
+  let nom = 310;
+  return {
+    depart: ne.etat,
+    etat: () => etat,
+    vue: () => moduleCourse.vue(etat, lecture) as VueCourse,
+    /** One gesture; `des` are its dice, in order, as [faces, value]. */
+    jouer(commande: string, donnees: Record<string, unknown>, plus: { pour?: string; des?: [number, number][] } = {}): GesteExemple {
+      etats[E_COURSE] = etat;
+      const des = [...(plus.des ?? [])];
+      const cles: string[] = [];
+      const r = moduleCourse.decider(lecture, {
+        sorte: `swn/course:${commande}`, forme: 1, espace: E_COURSE, donnees, ou: { episode: COURSE, scene: SCENES.sillage },
+        acteur: { compte: 1, role: 'mj', porte: 'ecran', ...(plus.pour ? { pour: plus.pour } : {}) },
+      }, {
+        reel: () => { const [faces, valeur] = des.shift() ?? [0, 0]; if (faces === 0) throw new Error(`example: « ${commande} » asks for a die that is not written`); return (valeur - 0.5) / faces; },
+        cle: () => { nom += 1; cles.push(nomTireExemple(nom)); return cles[cles.length - 1]!; },
+      });
+      if ('refus' in r || r.suites || des.length > 0) throw new Error(`example: « ${commande} » does not play as written: ${JSON.stringify(r)}`);
+      return r.entrees.map((e, i): EntreeExemple => {
+        for (const x of e.ecarts) {
+          const plie = appliquerEcart(etat, x);
+          if ('impossible' in plie) throw new Error(`example: ${x.chemin}: ${plie.impossible}`);
+          etat = plie.doc as EtatCourse;
+        }
+        const { sorte, forme, donnees: d, ecarts, jets, mesures, dit, ou, annulable } = e;
+        const qui = [plus.pour, ...Object.values(dit?.donnees ?? {})].filter((x): x is string => typeof x === 'string' && Object.hasOwn(participants, x));
+        return dans(COURSE, {
+          sorte, forme, donnees: d, ecarts, annulable, phrase: dit ? moduleCourse.dire(dit, noms(...qui)) : '',
+          ...(plus.pour && i === 0 ? { pour: plus.pour } : {}), ...(i === 0 && cles.length > 0 ? { cles } : {}),
+          ...(jets ? { jets } : {}), ...(mesures ? { mesures } : {}), ...(dit ? { dit } : {}), ...(ou?.repere ? { repere: ou.repere } : {}),
+          ...(e.public ? { public: e.public as NonNullable<EntreeExemple['public']> } : {}), ...(qui.length > 0 ? { noms: noms(...qui) } : {}),
+        });
+      });
+    },
+  };
+})();
 
 /** The race, up to the start of its first stage. */
 const COURSE_DEBUT: GesteExemple[] = [
-  gesteEpisodeCreer({ cle: COURSE, module: 'swn/course', forme: 1, element: COURSE, titre: 'La course des épaves', scene: SCENES.sillage, etat: COURSE_DEPART }),
-  [dans(COURSE, {
-    sorte: 'swn/course:engager', donnees: { concurrents: ['colibri', 'mante', 'butor'] }, annulable: 'repere',
-    ecarts: [val(E_COURSE, '/v/colibri', concurrent('Le Colibri', 20, 5, true)), val(E_COURSE, '/v/mante', concurrent('La Mante', 25, 5, false)), val(E_COURSE, '/v/butor', concurrent('Le Butor', 12, 2, false))],
-    dit: { modele: 'swn.course.engages', donnees: { concurrents: 3 } }, phrase: 'Trois concurrents engagés : Le Colibri, La Mante, Le Butor.',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:route', pour: COLIBRI, donnees: { concurrent: 'colibri', route: 'dedans' }, annulable: 'repere',
-    ecarts: [val(E_COURSE, '/v/colibri/route', 'dedans')],
-    public: { table: { modele: 'swn.course.route', donnees: { concurrent: 'colibri', route: 'dedans' } } },
-    dit: { modele: 'swn.course.route', donnees: { concurrent: 'colibri', route: 'dedans' } }, noms: noms(COLIBRI), phrase: 'Le Colibri prend la route « dedans ».',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:partir', donnees: {}, repere: 'etape-1', annulable: 'dernier',
-    ecarts: [val(E_COURSE, '/etape', 1), val(E_COURSE, '/phase', 'jets')],
-    public: { table: { modele: 'swn.course.etape', donnees: { etape: 1, titre: 'La carcasse du cargo' } } },
-    dit: { modele: 'swn.course.etape', donnees: { etape: 1 } }, phrase: 'Étape 1 : La carcasse du cargo.',
-  })],
+  gesteEpisodeCreer({ cle: COURSE, module: 'swn/course', forme: 1, element: COURSE, titre: ELEMENT_COURSE.titre, scene: SCENES.sillage, etat: course.depart, alias: { [COLIBRI]: nomTireExemple(39) } }),
+  course.jouer('engager', { concurrents: ['colibri', 'mante', 'butor'] }, { des: [[8, 4], [8, 3]] }),
+  course.jouer('initiative', { concurrent: 'colibri', de: 2 }, { pour: COLIBRI }),
+  course.jouer('route', { concurrent: 'colibri', route: 'dedans' }, { pour: COLIBRI }),
+  course.jouer('partir', {}),
 ];
 
-/** The first stage of the race: a race roll said at the table with its shock, the rolls of the GM's ships, the ranking. */
+/**
+ * The first stage of the race: the rolls of the GM's ships, a race roll said at the table with its shock, which brings the
+ * ranking, and its validation.
+ */
 const COURSE_ETAPE_1: GesteExemple[] = [
-  [dans(COURSE, {
-    sorte: 'swn/course:jeter', pour: COLIBRI, donnees: { concurrent: 'colibri', total: 9 }, annulable: 'repere',
-    jets: [
-      { cle: 'course', formule: '2d6+2', des: null, total: 9, source: 'table', seuil: 12 },
-      { cle: 'choc', formule: '4d6', des: [de(6, 3), de(6, 6), de(6, 1), de(6, 4)], bonus: 0, total: 14, source: 'app' },
-    ],
-    ecarts: [
-      val(E_COURSE, '/v/colibri/jet', { saisi: 9, mods: 2, total: 11, seuil: 12 }), val(E_COURSE, '/v/colibri/choc', { brut: 14, net: 9 }),
-      nb(E_COURSE, '/v/colibri/pv', -9, [0, { chemin: '/v/colibri/pv_max' }]),
-    ],
-    mesures: [{ nom: 'swn.course.pv_perdus', valeur: 9, sujet: 'colibri', ecart: 2 }],
-    public: { table: { modele: 'swn.course.jet', donnees: { concurrent: 'colibri', passe: false } }, soi: { [COLIBRI]: { modele: 'swn.course.choc', donnees: { perdu: 9, reste: 11 } } } },
-    dit: { modele: 'swn.course.jet_et_choc', donnees: { concurrent: 'colibri', total: 11, seuil: 12, perdu: 9 } }, noms: noms(COLIBRI), phrase: 'Le Colibri : jet de course 11 (seuil 12), choc, −9 PV.',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:jets_lancer', donnees: {}, annulable: 'repere',
-    jets: [
-      { cle: 'course.mante', formule: '2d6+6', des: [de(6, 4), de(6, 3)], bonus: 6, total: 13, source: 'app', seuil: 10 },
-      { cle: 'course.butor', formule: '2d6+6', des: [de(6, 2), de(6, 3)], bonus: 6, total: 11, source: 'app', seuil: 10 },
-    ],
-    ecarts: [val(E_COURSE, '/v/mante/jet', { saisi: 13, mods: 0, total: 13, seuil: 10 }), val(E_COURSE, '/v/butor/jet', { saisi: 11, mods: 0, total: 11, seuil: 10 })],
-    dit: { modele: 'swn.course.jets_du_mj', donnees: { jets: 2 } }, phrase: 'Jets de course du MJ : La Mante 13, Le Butor 11.',
-  })],
-  [dans(COURSE, {
-    sorte: 'swn/course:valider', donnees: {}, annulable: 'dernier',
-    ecarts: [nb(E_COURSE, '/v/mante/points', 5), nb(E_COURSE, '/v/butor/points', 3), nb(E_COURSE, '/v/colibri/points', 1), val(E_COURSE, '/classement', CLASSEMENT), val(E_COURSE, '/phase', 'classement')],
-    mesures: [{ nom: 'swn.course.points', valeur: 5, sujet: 'mante', ecart: 0 }, { nom: 'swn.course.points', valeur: 3, sujet: 'butor', ecart: 1 }, { nom: 'swn.course.points', valeur: 1, sujet: 'colibri', ecart: 2 }],
-    public: { table: { modele: 'swn.course.classement', donnees: { etape: 1, classement: CLASSEMENT.map((c) => ({ nom: c.nom, points: c.points })) } } },
-    dit: { modele: 'swn.course.classement', donnees: { etape: 1, premier: 'mante' } }, phrase: 'Étape 1 validée : La Mante 5, Le Butor 3, Le Colibri 1.',
-  })],
+  course.jouer('phase', { vers: 'jets' }),
+  course.jouer('jeter', { concurrent: 'mante' }, { des: [[6, 4], [6, 3]] }),
+  course.jouer('jeter', { concurrent: 'butor' }, { des: [[6, 2], [6, 3]] }),
+  course.jouer('jeter', { concurrent: 'colibri', total: 9 }, { pour: COLIBRI, des: [[6, 3], [6, 6], [6, 1], [6, 4]] }),
+  course.jouer('valider', {}),
 ];
+/** The ranking the race publishes at the end of its first stage. */
+const VUE_COURSE = course.vue();
+const CLASSEMENT = VUE_COURSE.classement.map(({ nom, points }) => ({ nom, points }));
 
 /** What the device plays under the lease, between the two gestures of the core: a character loses hit points. */
 const SUITE_PV: GesteExemple[] = [[{
@@ -583,7 +689,7 @@ const ANNUAIRE = {
  *
  * - `combat`: an image, the alert, a counter per character, and the order of the ground fight over it. The squad is a
  *   shape (its alias, no name, no image); no hit point, no figure the table does not see.
- * - `course`: the own view of the race.
+ * - `course`: the own view of the race, as its module makes it (`schemaVueCourse`).
  * - `fin`: the screen at the end of the package: the race board, alone, its ranking read from the race, `note_mj` left out.
  * - `suite`: the screen after what the device played: the image of the scene again, and its counter.
  */
@@ -598,7 +704,7 @@ const VUES: Record<string, VueTable> & { fin: VueTable; suite: VueTable } = {
       air: { genre: 'compteur', nom: 'Réserve d’air', presentation: 'compteur', valeur: 0, par: { [pidExemple(ILSE)]: 6, [pidExemple(DORIAN)]: 5, [pidExemple(MINA)]: 6, [pidExemple(TEO)]: 6 } },
       ordre: {
         genre: 'episode', module: 'swn/sol',
-        donnees: { round: 1, tour: 2, liste: [{ qui: pidExemple(DORIAN), a_nous: true }, { qui: ALIAS_GARDES }, { qui: pidExemple(ILSE), a_nous: true }, { qui: NES[RHEA]!.pid }, { qui: pidExemple(MINA), a_nous: true }, { qui: pidExemple(TEO), a_nous: true }] },
+        donnees: { phase: 'cours', round: 1, tour: 2, liste: [{ qui: pidExemple(DORIAN), a_nous: true }, { qui: ALIAS_GARDES }, { qui: pidExemple(ILSE), a_nous: true }, { qui: NES[RHEA]!.pid }, { qui: pidExemple(MINA), a_nous: true }, { qui: pidExemple(TEO), a_nous: true }] },
       },
     },
     annuaire: { ...ANNUAIRE, [ALIAS_GARDES]: { nom: null, media: null }, [NES[RHEA]!.pid]: { nom: null, media: jeton('portrait-rhea-maddox') } },
@@ -606,12 +712,12 @@ const VUES: Record<string, VueTable> & { fin: VueTable; suite: VueTable } = {
   },
   course: {
     v: 1,
-    vue: { genre: 'episode', module: 'swn/course', donnees: { etape: 1, titre: 'La carcasse du cargo', phase: 'classement', classement: CLASSEMENT.map((c) => ({ nom: c.nom, points: c.points })) } },
+    vue: { genre: 'episode', module: 'swn/course', donnees: VUE_COURSE },
     calques: {}, annuaire: {}, efface: [], calme: false,
   },
   fin: {
     v: 1,
-    vue: { genre: 'artefact', artefact: 'tableau-de-course', reglages: { titre: 'Course des épaves' }, etat: { classement: CLASSEMENT.map((c) => ({ nom: c.nom, points: c.points })), tour: 1 } },
+    vue: { genre: 'artefact', artefact: 'tableau-de-course', reglages: { titre: 'Course des épaves' }, etat: { classement: CLASSEMENT, tour: 1 } },
     calques: {}, annuaire: {}, efface: [], calme: false,
   },
   suite: {
@@ -643,7 +749,7 @@ export const SEANCE_EXEMPLE: SeanceExemple = composerSeanceExemple({
   ],
   contributions: {
     // PROVISIONAL: what each tool hands the page so that its rules run without the server.
-    'swn/seance': { ...CONTEXTE_PNJ, vaisseaux_combat: FICHES_COMBAT_EXEMPLE, combats_resolus: COMBATS_RESOLUS_EXEMPLE },
+    'swn/seance': { ...CONTEXTE_PNJ, vaisseaux: VAISSEAUX_EXEMPLE, vaisseaux_combat: FICHES_COMBAT_EXEMPLE },
     'swn/personnages': { catalogue: '4.2', reglages: '1' },
   },
   fichiers: FICHIERS,

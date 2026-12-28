@@ -36,6 +36,7 @@
         "genre": "episode",
         "module": "swn/sol",
         "donnees": {
+          "phase": "cours",
           "round": 1,
           "tour": 2,
           "liste": [

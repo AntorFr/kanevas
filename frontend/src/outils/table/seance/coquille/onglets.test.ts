@@ -40,24 +40,32 @@ test('l’adresse d’un onglet : les autres paramètres sont gardés, l’ongle
   for (const o of ONGLETS) assert.equal(ongletDeLAdresse(adresseDeLOnglet('?mode=joueur', o), ONGLETS), o);
 });
 
-test('le registre de la page : vide pour l’instant, la coquille ne dessine rien d’un jeu', () => {
-  assert.deepEqual(COQUILLE, { parties: {}, panneaux: [], scene: null, regie: null });
+test('le registre de la page : les notes et les personnages, les panneaux du socle dans l’ordre, la scène, la colonne et les messages', () => {
+  assert.deepEqual(Object.keys(COQUILLE.parties), ['notes', 'personnages']);
+  assert.deepEqual(COQUILLE.panneaux.map((p) => [p.cle, p.touche?.nom, p.auMj]), [
+    ['notes-scenes', undefined, true], ['notes-texte', undefined, true], ['notes-jet', undefined, true],
+    ['journal', 'Dés et journal', true], ['ecran-joueurs', undefined, true],
+  ]);
+  assert.deepEqual([typeof COQUILLE.scene, typeof COQUILLE.regie, typeof COQUILLE.messages], ['function', 'function', 'function']);
+  // No part fills the tab « Course » yet.
   assert.equal(aUneCourse(COQUILLE, seance), false);
 });
 
-test('le registre rassemble le socle puis chaque outil : une partie par onglet, les panneaux dans l’ordre, une scène, une colonne', () => {
+test('le registre rassemble le socle puis chaque outil : une partie par onglet, les panneaux dans l’ordre, une scène, une colonne, une place pour les messages', () => {
   const des = { cle: 'des-et-journal', charger, touche: { nom: 'Dés et journal', icone: (() => null) as never } };
   const r = rassemblerCoquille(
-    { parties: [partie('notes'), partie('carte')], panneaux: [des], scene: charger, regie: charger },
+    { parties: [partie('notes'), partie('carte')], panneaux: [des], scene: charger, regie: charger, messages: charger },
     [{ outil: 'swn/seance', coquille: { parties: [partie('combat'), partie('course', aUneCoursePreparee)], panneaux: [{ cle: 'sons', charger }] } }, { outil: 'autre/seance' }],
   );
   assert.deepEqual(Object.keys(r.parties), ['notes', 'carte', 'combat', 'course']);
   assert.deepEqual(r.panneaux.map((p) => p.cle), ['des-et-journal', 'sons']);
   assert.equal(r.scene, charger);
   assert.equal(r.regie, charger);
+  assert.equal(r.messages, charger);
+  assert.equal(rassemblerCoquille({}, []).messages, null);
 });
 
-test('le registre refuse un onglet rempli deux fois, une clé de panneau fausse ou en double, une deuxième scène, une deuxième colonne', () => {
+test('le registre refuse un onglet rempli deux fois, une clé de panneau fausse ou en double, une deuxième scène, une deuxième colonne, une deuxième place des messages', () => {
   const outil = (coquille: Parameters<typeof rassemblerCoquille>[0]) => [{ outil: 'swn/seance', coquille }];
   assert.throws(() => rassemblerCoquille({ parties: [partie('combat')] }, outil({ parties: [partie('combat')] })), /tab combat is filled twice \(swn\/seance\)/);
   assert.throws(() => rassemblerCoquille({ parties: [partie('journal' as never)] }, []), /« journal » \(core\) is not a tab/);
@@ -65,6 +73,7 @@ test('le registre refuse un onglet rempli deux fois, une clé de panneau fausse 
   assert.throws(() => rassemblerCoquille({ panneaux: [{ cle: 'sons', charger }] }, outil({ panneaux: [{ cle: 'sons', charger }] })), /panel sons is registered twice/);
   assert.throws(() => rassemblerCoquille({ scene: charger }, outil({ scene: charger })), /place of the scene is filled twice/);
   assert.throws(() => rassemblerCoquille({ regie: charger }, outil({ regie: charger })), /right-hand column is filled twice/);
+  assert.throws(() => rassemblerCoquille({ messages: charger }, outil({ messages: charger })), /place of the messages is filled twice/);
 });
 
 test('« Course » : montrée quand une partie la remplit ET dit que la séance a une course ; jamais avant que la séance soit ouverte', () => {

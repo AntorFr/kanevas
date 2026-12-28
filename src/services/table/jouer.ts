@@ -185,8 +185,11 @@ export function jouer(db: Db, moteur: Moteur, acteur: Acteur, universId: number,
 
 /** What the core of the session brings to its own engine. */
 export interface SocleDuMoteur {
-  /** Reads the preparation of a session, once per batch: the module of the thread closed over it, and its elements by key. */
-  preparer(db: Db, acteur: Acteur, seance: LigneSeance): { fil: ModuleSeance; element(cle: string): ElementLu | undefined };
+  /**
+   * Reads the preparation of a session, once per batch: the module of the thread closed over it, and its elements by key.
+   * `contexte` gives the context of the tool that owns a module, the one the rules of this batch use.
+   */
+  preparer(db: Db, acteur: Acteur, seance: LigneSeance, contexte: (module: string) => unknown): { fil: ModuleSeance; element(cle: string): ElementLu | undefined };
   /** Decides the kinds of the core that are ordinary decisions on the thread. */
   decideur?: DecideurSocle;
   apport?: Moteur['apport'];
@@ -198,7 +201,7 @@ export interface SocleDuMoteur {
  * from them, and the figures of a sheet that holds it would be false. The GM who asks, else the one who opened the session
  * if they still lead, else the first GM of the universe. Nothing of it goes to a player: what they receive is built apart.
  */
-function auxYeuxDuMj(db: Db, acteur: Acteur, seance: LigneSeance): Acteur {
+export function auxYeuxDuMj(db: Db, acteur: Acteur, seance: LigneSeance): Acteur {
   const role = roleDe(db, seance.univers_id, acteur.compteId);
   if (role && vueMJ(role, acteur)) return acteur;
   const mj = db.prepare("SELECT compte_id AS id FROM membres WHERE univers_id = ? AND role = 'mj' ORDER BY compte_id IS ? DESC, rowid LIMIT 1")
@@ -262,12 +265,13 @@ export function moteurDesOutils(socle: SocleDuMoteur): Moteur {
         };
         for (const m of c.modules()) contextes.set(m.cle, contexte);
       }
-      const { fil, element } = socle.preparer(db, acteur, seance);
+      const systeme = (module: string): unknown => contextes.get(module)?.();
+      const { fil, element } = socle.preparer(db, acteur, seance, systeme);
       const regles = assemblerRegles({
         fil, element, ...(socle.decideur ? { socle: socle.decideur } : {}),
         outils: outils.map(({ seance: c }) => ({ modules: c.modules(), mesures: c.mesures, genresParticipant: c.genresParticipant, systeme: undefined })),
       });
-      return { ...regles, systeme: (module) => contextes.get(module)?.() };
+      return { ...regles, systeme };
     },
     lies: (db, universId, compteId) => contributionsActives(db, universId).flatMap(({ seance }) => seance.lies(db, universId, compteId)),
     apport: (db, acteur, seance, lue, commandes, regles) =>

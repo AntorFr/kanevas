@@ -2,11 +2,11 @@ import { z } from 'zod';
 
 import { MAX_COMMANDES_JOUEUR, MAX_COMMANDES_LOT, MOTIF_CLE_MODULE, schemaCommandeEnvoyee, schemaCommandeJoueur } from './contrat.js';
 import { MOTIFS_NE_COMPTE_PLUS, schemaEspace } from './ecarts.js';
-import { MOTIF_NOM_TIRE, MOTIF_SORTE, schemaEntree, schemaPartPublique, schemaPartRecue, schemaPid } from './entree.js';
+import { MOTIF_NOM_TIRE, MOTIF_SORTE, schemaCleParticipant, schemaEntree, schemaPartPublique, schemaPartRecue, schemaPid } from './entree.js';
 import { schemaFichierArtefact } from './manifeste.js';
 import {
   OUVERTURES_SEANCE, schemaBail, schemaElementPaquet, schemaEmpreinte, schemaEnteteSeance, schemaManque, schemaParticipantPaquet,
-  schemaReserve, schemaScenarioSeance, schemaVersionModule,
+  schemaPlume, schemaReserve, schemaScenarioSeance, schemaVersionModule,
 } from './paquet.js';
 import { LECTURES_SON, schemaGainDb, schemaVueTable } from './types-fil.js';
 
@@ -446,6 +446,18 @@ export const schemaJeuLu = z.strictObject({
 /** What the game screen opens with. */
 export type JeuLu = z.infer<typeof schemaJeuLu>;
 
+/** What a sheet became since the session copied it (§ 11.1): the same, changed, or no longer readable. */
+export const FRAICHEURS = ['meme', 'change', 'illisible'] as const;
+/**
+ * The answer of `GET /seances/:cle/fraicheur`: the lease that holds the session if there is one, and, for each participant that
+ * has a sheet its tool can read again, whether refreshing it would change something. An improvised participant is left out.
+ */
+export const schemaFraicheur = z.strictObject({
+  bail: schemaPlume.nullable(),
+  participants: z.array(z.strictObject({ cle: schemaCleParticipant, nom: z.string().min(1).max(200), fraicheur: z.enum(FRAICHEURS) })),
+});
+export type Fraicheur = z.infer<typeof schemaFraicheur>;
+
 /** The two signals of the stream `GET /seances/:cle/flux`: `maj` on opening and at each change, `battement` every 20 s. */
 export const SIGNAUX_FLUX = ['maj', 'battement'] as const;
 
@@ -453,7 +465,7 @@ export const SIGNAUX_FLUX = ['maj', 'battement'] as const;
  * EVERY route of the session, under `RACINE_SEANCE` (and the same under `RACINE_SEANCE_JETON`), named once: the server lays
  * them, the page calls them (`adressesSeance` in the page's `http.ts`, held to this table by its test). `corps` is what a
  * write reads, `reponse` what the route answers; a route that answers bytes (a medium, a file, a stream) has neither.
- * The package, the lease and the upload have their own routes, named with their shapes in `paquet.ts`.
+ * The package, the lease and the upload are the last five; their shapes are in `paquet.ts`, the freshness is above.
  */
 export const ROUTES_SEANCE = [
   { methode: 'GET', chemin: '/seances', reponse: 'schemaSeancesLues' },
@@ -500,6 +512,13 @@ export const ROUTES_SEANCE = [
   { methode: 'GET', chemin: '/seances/:cle/vue/medias/:jeton' },
   /** One file of the display the view shows: bytes. `*` is the path of the file in the archive. */
   { methode: 'GET', chemin: '/seances/:cle/vue/artefacts/:artefact/*' },
+  /** What a device takes away (§ 11.2), then whether the sheets it copied changed on the site. */
+  { methode: 'GET', chemin: '/seances/:cle/paquet', reponse: 'schemaPaquet' },
+  { methode: 'GET', chemin: '/seances/:cle/fraicheur', reponse: 'schemaFraicheur' },
+  { methode: 'POST', chemin: '/seances/:cle/bail', corps: 'schemaBailDemande', reponse: 'schemaBail' },
+  /** Query `bail` (the pen aimed at) and `rompre=1` (session door only). */
+  { methode: 'DELETE', chemin: '/seances/:cle/bail', reponse: 'schemaBail' },
+  { methode: 'PUT', chemin: '/seances/:cle/remontee', corps: 'schemaRemontee', reponse: 'schemaRemonteeReponse' },
 ] as const satisfies readonly { methode: 'GET' | 'PUT' | 'POST' | 'DELETE'; chemin: string; corps?: string; reponse?: string }[];
 
 /** The MCP tools of the session (§ 7.8). None plays: an agent prepares and reads back, it does not lead. */

@@ -12,6 +12,7 @@ import { enregistrerImportContenu } from './routes/import-contenu.js';
 import { enregistrerImportOutils } from './routes/import-outils.js';
 import { enregistrerImportCarteSpatiale } from './routes/import-carte-spatiale.js';
 import { enregistrerImportPersonnages } from './routes/import-personnages.js';
+import { enregistrerImportSeanceSwn } from './routes/import-seance-swn.js';
 import { enregistrerImportSons } from './routes/import-sons-api.js';
 import { enregistrerImportTable } from './routes/import-table.js';
 import { enregistrerRoutesSystemes } from './routes/import-systemes.js';
@@ -45,6 +46,7 @@ export async function buildApp() {
       enregistrerImportCarteSpatiale,
       enregistrerImportPersonnages,
       enregistrerImportTable,
+      enregistrerImportSeanceSwn,
     ],
     instance: [(scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } })],
     gardees: [

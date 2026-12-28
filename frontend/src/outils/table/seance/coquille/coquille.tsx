@@ -113,6 +113,7 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
 
   const Scene = ouverte && registre.scene ? composantDe(registre.scene) : null;
   const Regie = ouverte && registre.regie ? composantDe(registre.regie) : null;
+  const Messages = ouverte && registre.messages ? composantDe(registre.messages) : null;
   const partie = ouverte ? registre.parties[onglet] : undefined;
   const Partie = partie ? composantDe(partie.charger) : null;
   const ouvert = ouverte ? registre.panneaux.find((p) => p.cle === panneau) : undefined;
@@ -160,6 +161,7 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
               {Partie && <Suspense fallback={null}><Partie key={onglet} /></Suspense>}
             </div>
             {Panneau && <Suspense fallback={null}><Panneau key={ouvert!.cle} onFermer={fermer} /></Suspense>}
+            {Messages && <Suspense fallback={null}><Messages /></Suspense>}
           </main>
           <aside className={Regie ? 'ts-colonne' : 'ts-colonne ts-colonne-vide'} aria-label="Régie de la séance">
             {Regie && <Suspense fallback={null}><Regie /></Suspense>}

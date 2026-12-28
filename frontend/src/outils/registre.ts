@@ -1,4 +1,4 @@
-import { BookOpen, Dices, Images, Map as Carte, Rocket, UsersRound, WandSparkles, type LucideIcon } from 'lucide-react';
+import { BookOpen, Dices, Images, Map as Carte, Rocket, Swords, UsersRound, WandSparkles, type LucideIcon } from 'lucide-react';
 import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
@@ -90,6 +90,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   },
   // E-45 in reading: the list and a character (`…/personnages/:id`) read themselves, so « Page introuvable. » and the errors are the screen's own.
   'swn/personnages': { icone: UsersRound, charger: () => import('./swn/personnages') },
+  // The two catalogues of the session rules (NPC profiles, combat sheets of ships): a page of documents, `?onglet=` then `&element=`.
+  'swn/seance': { icone: Swords, charger: () => import('./swn/seance/catalogues') },
   'essai/g': { icone: WandSparkles, charger: () => import('./essai/g') },
   // The session of play: the list and the page of a session answer the generic addresses (documents); the game screen and the players' screen
   // answer their own (`ecrans/seance-jeu.tsx`, `ecrans/seance-affichage.tsx`). The modes are the same list on every screen of the tool.

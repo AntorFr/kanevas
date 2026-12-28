@@ -1,0 +1,281 @@
+// The notes in the REAL shell and the REAL surface frame, touched with a finger (Playwright's Chromium, as
+// `coquille/coquille-dom.test.ts`; without it the file is skipped). The page plays the example session itself, with the real
+// engine on the store in memory: a key that is touched writes, and the screen reads again. No server; the API is intercepted.
+//
+// `NOTES_CAPTURES=<folder>` also keeps the images of the screen there (the pair an image review asks for); nothing otherwise.
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, test } from 'node:test';
+
+import react from '@vitejs/plugin-react';
+import { createServer, type ViteDevServer } from 'vite';
+
+import { SEANCE_EXEMPLE } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
+import { CLE_SEANCE_EXEMPLE, UNIVERS_EXEMPLE } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+function chargerPlaywright(): Any | null {
+  const forcees = process.env.HARNAIS_RACINES_PLAYWRIGHT;
+  const racines = forcees !== undefined ? forcees.split(':').filter(Boolean) : [process.cwd(), '/usr/lib/node_modules', '/usr/local/lib/node_modules'];
+  for (const r of racines) {
+    try {
+      const pw = createRequire(r.replace(/\/?$/, '/'))('playwright');
+      const chemin = pw.chromium.executablePath();
+      if (chemin && existsSync(chemin)) return pw;
+    } catch {
+      /* next */
+    }
+  }
+  return null;
+}
+const pw = chargerPlaywright();
+const opts = { skip: pw ? false : 'Playwright or its Chromium is missing' };
+const CAPTURES = process.env.NOTES_CAPTURES;
+const JEU = `/univers/${UNIVERS_EXEMPLE}/outils/table/seance/${CLE_SEANCE_EXEMPLE}/jeu`;
+
+const ENTREE = `
+import { createElement as h } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Outlet, Route, Routes, useParams } from 'react-router-dom';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import { FournisseurCadre } from '/src/cadre-contexte.tsx';
+import { FournisseurToasts } from '/src/ui/toast.tsx';
+import { FournisseurOuverture } from '/src/cadre/OuvertureRapide.tsx';
+import { CadreSurface } from '/src/cadre/CadreSurface.tsx';
+import '/src/ui/tokens.css';
+import '/src/ui/ui.css';
+import '/src/ui/jetons.css';
+import { MODES_SEANCE } from '/src/outils/table/seance/modes.ts';
+import { Coquille } from '/src/outils/table/seance/coquille/coquille.tsx';
+import { rassemblerCoquille } from '/src/outils/table/seance/coquille/registre.ts';
+import { FournisseurSeanceTenue, tenirSeance } from '/src/outils/table/seance/donnees/contexte.tsx';
+import { COQUILLE_NOTES } from '/src/outils/table/seance/notes/registre.ts';
+import { accesJoue, reprendre } from '/src/outils/table/seance/notes/essai-notes.ts';
+
+const { paquet, bail, univers } = window.__essai;
+const acces = accesJoue(paquet, bail, { univers, adresseMedia: (ref) => '/essai-media/' + ref });
+await reprendre(acces);
+await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 'quai', mise_en_place: 'tout' } }]);
+window.__acces = acces;
+const tenue = tenirSeance(() => acces);
+const registre = rassemblerCoquille(COQUILLE_NOTES, []);
+function Jeu() {
+  const { id, cible } = useParams();
+  return h(FournisseurSeanceTenue, { tenue }, h(Coquille, { univers: id, cible, registre }));
+}
+function Cadre() { return h(CadreSurface, { outil: 'table/seance', modes: MODES_SEANCE, role: 'mj' }, h(Outlet)); }
+createRoot(document.getElementById('racine')).render(
+  h(FournisseurCadre, null, h(FournisseurToasts, null, h(FournisseurOuverture, null,
+    h(BrowserRouter, null, h(Routes, null, h(Route, { element: h(Cadre) },
+      h(Route, { path: '/univers/:id/outils/table/seance/:cible/jeu', element: h(Jeu) }),
+    )))))),
+);
+`;
+
+/** An invented picture for a file the example only names: a plain drawing, never bytes of the repository. */
+const dessin = (ref: string): string => {
+  const n = parseInt(ref.slice(0, 4), 16);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="hsl(${(n * 47) % 360} 32% 26%)"/><circle cx="${140 + ((n * 83) % 360)}" cy="150" r="70" fill="hsl(${(n * 47 + 40) % 360} 45% 48%)"/><path d="M0 300 L180 210 L330 280 L470 190 L640 290 V360 H0Z" fill="hsl(${(n * 47) % 360} 30% 14%)"/></svg>`;
+};
+
+let vite: ViteDevServer;
+let cache = '';
+let base = '';
+let browser: Any;
+const erreurs: string[] = [];
+
+/** The notes of the example session on the reference tablet: 1366 × 1024, a finger for a pointer. */
+async function page(): Promise<Any> {
+  const contexte = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, colorScheme: 'light' });
+  const p = await contexte.newPage();
+  await p.route('**/api/**', (r: Any) => r.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify(r.request().url().includes('/api/moi') ? { username: 'antor', groups: [], limites: { contenuSection: 1 } } : [{ id: UNIVERS_EXEMPLE, cle: 'essai', nom: 'Univers d’essai', description: '', role: 'mj' }]),
+  }));
+  await p.route('**/essai-media/*', (r: Any) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(r.request().url().split('/').at(-1)!) }));
+  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
+  p.on('pageerror', (e: Error) => erreurs.push(e.message));
+  await p.goto(`${base}${JEU}`);
+  await p.waitForSelector('.ts-notes .ts-moities');
+  await p.evaluate('document.fonts.ready');
+  return p;
+}
+const fermerPage = (p: Any): Promise<void> => p.context().close();
+const filDe = (p: Any): Promise<Any> => p.evaluate('window.__acces.lireFil().then((f) => f.etat)');
+const touche = (p: Any, nom: string | RegExp) => p.getByRole('button', { name: nom, ...(typeof nom === 'string' ? { exact: true } : {}) });
+const lieu = (p: Any, nom: string) => p.getByRole('radio', { name: nom, exact: true });
+const capturer = async (p: Any, nom: string): Promise<void> => {
+  if (!CAPTURES) return;
+  mkdirSync(CAPTURES, { recursive: true });
+  await p.waitForFunction('[...document.images].every((i) => i.complete && i.naturalWidth > 0)');
+  await p.screenshot({ path: join(CAPTURES, `kanevas-${nom}.png`), animations: 'disabled' });
+};
+/** What a finger may touch in the notes and in what is laid over them: never under 44 px, a zone wider than its drawing included. */
+const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySelectorAll('.ts-centre :is(button, input, [role=radio])')].filter((e) => e.getClientRects().length).map((e) => {
+  const r = e.getBoundingClientRect(), z = getComputedStyle(e, '::after');
+  const zone = z.content !== 'none' && z.position === 'absolute' ? { l: parseFloat(z.width) || 0, h: parseFloat(z.height) || 0 } : { l: 0, h: 0 };
+  const c = e.closest('.ts-champ'), b = c ? c.getBoundingClientRect() : r;
+  return { nom: (e.getAttribute('aria-label') || e.textContent).trim(), l: Math.max(b.width, zone.l), h: Math.max(b.height, zone.h) };
+}).filter((c) => c.l < 43.9 || c.h < 43.9).map((c) => c.nom + ' ' + c.l + ' × ' + c.h)`);
+/** Nothing goes out sideways, and no text is under 14 px. */
+const tenue = (p: Any): Promise<string[]> => p.evaluate(`[
+  ...[...document.querySelectorAll('.ts-centre .ts-moitie-corps, .ts-centre .ts-panneau-corps, .ts-notes')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ' overflows'),
+  ...[...document.querySelectorAll('.ts-centre *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14).map((e) => e.textContent.trim() + ' is under 14 px'),
+]`);
+const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibles(p), await tenue(p)], [[], []]); };
+
+describe('Les notes d’une scène dans la vraie coquille, jouées par la page (DOM réel)', { ...opts, timeout: 120000 }, () => {
+  before(async () => {
+    if (!pw) return;
+    cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-notes-'));
+    vite = await createServer({
+      configFile: false,
+      cacheDir: cache,
+      root: `${import.meta.dirname}/../../../../..`,
+      plugins: [
+        react(),
+        {
+          name: 'essai-notes',
+          resolveId: (id) => (id === '/essai-notes-page.tsx' ? '\0essai-notes-page.tsx' : null),
+          load: (id) => (id === '\0essai-notes-page.tsx' ? ENTREE : null),
+          configureServer(s) {
+            s.middlewares.use(async (req, res, next) => {
+              if (!(req.url ?? '').startsWith('/univers/')) return next();
+              res.setHeader('content-type', 'text/html');
+              res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html><head></head><body><div id="racine"></div><script type="module" src="/@id/__x00__essai-notes-page.tsx"></script></body></html>'));
+            });
+          },
+        },
+      ],
+      server: { port: 0, host: '127.0.0.1' },
+      logLevel: 'silent',
+    });
+    await vite.listen();
+    base = `http://127.0.0.1:${(vite.httpServer!.address() as { port: number }).port}`;
+    browser = await pw.chromium.launch({ args: ['--no-sandbox'] });
+  });
+  after(async () => {
+    await browser?.close();
+    await vite?.close();
+    if (cache) rmSync(cache, { recursive: true, force: true });
+  });
+
+  test('d’un lieu à l’autre : les deux moitiés tiennent dans le centre, chaque cible fait 44 px, la piste mène à la personne et le retour rend la place', async () => {
+    const p = await page();
+    assert.equal(await p.locator('.ts-selecteur-titre').textContent(), 'Le quai 9');
+    await p.waitForSelector('text=Osric Tallow');
+    await verifier(p);
+    await capturer(p, 'hote');
+    await lieu(p, 'Les entrepôts').click();
+    await p.waitForSelector('text=Crocheter le verrou');
+    // The halves fill what is left and scroll alone: the part itself never does.
+    assert.equal(await p.evaluate("(() => { const n = document.querySelector('.ts-notes'), c = document.querySelector('.ts-centre'); return n.getBoundingClientRect().height === c.getBoundingClientRect().height && n.scrollHeight <= n.clientHeight; })()"), true);
+    await touche(p, 'Comment l’avoir ?').click();
+    await p.waitForSelector('text=Payer la taxe de quai');
+    await verifier(p);
+    await capturer(p, 'obstacle');
+    await p.locator('.ts-note-pistes .ts-mot').first().click();
+    await p.waitForSelector('text=Osric Tallow');
+    await touche(p, 'Revenir où j’en étais').click();
+    await p.waitForSelector('text=Payer la taxe de quai');
+    await fermerPage(p);
+  });
+
+  test('le texte entier : toucher l’action l’envoie, toucher le jet demande qui lance, puis l’inscrit ; tout se défait', async () => {
+    const p = await page();
+    await touche(p, 'Le texte entier').click();
+    await p.waitForSelector('[role=dialog] .ts-note-texte');
+    await verifier(p);
+    await capturer(p, 'texte');
+    await p.getByRole('dialog').getByRole('button', { name: 'Déclencher l’alarme', exact: true }).click();
+    await p.waitForSelector('.ts-note-avis:has-text("Déclencher l’alarme.")');
+    assert.equal((await filDe(p)).compteurs.mefiance.valeur, 2);
+    await p.getByRole('dialog').getByRole('button', { name: 'Annuler', exact: true }).click();
+    await p.waitForSelector('.ts-note-avis:has-text("Annulé")');
+    assert.equal((await filDe(p)).compteurs.mefiance.valeur, 0);
+
+    await touche(p, 'Réparation 8').click();
+    await p.waitForSelector('[role=dialog]:has-text("Qui lance ?")');
+    await verifier(p);
+    await capturer(p, 'qui-lance');
+    await touche(p, 'Dorian Hale').click();
+    await p.waitForSelector('[role=dialog] .entree-jet');
+    assert.match(await p.getByRole('dialog').textContent(), /seuil 8/);
+    assert.doesNotMatch(await p.getByRole('dialog').textContent(), /réussi|échec/i);
+    await verifier(p);
+    await capturer(p, 'jet-lance');
+    // On the table: the total is typed.
+    await touche(p, 'Un autre lance').click();
+    await p.getByRole('radio', { name: 'À la table', exact: true }).click();
+    await touche(p, 'Mina Ostrow').click();
+    await verifier(p);
+    await touche(p, 'Total 10').click();
+    await p.waitForSelector('[role=dialog] .entree-jet:has-text("Mina Ostrow")');
+    const lignes = await p.evaluate("window.__acces.lireJournal({ sorte: 'table/fil:jet_cite' }).then((j) => j.lignes.slice(-2).map((l) => l.phrase))");
+    assert.match(lignes[0], /^Dorian Hale, Réparation : \d+ \(seuil 8\)\.$/);
+    assert.equal(lignes[1], 'Mina Ostrow, Réparation : 10 à la table (seuil 8).');
+    await fermerPage(p);
+  });
+
+  test('les scènes : lire sans rien changer, chercher, lancer avec sa mise en place, et revenir d’un geste', async () => {
+    const p = await page();
+    const avant = await filDe(p);
+    await p.locator('.ts-selecteur').click();
+    await p.waitForSelector('[role=dialog] .ts-note-scenes');
+    await touche(p, 'Ce que lancer « Le relais Kestrel » met en place').click();
+    await p.waitForSelector('text=Sans rien mettre en place');
+    await verifier(p);
+    await capturer(p, 'scenes');
+    await p.getByRole('textbox', { name: 'Chercher dans les notes' }).fill('grille');
+    await p.waitForSelector('.ts-note-passage');
+    await verifier(p);
+    await capturer(p, 'recherche');
+    await touche(p, 'Effacer la recherche').click();
+    await p.locator('.ts-note-scene-lire').nth(2).click();
+    await p.waitForSelector('.ts-note-tete:has-text("Le sillage")');
+    assert.equal(await p.locator('.ts-voile').count(), 0);
+    assert.deepEqual(await filDe(p), avant);
+    await verifier(p);
+    await capturer(p, 'scene-lue');
+    await touche(p, 'Lancer cette scène').click();
+    await p.waitForSelector('.ts-selecteur:has-text("Scène 3 en cours")');
+    assert.equal((await filDe(p)).ecran.vue.image, 'champ-d-epaves');
+    await touche(p, 'Annuler').click();
+    await p.waitForSelector('.ts-selecteur:has-text("Scène 1 en cours")');
+    assert.deepEqual(await filDe(p), avant);
+    await fermerPage(p);
+  });
+
+  test('un geste se voit et se défait sur place ; rendre la tablette montrable retire la moitié du MJ du document', async () => {
+    const p = await page();
+    await lieu(p, 'Les entrepôts').click();
+    const badge = p.locator('.ts-note-trouvailles button').first();
+    await badge.click();
+    await p.waitForSelector('.ts-note-trouvailles button[aria-pressed=true]');
+    // The message covers the foot of the halves: no key moved.
+    await p.waitForSelector('.ts-note-avis');
+    await p.waitForSelector('.ts-facon-ouverte:has-text("Passer le badge")');
+    await p.locator('.ts-facon:has-text("Crocheter le verrou")').getByRole('button', { name: 'Raté', exact: true }).click();
+    await p.waitForSelector('text=Une diode rouge s’allume.');
+    await verifier(p);
+    await capturer(p, 'marque');
+    await badge.click();
+    await p.waitForSelector('.ts-note-trouvailles button[aria-pressed=false] >> nth=1');
+    assert.deepEqual((await filDe(p)).trouvailles, {});
+    await touche(p, 'Cacher ce qui est au MJ, pour montrer la tablette aux joueurs').click();
+    await p.waitForSelector('.ts-moities-seule');
+    assert.equal(await p.locator('.ts-centre button').count(), 0);
+    assert.doesNotMatch(await p.locator('.cadre-surface').textContent(), /Pour toi|Crocheter|Badge|Le quai 9/);
+    await capturer(p, 'montrable');
+    await fermerPage(p);
+  });
+
+  test('rien ne casse en route : aucune erreur dans la page', () => assert.deepEqual(erreurs, []));
+});
