@@ -97,6 +97,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/outils/swn/routes-personnages-gerer-besoin.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/outils/swn/routes-personnages-gerer-verif.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/outils/swn/routes-personnages.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
+| `src/outils/table/assistant.test.ts` | It names a folder that holds `src/outils/table/seance/appliquer.test.ts`: the word `seance` of a tool parameter reads as the folder `src/outils/table/seance/`. |
 | `src/outils/table/seance/source.test.ts` | It names a folder that holds `src/outils/table/seance/contrat.test.ts`. |
 | `src/routes/agentique-livres-ensemble-besoin.test.ts` | Proves that `semerBouchon` does not seed twice: imports `src/bouchon/depart.ts`. |
 | `src/routes/cles-api.test.ts` | Serves the built application: every change of the build chooses it. |
