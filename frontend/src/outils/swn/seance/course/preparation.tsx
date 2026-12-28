@@ -1,9 +1,9 @@
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
-import { bonusInitiative, egalites, general, type Concurrent } from '../../../../../../src/outils/swn/seance/course-regles';
+import { bonusInitiative, egalites, general } from '../../../../../../src/outils/swn/seance/course-regles';
 import { POSTES, type Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
-import { NOMS_POSTES, PJ, signe } from '../entites/lecture';
+import { NOMS_CLASSES, NOMS_POSTES, PJ, signe } from '../entites/lecture';
 import { BlocTable, ClavierNombre, OrdreEgalites, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { DeApp, ImageVaisseau, chiffresDe } from './commun';
 import { deNom } from './modele';
@@ -45,14 +45,6 @@ export function Preparation() {
   );
 }
 
-function Variantes({ cle, v }: { cle: string; v: Concurrent }) {
-  const c = useCourse();
-  if (v.variantes.length === 0) return null;
-  // The segments hold a word: « de base » is no variant at all.
-  const BASE = '';
-  return <SegmentsTable large nom={`Variante ${deNom(v.nom)}`} valeur={v.variante ?? BASE} options={[{ valeur: BASE, libelle: 'De base' }, ...v.variantes.map((x) => ({ valeur: x.nom, libelle: x.nom }))]} disabled={!c.libre} onChange={(x) => void c.jouer({ nom: 'variante', donnees: { concurrent: cle, variante: x === BASE ? null : x } })} />;
-}
-
 function Adversaire({ cle }: { cle: string }) {
   const c = useCourse();
   const v = c.etat.v[cle]!;
@@ -60,11 +52,10 @@ function Adversaire({ cle }: { cle: string }) {
   return (
     <li className="ts-crs-ligne ts-crs-ligne-adversaire">
       <span className="ts-crs-vignette"><ImageVaisseau cle={cle} /></span>
-      <span className="ts-crs-mots"><b>{v.nom}</b><small>{v.pv} PV · CA {ca} · Vitesse {vitesse}</small></span>
+      <span className="ts-crs-mots"><b>{v.nom}</b><small>{NOMS_CLASSES[v.classe]} · {v.pv} PV · CA {ca} · Vitesse {vitesse}</small></span>
       {v.initiative === null
         ? <DeApp nom={`Lancer l’initiative ${deNom(v.nom)}`} onLancer={() => void c.jouer({ nom: 'initiative', donnees: { concurrent: cle, lancer: true } })} />
         : <Reglage nom={`Initiative ${deNom(v.nom)}`} valeur={v.initiative} minimum={-20} maximum={40} desactive={!c.libre} onChange={(valeur) => void c.jouer({ nom: 'regler', donnees: { concurrent: cle, champ: 'initiative', valeur } })} />}
-      {v.variantes.length > 0 && <span className="ts-crs-toute-ligne"><Variantes cle={cle} v={v} /></span>}
     </li>
   );
 }
@@ -86,7 +77,7 @@ function Notre({ cle }: { cle: string }) {
   const bonus = bonusInitiative(c.l, v);
   const demande = v.initiative === null || refaire;
   return (
-    <BlocTable famille="attr" titre={v.nom} aide={demande ? `Initiative : 1d8 ${signe(bonus)}` : undefined}
+    <BlocTable famille="attr" titre={v.nom} aide={demande ? `${NOMS_CLASSES[v.classe]} · Initiative : 1d8 ${signe(bonus)}` : NOMS_CLASSES[v.classe]}
       outils={demande ? undefined : <span className="ts-crs-initiative"><span>Initiative <b>{v.initiative}</b></span><ToucheTable marge="serree" disabled={!c.libre} onClick={() => setRefaire(true)}>Changer</ToucheTable></span>}>
       <div className="ts-crs-colonne">
         {demande && (
@@ -95,7 +86,6 @@ function Notre({ cle }: { cle: string }) {
             <DeApp nom={`L’app lance l’initiative ${deNom(v.nom)}`} onLancer={() => { setRefaire(false); void c.jouer({ nom: 'initiative', donnees: { concurrent: cle, lancer: true } }); }} />
           </div>
         )}
-        <Variantes cle={cle} v={v} />
         {c.d?.etapes[0]?.routes && c.d.etapes[0].routes.length > 1 && <RouteDepart cle={cle} />}
         <table className="ts-crs-equipage">
           <thead><tr><th scope="col"><span className="ts-lu">Équipier</span></th>{POSTES.map((p) => <th key={p} scope="col">{NOMS_POSTES[p]}</th>)}</tr></thead>

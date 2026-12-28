@@ -8,7 +8,7 @@ import { useSeance } from '../../../table/seance/donnees/contexte';
 import { BlocTable, Camp, CaseTable, ChampTable, PanneauTable, PastilleTable, Reglage, RubanTable, ToucheTable } from '../../../table/seance/ui';
 import { Cases, Pied, PortraitDe } from '../entites/commun';
 import { FicheVaisseau } from '../entites/fiche-vaisseau';
-import { VAISSEAU, des, signe } from '../entites/lecture';
+import { NOMS_CLASSES, VAISSEAU, des, ditQualites, signe } from '../entites/lecture';
 import { MondeDeLaSeance, useMonde } from '../entites/monde';
 import { CombatEnCours } from './combat';
 import { clotureDe, ouvrirImprovise, ouvrirPrepare, surNavire, surSocle, useGestesCombat } from './gestes';
@@ -98,7 +98,7 @@ function CarteNavire({ n, onOuvrir }: { n: Navire; onOuvrir: () => void }) {
       <div>
         <button type="button" className="ts-ent-nom" onClick={onOuvrir}>{n.nom}</button>
         <span className="ts-petit">{fin(n.etat) ?? equipageEnJeu(n.etat).map((x) => fil.participants[x.participant]?.nom ?? x.participant).join(', ')}</span>
-        <div className="ts-ent-pv"><Reglage famille="sante" saisie gris nom={`Coque de ${n.nom}`} valeur={f.pv} maximum={f.pv_max} sur={f.pv_max} desactive={!gestes.ouvert} onChange={(x) => { if (x !== f.pv) void gestes.jouer(surNavire(n.cle, 'pv', { delta: x - f.pv })); }} /><small>CA {f.ca}</small></div>
+        <div className="ts-ent-pv"><Reglage famille="sante" saisie gris nom={`Coque de ${n.nom}`} valeur={f.pv} maximum={f.pv_max} sur={f.pv_max} desactive={!gestes.ouvert} onChange={(x) => { if (x !== f.pv) void gestes.jouer(surNavire(n.cle, 'pv', { delta: x - f.pv })); }} /><small>{NOMS_CLASSES[n.etat.combat.classe]}, CA {f.ca}</small></div>
       </div>
     </li>
   );
@@ -124,7 +124,7 @@ function Flotte() {
   const catalogue = monde.preparation.reserve.filter((r) => r.genre === VAISSEAU && monde.fil.participants[`vaisseau.${r.source}`] === undefined && bon(r.nom)).flatMap((r) => { const e = departLu(r); return e ? [{ r, e }] : []; });
   const [n, a] = [nous.filter((x) => bon(x.nom)), autres.filter((x) => bon(x.nom))];
   const ouvrir = (vaisseau: string): void => tenue.changer({ lieu: { genre: 'fiche', vaisseau, retour: null } });
-  const dit = (e: EtatVaisseau): string => { const f = chiffres(e); return `${f.pv} PV · CA ${f.ca}`; };
+  const dit = (e: EtatVaisseau): string => { const f = chiffres(e); return `${NOMS_CLASSES[e.combat.classe]} · ${f.pv} PV · CA ${f.ca}`; };
   const image = (e: EtatVaisseau): string | null => monde.preparation.fichiers?.find((f) => f.cle === e.combat.portrait)?.media ?? null;
   return (
     <>
@@ -145,13 +145,13 @@ function Flotte() {
 function FicheCombatLue({ nom, e, onFermer }: { nom: string; e: EtatVaisseau; onFermer: () => void }) {
   const f = chiffres(e);
   return (
-    <PanneauTable titre={nom} sousTitre="Fiche de combat du catalogue. Il entre dans la séance par « Ajouter », dans un combat." largeur={640} onFermer={onFermer}>
+    <PanneauTable titre={nom} sousTitre={`${NOMS_CLASSES[e.combat.classe]}. Fiche de combat du catalogue. Il entre dans la séance par « Ajouter », dans un combat.`} largeur={640} onFermer={onFermer}>
       <div className="ts-esp-panneau">
         <Cases>
           <CaseTable famille="sante" nom="Coque" valeur={f.pv} /><CaseTable famille="combat" nom="CA" valeur={f.ca} /><CaseTable famille="combat" nom="Armure" valeur={f.armure} />
           {f.vitesse !== null && <CaseTable famille="comp" nom="Vitesse" valeur={f.vitesse} />}{f.pc !== null && <CaseTable famille="ident" nom="PC" valeur={f.pc} />}{f.competence !== null && <CaseTable famille="comp" nom="Compétence" valeur={signe(f.competence)} />}
         </Cases>
-        <ul className="ts-esp-lignes">{e.combat.armes.map((a) => <li key={a.id}><span className="ts-esp-mots"><b>{a.nom}</b><small>{des(a.degats)}{a.perforant > 0 ? `, perforant ${a.perforant}` : ''}</small></span></li>)}</ul>
+        <ul className="ts-esp-lignes">{e.combat.armes.map((a) => <li key={a.id}><span className="ts-esp-mots"><b>{a.nom}</b><small>{[des(a.degats), ...ditQualites(a)].join(', ')}</small></span></li>)}</ul>
       </div>
     </PanneauTable>
   );

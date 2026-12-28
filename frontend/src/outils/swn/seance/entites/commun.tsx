@@ -1,11 +1,12 @@
 import { CircleAlert, Eye, EyeOff, Undo2, X } from 'lucide-react';
 import { useContext, type ComponentProps, type ReactNode } from 'react';
 
+import type { ClasseVaisseau } from '../../../../../../src/outils/swn/seance/types-combat';
 import { ContexteCoquille } from '../../../table/seance/coquille/etat';
 import { useSeance } from '../../../table/seance/donnees/contexte';
-import { De, DernierJet, Portrait, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
+import { De, DernierJet, PastilleTable, Portrait, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { surEntite, surFil, useGestes } from './gestes';
-import { NOMS_ATTRIBUTS, des, estMontre, signe, type Personne } from './lecture';
+import { NOMS_ATTRIBUTS, NOMS_CLASSES, contreChasseur, des, estMontre, signe, type Personne } from './lecture';
 import { useMemoire } from './memoire';
 import { MondeDeLaSeance, useMedia, useMonde } from './monde';
 import './entites.css';
@@ -114,6 +115,16 @@ export function PortraitDe({ personne, ...reste }: { personne: Pick<Personne, 'n
 export const JETONS_MAX = 5;
 /** A row of figures, each in its box. */
 export const Cases = ({ children }: { children: ReactNode }) => <div className="ts-ent-cases">{children}</div>;
+/**
+ * The class of a hull under a target one is about to choose. A fighter is marked, with what it changes to THIS shot (`traits` of the
+ * weapon; absent: no shot, the class alone).
+ */
+export const ClasseCible = ({ classe, traits = [] }: { classe: ClasseVaisseau; traits?: readonly string[] }) => (
+  <span className="ts-ent-classe">
+    {classe === 'chasseur' ? <PastilleTable sens="accent">{NOMS_CLASSES.chasseur}</PastilleTable> : <span>{NOMS_CLASSES[classe]}</span>}
+    {classe === 'chasseur' && contreChasseur(traits).map((x) => <b key={x}>{x}</b>)}
+  </span>
+);
 /** A figure that goes down and up, its name and its bound at the right. */
 export const Reglee = ({ nom, sur, children }: { nom: string; sur?: string; children: ReactNode }) => (
   <div className="ts-ent-reglee">{children}<span aria-hidden="true"><b>{nom}</b>{sur && <small>{sur}</small>}</span></div>

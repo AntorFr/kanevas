@@ -2,7 +2,8 @@ import { X, CircleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { ALire, Portrait, ToucheDe, ToucheTable, type Cible, type FamilleTable } from '../../../table/seance/ui';
-import { armureDe, caDe, estChasseur, vitesseDe } from '../../../../../../src/outils/swn/seance/course-regles';
+import { armureDe, caDe, estChasseur, estPetit } from '../../../../../../src/outils/swn/seance/course-regles';
+import { ClasseCible } from '../entites/commun';
 import { useCourse } from './contexte';
 import { campDe } from './lecture';
 import { nomDe, type Course } from './modele';
@@ -32,18 +33,22 @@ export const DeApp = ({ famille = 'comp', nom, onLancer }: { famille?: FamilleTa
   return <ToucheDe famille={famille} nom={nom} disabled={!libre} onClick={onLancer} />;
 };
 
-/** The competitors one may aim at, as keys: their side, their picture, and what `dire` says of each. */
-export function useCibles(): (cles: readonly string[], dire?: (cle: string) => ReactNode) => Cible[] {
+/**
+ * The competitors one may aim at, as keys: their side, their picture, the class of their hull, and what `dire` says of each. A fighter,
+ * those of the patrol too, is marked with what it changes to a shot of a weapon with these `traits`.
+ */
+export function useCibles(): (cles: readonly string[], dire?: (cle: string) => ReactNode, traits?: readonly string[]) => Cible[] {
   const c = useCourse();
-  return (cles, dire) => cles.map((cle) => {
+  return (cles, dire, traits) => cles.map((cle) => {
     const v = c.etat.v[cle];
-    const precision = dire?.(cle);
+    const classe = cle === 'patrouille' || estPetit(c.etat, cle) ? 'chasseur' : v?.classe;
+    const precision = classe === undefined ? dire?.(cle) : <><ClasseCible classe={classe} traits={traits} />{dire?.(cle)}</>;
     return { cle, nom: nomDe(c, cle), src: c.image(cle), camp: v ? campDe(v) : estChasseur(cle) || cle === 'patrouille' ? 'ennemi' : 'neutre', ...(precision === undefined ? {} : { precision }) };
   });
 }
 
 /** The figures of a ship, as they count now. */
-export const chiffresDe = (c: Course, cle: string): { ca: number; armure: number; vitesse: number } => { const v = c.etat.v[cle]!; return { ca: caDe(v), armure: armureDe(v), vitesse: vitesseDe(v) }; };
+export const chiffresDe = (c: Course, cle: string): { ca: number; armure: number; vitesse: number } => { const v = c.etat.v[cle]!; return { ca: caDe(v), armure: armureDe(v), vitesse: v.vitesse }; };
 
 /** A text of the preparation that the GM reads aloud; nothing when there is none. */
 export const Lecture = ({ children }: { children?: string }) => (children ? <ALire>{children}</ALire> : null);

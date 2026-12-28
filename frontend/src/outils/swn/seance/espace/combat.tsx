@@ -9,7 +9,7 @@ import { lancerLibre } from '../../../table/seance/journal/des';
 import { JournalDeSeance } from '../../../table/seance/journal/journal';
 import { estDite } from '../../../table/seance/journal/lecture';
 import { PortraitDe } from '../entites/commun';
-import { NOMS_POSTES, portraitDe } from '../entites/lecture';
+import { NOMS_CLASSES, NOMS_POSTES, portraitDe } from '../entites/lecture';
 import { useMonde } from '../entites/monde';
 import { conclusionsDe, finir, gardeDe, nommer, roundsDe, surCombat, surFil, surNavire, useGestesCombat } from './gestes';
 import {
@@ -44,12 +44,13 @@ function tetesDuCombat({ c, gestes, ouvrir }: Scene): (TeteOrdre | SeparateurOrd
   const tete = (v: string): TeteOrdre => {
     const f = chiffresCombat(c, v);
     const x = c.e.vx[v]!;
+    const n = c.navire(v);
     const fin = ditHors(c, v);
     const nom = nomDe(c, v);
     return {
       cle: v, nom, image: <Image c={c} v={v} />, hors: horsJeu(c, v), ...(x.vue === 'portrait' || x.fixe ? {} : { marque: MARQUES[x.vue] }),
-      ...(f.pv === null ? { phrase: fin ?? (x.duree > 0 ? `Encore ${x.duree} ${x.duree > 1 ? 'tours' : 'tour'}` : 'Installation') }
-        : { chiffre: <CaseTable famille="sante" seule nom={`PV de ${nom}`} valeur={f.pv} etat={f.pv === 0 ? 'zero' : undefined} disabled={!gestes.ouvert} geste="régler" onToucher={() => ouvrir({ genre: 'coque', v })} /> }),
+      ...(f.pv === null || n === null ? { phrase: fin ?? (x.duree > 0 ? `Encore ${x.duree} ${x.duree > 1 ? 'tours' : 'tour'}` : 'Installation') }
+        : { chiffre: <><span className="ts-ordre-ligne ts-esp-classe">{NOMS_CLASSES[n.combat.classe]}</span><CaseTable famille="sante" seule nom={`PV de ${nom}`} valeur={f.pv} etat={f.pv === 0 ? 'zero' : undefined} disabled={!gestes.ouvert} geste="régler" onToucher={() => ouvrir({ genre: 'coque', v })} /></> }),
       ligne: fin ?? (f.ca === null ? undefined : <>CA <b>{f.ca}</b></>),
     };
   };

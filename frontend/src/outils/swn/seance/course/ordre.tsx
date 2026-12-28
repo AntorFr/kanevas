@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 
 import { estChasseur, general, ordreDeJeu, pointsDe } from '../../../../../../src/outils/swn/seance/course-regles';
 import { ToucheTable } from '../../../table/seance/ui';
+import { NOMS_CLASSES } from '../entites/lecture';
 import { ImageVaisseau, chiffresDe } from './commun';
 import { useCourse, type CourseOuverte } from './contexte';
 import { enPoints, nomDe } from './modele';
@@ -31,7 +32,7 @@ export function Ordre() {
         const joue = actions && Object.hasOwn(etat.joues, cle) && cle !== etat.actif;
         const hors = chasseur ? etat.patrouille[cle]!.etat === 'abattu' || etat.patrouille[cle]!.etat === 'desactive' : v!.pv === 0;
         const nom = nomDe(c, cle);
-        const dit = v ? `${nom}, ${v.pv} PV, ${enPoints(pointsDe(v, e))}${cle === etat.actif ? ', à son tour' : joue ? ', a joué' : ''}` : `${nom}${joue ? ', a joué' : ''}`;
+        const dit = v ? `${nom}, ${NOMS_CLASSES[v.classe].toLowerCase()}, ${v.pv} PV, ${enPoints(pointsDe(v, e))}${cle === etat.actif ? ', à son tour' : joue ? ', a joué' : ''}` : `${nom}${joue ? ', a joué' : ''}`;
         return (
           <li key={cle}>
             <ToucheTable forme="libre" className={`ts-crs-tete-ordre${v?.joueurs ? ' ts-crs-nous' : ''}`} choisie={actions ? vu === cle : undefined} nom={dit} disabled={!actions && !v}
@@ -42,6 +43,7 @@ export function Ordre() {
                 {joue && <span className="ts-crs-joue"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>}
               </span>
               <b className="ts-crs-nom">{nom}</b>
+              <small>{NOMS_CLASSES[v?.classe ?? 'chasseur']}</small>
               {v
                 ? <span className="ts-crs-chiffres"><span className="ts-crs-pv"><b>{v.pv}</b> PV</span><small>CA {chiffresDe(c, cle).ca} · {pointsDe(v, e)} pts</small></span>
                 : <small>{etat.patrouille[cle] && `sur ${nomDe(c, etat.patrouille[cle]!.cible)}`}</small>}

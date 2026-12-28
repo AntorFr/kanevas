@@ -3,7 +3,9 @@ import type { DonneesSocle } from '../../../../../../src/outils/table/seance/ele
 import type { EtatFil } from '../../../../../../src/outils/table/seance/types-fil';
 import { inventaireDe, ficheDeSeance, type ContextePj, type EtatPj, type ObjetPj } from '../../../../../../src/outils/swn/seance/pj';
 import { debout, type EtatPnj } from '../../../../../../src/outils/swn/seance/pnj';
-import { postesDe, type EtatVaisseau, type Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
+import { MALUS_PEU_MANIABLE } from '../../../../../../src/outils/swn/seance/espace-regles';
+import type { ClasseVaisseau } from '../../../../../../src/outils/swn/seance/types-combat';
+import { postesDe, type ArmeEnJeu, type EtatVaisseau, type Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
 import type { Fiche } from '../../../../../../src/outils/swn/personnages/types';
 import type { EtatLu, PreparationJouee, SceneJouee } from '../../../table/seance/donnees/port';
 
@@ -175,6 +177,17 @@ export const signe = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 export const des = (formule: string): string => formule.replace(/-/g, '−');
 export const NOMS_ATTRIBUTS: Readonly<Record<string, string>> = { FOR: 'Force', DEX: 'Dextérité', CON: 'Constitution', INT: 'Intelligence', SAG: 'Sagesse', CHA: 'Charisme' };
 export const NOMS_LIEUX = { pret: 'Sur soi', range: 'Dans le sac', bord: 'À bord' } as const;
+/** The class of a hull in words: read, never set at the table. */
+export const NOMS_CLASSES: Readonly<Record<ClasseVaisseau, string>> = { chasseur: 'Chasseur', fregate: 'Frégate', croiseur: 'Croiseur', capital: 'Capital' };
+const QUALITES: Readonly<Record<string, string>> = { flak: 'flak', peu_maniable: 'peu maniable' };
+/** What a weapon has of its own, for a line under its name. */
+export const ditQualites = (a: Pick<ArmeEnJeu, 'traits' | 'perforant'>): string[] =>
+  [...(a.perforant > 0 ? [`perforant ${a.perforant}`] : []), ...a.traits.map((t) => QUALITES[t] ?? t.replace(/_/g, ' '))];
+/** What being a fighter changes to a shot, by the traits of the weapon: what the app counts already, said so that it can be checked. */
+export const contreChasseur = (traits: readonly string[]): string[] => [
+  ...(traits.includes('flak') ? ['Flak\u00a0: deux jets, le meilleur compte'] : []),
+  ...(traits.includes('peu_maniable') ? [`Peu maniable\u00a0: −${-MALUS_PEU_MANIABLE} pour toucher`] : []),
+];
 export const NOMS_POSTES: Readonly<Record<Poste, string>> = { passerelle: 'Passerelle', artillerie: 'Artillerie', ingenierie: 'Ingénierie', comms: 'Comms', capitaine: 'Capitaine' };
 /** What a class gives once per scene, by the code the catalogue marks it with: its key in the state, and what it does. */
 export const CAPACITES: readonly { code: string; cle: string; nom: string; texte: string }[] = [

@@ -25,6 +25,7 @@ const vite = await createServer({
 test.after(() => vite.close());
 const charger = async <T>(chemin: string): Promise<T> => (await vite.ssrLoadModule(chemin)) as T;
 const L = await charger<typeof import('./lecture')>('./lecture.ts');
+const E = await charger<typeof import('../entites/lecture')>('../entites/lecture.ts');
 const G = await charger<typeof import('./gestes')>('./gestes.ts');
 const M = await charger<typeof import('./memoire')>('./memoire.ts');
 const P = await charger<typeof import('./panneaux')>('./panneaux.tsx');
@@ -45,8 +46,8 @@ async function mondeDe(a: AccesSeance): Promise<MondeLu> {
   return { fil: fil.etat, preparation, etats, ctx: CONTEXTE_ESSAI, catalogue: 'pret', pret: true };
 }
 /** A session on the scene of the fight, and what a test does with it. */
-async function partie(scene = 'sillage') {
-  const a = accesEssai(S.paquet, S.bail);
+async function partie(scene = 'sillage', paquet: typeof S.paquet = S.paquet) {
+  const a = accesEssai(paquet, S.bail);
   await a.commander([G.surFil('lancer', { scene, mise_en_place: 'tout' })]);
   const jouer = async (...c: CommandeEnvoyee[]) => (await a.commander(c)).entrees.map((e) => e.entree);
   const c = async (ep = EP): Promise<Combat> => L.combatDe(await mondeDe(a), ep)!;
@@ -59,8 +60,8 @@ async function partie(scene = 'sillage') {
   return { a, jouer, c, journal, refus, monde: () => mondeDe(a) };
 }
 /** The prepared fight, played again and begun: the players' ship first (8 and its bonus), the enemy last. */
-async function combat() {
-  const p = await partie();
+async function combat(paquet?: typeof S.paquet) {
+  const p = await partie('sillage', paquet);
   await p.jouer(G.ouvrirPrepare(EP, 'accrochage'));
   await p.jouer(cmd(EP, 'regler_tour', { vaisseau: COLIBRI, champ: 'initiative', valeur: 9 }), cmd(EP, 'regler_tour', { vaisseau: MANTE, champ: 'initiative', valeur: 3 }));
   await p.jouer(cmd(EP, 'debuter'));
@@ -218,6 +219,24 @@ test('un tir des joueurs : il attend, dit ce qu’il prendrait, se règle dans n
   assert.ok(L.attentesDe(await c()).length <= 1);
 });
 
+test('la classe de coque se lit sous chaque vaisseau, et un chasseur visé dit ce qu’il change au tir', async () => {
+  const { a, jouer, c } = await combat();
+  await jouer(cmd(EP, 'composer', { ajouter: { source: { combat: 'le-butor' }, camp: 'ennemi' } }));
+  const [arme] = L.offresArmes(await c(), COLIBRI).armes;
+  await jouer(G.surNavire(COLIBRI, 'arme_poser', { id: arme!.arme.id, nom: 'Canon jumelé', degats: '2d6', traits: ['flak', 'peu_maniable'] }));
+  assert.deepEqual(L.offresArmes(await c(), COLIBRI).armes.map((x) => [x.arme.nom, x.arme.changee]), [['Canon jumelé', true]], 'une arme de la fiche se change à sa place');
+  await jouer(cmd(EP, 'tirer', { vaisseau: COLIBRI, armes: [arme!.arme.id] }, { pour: DORIAN }));
+  const [t] = L.attentesDe(await c());
+  assert.ok(t!.genre === 'tir');
+  const cibles = L.ciblesDe(await c(), t.tir, COLIBRI);
+  assert.deepEqual(Object.fromEntries(cibles.map((x) => [x.nom, x.classe])), { 'La Mante': 'fregate', 'Le Butor': 'chasseur' });
+  assert.deepEqual(E.contreChasseur(cibles[0]!.traits), ['Flak\u00a0: deux jets, le meilleur compte', 'Peu maniable\u00a0: −4 pour toucher']);
+  assert.deepEqual(E.contreChasseur(['chauffe']), []);
+  assert.equal(L.sousNom(await c(), MANTE), 'Ennemi · Frégate · initiative 3');
+  const html = await rendre(a);
+  for (const x of ['>Chasseur<', '>Frégate<']) assert.ok(html.includes(x), x);
+});
+
 test('un tir visé demande un système, et ne prend que la moitié', async () => {
   const { jouer, c, refus } = await combat();
   const id = L.offresArmes(await c(), COLIBRI).armes[0]!.arme.id;
@@ -305,7 +324,7 @@ test('une action contre un vaisseau : on dit qui avant ou après ; l’égalité
 test('un vaisseau arrive du catalogue, en plusieurs exemplaires, et lance son initiative en entrant', async () => {
   const { a, jouer, c, monde } = await combat();
   const [r] = (await monde()).preparation.reserve.filter((x) => x.genre === 'swn/vaisseau');
-  assert.equal(P.ditNavire(P.departLu(r!)!), 'CA 16 · 12 PV · 3 PC · Canon léger 1d8');
+  assert.equal(P.ditNavire(P.departLu(r!)!), 'Chasseur · CA 16 · 12 PV · 3 PC · Canon léger 1d8');
   const ligne = { ajouter: { source: { combat: r!.source }, camp: 'ennemi' } };
   await jouer(cmd(EP, 'composer', ligne), cmd(EP, 'composer', ligne));
   const c0 = await c();
@@ -380,12 +399,17 @@ test('les chiffres et les armes d’un vaisseau se règlent dans le combat, et r
 });
 
 test('une arme à esquiver : on dit sur qui, le pilote visé lance ; réussi, rien ; raté, les dégâts passent l’armure', async () => {
-  const { a, jouer, c } = await combat();
-  await jouer(G.surNavire(MANTE, 'arme_poser', { nom: 'Torpille', degats: '3d6', perforant: 5, esquive: 9 }), cmd(EP, 'suivant', { depuis_pas: 1 }));
-  const o = L.offresArmes(await c(), MANTE).armes.find((x) => x.arme.nom === 'Torpille')!;
+  // Only an installation has such a weapon: one is added to the prepared fight.
+  const BATTERIE = 'installation.batterie';
+  const installations = [{ cle: 'batterie', nom: 'Batterie du quai', armes: [{ cle: 'torpille', nom: 'Torpille', degats: '3d6', perforant: 5, esquive: 9 }] }];
+  const { a, jouer, c } = await combat({ ...S.paquet, elements: S.paquet.elements.map((e) => (e.cle === 'accrochage' ? { ...e, donnees: { ...e.donnees, installations } } : e)) });
+  await assert.rejects(a.commander([G.surNavire(MANTE, 'arme_poser', { nom: 'Torpille', degats: '3d6', esquive: 9 })]), 'jamais sur un vaisseau');
+  await jouer(cmd(EP, 'regler_tour', { installation: BATTERIE, champ: 'initiative', valeur: 5 }), cmd(EP, 'suivant', { depuis_pas: 1 }));
+  assert.equal((await c()).e.courant, BATTERIE);
+  const o = L.offresArmes(await c(), BATTERIE).armes.find((x) => x.arme.nom === 'Torpille')!;
   assert.deepEqual([o.tir.choix, L.ditQualites(o.arme)], ['adversaire', ['perforant 5', 'esquive à 9']]);
   const viser = async (total: number): Promise<number> => {
-    await jouer(cmd(EP, 'esquive', { vaisseau: MANTE, arme: o.arme.id, cible: COLIBRI }));
+    await jouer(cmd(EP, 'esquive', { installation: BATTERIE, arme: o.arme.id, cible: COLIBRI }));
     const [t] = L.attentesDe(await c()).filter((x) => x.genre === 'tir' || x.genre === 'jet');
     assert.ok(t);
     assert.ok(await rendre(a));
@@ -397,7 +421,6 @@ test('une arme à esquiver : on dit sur qui, le pilote visé lance ; réussi, ri
   const avant = pv(await c(), COLIBRI);
   assert.equal(await viser(12), 0);
   assert.equal(pv(await c(), COLIBRI), avant);
-  await jouer(cmd(EP, 'regler_tour', { vaisseau: MANTE, champ: 'pc', valeur: 6 }));
   const perdu = await viser(4);
   assert.ok(perdu > 0);
   assert.equal(pv(await c(), COLIBRI), avant - perdu);

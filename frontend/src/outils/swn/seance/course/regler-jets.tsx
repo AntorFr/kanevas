@@ -71,7 +71,7 @@ function ReglerTir({ x: { nom, tir, manque } }: { x: Extract<ARegler, { t: 'tir'
 }
 
 /** Who a shot is given to: the most likely one first, each with its AC. An aimed shot asks which weapon, when there are several. */
-export function QuiEstTouche({ tir: nom, remplace, colonnes = 4, onFait }: { tir: string; remplace?: string; colonnes?: number; onFait?: () => void }) {
+export function QuiEstTouche({ tir: nom, remplace, colonnes = 3, onFait }: { tir: string; remplace?: string; colonnes?: number; onFait?: () => void }) {
   const c = useCourse();
   const cibles = useCibles();
   const [arme, setArme] = useState<string | null>(null);
@@ -99,7 +99,7 @@ export function QuiEstTouche({ tir: nom, remplace, colonnes = 4, onFait }: { tir
     <div className="ts-crs-colonne">
       <span className="ts-crs-aide">Total <b>{tir.total ?? '…'}</b> · <b>{tir.brut ?? '…'}</b> dégâts</span>
       <ChoixCible colonnes={colonnes} nom="Qui est touché" onRate={() => jouer({ nom: 'rater', donnees: { tir: nom } })} onChoisir={choisir}
-        cibles={cibles(l.map((x) => x.cle), (k) => { const x = l.find((y) => y.cle === k)!; return x.ca === null ? undefined : `CA ${x.ca}${x.total !== null && x.total !== tir.total ? `, total ${x.total}` : ''}`; }).map((x) => ({ ...x, nom: nomCourt(x.nom), impossible: !c.libre }))} />
+        cibles={cibles(l.map((x) => x.cle), (k) => { const x = l.find((y) => y.cle === k)!; return x.ca === null ? undefined : `CA ${x.ca}${x.total !== null && x.total !== tir.total ? `, total ${x.total}` : ''}`; }, tir.traits).map((x) => ({ ...x, nom: nomCourt(x.nom), impossible: !c.libre }))} />
     </div>
   );
 }

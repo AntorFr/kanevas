@@ -99,8 +99,11 @@ let base = '';
 let browser: Any;
 const erreurs: string[] = [];
 
+/** The example session, where the players' weapon has the two traits that read the class of a target. */
+const CONTRE_CHASSEUR = JSON.parse(JSON.stringify(SEANCE_EXEMPLE.paquet), (cle, x: Any) => (x?.cle === 'canon-jumele' && Array.isArray(x.traits) ? { ...x, traits: ['flak', 'peu_maniable'] } : x)) as typeof SEANCE_EXEMPLE.paquet;
+
 /** The race of the example session on the reference tablet: 1366 × 1024, a finger for a pointer. */
-async function page(): Promise<Any> {
+async function page(paquet = SEANCE_EXEMPLE.paquet): Promise<Any> {
   const contexte = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, colorScheme: 'light' });
   const p = await contexte.newPage();
   await p.route('**/api/**', (r: Any) => {
@@ -112,7 +115,7 @@ async function page(): Promise<Any> {
     });
   });
   await p.route('**/essai-media/*', (r: Any) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(r.request().url().split('/').at(-1)!) }));
-  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
+  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
   await p.goto(`${base}${JEU}?onglet=course`);
   await p.waitForSelector('.ts-crs');
@@ -223,7 +226,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
   });
 
   test('un tour : on tire, on règle le tir au journal, une crise à la place du coup, on règle un vaisseau', async () => {
-    const p = await page();
+    const p = await page(CONTRE_CHASSEUR);
     await ouvrir(p);
     await jouer(p, 'initiative', { concurrent: 'colibri', de: 8 });
     await jouer(p, 'partir');
@@ -249,6 +252,10 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await p.waitForSelector('role=group[name="Qui est touché"]');
     await verifier(p);
     await capturer(p, 'qui-est-touche');
+    const visee = (nom: RegExp) => p.getByRole('group', { name: 'Qui est touché' }).getByRole('button', { name: nom }).innerText();
+    assert.match(await visee(/Butor/), /Chasseur\s+Flak\s: deux jets, le meilleur compte\s+Peu maniable\s: −4 pour toucher/);
+    assert.match(await visee(/Mante/), /Frégate/);
+    assert.doesNotMatch(await visee(/Mante/), /Flak|Peu maniable/, 'rien ne change contre une frégate');
     await p.getByRole('group', { name: 'Qui est touché' }).getByRole('button', { name: /Mante/ }).click();
     await attendre(p, (e) => Object.keys(e.coups).length === 1);
     await touche(p, 'Une crise à la place').click();
@@ -258,6 +265,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await touche(p, 'Changer').click();
     await p.waitForSelector('[role=dialog]');
     await verifier(p);
+    await capturer(p, 'cible-chasseur');
     await p.getByRole('dialog').getByRole('button', { name: /Butor/ }).click();
     await attendre(p, (e) => e.v.mante.pv === e.v.mante.pv_max && e.v.butor.pv < e.v.butor.pv_max);
     await p.locator('.ts-crs-tete-ordre').filter({ hasText: 'Le Héron' }).click();

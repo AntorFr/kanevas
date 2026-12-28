@@ -1,7 +1,6 @@
 // The example session with the rules of the space fight, played for real by the engine of the page: for the tests of this folder
 // alone, never imported by a screen. The skills the posts roll are added to the INVENTED catalogue of `entites/essai-entites.ts`.
 import type { Bail, Paquet } from '../../../../../../src/outils/table/seance/paquet';
-import type { ModuleSeance } from '../../../../../../src/outils/table/seance/contrat';
 import { genreEngagement } from '../../../../../../src/outils/swn/seance/elements-espace';
 import { espace } from '../../../../../../src/outils/swn/seance/espace';
 import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
@@ -35,10 +34,10 @@ export function paquetEssai(depart: Paquet): Paquet {
   return { ...paquet, contributions: { ...paquet.contributions, 'swn/seance': { ...outil, ...CONTEXTE_ESSAI } } };
 }
 
-/** The entities and the space fight, with their pure rules, as the page registers them. */
+/** The pure rules of the game system as the page registers them (`reglesSwn`: the space fight comes with the entities), and the genre of element a fight is born of. */
 export const OUTIL_ESSAI: OutilSeance = {
   ...ENTITES, modules: { 'swn/espace': { phrases: espace.dire } },
-  regles: async () => { const base = await ENTITES.regles!(); return { ...base, modules: () => [...base.modules(), espace as unknown as ModuleSeance], genresElement: [genreEngagement] }; },
+  regles: async () => { const base = await ENTITES.regles!(); return { ...base, genresElement: [genreEngagement] }; },
 };
 
 /** The access of the GM on that package, played by the page, and what the players' screen is given of it. */

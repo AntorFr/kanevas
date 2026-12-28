@@ -1,7 +1,7 @@
 import { SlidersHorizontal, Zap } from 'lucide-react';
 
 import { derriere, estChasseur, pcDepart, routeDe } from '../../../../../../src/outils/swn/seance/course-regles';
-import { NOMS_POSTES } from '../entites/lecture';
+import { NOMS_CLASSES, NOMS_POSTES } from '../entites/lecture';
 import { ActionPoste, ActionsPostes, BlocTable, CaseTable, Etiquette, Etiquettes, PastilleTable, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { ImageVaisseau, chiffresDe } from './commun';
 import { useCourse } from './contexte';
@@ -98,7 +98,7 @@ function Vaisseau({ cle }: { cle: string }) {
       <div className="ts-crs-fiche">
         <span className="ts-crs-grande"><ImageVaisseau cle={cle} /></span>
         <div className="ts-crs-qui">
-          <h2>{v.nom}{etat.actif === cle ? <PastilleTable sens="accent">À son tour</PastilleTable> : <PastilleTable>{Object.hasOwn(etat.joues, cle) ? 'A joué' : 'Attend son tour'}</PastilleTable>}</h2>
+          <h2>{v.nom}<span className="ts-petit">{NOMS_CLASSES[v.classe]}</span>{etat.actif === cle ? <PastilleTable sens="accent">À son tour</PastilleTable> : <PastilleTable>{Object.hasOwn(etat.joues, cle) ? 'A joué' : 'Attend son tour'}</PastilleTable>}</h2>
           <div className="ts-crs-cases">
             <CaseTable famille="sante" nom="PV" valeur={v.pv} secondaire={`sur ${v.pv_max}`} />
             <CaseTable famille="combat" nom="CA" valeur={ca} />

@@ -120,6 +120,20 @@
 .ts-ent-credits { display: flex; align-items: center; gap: var(--e-3); margin-top: var(--e-3); padding-top: 10px; border-top: 1px solid var(--trait); }
 .ts-ent-credits > :where(b) { font-weight: 600; }
 .ts-ent-panneau { display: grid; gap: var(--e-3); }
+.ts-ent-classe { display: grid; justify-items: center; gap: 3px; margin-bottom: 3px; line-height: 1.25; }
+.ts-ent-classe > :where(b) { color: var(--encre); font-size: var(--t-14); font-weight: 600; }
+
+/* ---- The figures and the weapons of a ship, changed at the table ---- */
+.ts-ent-a-regler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-3) var(--e-2); }
+.ts-ent-a-regler > :where(.ts-ent-reglee) { flex-direction: column; align-items: flex-start; gap: 4px; }
+.ts-ent-champs { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 10px; }
+.ts-ent-lignes { margin: 0; padding: 0; list-style: none; }
+.ts-ent-lignes > :where(li) { display: flex; align-items: center; gap: var(--e-3); min-height: 64px; border-top: 1px solid var(--trait); }
+.ts-ent-lignes > :where(li):first-child { border-top: 0; }
+.ts-ent-lignes > :where(li) > :where(span:first-child) { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.ts-ent-lignes :where(b) { font: 500 var(--t-18)/1.2 var(--police-titre); }
+.ts-ent-lignes :where(small) { color: var(--encre-2); font-size: var(--t-14); line-height: 1.35; }
+.ts-ent-touches { display: flex; flex-wrap: wrap; gap: var(--ecart-h) var(--ecart-l); align-items: center; }
 .ts-ent-ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); }
 .ts-ent-objets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ecart-h); }
 
