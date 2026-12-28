@@ -17,10 +17,12 @@ const { RacineTable, ToucheTable, PanneauTable, QuestionTable, FAMILLES_TABLE } 
 const { Planche, PARTIES } = (await vite.ssrLoadModule('./planche.tsx')) as Any;
 test.after(() => vite.close());
 
-const lire = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const css = lire('./ui.css');
+const sansCommentaires = (texte: string) => texte.replace(/\/\*[\s\S]*?\*\//g, '');
+const css = sansCommentaires(readFileSync(new URL('./ui.css', import.meta.url), 'utf8'));
+const palette = sansCommentaires(readFileSync(new URL('./palette.css', import.meta.url), 'utf8'));
+const tokens = sansCommentaires(readFileSync(new URL('../../../../ui/tokens.css', import.meta.url), 'utf8'));
 const jetons: Record<string, string> = {};
-for (const texte of [lire('../../../../ui/tokens.css').split(':root[data-theme')[0]!, lire('./palette.css').split('.ts-fam-attr {')[0]!])
+for (const texte of [tokens.split(':root[data-theme')[0]!, palette.split('.ts-fam-attr {')[0]!])
   for (const m of texte.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)) jetons[m[1]!] = m[2]!.trim();
 const px = (v: string): number => {
   const m = v.trim().match(/^var\(--([a-z0-9-]+)\)$/);
@@ -106,7 +108,7 @@ test('ToucheTable : le texte reste à 5 px du bord, la deuxième ligne agrandit 
 test('racine : la palette est sur la classe, le thème y est sombre, une classe de plus s’ajoute', () => {
   assert.equal(rendre(h(RacineTable, { className: 'coquille' }, 'x')), '<div class="ts-racine coquille">x</div>');
   assert.match(css, /\.ts-racine \{[^}]*color-scheme: dark/);
-  assert.doesNotMatch(css + lire('./palette.css'), /:root|\bbody\b|\bhtml\b/);
+  assert.doesNotMatch(css + palette, /:root|\bbody\b|\bhtml\b/);
 });
 
 test('PanneauTable : sur le centre seulement, nommé par son titre, jamais plus large que le centre ; il laisse la colonne de droite (pas modal)', () => {

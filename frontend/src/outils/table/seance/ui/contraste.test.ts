@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const sansCommentaires = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const palette = sansCommentaires('./palette.css');
-const tokens = sansCommentaires('../../../../ui/tokens.css');
+const sansCommentaires = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const palette = sansCommentaires(readFileSync(new URL('./palette.css', import.meta.url), 'utf8'));
+const tokens = sansCommentaires(readFileSync(new URL('../../../../ui/tokens.css', import.meta.url), 'utf8'));
 
 type Jetons = Record<string, string>;
 /** The custom properties of the rules whose selector is exactly `selecteur`. */
