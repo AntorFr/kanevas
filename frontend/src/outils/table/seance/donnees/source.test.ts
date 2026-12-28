@@ -90,6 +90,13 @@ test('le dossier des données porte l’accès et le contrat du pont, et l’acc
   assert.deepEqual(imports.filter((m) => m[1] === undefined).length, 0, '`port.ts` has an import that is not a type');
 });
 
+test('le moteur de la page n’a pas sa copie des règles d’autour du noyau : le statut, ses refus, les noms d’un journal', () => {
+  // The server and the page play the same session: these rules are written once, in `src/outils/table/seance/autour.ts`.
+  const moteur = readFileSync(`${SOCLE}/donnees/moteur.ts`, 'utf8');
+  assert.doesNotMatch(moteur, /(?:function|const) (?:aPlat|statutDuJournal|refusDuStatut|refusDuLot|nomsDuJournal|nomsCites)\b/);
+  assert.match(moteur, /seance\/autour/);
+});
+
 test('le détecteur échoue sur chaque interdit, et laisse passer ce qui n’en est pas un', () => {
   const fautifs: [string, string][] = [
     ["import { lire } from '../../../api';", 'the client of the API'],
