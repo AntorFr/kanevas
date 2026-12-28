@@ -7,7 +7,7 @@ versions et les Releases ; le plan et le différé dans le magasin.
 
 - **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0068) et
   frontend React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
-- **Doc au régime des docs** : `ARCHITECTURE.md` est la carte (vue d'ensemble, modules, quatorze sous-systèmes, invariants
+- **Doc au régime des docs** : `ARCHITECTURE.md` est la carte (modules, quatorze sous-systèmes, invariants
   transverses) ; chaque sous-système a sa page `docs/systemes/<nom>.md` et ses sous-pages, ses ADR sont dans `docs/adr/`
   (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de
   leur sous-système (`socle`, `fiches`, `aventures`, `mediatheque`, `cartes`, `assistant`, `api`, `outils`, `systemes-jeu`,
@@ -19,7 +19,7 @@ versions et les Releases ; le plan et le différé dans le magasin.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc : `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
+  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc : `docs/systemes/socle/navigation.md` .
 - **Epics sur leur branche, doc à l'ancienne** : `kanevas-personnages`, `kanevas-factions` ; leur rattrapage de `main` range leur
   texte selon la correspondance publiée dans la discussion de `kanevas-docs-regime`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min (`delai:` de `.sdlc.yaml` : 180 min) ; un jeu coupé par
@@ -38,7 +38,7 @@ versions et les Releases ; le plan et le différé dans le magasin.
 
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
 - Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
-- Barre haute documents à la souris, entre 761 et 900 px : le titre d'une fiche passe sous les boutons (déjà avant cette navigation).
+- À la souris entre 761 et 900 px, le titre d'une fiche passe sous les boutons de la barre haute.
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
   de lecture du source échoue sur tout autre.
@@ -56,7 +56,7 @@ versions et les Releases ; le plan et le différé dans le magasin.
 - **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; aucun chiffre de lune ou
   d'anneau en double dans le GLSL, tout vient des constantes de `vue-3d.ts` : changer une constante, c'est refaire la planche
   (`scripts/planche-vue3d.mjs`), un test les garde.
-  Les lunes ne sont plus plafonnées à quatre (`LUNES_MAX` = 24, cartes en deux tableaux de textures, AD-vue3d-lunes-1) : un test
+  `LUNES_MAX` = 24 (cartes en deux tableaux de textures, AD-vue3d-lunes-1) : un test
   compte les uniformes du shader (224 vecteurs garantis), à surveiller si on relève `LUNES_MAX`.
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` travaille sur les unités UTF-16.
 - **Migrations** : un numéro se prend à la fusion de sa tranche (AD-51) ; `rm -rf dist` après un renumérotage.
