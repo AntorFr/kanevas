@@ -21,8 +21,11 @@ let w: Monde;
 before(async () => { w = await mondeTable(); await w.ouvrir(); await w.jouer({ sorte: 'table/fil:lancer', donnees: { scene: 'quai', mise_en_place: 'tout' } }); });
 after(() => w.app.close());
 
+/** The routes of the screens alone: to be told at once, and to play. */
+const ECRANS = ['GET /seances/:cle/flux', 'POST /seances/:cle/commandes'];
+
 /** Every route the token door lays, with an address that answers the GM. */
-const adresses = () => ROUTES_SEANCE.filter((r) => !PAS_ENCORE.includes(`${r.methode} ${r.chemin}`) && !r.chemin.endsWith('/flux')).map((r) => [r.methode, r.chemin
+const adresses = () => ROUTES_SEANCE.filter((r) => ![...PAS_ENCORE, ...ECRANS].includes(`${r.methode} ${r.chemin}`)).map((r) => [r.methode, r.chemin
   .replace(':cle', r.chemin.startsWith('/artefacts') ? 'tableau-de-course' : SEANCE).replace(':fiche', encodeURIComponent(w.balise.cle))
   .replace(':participant', 'pj.ilse-varn').replace(':element', 'ronde').replace(':journal', '1').replace(':jeton', 'x')] as const);
 
@@ -38,6 +41,24 @@ test('un jeton de lecture lit tout ce que lit le MJ, et est refusé sur chaque �
   }
   assert.ok(ecritures >= 12);
   assert.equal(w.db.prepare('SELECT total_changes()').pluck().get(), avant);
+});
+
+test('un jeton d’écriture prépare et ne joue pas : l’adresse des commandes n’existe pas pour lui, et rien n’est joué', async () => {
+  const appel = w.portes.jeton;
+  const etat = () => JSON.stringify(['seance_entrees', 'seance_etats', 'seance_seances'].map((t) => w.db.prepare(`SELECT * FROM ${t}`).all()));
+  const avant = etat();
+  const inconnue = (await appel('POST', '/adresse-que-personne-ne-pose', {})).body;
+  const lot = w.lot({ sorte: 'table/fil:noter', donnees: { texte: 'Jouée par un script.' } });
+  for (const [niveau, corps] of [['ecriture', lot], ['ecriture', {}], ['lecture', lot]] as const) {
+    const r = await w.jeton('antor', niveau)('POST', `${S}/commandes`, corps);
+    assert.deepEqual([r.statusCode, r.body], [404, inconnue], niveau);
+  }
+  assert.equal(etat(), avant);
+  // The same batch from the screen of the same GM is played.
+  assert.equal((await w.portes.session('POST', `${S}/commandes`, lot)).statusCode, 200);
+  // What it may do: prepare, on the very session that is open.
+  const titre = { titre: 'La balise muette, suite', version_lue: (JSON.parse((await appel('GET', S)).body) as { version: number }).version };
+  assert.equal((await appel('PUT', S, titre)).statusCode, 200);
 });
 
 test('sans jeton ou avec un jeton sans l’outil : 401 ; sur un autre univers : introuvable ; à chaque adresse', async () => {

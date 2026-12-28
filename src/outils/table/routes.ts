@@ -70,7 +70,8 @@ type Requete = FastifyRequest;
  *
  * - What a reader may not see does not exist for them: `introuvable` is the answer of an address nobody laid.
  * - The commands are open to a GM outside player mode only. The service knows how to judge a player (§ 10.3); the door is not
- *   open to them yet.
+ *   open to them yet. They are laid on the session door ALONE: a token prepares a session, it never plays one. What the app
+ *   plays without the server comes back by the upload, under its lease.
  * - Every write says that the session may have changed, once it is written (`signaler`): the stream then decides who is told.
  */
 export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
@@ -151,7 +152,7 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
   lire('/artefacts', (request) => listerArtefacts(db, ...de(request)));
   ecrire('DELETE', '/artefacts/:cle', (request) => retirerArtefact(db, ...de(request), cle(request)), { seance: false });
 
-  // ---- The play: what a page opens with, the states, the journal, the commands.
+  // ---- The play: what a page opens with, the states, the journal.
 
   lire('/seances/:cle/jeu', (request) => lireJeu(db, ...de(request), cle(request)));
   lire('/seances/:cle/etats', (request) => {
@@ -173,11 +174,6 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
     return reglerAnnexe(db, moteurSeance, acteur, universId, cle(request), entier(p(request, 'journal')), lireCorps(schemaJournalRegler, request.body).regle);
   });
   lire('/orphelins', (request) => listerOrphelins(db, ...de(request)));
-  ecrire('POST', '/seances/:cle/commandes', (request) => {
-    const [acteur, universId] = de(request);
-    exigerPreparation(db, acteur, universId);
-    return jouer(db, moteurSeance, acteur, universId, cle(request), request.body, { porte: porte.jeton ? 'jeton' : 'ecran' });
-  });
 
   // ---- What the table sees.
 
@@ -195,8 +191,13 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
   // The package, the lease, the freshness and the upload: on both doors, the app takes a session away by token.
   enregistrerHorsLigne(app, porte, { moteur: moteurSeance, signaler });
 
-  // The stream is a matter of the screens (as AD-battlemap-api-6): a script reads `…/versions`.
+  // What follows is a matter of the screens: to play, and to be told at once (as AD-battlemap-api-6; a script reads `…/versions`).
   if (porte.jeton) return;
+  ecrire('POST', '/seances/:cle/commandes', (request) => {
+    const [acteur, universId] = de(request);
+    exigerPreparation(db, acteur, universId);
+    return jouer(db, moteurSeance, acteur, universId, cle(request), request.body, { porte: 'ecran' });
+  });
   // Before the server waits for its connections to end (`onClose` comes after that wait): an open stream would hold the stop.
   app.addHook('preClose', async () => fermerFluxSeances());
   poser('GET', '/seances/:cle/flux', (request, reply) => {
