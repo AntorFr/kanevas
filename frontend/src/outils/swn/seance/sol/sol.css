@@ -91,6 +91,8 @@
 .ts-sol-tir :where(small) { display: block; }
 .ts-sol-tir :where(small) > :where(b) { color: var(--encre); }
 .ts-sol-tir > :where(.ts-sol-tir-touches) { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ecart-h); }
+.ts-sol-reponse { display: grid; gap: var(--ecart-h); }
+.ts-sol-reponse > :where(.ts-encadre) + :where(.ts-sol-ligne) { border-top: 0; padding-top: 0; }
 .ts-sol-paire { display: inline-flex; flex-wrap: wrap; gap: var(--ecart-h); }
 
 /* ---- The panels ---- */

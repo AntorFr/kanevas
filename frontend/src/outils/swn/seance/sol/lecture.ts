@@ -7,7 +7,7 @@ import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import { MOTIF_DES_PROFIL } from '../../../../../../src/outils/swn/seance/types-profil';
 import { debout, empechement, membresDe, profilEnJeu, type EtatPnj } from '../../../../../../src/outils/swn/seance/pnj';
 import {
-  CLE_SOL, estPj, ordreDe, peutJouer, pnjEnCombat, quiSuit, reglementApresReaction, seuilDeMoral, sol, tousDansLOrdre, type ContexteSol, type EtatSol, type Tir,
+  CLE_SOL, defenseUtilisee, defensesDe, estPj, ordreDe, peutJouer, pnjEnCombat, quiSuit, reglementApresReaction, sol, tousDansLOrdre, type ContexteSol, type Defense, type EtatSol, type Tir,
 } from '../../../../../../src/outils/swn/seance/sol';
 import type { VueParticipant } from '../../../../../../src/outils/table/seance/entree';
 import type { Jet } from '../../../../../../src/outils/table/seance/entree';
@@ -219,22 +219,24 @@ export function tirsARegler(etat: EtatSol): { cle: string; de: string; nom: stri
   return [...groupes.values()].sort((a, b) => b.round - a.round);
 }
 
-/**
- * The proposals of the module, read of the state. A catalogue that does not say everything hides them, it never breaks the screen.
- * The module notes a loss written by hand as the turn passes: until then the same reminder is made here, so that it comes with the loss.
- */
+/** The proposals of the module, read of the state. A catalogue that does not say everything hides them, it never breaks the screen. */
 export function propositionsDe(l: LectureSol, episode: string): Proposition[] {
-  let proposees: Proposition[];
-  try { proposees = sol.propositions!(l, espaceDe(episode)); } catch { return []; }
-  const etat = l.etat<EtatSol>(espaceDe(episode));
-  if (etat?.phase !== 'cours') return proposees;
-  const pertes = tousDansLOrdre(l, etat).flatMap((qui): Proposition[] => {
-    const e = pnjEnCombat(l, qui);
-    const seuil = e ? seuilDeMoral(e) : 0;
-    if (seuil <= (etat.moral[qui]?.seuil ?? 0) || proposees.some((p) => p.cle === `moral.${qui}`)) return [];
-    return [{ cle: `moral.${qui}`, dit: { modele: 'swn.sol.propose_moral', donnees: { qui, seuil } }, commande: { sorte: `${CLE_SOL}:test`, forme: 1, espace: espaceDe(episode), donnees: { qui, genre: 'moral' } } }];
-  });
-  return [...proposees, ...pertes];
+  try { return sol.propositions!(l, espaceDe(episode)); } catch { return []; }
+}
+/** What a character may answer a blow with, all of one blow together: declining says no to all of them. */
+export interface ReponseOfferte { cle: string; nom: string; effet: Defense['effet']; prix: string; absorbe: number | string | null; commande: CommandeEnvoyee }
+export function reponsesDe(etat: EtatSol, proposees: readonly Proposition[]): { tir: string; reglement: string; qui: string; de: string; degats: number; offertes: ReponseOfferte[] }[] {
+  const coups = new Map<string, ReturnType<typeof reponsesDe>[number]>();
+  for (const { commande, dit } of proposees) {
+    const { tir, reglement, reaction } = commande.donnees as { tir: string; reglement: string; reaction: string };
+    const t = commande.sorte === `${CLE_SOL}:reaction` ? etat.tirs[tir] : undefined;
+    if (!t?.regle?.sur) continue;
+    const { nom, effet, prix, absorbe } = dit.donnees as unknown as Pick<ReponseOfferte, 'nom' | 'effet' | 'prix'> & { absorbe?: number | string };
+    const x = coups.get(tir) ?? { tir, reglement, qui: t.regle.sur, de: t.de, degats: t.regle.degats, offertes: [] };
+    x.offertes.push({ cle: reaction, nom, effet, prix, absorbe: absorbe ?? null, commande });
+    coups.set(tir, x);
+  }
+  return [...coups.values()];
 }
 
 /** The line that settled a shot under that name: what « Changer » takes the place of. */
@@ -328,10 +330,22 @@ export function cleLibre(nom: string, prises: readonly string[]): string {
 /** The grenades a character has at hand. */
 export const grenadesDuPj = (m: Monde, etat: EtatPj): { ligne: string; nom: string; qte: number; degats: string | null }[] =>
   inventaire(etat, m.ctx).pret.flatMap((o) => { const g = o.qte < 1 ? null : grenadeDuCatalogue(m, o.id); return g ? [{ ligne: o.ligne, nom: o.nom, qte: o.qte, ...g }] : []; });
-/** What the class of a character gives once per scene, and whether it was used in this one. */
+const EN_DEFENSE = { relance: () => 'Touché ? Le tir se relance.', annule: () => 'Touché ? Le coup est annulé.', absorbe: (n: Defense['absorbe']) => `Touché ? ${n} de dégâts en moins.` };
+/**
+ * What a character may do once per scene, and whether it was done in this one: what their class gives, then what answers a blow.
+ * Two abilities that share one use are one line.
+ */
 export function capacitesDuPj(m: Monde, etat: EtatPj, fiche: { classe?: { codes?: object | null } | null; partielles?: unknown }): { cle: string; nom: string; texte: string; utilisee: boolean }[] {
   const codes = [fiche.classe, ...((fiche.partielles ?? []) as (typeof fiche.classe)[])].flatMap((c) => Object.keys(c?.codes ?? {}));
-  return CAPACITES.filter((c) => codes.includes(c.code)).map(({ cle, nom, texte }) => ({ cle, nom, texte, utilisee: etat.usages[cle] !== undefined && etat.usages[cle]!.scene === m.fil.scene }));
+  const out = CAPACITES.filter((c) => codes.includes(c.code)).map(({ cle, nom, texte }) => ({ cle, nom, texte }));
+  for (const d of m.ctx ? defensesDe(etat, m.ctx) : []) {
+    const cle = d.cout.usage;
+    if (cle === undefined) continue;
+    const texte = EN_DEFENSE[d.effet](d.absorbe);
+    const la = out.find((c) => c.cle === cle);
+    if (la) la.texte += ` ${texte}`; else out.push({ cle, nom: d.nom, texte });
+  }
+  return out.map((c) => ({ ...c, utilisee: defenseUtilisee(etat, { cout: { usage: c.cle } }, m.fil.scene) }));
 }
 
 type Quantite = string | { des: string; par: string } | null | undefined;

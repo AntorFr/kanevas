@@ -15,7 +15,7 @@ import { createServer, type ViteDevServer } from 'vite';
 
 import { SEANCE_EXEMPLE } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
 import { CLE_SEANCE_EXEMPLE, UNIVERS_EXEMPLE } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
-import { CONTEXTE_ESSAI } from '../entites/essai-entites';
+import { CONTEXTE_REPONSE } from './essai-sol';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -63,11 +63,11 @@ import { FournisseurSeanceTenue, tenirSeance } from '/src/outils/table/seance/do
 import { VueJoueurs } from '/src/outils/table/seance/joueurs/vue-joueurs.tsx';
 import { RacineTable } from '/src/outils/table/seance/ui/index.ts';
 import { SWN_SEANCE } from '/src/outils/swn/seance/registre.ts';
-import { hasardSeme, jouerSol } from '/src/outils/swn/seance/sol/essai-sol.ts';
+import { CONTEXTE_REPONSE, avecContexte, hasardSeme, jouerSol } from '/src/outils/swn/seance/sol/essai-sol.ts';
 
 const adresse = (ref) => '/essai-media/' + ref;
 const { paquet, bail, univers } = window.__essai;
-const { acces, depot } = jouerSol(paquet, bail, { univers, adresseMedia: adresse, hasard: hasardSeme(7) });
+const { acces, depot } = jouerSol(paquet, bail, { univers, adresseMedia: adresse, hasard: hasardSeme(7), retoucher: avecContexte(CONTEXTE_REPONSE) });
 await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 'relais', mise_en_place: 'tout' } }]);
 window.__acces = acces;
 const tenue = tenirSeance(() => acces);
@@ -117,7 +117,7 @@ async function ouvrir(chemin: string, attendre: string, avant: Record<string, un
     const url = r.request().url();
     return r.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify(url.includes('/personnages/catalogue') ? CONTEXTE_ESSAI.personnages.catalogue
+      body: JSON.stringify(url.includes('/personnages/catalogue') ? CONTEXTE_REPONSE.personnages.catalogue
         : url.includes('nature=profils') ? { elements: [{ cle: 'gardes-du-relais', nom: 'Gardes du relais', resume: 'Miliciens du relais' }, { cle: 'rhea-maddox', nom: 'Rhea Maddox' }], suivant: null }
         : url.includes('/api/moi') ? { username: 'antor', groups: [], limites: { contenuSection: 1 } } : [{ id: UNIVERS_EXEMPLE, cle: 'essai', nom: 'Univers d’essai', description: '', role: 'mj' }]),
     });
@@ -275,6 +275,74 @@ describe('Les combats au sol dans la vraie coquille, joués par la page (DOM ré
     await p.waitForSelector('text=Revenir à Gardes du relais');
     assert.equal((await etat(p)).courant, GARDES);
     await verifier(p);
+    await fermerPage(p);
+  });
+
+  /** One shot of the squad that the GM gave to someone, for six. */
+  const toucher = async (p: Any, qui: string): Promise<string> => {
+    await commander(p, sol('attaquer', { de: GARDES, membres: ['m1'], arme: 'fusil' }));
+    const s = await jusqua(p, E, 'Object.values(s.tirs).some((t) => t.regle === null)');
+    const tir = Object.entries(s.tirs as Record<string, { regle: unknown }>).find(([, t]) => t.regle === null)![0];
+    await commander(p, sol('regler', { tir, sur: { qui }, degats: 6 }));
+    return tir;
+  };
+
+  test('un coup reçu : ce qui peut l’absorber ou l’annuler est proposé, rien ne se joue sans une touche, et tout s’annule', async () => {
+    const p = await combat('.ts-sol-carte', [...EN_COURS, sol('donner_la_main', { a: GARDES })]);
+    await toucher(p, 'pj.mina-ostrow');
+    await touche(p, 'Relancer le tir : Écho').waitFor();
+    assert.equal(await touche(p, /^Absorber : Nappe de calme/).count(), 1);
+    await verifier(p);
+    await capturer(p, 'reponse-choix');
+    await touche(p, 'Ne pas répondre : Mina Ostrow').click();
+    await p.waitForFunction("!document.querySelector('.ts-sol-reponse')");
+    const D = 'entite:pj.dorian-hale';
+    const avant = (await etat(p, D)).jeu.pv_actuels;
+    await toucher(p, 'pj.dorian-hale');
+    await touche(p, 'Annuler le coup : Bonne étoile').waitFor();
+    assert.deepEqual([(await etat(p, D)).jeu.pv_actuels, (await etat(p, D)).usages], [avant - 6, {}], 'offered, not played');
+    await verifier(p);
+    await capturer(p, 'reponse-annuler');
+    await touche(p, 'Annuler le coup : Bonne étoile').click();
+    await jusqua(p, D, "s.usages['rate-touche']");
+    await touche(p, 'Appliquer la réponse').waitFor();
+    await verifier(p);
+    await capturer(p, 'reponse-appliquer');
+    await touche(p, 'Appliquer la réponse').click();
+    await jusqua(p, D, `s.jeu.pv_actuels === ${avant}`);
+    await touche(p, /^Dorian Hale/).first().click();
+    await touche(p, /^Toucher quand même, .* utilisée/).waitFor();
+    await touche(p, /^Toucher quand même/).scrollIntoViewIfNeeded();
+    await verifier(p);
+    await capturer(p, 'reponse-carte');
+    await fermerPage(p);
+  });
+
+  test('le moral : proposé à la première perte puis à la moitié, jamais lancé d’office, et sa touche est toujours là', async () => {
+    const p = await combat('.ts-sol-carte', [...EN_COURS, sol('donner_la_main', { a: GARDES })]);
+    const G = `entite:${GARDES}`;
+    const perdre = (membre: string) => commander(p, { sorte: 'swn/pnj:pv', forme: 1, espace: G, donnees: { membre, delta: -20 } });
+    const rappel = (dit: string) => p.locator('.ts-encadre', { hasText: dit });
+    await p.locator('.ts-sol-tests').getByRole('button', { name: /^Moral/ }).click();
+    await p.waitForFunction("document.querySelector('.ts-sol-journal').textContent.includes('Gardes du relais, moral')");
+    assert.deepEqual((await etat(p)).moral, {}, 'asked for before any loss, it uses no reminder up');
+    await perdre('m1');
+    await rappel('première perte').waitFor();
+    await verifier(p);
+    await capturer(p, 'moral-premiere-perte');
+    await rappel('première perte').getByRole('button').click();
+    await rappel('première perte').waitFor({ state: 'detached' });
+    await perdre('m2');
+    await rappel('la moitié est à terre').waitFor();
+    assert.ok(Object.values((await etat(p, G)).membres as Record<string, { fuite: boolean }>).every((m) => !m.fuite), 'nobody runs alone');
+    await verifier(p);
+    await capturer(p, 'moral-moitie');
+    await p.locator('.ts-sol-carte').getByRole('button', { name: /^Réglages/ }).click();
+    await touche(p, 'Ses chiffres et ses armes').click();
+    await p.locator('.ts-sol-fiche').getByRole('button', { name: /^Moral/ }).click();
+    await jusqua(p, E, `s.moral['${GARDES}'].teste && s.moral['${GARDES}'].seuil === 2`);
+    await verifier(p);
+    await capturer(p, 'moral-fiche');
     await fermerPage(p);
   });
 
