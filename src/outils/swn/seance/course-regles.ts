@@ -187,6 +187,11 @@ export const schemaCoupCourse = z.strictObject({
 /** A blow. */
 export type CoupCourse = z.infer<typeof schemaCoupCourse>;
 
+/** What the players' screen shows of a race: the stage (at the end, the podium), or the results (at the end, the ranking). */
+export const VOIR_COURSE = ['etape', 'resultats'] as const;
+/** What the players' screen shows of a race. */
+export type VoirCourse = (typeof VOIR_COURSE)[number];
+
 /** The state of a race, shape 1. */
 export const schemaEtatCourse = z.strictObject({
   /** The key of its element; `null`: improvised, with no stage to run. */
@@ -209,6 +214,8 @@ export const schemaEtatCourse = z.strictObject({
   jets: z.record(nomTire, schemaJetCourse),
   tirs: z.record(nomTire, schemaTirCourse),
   coups: z.record(nomTire, schemaCoupCourse),
+  /** What the GM chose for the players' screen at this stage; absent, it follows the race (`montreDe`). */
+  voir: z.enum(VOIR_COURSE).optional(),
 });
 /** The state of a race. */
 export type EtatCourse = z.infer<typeof schemaEtatCourse>;
@@ -234,6 +241,10 @@ export function courseDe(l: LectureCourse, cle: string | null): ElementCourse | 
   lus.set(e.donnees, lu.data);
   return lu.data;
 }
+/** Whether there are results to show: an arrival, or the end. */
+export const aDesResultats = ({ phase }: Pick<EtatCourse, 'phase'>): boolean => phase === 'classement' || phase === 'fin';
+/** What the players' screen shows now: what the GM chose, else the arrival as soon as there is one, and the podium at the end. */
+export const montreDe = (etat: Pick<EtatCourse, 'phase' | 'voir'>): VoirCourse => (aDesResultats(etat) ? etat.voir ?? (etat.phase === 'fin' ? 'etape' : 'resultats') : 'etape');
 /** A stage by its number, from 1. */
 export const etapeDe = (d: ElementCourse | null, n: number): Etape | null => d?.etapes[n - 1] ?? null;
 
