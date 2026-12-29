@@ -97,7 +97,8 @@ interface BaseOutil {
   cle: string;
   libelle: string;
   description: string;
-  portee: 'tous' | { noms: string[] };
+  /** Where the tool applies (AD-sans-systeme-1); `applicable` alone decides it, `outilsOffrables` words the reason from it. */
+  portee: 'tous' | 'avec-systeme' | { noms: string[] };
   dependances: string[];
   visibiliteParDefaut: { mj: boolean; joueur: boolean };
   usages: { nom: string; mjSeul: boolean }[];
@@ -227,7 +228,7 @@ const declaration = z.strictObject({
   outils: z.array(z.strictObject({
     cle: z.string(), libelle: z.string().min(1), description: z.string(),
     type: z.enum(['carte', 'generateur', 'aide']),
-    portee: z.union([z.literal('tous'), z.strictObject({ noms: z.array(z.string().trim().min(1)).min(1) })]),
+    portee: z.union([z.literal('tous'), z.literal('avec-systeme'), z.strictObject({ noms: z.array(z.string().trim().min(1)).min(1) })]),
     dependances: z.array(z.string()),
     visibiliteParDefaut: z.strictObject({ mj: z.boolean(), joueur: z.boolean() }),
     usages: z.array(z.strictObject({ nom: z.string().min(1), mjSeul: z.boolean() })),
@@ -318,7 +319,10 @@ export function verifierDeclaration(module: DeclarationModule): void {
   outils.forEach((o) => visiter(o.cle));
 }
 
-export function applicable(outil: DeclarationOutil, nomSysteme: string): boolean {
+/** The one place that decides from `portee` whether a tool applies; `null` is a universe without a game system. */
+export function applicable(outil: DeclarationOutil, nomSysteme: string | null): boolean {
   const plier = (s: string) => s.trim().toLowerCase();
-  return outil.portee === 'tous' || outil.portee.noms.some((n) => plier(n) === plier(nomSysteme));
+  if (outil.portee === 'tous') return true;
+  if (nomSysteme === null) return false;
+  return outil.portee === 'avec-systeme' || outil.portee.noms.some((n) => plier(n) === plier(nomSysteme));
 }

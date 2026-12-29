@@ -32,6 +32,7 @@ A script (an import from Kanka or Éneria's base, an agent) holds a token create
 | B-110, B-111 | the precondition; nothing is removed by omission | [synchro](api/synchro.md) |
 | B-jeton-1, B-jeton-2 | cumulable permissions, editable after creation | [jetons](api/jetons.md) |
 | B-jeton-admin-1 | the level Administrateur, for the instance routes | [jetons](api/jetons.md) |
+| B-sans-systeme-2 | the token box offers only what the chosen universes admit, and shows the server's refusal | [jetons](api/jetons.md) |
 
 ## Journeys
 
@@ -40,6 +41,7 @@ A script (an import from Kanka or Éneria's base, an agent) holds a token create
 | P-10 | prepare then replay the Kanka import | [import](api/import.md) |
 | P-11 | create and revoke an API token | [jetons](api/jetons.md) |
 | P-jeton-unique-1 | one key for the galaxy and the sheets | [jetons](api/jetons.md) |
+| P-sans-systeme-1 | a battle map in a universe without a system, then a token for it | [outils](outils.md) |
 | — | change, share and cut a token (owner, admin) | [jetons](api/jetons.md) |
 | — | bring Kanevas up to date from the base | [synchro](api/synchro.md) |
 
@@ -121,5 +123,6 @@ Session routes: `GET`/`POST /api/compte/jetons`, `PATCH`/`DELETE /api/compte/jet
 | AD-export-1 | **The shape of the export and its snapshot** | `adr/ad-export-1-the-shape-of-the-export-and-its.md` | in force |
 | AD-jetons-1 | **The token guard: one hook, a request context** | `adr/ad-jetons-1-the-token-guard.md` | in force |
 | AD-jeton-unique-1 | **One token, cumulable permissions** | `adr/ad-jeton-unique-1-one-token-cumulable-permissions.md` | in force |
+| AD-sans-systeme-2 | **The token box knows every tool and greys by the server's rule; a refusal names its tools** | `adr/ad-sans-systeme-2-the-token-box-greys-by-the-servers-rule.md` | in force |
 | AD-jeton-permissions-1 | **Permissions edited on the token, value untouched** | `adr/ad-jeton-permissions-1-permissions-edited-on-the-token-value-untouched.md` | in force |
 | AD-jeton-admin-1 | **The level Administrateur of a token and the instance guard** | `adr/ad-jeton-admin-1-the-level-administrateur-of-a-token-and.md` | in force |

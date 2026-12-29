@@ -18,28 +18,31 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm`.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement par `k8s-home-lab`.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`,
-  `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
-  « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
-- **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
+  `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système (correspondance dans
+  la discussion de `kanevas-docs-regime`).
+- **`kanevas-personnages`** (branche d'epic) : fiche SWN, E-45, import, `-gerer`,
   `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
-  Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
+  Reste : `creer`, `monter`, E-46, équiper, imprimer, assistant. Doc : `outils/personnages*.md`.
 - **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
 - **Suite lente** : le socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
-  l'échéance n'est pas un rouge, il se relance.
-- **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README.
+  l'échéance se relance.
+- **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`.
 
 ## Reste
 
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : le jugement du rendu par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Des commentaires du code citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md`, retirés : la correspondance
-  donne la page qui les porte ; à reprendre au passage.
+  donne la page qui les porte ; à reprendre.
 - Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
-- Code mort connu, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
+- Mineurs connus : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px (nom
+  de 80 caractères sans espace) ; refus de dépendance d'E-20 qui reste affiché.
+- Code mort, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
   `blocsVisibles`/`blocsSectionVisibles` jumeaux.
 
 ## Pièges encore vrais
 
+- **`systeme_id` NULL = univers sans système, ou espace d'un système** : écarter l'espace d'abord (`systemeDeCible`).
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
   de lecture du source échoue sur tout autre.
