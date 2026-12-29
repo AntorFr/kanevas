@@ -93,6 +93,9 @@
 .ts-vue-joueurs:has(.tsj-crs-tableau) .tsj-suivis::before { content: none; }
 .ts-vue-joueurs:has(.tsj-crs-cote) .tsj-annonce { max-width: calc(100cqw - var(--tsj-crs-panneau)); padding-right: 9cqh; font-size: min(var(--tsj-corps), 6.4cqh); }
 .ts-vue-joueurs:has(.tsj-annonce) .tsj-crs-trace { opacity: 0; }
+/* The podium has the foot of the screen: a gauge and an announcement stand above it. */
+.ts-vue-joueurs:has(.tsj-crs-fin) .tsj-jauges > ul { bottom: 60cqh; }
+.ts-vue-joueurs:has(.tsj-crs-fin) .tsj-annonce { bottom: 60cqh; max-width: 120cqh; font-size: min(var(--tsj-corps), 6.4cqh); }
 /* The winner gives way: to the side for a gauge; without the medallion, which the ranking shows too, for what needs the height. */
 .ts-vue-joueurs:has(.tsj-crs-vainqueur) .tsj-jauges > ul { bottom: 5cqh; }
 .ts-vue-joueurs:has(.tsj-jauge) .tsj-crs-vainqueur { width: calc(100cqw - var(--tsj-crs-panneau) - 34cqh); }

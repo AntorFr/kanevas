@@ -220,10 +220,20 @@ describe('La course sur l’écran des joueurs, dans un vrai DOM', { skip: pw ? 
     for (const [nom, noms] of [['podium', COURTS.slice(0, 6)], ['podium-longs', LONGS.slice(0, 6)], ['podium-deux', COURTS.slice(0, 2)]] as const) {
       await montrer(vueDe(course(noms, { etape: 8, phase: 'fin', titre: 'Le phare' })));
       await verifier(nom);
-      await capturer(nom);
+      await capturer(`joueurs-${nom}`);
       assert.equal(await p.locator('.tsj-crs-fond').count(), 1);
       assert.deepEqual(await p.locator('.tsj-crs-marches em').allTextContents(), noms.length > 2 ? ['2', '1', '3'] : ['2', '1']);
     }
+    const fin = course(COURTS.slice(0, 6), { etape: 8, phase: 'fin', titre: 'Le phare' });
+    for (const calques of [
+      { j: { genre: 'compteur', nom: 'Vent de travers', presentation: 'jauge', valeur: 4 } }, { n: { genre: 'annonce', texte: 'Le phare se rallume, et tout le port applaudit.' } },
+      { a: { genre: 'alerte', teinte: 'rouge', clignote: false } },
+    ] satisfies VueTable['calques'][]) {
+      await montrer(vueDe(fin, { calques }));
+      await verifier(`podium, ${Object.keys(calques)[0]}`);
+      await capturer(`joueurs-podium-${Object.keys(calques)[0]}`);
+    }
+    await montrer(vueDe(course(COURTS.slice(0, 2), { etape: 8, phase: 'fin', titre: 'Le phare' })));
     const largeurs = await p.evaluate(() => [...document.querySelectorAll('.tsj-crs-marches .tsj-visage')].map((e) => e.getBoundingClientRect().width));
     assert.ok(largeurs[1] > largeurs[0]);
   });
