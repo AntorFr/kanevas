@@ -127,7 +127,7 @@ test('GET /api/systemes : systèmes visibles, forme exacte, Teo vide, Mira son s
 
   assert.deepEqual((await appel(app, w.admin, 'GET', '/api/systemes')).json().map((x: { id: number }) => x.id), [cof2.id]);
   const antor = (await appel(app, w.antor, 'GET', '/api/systemes')).json();
-  assert.deepEqual(antor.map((x: { nom: string }) => x.nom), ['CoF Mini']);
+  assert.deepEqual(antor.map((x: { nom: string }) => x.nom), ['CoF Mini', 'Détaché']); // AD-sans-systeme-3
 });
 
 test('GET /api/univers et /api/univers/:id : système et nbMembres', async () => {
@@ -168,10 +168,11 @@ test('rattacher, détacher, créer et rattacher ; droits', async () => {
   const put = `/api/univers/${w.lame.id}/systeme`;
   const vue = (h: H, id: number) => appel(app, h, 'GET', `/api/systemes/${id}`);
 
-  assert.equal((await vue(w.antor, sys.id)).statusCode, 404); // pas encore rattaché
+  assert.equal((await vue(w.antor, sys.id)).statusCode, 200); // pas encore rattaché : son responsable le lit
+  assert.equal((await vue(w.lea, sys.id)).statusCode, 404);
   assert.equal((await appel(app, w.lea, 'PUT', put, { systemeId: sys.id })).statusCode, 403);
   assert.equal((await appel(app, w.teo, 'PUT', put, { systemeId: sys.id })).statusCode, 404);
-  assert.equal((await vue(w.antor, sys.id)).statusCode, 404);
+  assert.equal((await vue(w.lea, sys.id)).statusCode, 404); // le refus n'a rien rattaché
   assert.equal((await appel(app, w.antor, 'PUT', put, { systemeId: 99999 })).statusCode, 400);
   assert.equal((await appel(app, w.antor, 'PUT', put, {})).statusCode, 400);
   assert.equal((await appel(app, w.antor, 'PUT', put, { systemeId: '1' })).statusCode, 400);
@@ -185,7 +186,8 @@ test('rattacher, détacher, créer et rattacher ; droits', async () => {
   assert.equal((await vue(w.teo, sys.id)).statusCode, 404);
 
   assert.equal((await appel(app, w.antor, 'PUT', put, { systemeId: null })).statusCode, 204);
-  assert.equal((await vue(w.antor, sys.id)).statusCode, 404);
+  assert.equal((await vue(w.antor, sys.id)).statusCode, 200); // détaché : son responsable le relit
+  assert.equal((await vue(w.lea, sys.id)).statusCode, 404);
 
   const nv = await appel(app, w.antor, 'POST', `/api/univers/${w.lame.id}/systeme-nouveau`, { nom: 'Neuf' });
   assert.equal(nv.statusCode, 201);

@@ -36,7 +36,8 @@ export function espaceDe(db: Db, systemeId: number): number | null {
 /**
  * The one read of a system's space (AD-152): the account's right on it, `null` when it has none. `role: 'mj'` for a GM of
  * the system (a `membres` row of the space: every section, whichever address it enters by), `role: 'joueur'` for a member
- * of an attached universe (the sections the players read). The role is the one to give `peutLireSection` /
+ * of an attached universe (the sections the players read), and for the owner of a system no universe has
+ * (AD-sans-systeme-3). The role is the one to give `peutLireSection` /
  * `sqlSectionLisible`, with no player mode: the right is the account's, never the address's.
  */
 export function lectureSysteme(
@@ -56,7 +57,14 @@ export function lectureSysteme(
        WHERE u.systeme_id = ? AND m.compte_id = ? LIMIT 1`,
     )
     .get(systemeId, compteId);
-  return rattache ? { espaceId, role: 'joueur' } : null;
+  if (rattache) return { espaceId, role: 'joueur' };
+  const seul = db
+    .prepare(
+      `SELECT 1 FROM systemes_jeu s WHERE s.id = ? AND s.responsable_id = ?
+         AND NOT EXISTS (SELECT 1 FROM univers u WHERE u.systeme_id = s.id)`,
+    )
+    .get(systemeId, compteId);
+  return seul ? { espaceId, role: 'joueur' } : null;
 }
 
 /** Whether the account is a GM of the system (writes its elements, AD-152). */
