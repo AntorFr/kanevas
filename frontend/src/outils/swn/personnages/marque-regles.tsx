@@ -56,8 +56,10 @@ export function MarqueRegles({ problemes }: { problemes: string[] | null }) {
         aria-controls={ouverte ? id : undefined}
         onClick={() => setOuverte((o) => !o)}
       >
-        <span aria-hidden="true">{n ? '⚠ ' : '✓ '}</span>
-        {n ? `${n} problème${n > 1 ? 's' : ''} de règles` : 'Conforme aux règles'}
+        <span className="marque-regles-pastille">
+          <span aria-hidden="true">{n ? '⚠ ' : '✓ '}</span>
+          {n ? `${n} problème${n > 1 ? 's' : ''} de règles` : 'Conforme aux règles'}
+        </span>
       </button>
       {ouverte && (
         <div ref={panneau} id={id} className="marque-regles-panneau" role="dialog" aria-label={n ? 'Problèmes de règles' : 'Conforme aux règles'} tabIndex={-1}>
