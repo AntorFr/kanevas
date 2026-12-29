@@ -481,16 +481,20 @@ export function SqueletteFiche({ texte = 'Chargement de la fiche…', cadre }: {
   );
 }
 
-/** Checkbox, 16 px; `mj` tints it amber (the one box of the product that says « Secrète (MJ seul) »). */
+/**
+ * Checkbox, 16 px; `mj` tints it amber (the one box of the product that says « Secrète (MJ seul) »). `indisponible`: greyed
+ * and never checked, but still reached by Tab so that its `detail` (the reason) is read — `aria-disabled`, not `disabled`.
+ */
 export function Case({
   etiquette,
   detail,
   mj,
+  indisponible,
   ...reste
-}: { etiquette: string; detail?: string; mj?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+}: { etiquette: string; detail?: string; mj?: boolean; indisponible?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   return (
     <label className={`case${detail ? ' avec-detail' : ''}${mj ? ' mj' : ''}`}>
-      <input type="checkbox" {...reste} />
+      <input type="checkbox" {...reste} {...(indisponible ? { 'aria-disabled': true, checked: false, onChange: () => {} } : {})} />
       {detail ? (
         <span>
           {etiquette} <small>{detail}</small>

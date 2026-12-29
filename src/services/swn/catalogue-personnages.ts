@@ -162,7 +162,7 @@ export function brancherCrochetsPersonnages(c: CrochetsPersonnages): void { croc
 
 export const declarationPersonnages: DeclarationAide = {
   cle: 'swn/personnages', libelle: 'Personnages', description: 'La fiche de personnage, calculée depuis son histoire et le catalogue du système.',
-  type: 'aide', portee: 'tous', dependances: [],
+  type: 'aide', portee: 'avec-systeme', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
   catalogue: cataloguePersonnages,
   membreRetire: (db, universId, compteId) => crochets?.delierCompte(db, universId, compteId),

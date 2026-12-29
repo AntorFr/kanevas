@@ -57,7 +57,10 @@ export interface OutilOffrable {
   libelle: string;
   module: string;
   libelleModule: string;
+  /** The universes where it is available, among those the owner is GM of. */
   univers: number[];
+  /** What it needs: `null` nothing, `[]` any game system, names one of these systems. */
+  demande: string[] | null;
 }
 
 /**
@@ -140,6 +143,78 @@ export function corpsAcces(forme: FormeAcces): unknown {
 /** At least one universe above « — » in a list. */
 export const listeVide = (forme: FormeAcces): boolean =>
   !forme.tous && !Object.entries(forme.liste).some(([id, v]) => v !== 'aucun' && v !== 'comme');
+
+/** The universes the accesses being chosen reach: the list above « — », or all the account's but the excepted ones. */
+function universAtteints(forme: FormeAcces, univers: UniversChoix[]): number[] {
+  if (forme.tous) return univers.filter((u) => forme.exceptions[u.id] !== 'aucun').map((u) => u.id);
+  return Object.entries(forme.liste)
+    .filter(([, v]) => v !== 'aucun' && v !== 'comme')
+    .map(([id]) => Number(id));
+}
+
+const enumerer = (noms: string[]): string =>
+  noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} ou ${noms[noms.length - 1]}`;
+
+/**
+ * Why a tool cannot go on the token with these accesses, or null when it can (AD-sans-systeme-2): the server's rule, one
+ * universe reached where it is available. `univers` are the owner's; `admin` words E-5. A tool the server no longer
+ * names (`outil` without `demande`) has no reason of its own.
+ */
+export function raisonIndisponible(
+  outil: Pick<OutilOffrable, 'univers'> & { demande?: string[] | null },
+  forme: FormeAcces,
+  univers: UniversChoix[],
+  admin: boolean,
+): string | null {
+  const atteints = universAtteints(forme, univers);
+  if (atteints.some((id) => outil.univers.includes(id))) return null;
+  if (atteints.length === 0) return 'Choisissez d’abord un univers.';
+  if (!univers.some((u) => u.role === 'mj' && atteints.includes(u.id))) {
+    return admin ? 'Ce compte n’est MJ d’aucun des univers choisis.' : 'Vous n’êtes MJ d’aucun des univers choisis.';
+  }
+  if (!outil.demande) return '';
+  if (outil.demande.length === 0) return 'Demande un univers qui a un système de jeu.';
+  return `Demande un univers dont le système de jeu est ${enumerer(outil.demande)}.`;
+}
+
+/** A tool box of the token: what it shows, and whether its key is sent. */
+export interface CaseOutil {
+  outil: Pick<OutilOffrable, 'cle' | 'libelle'>;
+  detail: string;
+  coche: boolean;
+  indisponible: boolean;
+}
+
+/**
+ * The tool boxes of « Ce que le jeton peut faire ». `voulus` is what the owner checked (kept while a box is greyed, so it
+ * comes back), `portes` what the token already carries (stays checkable and checked while unavailable). An account GM of
+ * no universe is offered the carried tools only.
+ */
+export function casesOutils(
+  offrables: OutilOffrable[],
+  voulus: string[],
+  portes: string[],
+  forme: FormeAcces,
+  univers: UniversChoix[],
+  admin: boolean,
+): CaseOutil[] {
+  const mj = univers.some((u) => u.role === 'mj');
+  const listes: (Omit<OutilOffrable, 'demande'> & { demande?: string[] | null })[] = [
+    ...offrables.filter((o) => mj || portes.includes(o.cle)),
+    ...portes.filter((c) => !offrables.some((o) => o.cle === c)).map((c) => ({ cle: c, libelle: c, module: '', libelleModule: '', univers: [] })),
+  ];
+  return listes.map((o) => {
+    const raison = raisonIndisponible(o, forme, univers, admin);
+    // A carried tool that is checked stays so, with its reason; once unchecked it is like any other.
+    const indisponible = raison !== null && !(portes.includes(o.cle) && voulus.includes(o.cle));
+    return {
+      outil: o,
+      detail: [o.libelleModule, raison].filter(Boolean).join(' · '),
+      coche: !indisponible && voulus.includes(o.cle),
+      indisponible,
+    };
+  });
+}
 
 export function dateCourte(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });

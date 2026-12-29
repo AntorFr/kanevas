@@ -78,6 +78,9 @@ a { color: var(--accent-texte); }
 .case input:checked { background: var(--accent); border-color: var(--accent); }
 .case.mj input:checked { background: var(--mj); border-color: var(--mj); }
 .case input:checked::after { opacity: 1; }
+.case input[aria-disabled="true"] { background: var(--surface-2); border-color: var(--bord); cursor: not-allowed; }
+.case:has(input[aria-disabled="true"]) { color: var(--texte-2); cursor: not-allowed; }
+.case.avec-detail:has(input[aria-disabled="true"]) small { color: var(--texte-2); }
 
 /* Badge, avatar */
 .pastille { display: inline-flex; align-items: center; gap: 4px; height: 22px; font: inherit; font-size: var(--t-12); font-weight: 500;

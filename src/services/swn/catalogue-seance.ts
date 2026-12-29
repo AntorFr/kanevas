@@ -153,12 +153,19 @@ const profilDe = (donnees: Record<string, unknown>): Profil | null => migrerProf
 
 // ---- the check at import ----
 
+/** The game system of an import: every tool of this module needs one (`avec-systeme`), so there is always one here. */
+function systemeDe({ systemeId }: ContexteImport): number {
+  if (systemeId === null) throw introuvable();
+  return systemeId;
+}
+
 /**
  * An element of the equipment catalogue of the character tool, as the level of the import sees it: `null` when it has none,
  * `undefined` when that catalogue holds nothing at all, so that nothing can be said.
  */
 function equipementVu(ctx: ContexteImport, cle: string): LigneCatalogue | null | undefined {
-  const { db, cible, systemeId } = ctx;
+  const { db, cible } = ctx;
+  const systemeId = systemeDe(ctx);
   const vu = stockagePersonnages.lirePar(db, cible, EQUIPEMENT, cle);
   if (vu) return vu;
   if ('universId' in cible) {
@@ -180,13 +187,13 @@ export function verifierElementProfil(donnees: Record<string, unknown>, ctx: Con
     if (e === null) return { champ: `donnees.${champ}`, raison: `élément inconnu : ${EQUIPEMENT}/${cle}` };
     if (e === undefined) ctx.signaler(`donnees.${champ}`, `non vérifié, le catalogue d'équipement est vide : ${cle}`);
   }
-  const ici = ouChercher(ctx.cible, ctx.systemeId, ctx.acteur.compteId);
+  const ici = ouChercher(ctx.cible, systemeDe(ctx), ctx.acteur.compteId);
   if (p.fiche !== undefined) {
     // One profile at most per sheet (§ 6.1): held here, on the sheet the key names today, not on the text of the key.
     const identite = (cle: string, ou: OuChercher) => ficheNommee(ctx.db, ou, cle)?.id ?? `?${cle}`;
     const moi = identite(p.fiche, ici);
     const autre = ctx.avant(NATURE_PROFILS, (d) => { const f = (d.donnees as Profil).fiche; return f !== undefined && identite(f, ici) === moi; })[0]
-      ?? ctx.ailleurs(NATURE_PROFILS).find((e) => { const f = e.cle === ctx.cle ? undefined : profilDe(e.donnees)?.fiche; return f !== undefined && identite(f, ouDe(e, ctx.cible, ctx.systemeId, ctx.acteur.compteId)) === moi; })?.cle;
+      ?? ctx.ailleurs(NATURE_PROFILS).find((e) => { const f = e.cle === ctx.cle ? undefined : profilDe(e.donnees)?.fiche; return f !== undefined && identite(f, ouDe(e, ctx.cible, systemeDe(ctx), ctx.acteur.compteId)) === moi; })?.cle;
     if (autre !== undefined) return { champ: 'donnees.fiche', raison: `cette fiche a déjà un profil : ${autre}` };
     if (typeof moi === 'string') ctx.signaler('donnees.fiche', `fiche inconnue, lien ignoré : ${p.fiche}`);
   }

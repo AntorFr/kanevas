@@ -241,7 +241,8 @@ test('niveaux : gardes d\'écriture', () => {
   assert.equal(err(() => c.appliquerCatalogue(db, A(antor, true), U(u1), OUTIL, fautif())).code, 'refuse');
   assert.equal(err(() => c.appliquerCatalogue(db, A(lea), U(u1), OUTIL, fautif())).code, 'introuvable');
   assert.equal(err(() => c.appliquerCatalogue(db, A(zoe), U(u1), OUTIL, fautif())).code, 'introuvable');
-  assert.equal(err(() => c.appliquerCatalogue(db, A(antor), U(u3), OUTIL, fautif())).code, 'introuvable');
+  // a universe without a game system keeps its own guard: the GM of another universe is not its GM
+  assert.equal(err(() => c.appliquerCatalogue(db, A(mira), U(u3), OUTIL, fautif())).code, 'introuvable');
   assert.equal(err(() => c.appliquerCatalogue(db, A(antor), U(9999), OUTIL, fautif())).code, 'introuvable');
   assert.equal(err(() => c.appliquerCatalogue(db, A(antor), S(9999), OUTIL, fautif())).code, 'introuvable');
   assert.equal(err(() => c.appliquerCatalogue(db, A(antor), S(sys), 'essai/inconnu', EXEMPLE)).code, 'introuvable');

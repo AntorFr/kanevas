@@ -6,7 +6,7 @@ import { roleDe, vueMJ } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { surSourceModifiee } from './crochets-outils.js';
 import { declarationOutil, exigerOutil, exigerResponsable, lireLigneOutil, lireResponsable,
-  poserVersionCatalogue, type CibleOutils } from './outils.js';
+  poserVersionCatalogue, systemeDeCible, type CibleOutils } from './outils.js';
 import type { Acteur } from './types.js';
 
 export interface RefusCatalogue { nature: string; cle: string; champ: string; raison: string }
@@ -24,8 +24,8 @@ export interface RapportCatalogue {
  */
 export interface ContexteImport extends ContexteVerification {
   db: Db; acteur: Acteur;
-  /** The level of the import, and the game system it belongs to. */
-  cible: CibleCatalogue; systemeId: number;
+  /** The level of the import, and the game system it belongs to; `null` in a universe without one (AD-sans-systeme-1). */
+  cible: CibleCatalogue; systemeId: number | null;
   /** The key of the element being checked. */
   cle: string;
   /** The other elements of the file placed BEFORE this one that still hold and that `filtre` keeps. */
@@ -47,7 +47,8 @@ export interface PageCatalogue { elements: VueElementCatalogue[]; suivant: strin
 export interface OptionsCatalogue { nature?: string; curseur?: string }
 export interface ResumeCatalogue {
   natures: { nom: string; libelle: string; libellePluriel: string }[];
-  systeme: { version: string | null; comptes: Record<string, number> };
+  /** `null` in a universe without a game system (AD-sans-systeme-1). */
+  systeme: { version: string | null; comptes: Record<string, number> } | null;
   univers: { version: string | null; comptes: Record<string, number> };
 }
 
@@ -63,7 +64,7 @@ export function resumeCatalogue(db: Db, cible: CibleOutils, outil: string): Resu
   };
   return {
     natures: catalogue.natures.map(({ nom, libelle, libellePluriel }) => ({ nom, libelle, libellePluriel })),
-    systeme: niveau({ niveau: 'systeme', id: systemeId }),
+    systeme: systemeId === null ? null : niveau({ niveau: 'systeme', id: systemeId }),
     univers: niveau(cible.niveau === 'univers' ? cible : null),
   };
 }
@@ -87,12 +88,9 @@ function context(db: Db, cible: CibleOutils, cle: string, declaree?: Declaration
   const outil = declaree ?? declarationOutil(cle);
   const catalogue = declaree ? declaree.catalogue : declaration(cle);
   if (!catalogue) throw introuvable();
-  const s = cible.niveau === 'systeme'
-    ? db.prepare('SELECT id, nom FROM systemes_jeu WHERE id = ?').get(cible.id)
-    : db.prepare('SELECT s.id, s.nom FROM univers u JOIN systemes_jeu s ON s.id = u.systeme_id WHERE u.id = ?').get(cible.id);
-  const systeme = s as { id: number; nom: string } | undefined;
-  if (!systeme || !applicable(outil, systeme.nom)) throw introuvable();
-  return { catalogue, systemeId: systeme.id };
+  const systeme = systemeDeCible(db, cible);
+  if (!applicable(outil, systeme?.nom ?? null)) throw introuvable();
+  return { catalogue, systemeId: systeme?.id ?? null };
 }
 function writeGuard(db: Db, acteur: Acteur, cible: CibleOutils, cle: string) {
   if (cible.niveau === 'systeme') exigerResponsable(db, acteur, cible.id);
@@ -152,7 +150,7 @@ interface Candidat { nature: string; cle: string; donnees: Record<string, unknow
  * whoever had asked for it is checked again, and what is refused stays refused, so the pass always ends.
  */
 function verifierReferences(candidats: readonly Candidat[], catalogue: DeclarationCatalogue,
-  base: { db: Db; acteur: Acteur; cible: CibleCatalogue; systemeId: number; stocke(nature: string, cle: string): Record<string, unknown> | null; vus(nature: string): ElementResolu[] }): void {
+  base: { db: Db; acteur: Acteur; cible: CibleCatalogue; systemeId: number | null; stocke(nature: string, cle: string): Record<string, unknown> | null; vus(nature: string): ElementResolu[] }): void {
   if (!catalogue.verifier) return;
   const lot = new Map(candidats.map((c) => [key(c.nature, c.cle), c]));
   const rangs = new Map(candidats.map((c, i) => [c, i]));
@@ -192,13 +190,16 @@ function importCatalogue(db: Db, acteur: Acteur, cible: CibleOutils, cle: string
     const target = storageTarget(cible);
     const rapport: RapportCatalogue = { version: file.version, apercu, natures: {}, remplacements: 0,
       absents: 0, refus: [], refusTotal: 0, versionCatalogue: lireLigneOutil(db, cible, cle)?.version_catalogue ?? null };
+    /** The system's element of that key; none in a universe without a game system. */
+    const duSysteme = (nature: string, cle: string) =>
+      systemeId === null ? null : catalogue.stockage.lirePar(db, { systemeId }, nature, cle);
     const present = new Set<string>();
     const retires = cible.niveau === 'univers'
       ? new Set(catalogue.stockage.retraits(db, cible.id).map((r) => key(r.nature, r.cle))) : new Set<string>();
     // The catalogue visible at the target level (a system import sees its own level only).
     const stocke = (nature: string, cle: string): Record<string, unknown> | null =>
       catalogue.stockage.lirePar(db, target, nature, cle)?.donnees
-      ?? (cible.niveau === 'univers' && !retires.has(key(nature, cle)) ? catalogue.stockage.lirePar(db, { systemeId }, nature, cle)?.donnees ?? null : null);
+      ?? (cible.niveau === 'univers' && !retires.has(key(nature, cle)) ? duSysteme(nature, cle)?.donnees ?? null : null);
 
     const listes = new Map<string, ElementResolu[]>();
     const vus = (nature: string): ElementResolu[] => listes.get(nature) ?? listes.set(nature, cible.niveau === 'univers'
@@ -246,8 +247,7 @@ function importCatalogue(db: Db, acteur: Acteur, cible: CibleOutils, cle: string
       counts[status]++;
       if (status !== 'inchanges') {
         changed = true;
-        if (status === 'ajoutes' && cible.niveau === 'univers' &&
-          catalogue.stockage.lirePar(db, { systemeId }, nature, l.cle)) rapport.remplacements++;
+        if (status === 'ajoutes' && cible.niveau === 'univers' && duSysteme(nature, l.cle)) rapport.remplacements++;
       }
       if (!apercu) catalogue.stockage.ecrire(db, target, nature, { cle: l.cle, donnees, versionCatalogue: file.version });
     }
@@ -272,7 +272,7 @@ export function appliquerCatalogue(db: Db, acteur: Acteur, cible: CibleOutils, o
 function resolve(db: Db, universId: number, cle: string, nature?: string, declaree?: DeclarationOutil): ElementResolu[] {
   const { catalogue, systemeId } = context(db, { niveau: 'univers', id: universId }, cle, declaree);
   if (nature !== undefined) natureOf(catalogue, nature);
-  const system = catalogue.stockage.lister(db, { systemeId }, nature);
+  const system = systemeId === null ? [] : catalogue.stockage.lister(db, { systemeId }, nature);
   const universe = catalogue.stockage.lister(db, { universId }, nature);
   const withdrawn = new Set(catalogue.stockage.retraits(db, universId).map((r) => key(r.nature, r.cle)));
   const rows = new Map<string, ElementResolu>(system.map((r) => [key(r.nature, r.cle), {
@@ -337,7 +337,7 @@ export function masquerElement(db: Db, acteur: Acteur, universId: number, outil:
     if (!entree || typeof entree.masque !== 'boolean') throw invalid('masque');
     if (!Number.isInteger(entree.version) || entree.version < 1) throw invalid('version');
     if (!catalogue.stockage.lirePar(db, { universId }, nature, cle)) {
-      if (!catalogue.stockage.lirePar(db, { systemeId }, nature, cle)) throw introuvable();
+      if (systemeId === null || !catalogue.stockage.lirePar(db, { systemeId }, nature, cle)) throw introuvable();
       throw new ErreurService('invalide', "Un élément du système ne se masque pas.", 'element_systeme', 'cle');
     }
     const ligne = catalogue.stockage.poserMasque(db, universId, nature, cle, entree.masque, entree.version);
@@ -354,7 +354,7 @@ export function retirerElement(db: Db, acteur: Acteur, universId: number, outil:
     if (catalogue.stockage.lirePar(db, { universId }, nature, cle)) {
       throw new ErreurService('invalide', "Cet élément est remplacé pour l'univers.", 'element_remplace', 'cle');
     }
-    if (!catalogue.stockage.lirePar(db, { systemeId }, nature, cle)) throw introuvable();
+    if (systemeId === null || !catalogue.stockage.lirePar(db, { systemeId }, nature, cle)) throw introuvable();
     catalogue.stockage.poserRetrait(db, universId, nature, cle, entree.retire);
     surSourceModifiee.appeler(db, acteur.compteId, universId, outil);
   })();

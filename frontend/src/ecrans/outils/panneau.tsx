@@ -43,11 +43,14 @@ export function PanneauOutils({ id, niveau, sansSysteme = false }: { id: string;
   if (playerMode || etat === 'introuvable') return <PageIntrouvable />;
   if (!vue) return etat === 'erreur' ? <ErreurChargement texte="Impossible de charger les outils." onReessayer={() => void recharger()} />
     : <ChargementListe texte="Chargement des outils…" />;
+  // The server says it (`systeme: null`); the prop only speaks when no tool is there to say it.
+  const sansNiveauSysteme = niveau === 'univers' && (vue.outils.length > 0 ? vue.outils[0]!.systeme === null : sansSysteme);
   return <div className="panneau-outils">
+    {sansNiveauSysteme && vue.outils.length > 0 && <p className="outils-note">Cet univers n’a pas de système de jeu : seuls les outils valables pour tous les jeux sont proposés.</p>}
     {perdue && <p className="echec" role="status">Connexion perdue.</p>}
     {etat === 'erreur' && <ErreurChargement texte="Impossible de charger les outils." onReessayer={() => void recharger()} />}
     {!vue.ecriture && <p className="outils-note">Seul le responsable du système règle ces valeurs.</p>}
-    {vue.outils.length === 0 && <p className="outils-vide">{sansSysteme ? 'Cet univers n’a pas de système de jeu.' : 'Aucun outil ne s’applique à ce système de jeu.'}</p>}
+    {vue.outils.length === 0 && <p className="outils-vide">{sansNiveauSysteme ? 'Cet univers n’a pas de système de jeu.' : 'Aucun outil ne s’applique à ce système de jeu.'}</p>}
     {vue.communs.map((m) => <div className="outils-module" key={m.module}>
       {m.reglages.length > 0 && <Carte key={m.module} titre={`Réglages communs · ${m.module}`} base={base} cle={m.module}
         niveau={niveau} definition={m} ecriture={vue.ecriture} recharger={recharger} />}
@@ -72,6 +75,8 @@ function Carte({ titre, base, cle, niveau, definition, outil, outils = [], ecrit
   const courant = { ...ligne, ...apercu };
   const reglages = outil ? outil.effectif.reglages : (definition as Communs).effectif;
   const inactif = attente || perdue;
+  // A universe without a game system has one level less (E-20): nothing on the card speaks of a system.
+  const sansSysteme = niveau === 'univers' && definition.systeme === null;
 
   async function ecrire(suffixe: string, corps: unknown) {
     if (verrou.current || perdue || !ecriture) throw new Error('Write unavailable.');
@@ -96,7 +101,7 @@ function Carte({ titre, base, cle, niveau, definition, outil, outils = [], ecrit
     } finally { setApercu(undefined); }
   }
 
-  const actif = courant.active ?? outil?.systeme.active ?? false;
+  const actif = courant.active ?? outil?.systeme?.active ?? false;
   const Icone = outil?.type === 'carte' ? Map : outil?.type === 'generateur' ? Sparkles : outil ? BookOpen : Settings2;
   return <section className="outil-carte" aria-label={titre} aria-busy={attente || undefined}>
     <header className="outil-tete"><Icone size={18} strokeWidth={1.75} aria-hidden="true" /><div><h2>{titre}</h2>
@@ -107,13 +112,17 @@ function Carte({ titre, base, cle, niveau, definition, outil, outils = [], ecrit
     {outil && <>
       <p className="outil-description">{outil.description}</p>
       {niveau === 'univers' && ecriture ? <fieldset className="outil-activation" disabled={inactif}><legend>Activation</legend>
-        {[null, true, false].map((v) => <label key={String(v)} className={courant.active === v ? 'choisi' : ''}>
-          <input type="radio" name={`activation-${cle}`} checked={courant.active === v}
-            onChange={() => void changer('activation', { active: v }, { active: v })} />
-          {v === null ? `Suit le système (${outil.systeme.active ? 'Activé' : 'Désactivé'})` : v ? 'Activé' : 'Désactivé'}
-        </label>)}
+        {(sansSysteme ? [true, false] : [null, true, false]).map((v) => {
+          // Without a system, nothing chosen reads « Désactivé ».
+          const choisi = (sansSysteme ? actif : courant.active) === v;
+          return <label key={String(v)} className={choisi ? 'choisi' : ''}>
+            <input type="radio" name={`activation-${cle}`} checked={choisi}
+              onChange={() => void changer('activation', { active: v }, { active: v })} />
+            {v === null ? `Suit le système (${outil.systeme?.active ? 'Activé' : 'Désactivé'})` : v ? 'Activé' : 'Désactivé'}
+          </label>;
+        })}
       </fieldset> : <p className="outil-origine">{niveau === 'systeme' ? 'Système · ' : ''}{actif ? 'Activé' : 'Désactivé'}</p>}
-      {niveau === 'univers' && <p className="outil-origine">{courant.active !== null && 'Univers · '}{actif ? 'Activé' : 'Désactivé'}{courant.active === null && ' (suit le système)'}</p>}
+      {niveau === 'univers' && !sansSysteme && <p className="outil-origine">{courant.active !== null && 'Univers · '}{actif ? 'Activé' : 'Désactivé'}{courant.active === null && ' (suit le système)'}</p>}
       {echec && <div className="echec" role="alert">{echec} {reprise && <Bouton petit icone={RotateCcw} ecrit disabled={inactif} onClick={reprise}>Réessayer</Bouton>}</div>}
       {outil.dependances.length > 0 && <p className="outil-dependances">Demande : {outil.dependances.map((d) => {
         const dep = outils.find((o) => o.cle === d);
@@ -121,22 +130,23 @@ function Carte({ titre, base, cle, niveau, definition, outil, outils = [], ecrit
       }).join(', ')}</p>}
       <div className="outil-visibilite"><span>Visibilité</span>{(['mj', 'joueur'] as const).map((role) => {
         const v = courant.visibilite[role];
-        const effectif = v ?? outil.systeme.visibilite[role] ?? outil.effectif.visibilite[role];
+        const effectif = v ?? outil.systeme?.visibilite[role] ?? outil.effectif.visibilite[role];
+        const herite = v === null && !sansSysteme;
         const nom = role === 'mj' ? 'MJ' : 'Joueurs';
-        return ecriture ? <div key={role} className="outil-role"><label className={v === null ? 'herite' : ''}>
-          <input type="checkbox" checked={effectif} aria-checked={v === null ? 'mixed' : effectif} disabled={inactif}
-            ref={(el) => { if (el) el.indeterminate = v === null; }}
+        return ecriture ? <div key={role} className="outil-role"><label className={herite ? 'herite' : ''}>
+          <input type="checkbox" checked={effectif} aria-checked={herite ? 'mixed' : effectif} disabled={inactif}
+            ref={(el) => { if (el) el.indeterminate = herite; }}
             onChange={() => {
-              const suivant = niveau === 'univers' ? v === null ? true : v ? false : null : !effectif;
+              const suivant = niveau === 'univers' && !sansSysteme ? v === null ? true : v ? false : null : !effectif;
               void changer('visibilite', { [role]: suivant }, { visibilite: { ...courant.visibilite, [role]: suivant } });
             }} />{nom}
-        </label>{niveau === 'univers' && <small>{v === null ? `Suit le système (${effectif ? 'Oui' : 'Non'})` : 'Univers'}</small>}</div>
+        </label>{niveau === 'univers' && <small>{herite ? `Suit le système (${effectif ? 'Oui' : 'Non'})` : v === null ? 'Par défaut' : 'Univers'}</small>}</div>
           : <span key={role}>{nom} · {effectif ? 'Oui' : 'Non'}</span>;
       })}</div>
     </>}
     {definition.reglages.filter((r) => niveau === 'univers' || r.niveau !== 'univers').map((r) => <LigneReglage key={r.nom} reglage={r}
       valeur={reglages[r.nom] ?? { valeur: r.defaut, origine: 'defaut' } as Resolue} niveau={niveau} version={ligne.versionReglages}
-      ecriture={ecriture} occupe={attente} recharger={recharger}
+      ecriture={ecriture} occupe={attente} recharger={recharger} sansSysteme={sansSysteme}
       enregistrer={(valeurs: Record<string, Valeur | null>, version) => ecrire('reglages', { valeurs, version })} />)}
     {outil?.catalogue && <BlocCatalogue base={`${base}/${cle}/catalogue`} niveau={niveau} outil={outil}
       catalogue={outil.catalogue} outils={outils} ecriture={ecriture} recharger={recharger} />}

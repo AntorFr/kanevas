@@ -16,7 +16,7 @@ import type { DeclarationCarte, DeclarationGenerateur, DeclarationModule, Sectio
 
 export const swnGalaxie: DeclarationCarte = {
   cle: 'swn/galaxie', libelle: 'Galaxie', description: 'La carte hexagonale de la galaxie, systèmes, routes et territoires.',
-  type: 'carte', portee: 'tous', dependances: [],
+  type: 'carte', portee: 'avec-systeme', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [{ nom: 'maintenir', mjSeul: true }], reglages: {},
   ecran: { libelle: 'Galaxie', icone: 'Map', phrase: 'La carte de la galaxie et de ses systèmes', groupe: 'univers' },
   cartes: (db, acteur, universId) => cartesGalaxies(db, acteur, universId),
@@ -50,7 +50,7 @@ const sectionsRegles: SectionGeree[] = NATURES_VAISSEAU.map((nature) => {
 /** The ship designer (V-1): its section « Caractéristiques » is written by `services/swn/conceptions.ts` (V-4, V-5). */
 export const swnVaisseaux: DeclarationGenerateur = {
   cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', description: 'Conçoit un vaisseau sur le catalogue de coques et d\'équipements.',
-  type: 'generateur', portee: 'tous', dependances: [],
+  type: 'generateur', portee: 'avec-systeme', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true },
   usages: [{ nom: 'concevoir', mjSeul: false }, { nom: 'creer', mjSeul: true }, { nom: 'generer', mjSeul: true }],
   // H-capacites-1 (4): these concern the designer only; `portee_saut` stays a setting of the module.

@@ -9,7 +9,7 @@ Stub mode sows an invented universe, « Les Confins d'essai » (`src/bouchon/sem
 | | `table/seance` | `swn/seance` |
 |---|---|---|
 | Role | the core: sessions, journal, states, lease, package, upload, preparation, players' screen, displays | the rules: entities, episodes, the combat profile of an NPC, the combat sheet of a ship, the report |
-| Declaration | `src/outils/table/index.ts`; type `aide`, every game system, no dependency, open to a token (`parJeton`) | `src/outils/swn/seance/index.ts`; type `aide`, depends on `swn/personnages` and `swn/vaisseaux`, declares `seance` |
+| Declaration | `src/outils/table/index.ts`; type `aide`, every universe, with or without a game system, no dependency, open to a token (`parJeton`) | `src/outils/swn/seance/index.ts`; type `aide`, needs a game system, depends on `swn/personnages` and `swn/vaisseaux`, declares `seance` |
 | Registered | the module `table`, last in `src/outils/modules.ts` | among the tools of the module `swn` |
 | Routes | `src/outils/table/routes.ts` (one body, both doors), `src/outils/table/routes-hors-ligne.ts` (package, lease, upload), `src/routes/import-table.ts` (the token door) | `src/outils/swn/seance/routes.ts` (both scopes), `src/routes/import-seance-swn.ts` (token scope) |
 

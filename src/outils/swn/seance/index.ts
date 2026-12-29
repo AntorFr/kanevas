@@ -49,7 +49,7 @@ const combats: LireCombats = (db, acteur, universId, cles) => {
  */
 export const swnSeance: DeclarationAide = {
   cle: 'swn/seance', libelle: 'Règles de séance', description: 'Les règles de Stars Without Number pour la séance de jeu : personnages, PNJ, vaisseaux, combats, course.',
-  type: 'aide', portee: 'tous', dependances: ['swn/personnages', 'swn/vaisseaux'],
+  type: 'aide', portee: 'avec-systeme', dependances: ['swn/personnages', 'swn/vaisseaux'],
   visibiliteParDefaut: { mj: true, joueur: false }, usages: [], reglages: {},
   ecran: { libelle: 'Règles de séance', icone: 'Swords', phrase: 'Les règles du système pour mener une séance', groupe: 'systeme' },
   // The withdrawals of the two natures are in one table, held by one service: the composition hands it to both.

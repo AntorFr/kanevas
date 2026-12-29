@@ -27,9 +27,8 @@ Releases ; le plan et le différé, dans le magasin.
 - **Séance de jeu** (`epic/kanevas-table`, pas dans `main`) : page de préparation, écran de jeu aux six onglets
   (Notes, Personnages, Combat, Vaisseaux, Course, Carte), régie (colonne, son, ouvrir et clore), écran des joueurs,
   affichages animés (AD-seance-5), report, emporter et rapporter, accueil de l'app (`/table`), règles pures côté page.
-  Dernière vague réunie : carte montrée et pointée, combats en une liste, vaisseaux en galerie, report d'un vaisseau (écran,
-  jeton, MCP), formulaires de préparation. Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).
-  À vérifier : la carte sur l'iPad ; les clés de compétence des postes (`REGLES_DE_POSTE`) contre le vrai catalogue.
+  Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).
+  À vérifier : la carte sur l'iPad.
   Manque : « une fiche a changé » dans l'app. Doc : `outils/seance.md`, `outils/seance-ecrans.md`.
 - **Doc de navigation en double** : `outils/navigation*.md` (copie de `kanevas-personnages`) est à retirer ; `socle/navigation*.md` fait foi.
 - **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance, ce n'est pas un rouge.
@@ -42,14 +41,16 @@ Releases ; le plan et le différé, dans le magasin.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
   reprendre au fil des changements, la correspondance donne la page.
 - Doc française d'avant la règle « anglais » : non traduite, par décision (une feature à part).
+- Mineurs : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px ; refus de dépendance d'E-20 affiché jusqu'au geste suivant.
 - Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
 ## Pièges encore vrais
 
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
 - Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
+- **`systeme_id` NULL = univers sans système, ou espace d'un système** : écarter l'espace d'abord (`systemeDeCible`).
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables. Chaque sous-système nomme ses
-  écrivains  ; un test du source refuse tout autre.
+  écrivains ; un test du source refuse tout autre.
 - **Sections** : `insererSection` et `poserContenu` écrivent seuls `contenu` ; une section gérée (`gere_par`) ne s'écrit que
   par `services/sections-gerees.ts`. `contenu_public` est calculé, jamais écrit à la main.
 - **Recherche et relations** : `listerFiches({recherche})` seule (AD-63) ; jamais d'écriture dans `recherche_*`. Une

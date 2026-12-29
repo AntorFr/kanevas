@@ -52,17 +52,22 @@ function systeme(db: Db, systemeId: number): { id: number; nom: string; responsa
   if (!s) throw introuvable();
   return s;
 }
-function systemeDeCible(db: Db, cible: CibleOutils) {
+/**
+ * The game system a target resolves with: `null` for a universe without one (AD-sans-systeme-1). The space of a system has
+ * no `systeme_id` either and is never a target: it is `introuvable`, like an unknown universe.
+ */
+export function systemeDeCible(db: Db, cible: CibleOutils) {
   if (cible.niveau === 'systeme') return systeme(db, cible.id);
-  const u = db.prepare('SELECT systeme_id FROM univers WHERE id = ?').get(cible.id) as
-    { systeme_id: number | null } | undefined;
-  if (!u || u.systeme_id === null) throw introuvable();
-  return systeme(db, u.systeme_id);
+  const u = db.prepare('SELECT * FROM univers WHERE id = ?').get(cible.id) as
+    { systeme_id: number | null; espace_systeme_id?: number | null } | undefined;
+  if (!u || u.espace_systeme_id != null) throw introuvable();
+  return u.systeme_id === null ? null : systeme(db, u.systeme_id);
 }
 export function exigerApplicable(db: Db, cible: CibleOutils, cle: string) {
   const d = declaration(cle);
   const s = systemeDeCible(db, cible);
-  if (d.outil ? !applicable(d.outil, s.nom) : !d.module.outils.some((o) => applicable(o, s.nom))) throw introuvable();
+  const nom = s?.nom ?? null;
+  if (d.outil ? !applicable(d.outil, nom) : !d.module.outils.some((o) => applicable(o, nom))) throw introuvable();
   return { ...d, systeme: s };
 }
 const estMJRattache = (db: Db, compteId: number, systemeId: number) => !!db.prepare(
@@ -155,9 +160,11 @@ function resoudreReglages(reglages: Reglages, s?: LigneOutil, u?: LigneOutil): R
 function resolution(db: Db, cible: CibleOutils, cle: string): ResolutionOutil {
   const d = exigerApplicable(db, cible, cle);
   if (!d.outil) throw introuvable();
-  const s = lireLigneOutil(db, { niveau: 'systeme', id: d.systeme.id }, cle);
+  const sid = d.systeme?.id;
+  const ligneSysteme = (c: string) => sid === undefined ? undefined : lireLigneOutil(db, { niveau: 'systeme', id: sid }, c);
+  const s = ligneSysteme(cle);
   const u = cible.niveau === 'univers' ? lireLigneOutil(db, cible, cle) : undefined;
-  const sc = lireLigneOutil(db, { niveau: 'systeme', id: d.systeme.id }, d.module.nom);
+  const sc = ligneSysteme(d.module.nom);
   const uc = cible.niveau === 'univers' ? lireLigneOutil(db, cible, d.module.nom) : undefined;
   return {
     active: Boolean(u?.active ?? s?.active ?? false),
@@ -244,6 +251,7 @@ export function poserActivation(db: Db, compte: number | Acteur, cible: CibleOut
     exigerEcriture(db, compte, cible);
     const { outil, module, systeme } = exigerApplicable(db, cible, cle);
     if (!outil) throw introuvable();
+    const nomSysteme = systeme?.nom ?? null;
     if (typeof active !== 'boolean' && !(active === null && cible.niveau === 'univers')) throw invalide('active');
     assurerLigne(db, cible, cle);
     const t = table(cible);
@@ -251,11 +259,11 @@ export function poserActivation(db: Db, compte: number | Acteur, cible: CibleOut
     if (resolution(db, cible, cle).active) {
       for (const dep of outil.dependances) {
         const dependance = declarationOutil(dep);
-        if (!applicable(dependance, systeme.nom) || !resolution(db, cible, dep).active) throw new ErreurService('conflit',
+        if (!applicable(dependance, nomSysteme) || !resolution(db, cible, dep).active) throw new ErreurService('conflit',
           `${outil.libelle} demande ${dependance.libelle} : activez-le d'abord.`, 'dependance');
       }
     } else {
-      for (const dependant of module.outils.filter((o) => applicable(o, systeme.nom) && o.dependances.includes(cle))) {
+      for (const dependant of module.outils.filter((o) => applicable(o, nomSysteme) && o.dependances.includes(cle))) {
         if (resolution(db, cible, dependant.cle).active) throw new ErreurService('conflit',
           `${dependant.libelle} demande ${outil.libelle} : désactivez-le d'abord.`, 'dependant');
       }
@@ -266,7 +274,7 @@ export function poserActivation(db: Db, compte: number | Acteur, cible: CibleOut
         const refus = refusActivationSeance({
           outil, active: resolution(db, ou, cle).active,
           actifs: modulesActifs().flatMap((m) => m.outils)
-            .filter((o) => o.cle !== cle && applicable(o, systeme.nom) && resolution(db, ou, o.cle).active),
+            .filter((o) => o.cle !== cle && applicable(o, nomSysteme) && resolution(db, ou, o.cle).active),
           seanceOuverte: (modules) => seanceOuverteSans(db, ou, cle, modules),
         });
         if (refus) throw new ErreurService('conflit', univers === undefined ? refus.message : `Univers « ${univers} » : ${refus.message}`, refus.detail);
@@ -357,6 +365,7 @@ export interface EntreeOutil { cle: string; libelle: string; icone: string; phra
 export function entreesOutils(db: Db, acteur: Acteur, universId: number): EntreeOutil[] {
   const role = roleDe(db, universId, acteur.compteId);
   if (!role) throw introuvable();
+  systemeDeCible(db, { niveau: 'univers', id: universId }); // the space of a system has no tool: `introuvable`
   return modulesActifs().flatMap((m) => m.outils)
     .filter((o) => accessible(db, acteur, universId, o.cle))
     .map((o) => ({ cle: o.cle, libelle: o.ecran.libelle, icone: o.ecran.icone, phrase: o.ecran.phrase, groupe: o.ecran.groupe, chemin: `/univers/${universId}/outils/${o.cle}` }));
@@ -398,14 +407,17 @@ export interface VueOutils {
   outils: {
     cle: string; module: string; libelle: string; description: string; type: string; dependances: string[];
     usages: { nom: string; mjSeul: boolean }[]; reglages: ReturnType<typeof vueReglages>;
-    systeme: NiveauVu; univers: NiveauVu | null;
+    systeme: NiveauVu | null; univers: NiveauVu | null;
     catalogue?: ResumeCatalogue;
     effectif: { active: boolean; visibilite: { mj: boolean; joueur: boolean }; reglages: Record<string, ValeurResolue> };
   }[];
   communs: { module: string; libelle: string; reglages: ReturnType<typeof vueReglages>;
-    systeme: NiveauVu; univers: NiveauVu | null; effectif: Record<string, ValeurResolue> }[];
+    systeme: NiveauVu | null; univers: NiveauVu | null; effectif: Record<string, ValeurResolue> }[];
 }
-/** E-20: every applicable tool, even disabled, both levels side by side. GM of the universe / of an attached universe only. */
+/**
+ * E-20: every applicable tool, even disabled, both levels side by side; `systeme` is `null` in a universe without a game
+ * system. GM of the universe / of an attached universe only.
+ */
 export function lireOutils(db: Db, acteur: Acteur, cible: CibleOutils): VueOutils {
   let ecriture: boolean;
   let responsable: VueOutils['responsable'];
@@ -413,16 +425,15 @@ export function lireOutils(db: Db, acteur: Acteur, cible: CibleOutils): VueOutil
   if (cible.niveau === 'univers') {
     if (roleDe(db, cible.id, acteur.compteId) !== 'mj' || acteur.modeJoueur) throw introuvable();
     ecriture = true;
-    systemeId = (db.prepare('SELECT systeme_id FROM univers WHERE id = ?').get(cible.id) as { systeme_id: number | null }).systeme_id;
+    systemeId = systemeDeCible(db, cible)?.id ?? null;
   } else {
     ({ ecriture, responsable } = lireResponsable(db, acteur, cible.id));
     systemeId = cible.id;
   }
   const vide: VueOutils = { ecriture, outils: [], communs: [] };
   if (responsable !== undefined) vide.responsable = responsable;
-  if (systemeId === null) return vide;
-  const nomSysteme = systeme(db, systemeId).nom;
-  const sys = (cle: string) => lireLigneOutil(db, { niveau: 'systeme', id: systemeId }, cle);
+  const nomSysteme = systemeId === null ? null : systeme(db, systemeId).nom;
+  const sys = (cle: string) => systemeId === null ? undefined : lireLigneOutil(db, { niveau: 'systeme', id: systemeId }, cle);
   const uni = (cle: string) => cible.niveau === 'univers' ? lireLigneOutil(db, cible, cle) : undefined;
   for (const m of modulesActifs()) {
     const outils = m.outils.filter((o) => applicable(o, nomSysteme));
@@ -432,7 +443,7 @@ export function lireOutils(db: Db, acteur: Acteur, cible: CibleOutils): VueOutil
       vide.outils.push({
         cle: o.cle, module: m.nom, libelle: o.libelle, description: o.description, type: o.type,
         dependances: o.dependances, usages: o.usages, reglages: vueReglages(o.reglages),
-        systeme: niveauVu(sys(o.cle), { active: false, ...o.visibiliteParDefaut }),
+        systeme: systemeId === null ? null : niveauVu(sys(o.cle), { active: false, ...o.visibiliteParDefaut }),
         univers: cible.niveau === 'univers' ? niveauVu(uni(o.cle), null) : null,
         ...(o.catalogue ? { catalogue: resumeCatalogue(db, cible, o.cle) } : {}),
         effectif: { active: r.active, visibilite: r.visibilite, reglages: r.reglages },
@@ -440,7 +451,7 @@ export function lireOutils(db: Db, acteur: Acteur, cible: CibleOutils): VueOutil
     }
     const rc = resoudreReglages(m.reglagesCommuns, sys(m.nom), uni(m.nom));
     vide.communs.push({ module: m.nom, libelle: m.libelle, reglages: vueReglages(m.reglagesCommuns),
-      systeme: niveauVu(sys(m.nom), null), univers: cible.niveau === 'univers' ? niveauVu(uni(m.nom), null) : null,
+      systeme: systemeId === null ? null : niveauVu(sys(m.nom), null), univers: cible.niveau === 'univers' ? niveauVu(uni(m.nom), null) : null,
       effectif: rc.reglages });
   }
   return vide;
