@@ -18,11 +18,11 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 
 **Within a universe** there is no sidebar: the universe menu E-42, the documents frame (top bar, tree, the assistant's button last in the bar) and the broadcast screen are in [navigation-menu.md](navigation-menu.md), the full-screen surfaces in [navigation-surfaces.md](navigation-surfaces.md). In player mode a banner under the bar reads « Mode Joueur : vous voyez ce que voit un joueur. ». Player mode reads as a player who authored no section: it can only restrict (AD-39). Outside a universe the assistant does not exist (`../assistant.md`).
 
-**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`) and the account at the bottom. From a universe, the selector menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
+**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`) « Sonothèque » for who is a GM somewhere; the account is at the top right of the top bar. From a universe, the universe menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
 
-**A line whose screen is not registered is not displayed.** The lines live in `frontend/src/menu.ts` and appear only when a registered screen (`frontend/src/registre.ts`) answers their address; the shell is `Cadre.tsx`, with `Barre.tsx` outside a universe. A slice adds screens without editing the router.
+**A line whose screen is not registered is not displayed.** The lines that open a screen live in `frontend/src/menu.ts` (the tools' lines come from the server; « Mes univers » and the account block's entries are written in `cadre/MenuUnivers.tsx`) and appear only when a registered screen (`frontend/src/registre.ts`) answers their address; the shell is `Cadre.tsx`, with `Barre.tsx` outside a universe. A slice adds screens without editing the router.
 
-On phones (below 760 px) the sidebar is a drawer under a « Menu » button at the start of the top bar; Escape, the backdrop or an entry closes it.
+On phones (760 px and below) the sidebar is a drawer under a « Menu » button at the start of the top bar; Escape, the backdrop or an entry closes it.
 
 ## Sidebar states
 
@@ -30,7 +30,7 @@ On phones (below 760 px) the sidebar is a drawer under a « Menu » button at th
 |---|---|
 | empty | « Mes univers » and « Systèmes de jeu » |
 | connection lost | the banner; navigation unchanged |
-| refusal | on « Page introuvable. » of a universe the account has no role in, this sidebar: no universe name, only « Mes univers », « Systèmes de jeu » and the account |
+| refusal | on « Page introuvable. » of a universe the account has no role in, the outside frame: no universe name, this sidebar and the account top right |
 
 ## Shared texts and states
 

@@ -79,7 +79,7 @@ Right-column lines have **no sentence** (rare functions: a name is enough). The 
 | two or more | below 1200 px | below 1240 px, and below 1100 px on a phone too |
 | one | below 800 px | below 900 px |
 
-At 480 px and below, two or more fold, or one where the Mode toggle is there, whatever the pointer. Where none of these folds apply, more than three ancestors fold the middle ones. From 760 to 899 px the bar tightens its gaps and padding; at those widths under `pointer: coarse` the separator after the universe goes and the type crumb is its icon alone.
+At 480 px and below, two or more fold, or one where the Mode toggle is there, whatever the pointer. Where none of these folds apply, more than three ancestors fold the middle ones. With « Retour à … » in the bar, two ancestors or more fold at every width and the tool's name gives way (cut from 1200 px, hidden below; `RetourSurface`, the charter). From 760 to 899 px the bar tightens its gaps and padding; at those widths under `pointer: coarse` the separator after the universe goes and the type crumb is its icon alone.
 
 **Phone (below 760 px)**: the bar holds, left to right, the tree button (tree screens), the universe button (seal and chevron below 480 px), the tool name, then the search button, the **Mode** toggle as a 44 px icon button (`Crown` / `User`, `aria-label` « Mode MJ » / « Mode Joueur », `aria-pressed`; GM only) and the assistant's button, all 44 px; the breadcrumb on its second row. **What shrinks first**: every control keeps its 44 px; the tool name alone takes the remaining width (`flex: 1 1 auto; min-width: 0`), truncated with « … » and its tooltip — at 390 px the GM on a sheet (four controls of 44 px — tree, search, Mode, assistant — plus the universe button, about 64 px, five gaps of `--e-1`, padding `--e-3` on each side: 390 − 176 − 64 − 20 − 24) leaves it about 105 px. At 390 px nothing wraps nor overflows; at 320 px under `pointer: coarse` the last button wraps to another line. Nothing is folded into a menu on documents (the « Commandes » menu is the surface's, slice 3).
 
@@ -104,7 +104,7 @@ E-30 (`…/battlemap/cartes/:cid/affichage`) declares `nature: 'diffuser'`: moun
 | `vue-ensemble`, `fiches`, `fiche` (both), `comptes-rendus`, `recherche` | documents | yes | `base` |
 | `cartes` | documents | no | `cartes` |
 | `carte` (E-11), `battlemap-jeu` (E-29) | surface (by value; E-11's refusals and its hidden map in Player mode fall back to documents) | no | `cartes` |
-| `outil`, `outil-cible`, `outil-interieur`, `outil-reglages` | from the tool's client (AD-menu-1): documents, but surface for a galaxy's map and inside (E-21, E-23) and a ship design (E-22, `?fiche=`); `outil-astre` (a body, E-23) likewise | no | the tool's line, or the line its client names (`swn/galaxie`, `battlemap/cartes` → `cartes`) |
+| `outil`, `outil-cible`, `outil-interieur`, `outil-reglages` | from the tool's client (AD-menu-1): documents, but surface for a galaxy's map and inside (E-21, E-23) and the battle map editor (E-28) and a ship design (E-22, `?fiche=`); `outil-astre` (a body, E-23) likewise | no | the tool's line, or the line its client names (`swn/galaxie`, `battlemap/cartes` → `cartes`) |
 | `battlemap-assets` | documents | no | `battlemap/assets` |
 | `mediatheque`, `membres`, `parametres`, `acces-api`, `historique` | documents | no | the line of the same name |
 | `battlemap-affichage` | **diffuser** | — | — |
