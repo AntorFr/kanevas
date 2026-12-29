@@ -530,7 +530,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const premierClic = useRef<PremierClic<Hex> | null>(null);
   function clicSouris(e: MouseEvent) {
     if (e.detail !== 1) return;
-    if (suitUnToucher(dernierTactile.current, performance.now())) return;
+    if (suitUnToucher(dernierTactile.current, e.timeStamp)) return;
     const surCarte = !!svg.current?.contains(e.target as Node) && !geste.current.bouge && !mode;
     premierClic.current = retenueApresClic({ x: e.clientX, y: e.clientY, surCarte, hex: surCarte ? hexEntrable(e) : null });
   }
@@ -538,14 +538,14 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   function doubleClic(e: MouseEvent) {
     const h = hexDuDoubleClic(premierClic.current, { x: e.clientX, y: e.clientY });
     premierClic.current = null;
-    if (suitUnToucher(dernierTactile.current, performance.now())) return;
+    if (suitUnToucher(dernierTactile.current, e.timeStamp)) return;
     if (h) entrerPar(e, h);
   }
   /** The finger's taps, read on the document: the second tap of a double tap may land on the panel the first one brought into view. */
   function appuiTactile(e: PointerEvent) {
     if (e.pointerType !== 'touch') return;
     // Window coordinates: the page may scroll between the two taps, the finger does not move.
-    const courant = { t: performance.now(), x: e.clientX, y: e.clientY };
+    const courant = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     if (estDoubleToucher(dernierAppui.current, courant)) {
       const h = hexPremierAppui.current;
       dernierAppui.current = null; hexPremierAppui.current = null;

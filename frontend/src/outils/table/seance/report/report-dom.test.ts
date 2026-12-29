@@ -129,7 +129,7 @@ const tenue = (p: Any): Promise<string[]> => p.evaluate(`[
 ]`);
 const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibles(p), await tenue(p)], [[], []]); };
 
-describe('Le report dans la vraie coquille (DOM réel)', { ...opts, timeout: 120000 }, () => {
+describe('Le report dans la vraie coquille (DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-report-'));

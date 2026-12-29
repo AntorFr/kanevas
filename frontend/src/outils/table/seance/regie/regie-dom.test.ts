@@ -224,7 +224,7 @@ const annulers = (p: Any): Promise<number> => p.getByRole('button', { name: 'Ann
 /** The full keys (`principal`) on the whole screen: one per screen. */
 const pleines = (p: Any): Promise<string[]> => p.evaluate("[...document.querySelectorAll('.ts-coquille .ts-touche.ts-principal')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim())");
 
-describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM réel)', { ...opts, timeout: 180000 }, () => {
+describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-regie-'));

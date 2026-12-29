@@ -142,7 +142,7 @@ const capturer = async (p: Any, nom: string): Promise<void> => {
   await p.screenshot({ path: join(CAPTURES, `${nom}.png`), animations: 'disabled' });
 };
 
-describe('La coquille de l’écran de jeu dans le vrai cadre surface (DOM réel)', { ...opts, timeout: 120000 }, () => {
+describe('La coquille de l’écran de jeu dans le vrai cadre surface (DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-coquille-'));

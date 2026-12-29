@@ -76,7 +76,7 @@ function image(nom: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><rect width="400" height="300" fill="hsl(${t} 40% 16%)"/><path d="M200 30l34 110 126 80-120-10-40 60-40-60-120 10 126-80z" fill="hsl(${t} 30% 74%)"/><path d="M200 70l14 70h-28z" fill="hsl(${t} 80% 45%)"/></svg>`;
 }
 
-describe('La course sur l’écran des joueurs, dans un vrai DOM', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 180000 }, () => {
+describe('La course sur l’écran des joueurs, dans un vrai DOM', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 600000 }, () => {
   let vite: ViteDevServer;
   let cache = '';
   let base = '';

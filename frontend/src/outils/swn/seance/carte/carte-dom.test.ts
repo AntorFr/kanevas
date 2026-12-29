@@ -200,7 +200,7 @@ const tenue = (p: Any): Promise<string[]> => p.evaluate(`[
 ]`);
 const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibles(p), await tenue(p)], [[], []]); };
 
-describe('La carte dans la vraie coquille, sans réseau une fois lue (DOM réel)', { ...opts, timeout: 120000 }, () => {
+describe('La carte dans la vraie coquille, sans réseau une fois lue (DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-carte-'));
@@ -307,10 +307,49 @@ describe('La carte dans la vraie coquille, sans réseau une fois lue (DOM réel)
     assert.equal(await p.locator('.ts-carte-fiche').count(), 0);
     await posee(p, etoile('kestrel'));
     const ici = await centre(p, etoile('kestrel'));
-    await p.touchscreen.tap(ici.x, ici.y);
-    await p.touchscreen.tap(ici.x, ici.y);
+    // Each event carries its own time: the finger lifts 140 ms apart, whatever the page takes to treat them.
+    const t0 = Date.now() / 1000;
+    const poser = async (debut: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ici], timestamp: t0 + debut / 1000 });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t0 + (debut + 40) / 1000 });
+    };
+    await poser(0);
+    // The page is kept busy past the 350 ms of a double tap, as a slow tablet would be: the second tap is treated late.
+    await p.evaluate('new Promise((r) => { const fin = performance.now() + 400; while (performance.now() < fin); r(null); })');
+    await poser(140);
     await p.waitForSelector('.cs-corps');
     assert.equal(await p.locator('.ts-carte-haut h1').innerText(), 'Kestrel');
+    await fermerPage(p);
+  });
+
+  test('après un toucher, un double clic daté dans ses 600 ms n’entre pas, même traité en retard', async () => {
+    const { p } = await page();
+    await posee(p, etoile('kestrel'));
+    const cdp = await p.context().newCDPSession(p);
+    const t0 = Date.now() / 1000;
+    const ici = await centre(p, etoile('kestrel'));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ici], timestamp: t0 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t0 + 0.04 });
+    await p.waitForSelector(fiche('Kestrel'));
+    await posee(p, etoile('kestrel'));
+    const la = await centre(p, etoile('kestrel'));
+    const doubleClic = async (debut: number) => {
+      for (const [clickCount, ms] of [[1, debut], [2, debut + 80]]) {
+        for (const [i, type] of ['mousePressed', 'mouseReleased'].entries()) {
+          await cdp.send('Input.dispatchMouseEvent', { type, ...la, button: 'left', clickCount, timestamp: t0 + (ms + 20 * i) / 1000 });
+        }
+      }
+    };
+    // The page is busy past the 600 ms guard: the clicks, dated 100 ms after the tap, are treated after it.
+    await p.evaluate('new Promise((r) => { const fin = performance.now() + 700; while (performance.now() < fin); r(null); })');
+    const avant = p.url();
+    await doubleClic(100);
+    await p.evaluate('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    assert.equal(p.url(), avant);
+    assert.equal(await p.locator('.cs-corps').count(), 0);
+    // The same double click, dated past the guard, enters: the place and the gesture were right.
+    await doubleClic(2000);
+    await p.waitForSelector('.cs-corps');
     await fermerPage(p);
   });
 

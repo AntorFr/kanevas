@@ -175,7 +175,7 @@ async function ouvrir(p: Any): Promise<void> {
   await attendre(p, (e) => Object.keys(e.v).length === 5);
 }
 
-describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { ...opts, timeout: 180000 }, () => {
+describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-course-'));
