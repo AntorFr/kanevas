@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { deflateSync } from 'node:zlib';
 
 import type { Db } from '../../db/db.js';
 import { attachmentsDir } from '../../config/env.js';
@@ -62,20 +61,47 @@ function morceau(type: string, donnees: Buffer): Buffer {
   return Buffer.concat([tete, donnees, queue]);
 }
 
-/** An RGB PNG whose every pixel is asked to `teinte`. */
-function png(largeur: number, hauteur: number, teinte: (x: number, y: number) => Rvb): Buffer {
-  const brut = Buffer.alloc((1 + largeur * 3) * hauteur);
-  for (let y = 0; y < hauteur; y += 1) {
-    for (let x = 0; x < largeur; x += 1) brut.set(teinte(x, y), y * (1 + largeur * 3) + 1 + x * 3);
+/** Bytes as a zlib stream of STORED blocks: what a compressor writes changes with its version, and the dump of the stub world with it. */
+function sansCompression(brut: Buffer): Buffer {
+  const parts: Buffer[] = [Buffer.from([0x78, 0x01])];
+  for (let i = 0; i < brut.length; i += 0xffff) {
+    const bloc = brut.subarray(i, i + 0xffff);
+    const tete = Buffer.alloc(5);
+    tete[0] = i + 0xffff >= brut.length ? 1 : 0;
+    tete.writeUInt16LE(bloc.length, 1);
+    tete.writeUInt16LE(bloc.length ^ 0xffff, 3);
+    parts.push(tete, bloc);
   }
+  let a = 1;
+  let b = 0;
+  for (const o of brut) { a = (a + o) % 65521; b = (b + a) % 65521; }
+  const adler = Buffer.alloc(4);
+  adler.writeUInt32BE(((b << 16) | a) >>> 0, 0);
+  return Buffer.concat([...parts, adler]);
+}
+
+/** A PNG whose every pixel is asked to `teinte`, 256 colours at most (one byte a pixel): the same bytes on every machine. */
+function png(largeur: number, hauteur: number, teinte: (x: number, y: number) => Rvb): Buffer {
+  const palette = new Map<string, number>();
+  const brut = Buffer.alloc((1 + largeur) * hauteur);
+  for (let y = 0; y < hauteur; y += 1) {
+    for (let x = 0; x < largeur; x += 1) {
+      const cle = teinte(x, y).join();
+      let n = palette.get(cle);
+      if (n === undefined) palette.set(cle, n = palette.size);
+      brut[y * (1 + largeur) + 1 + x] = n;
+    }
+  }
+  if (palette.size > 256) throw new Error(`stub picture: ${palette.size} colours, 256 at most`);
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(largeur, 0);
   ihdr.writeUInt32BE(hauteur, 4);
   ihdr[8] = 8;
-  ihdr[9] = 2;
+  ihdr[9] = 3;
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    morceau('IHDR', ihdr), morceau('IDAT', deflateSync(brut)), morceau('IEND', Buffer.alloc(0)),
+    morceau('IHDR', ihdr), morceau('PLTE', Buffer.from([...palette.keys()].flatMap((c) => c.split(',').map(Number)))),
+    morceau('IDAT', sansCompression(brut)), morceau('IEND', Buffer.alloc(0)),
   ]);
 }
 
