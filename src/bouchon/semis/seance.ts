@@ -182,8 +182,23 @@ const SONS_DES_SCENES: readonly EntreeSonSaisie[][] = [
 
 // ───────────────────────────────────────────────────────────── the catalogues
 
-const ARMES = {
-  catalogue: 'swn/personnages', version: 'armes-confins-1',
+/** What the trial catalogue of the ships leaves out: the speed and the armour of the hull, the damage of its weapon. Without them a design neither races nor hits. */
+const VAISSEAUX = (essai: { coques: { cle: string }[]; armes: { cle: string }[] }) => ({
+  catalogue: 'swn/vaisseaux', version: 'vaisseaux-confins-1',
+  coques: essai.coques.filter((c) => c.cle === 'fregate').map((c) => ({ ...c, vitesse: 3, armure: 5 })),
+  armes: essai.armes.filter((a) => a.cle === 'laser').map((a) => ({ ...a, degats: '2d6' })),
+});
+
+/** The weapons the profiles name, and the skills the posts of a ship roll. */
+const PERSONNAGES_ET_ARMES = {
+  catalogue: 'swn/personnages', version: 'confins-2',
+  competences: [
+    { cle: 'pilotage', nom: 'Pilotage', donnees: {} },
+    { cle: 'tir', nom: 'Tir de bord', donnees: {} },
+    { cle: 'reparation', nom: 'Réparation', donnees: {} },
+    { cle: 'programmation', nom: 'Programmation', donnees: {} },
+    { cle: 'commandement', nom: 'Commandement', donnees: {} },
+  ],
   equipement: [
     { cle: 'fusil-du-relais', nom: 'Fusil du relais', donnees: { categorie: 'arme_distance', degats: '1d10' } },
     { cle: 'pistolet-court', nom: 'Pistolet court', donnees: { categorie: 'arme_distance', degats: '1d6' } },
@@ -224,7 +239,7 @@ const CATALOGUE_SEANCE = {
     },
   ],
   vaisseaux_combat: [
-    { cle: 'le-colibri', nom: 'Le Colibri', donnees: { v: 1, fiche: 'le-colibri', portrait: 'portrait-le-colibri', coque: { source: 'conception', conception: 'le-colibri', ajustements: { vitesse: 3, armure: 5 } }, equipage: { genre: 'joueurs' } } },
+    { cle: 'le-colibri', nom: 'Le Colibri', donnees: { v: 1, fiche: 'le-colibri', portrait: 'portrait-le-colibri', coque: { source: 'conception', conception: 'le-colibri' }, equipage: { genre: 'joueurs' } } },
     {
       cle: 'la-mante', nom: 'La Mante',
       donnees: {
@@ -247,10 +262,10 @@ const CATALOGUE_SEANCE = {
 // ───────────────────────────────────────────────────────────── the characters
 
 const PERSONNAGES = [
-  { nom: 'Ilse Varn', classe: 'lame', couleur: [200, 120, 90] as Rvb, joueuse: true },
-  { nom: 'Dorian Hale', classe: 'lame', couleur: [110, 150, 200] as Rvb, joueuse: false },
+  { nom: 'Ilse Varn', classe: 'lame', couleur: [200, 120, 90] as Rvb, joueuse: true, loisir: 'pilotage' },
+  { nom: 'Dorian Hale', classe: 'lame', couleur: [110, 150, 200] as Rvb, joueuse: false, loisir: 'tir' },
   { nom: 'Mina Ostrow', classe: 'lame', couleur: [150, 190, 110] as Rvb, joueuse: false, loisir: 'furtivite' },
-  { nom: 'Teo Brandt', classe: 'lame', couleur: [190, 160, 210] as Rvb, joueuse: false },
+  { nom: 'Teo Brandt', classe: 'lame', couleur: [190, 160, 210] as Rvb, joueuse: false, loisir: 'reparation' },
 ];
 
 const histoire = (classe: string, competence: string) => ({
@@ -439,6 +454,12 @@ export async function semerSeance(db: Db, racine: string = attachmentsDir): Prom
   await image('portrait-la-mante', vaisseau([170, 200, 90]));
   await image('portrait-le-butor', vaisseau([210, 140, 80]));
 
+  const appliquer = (outil: string, fichier: unknown): void => {
+    const r = appliquerCatalogue(db, antor, niveau, outil, fichier) as { refusTotal?: number };
+    if (r.refusTotal) throw new Error(`Seed of the session: the catalogue of ${outil} is refused: ${JSON.stringify(r)}`);
+  };
+  appliquer('swn/vaisseaux', VAISSEAUX(exemple('catalogue-essai.json') as Parameters<typeof VAISSEAUX>[0])); // before the design: its result is stored
+
   // The lore sheets, under the keys the catalogues and the elements name.
   const fiche = async (type: string, titre: string, cle: string, description: string, illustration: Buffer): Promise<number> => {
     const id = creerFiche(db, antorId, u, { type, titre, ...(type === 'personnage' ? { charge: { pj: false } } : {}), sections: [{ titre: 'Description', joueursLisent: true }] }).id;
@@ -460,12 +481,8 @@ export async function semerSeance(db: Db, racine: string = attachmentsDir): Prom
   });
 
   // The catalogues: the characters' first (the profiles name its weapons), then those of the session.
-  const appliquer = (outil: string, fichier: unknown): void => {
-    const r = appliquerCatalogue(db, antor, niveau, outil, fichier) as { refusTotal?: number };
-    if (r.refusTotal) throw new Error(`Seed of the session: the catalogue of ${outil} is refused: ${JSON.stringify(r)}`);
-  };
   appliquer('swn/personnages', exemple('catalogue-essai-personnages.json'));
-  appliquer('swn/personnages', ARMES);
+  appliquer('swn/personnages', PERSONNAGES_ET_ARMES);
   appliquer('swn/seance', CATALOGUE_SEANCE);
 
   const sources: string[] = [];
