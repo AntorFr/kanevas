@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PROGRESSION_ESSAI } from '../../outils/swn/exemples/progression-essai.js';
 
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
@@ -24,6 +25,7 @@ const e = (cle: string, nom: string, donnees: Record<string, any> = {}, plus: Re
 const CATALOGUE = {
   version: 'essai-1',
   natures: {
+    progression: [PROGRESSION_ESSAI],
     competences: [
       e('tir', 'Tir', { combat: true }), e('melee', 'Mêlée', { combat: true }), e('bagarre', 'Bagarre', { combat: true, mains_nues: true }),
       e('reparation', 'Réparation', { entretien: true }), e('discretion', 'Discrétion'), e('pilotage', 'Pilotage'),
@@ -311,10 +313,10 @@ describe('lectures : introuvable, liste, vue', () => {
 
 // ---- catalogue ----
 describe('catalogueDe', () => {
-  test('rend {version, natures} avec les huit natures ; un non-membre : introuvable', () => {
+  test('rend {version, natures} avec les neuf natures ; un non-membre : introuvable', () => {
     const m = monde();
     const c = P.catalogueDe(m.db, A(m.lea), m.u1);
-    assert.deepEqual(Object.keys(c.natures).sort(), ['classes', 'competences', 'disciplines', 'equipement', 'especes', 'origines', 'talents', 'techniques']);
+    assert.deepEqual(Object.keys(c.natures).sort(), ['classes', 'competences', 'disciplines', 'equipement', 'especes', 'origines', 'progression', 'talents', 'techniques']);
     assert.equal(c.natures.especes!.length, 1);
     assert.equal(c.natures.classes!.length, 6);
     assert.equal(typeof c.version, 'string');

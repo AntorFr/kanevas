@@ -10,6 +10,7 @@ import { monterJeu } from '../../../table/seance/donnees/jeu';
 import { accesMoteur } from '../../../table/seance/donnees/moteur';
 import type { AccesSeance } from '../../../table/seance/donnees/port';
 import type { OutilSeance } from '../../../table/seance/modules';
+import essai from '../../../../../../src/outils/swn/exemples/catalogue-essai-personnages.json';
 import { reglesSwn } from '../regles';
 
 const e = (cle: string, nom: string, donnees: Record<string, unknown> = {}, resume?: string) => ({ cle, nom, donnees, ...(resume === undefined ? {} : { resume }) });
@@ -19,6 +20,7 @@ export const CONTEXTE_ESSAI = {
     catalogue: {
       version: 'essai',
       natures: {
+        progression: essai.progression,
         competences: [
           e('visee', 'Visée', { combat: true }), e('corps-a-corps', 'Corps à corps', { combat: true }), e('bricolage', 'Bricolage', { entretien: true }), e('discretion', 'Discrétion'),
           e('conduite', 'Conduite'), e('negoce', 'Négoce'), e('soins', 'Soins'), e('vigilance', 'Vigilance'), e('resonance', 'Résonance', { psychique: true }),

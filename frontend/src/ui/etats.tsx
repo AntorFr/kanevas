@@ -36,11 +36,14 @@ export function Alerte({ children, action, sens = 'danger', statut }: { children
  */
 export function ErreurChargement({
   texte = 'Impossible de charger cette page.',
+  detail,
   onReessayer,
   page,
   desactive,
 }: {
   texte?: string;
+  /** The cause and the way out of it, under the title; read in the full-page form only. */
+  detail?: ReactNode;
   onReessayer: () => void;
   page?: boolean;
   /** « Réessayer » stays shown but does nothing (connection lost). */
@@ -53,6 +56,7 @@ export function ErreurChargement({
           <CircleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
         </div>
         <h1>{texte}</h1>
+        {detail !== undefined && <p>{detail}</p>}
         <div className="actions">
           <Bouton icone={RotateCcw} onClick={onReessayer}>
             Réessayer

@@ -2,6 +2,7 @@
 // The characters bear the names of the example session; their skills, talents and armour are invented.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PROGRESSION_ESSAI } from '../exemples/progression-essai.js';
 
 import type { Lecture, ModuleSeance } from '../../table/seance/contrat.js';
 import { jetComplet } from '../../table/seance/dire.js';
@@ -20,6 +21,7 @@ const e = (cle: string, nom: string, donnees: Record<string, unknown> = {}) => (
 const CATALOGUE = {
   version: 'essai',
   natures: {
+    progression: [PROGRESSION_ESSAI],
     competences: [e('conduite', 'Conduite'), e('bricolage', 'Bricolage'), e('negoce', 'Négoce'), e('resonance', 'Résonance', { psychique: true })],
     classes: [e('expert', 'Expert', { code: 'expert', relance_competence: true }), e('guerrier', 'Guerrier', { code: 'guerrier' }), e('psychique', 'Psychique', { code: 'psychique' })],
     talents: [

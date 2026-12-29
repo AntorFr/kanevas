@@ -26,8 +26,6 @@ export interface ContexteImport extends ContexteVerification {
   db: Db; acteur: Acteur;
   /** The level of the import, and the game system it belongs to; `null` in a universe without one (AD-sans-systeme-1). */
   cible: CibleCatalogue; systemeId: number | null;
-  /** The key of the element being checked. */
-  cle: string;
   /** The other elements of the file placed BEFORE this one that still hold and that `filtre` keeps. */
   avant(nature: string, filtre: (donnees: Record<string, unknown>, cle: string) => boolean): string[];
   /** What the target level sees beside the file: its rows and, for a universe, those of the system, that the file does not write. */

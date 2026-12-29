@@ -1,9 +1,9 @@
 // Types of the character module (AD-personnages-socle-1, AD-personnages-socle-2).
 // Pure: this folder imports nothing from outside itself (no database, clock, random, fs).
 
-/** The eight natures of the tool's catalogue (AD-personnages-6). */
+/** The nine natures of the tool's catalogue (AD-personnages-6, AD-personnages-17); `progression` stays last. */
 export const NATURES = [
-  'competences', 'origines', 'classes', 'talents', 'disciplines', 'techniques', 'equipement', 'especes',
+  'competences', 'origines', 'classes', 'talents', 'disciplines', 'techniques', 'equipement', 'especes', 'progression',
 ] as const
 export type Nature = (typeof NATURES)[number]
 
@@ -46,9 +46,11 @@ export interface Catalogue {
  *  - equipement  : { categorie, ca?, bouclier?, enc?, charges?, degats?, competence?, attribut?, proprietes?, bonus_toucher?,
  *                    sans_jet?, degats_fixes?, choc?, portee?, chargeur?, modes?, effet_calc?, reduction_degats?, notes_fiche? }
  *  - especes     : no effect (AD-personnages-6)
+ *  - progression : one entry of key `progression`, its `donnees` a whole `Progression` (AD-personnages-17)
  * `defense`: what answers a blow in session, read by the fight on the ground (`schemaDefense`, `seance/sol.ts`); this tool ignores it.
  */
 
+/** The level progression, a datum of the catalogue: the module holds no default of it (AD-personnages-17). */
 export interface Progression {
   /** `[{ niveau, xp }]` ascending, the first is level 1. */
   table_xp: { niveau: number; xp: number }[]
@@ -62,7 +64,6 @@ export interface Progression {
 
 export interface Reglages {
   version?: string | number
-  progression?: Partial<Progression>
   /** House rule (B-185): an attribute bonus above 18 is carried to another attribute (default true) or lost (false). */
   report_surplus?: boolean
 }
@@ -143,6 +144,8 @@ export interface Resultat {
   erreurs: string[]
   avertissements: string[]
   perime?: boolean
+  /** The catalogue has no level progression: nothing was computed, `fiche` is empty (AD-personnages-progression-2). */
+  manque?: 'progression'
 }
 
 export type Fiche = Record<string, any>

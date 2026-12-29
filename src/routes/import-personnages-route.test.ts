@@ -37,7 +37,7 @@ async function monde() {
   return { app, antor, E, K, t, tok, req, put, ouvrir, catalogue, nb, un, base };
 }
 
-test('catalogue (8 natures, rejeu 0/0) puis 2 personnages créés ; rejeu 2 inchangées, etat_jeu intact ; fiches et sections inchangées', async () => {
+test('catalogue (9 natures, rejeu 0/0) puis 2 personnages créés ; rejeu 2 inchangées, etat_jeu intact ; fiches et sections inchangées', async () => {
   const w = await monde();
   const fiches = w.nb('fiches'), sections = w.nb('sections');
   const lot = await w.ouvrir();
@@ -45,7 +45,7 @@ test('catalogue (8 natures, rejeu 0/0) puis 2 personnages créés ; rejeu 2 inch
   const f = ex('catalogue-essai-personnages.json');
   const c = await w.catalogue(lot);
   assert.equal(c.statusCode, 200, c.body);
-  assert.equal(Object.keys(c.json().natures).length, 8, c.body);
+  assert.equal(Object.keys(c.json().natures).length, 9, c.body);
   for (const n of Object.keys(c.json().natures)) assert.deepEqual(c.json().natures[n], { ajoutes: 0, modifies: 0, inchanges: f[n].length, refuses: 0 }, n);
   const plus = { ...f, competences: [...f.competences, { cle: 'nouvelle-d-essai', nom: 'Nouvelle', donnees: {} }] };
   const c1 = await w.catalogue(lot, plus);

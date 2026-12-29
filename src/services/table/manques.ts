@@ -99,7 +99,7 @@ export function fichierConnu(db: Db, acteur: Acteur, universId: number, cle: str
 }
 
 /** What a tool may ask about the catalogues when it checks one of its elements: its own natures first, then those of the tools it depends on. */
-function contexteDe(db: Db, universId: number, outil: OutilContribuant): ContexteVerification {
+function contexteDe(db: Db, universId: number, outil: OutilContribuant): Omit<ContexteVerification, 'cle'> {
   const lus = new Map<string, Map<string, Record<string, unknown>>>();
   const nature = (nom: string): Map<string, Record<string, unknown>> => {
     const deja = lus.get(nom);
@@ -185,10 +185,10 @@ export function manquesDe(db: Db, acteur: Acteur, universId: number, m: Matiere)
       default: return parGenre.get(c.cle) === c.nature;
     }
   };
-  const verifications = new Map<string, ContexteVerification>();
-  const verification = (o: OutilContribuant): ContexteVerification => {
+  const verifications = new Map<string, Omit<ContexteVerification, 'cle'>>();
+  const verification = (o: OutilContribuant, cle: string): ContexteVerification => {
     if (!verifications.has(o.cle)) verifications.set(o.cle, contexteDe(db, universId, o));
-    return verifications.get(o.cle)!;
+    return { ...verifications.get(o.cle)!, cle };
   };
   const mot = (c: Citation): Quoi => (c.nature === 'fichier' ? 'image' : c.nature);
 
@@ -202,7 +202,7 @@ export function manquesDe(db: Db, acteur: Acteur, universId: number, m: Matiere)
       dire('element', e.cle, `${element(e)} : données illisibles`);
       continue;
     }
-    const raison = g.outil?.seance.genresElement.find((x) => x.genre === e.genre)?.verifier?.(e.donnees, verification(g.outil));
+    const raison = g.outil?.seance.genresElement.find((x) => x.genre === e.genre)?.verifier?.(e.donnees, verification(g.outil, e.cle));
     if (raison) dire('element', e.cle, `${element(e)} : ${raison}`);
     for (const c of citations(e.genre, e.donnees)) if (!connu(c)) dire(mot(c), c.cle, element(e));
   }

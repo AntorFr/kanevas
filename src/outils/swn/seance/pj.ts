@@ -424,6 +424,8 @@ function jeter(fiche: Fiche, catalogue: Catalogue, c: Commande, sujet: string, h
   const famille = d.genre;
   const dit = (cle: string, quoi: string | null, plus: Partial<Jet> = {}) =>
     ({ quoi, jets: [{ cle, des: null, total: d.total!, source: 'table' as const, sujet, famille, ...plus }] });
+  // A sheet the tool cannot compute (a catalogue without its level progression) has no figure: none is made up, the total said holds it.
+  if (d.total === undefined && !fiche.pv) return refus('fiche_non_calculee', 'La fiche de ce personnage ne se calcule pas : dire le total lancé à la table.', 'total');
   if (d.attribut !== undefined && fiche.mods?.[d.attribut] === undefined) return refus('attribut_inconnu', 'Cette caractéristique n\'existe pas.', 'attribut');
 
   if (d.genre === 'competence') {
@@ -472,7 +474,7 @@ function jeter(fiche: Fiche, catalogue: Catalogue, c: Commande, sujet: string, h
     quoi,
     jets: [
       ...(r.des.length > 0 ? [jetInscrit('toucher', sujet, source, { ...r, bonus: somme(r.bonus) }, { famille, sys })] : []),
-      jetInscrit('degats', sujet, source, r.degats, { famille, sys }),
+      ...(r.degats ? [jetInscrit('degats', sujet, source, r.degats, { famille, sys })] : []),
     ],
   };
 }

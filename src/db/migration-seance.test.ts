@@ -57,17 +57,21 @@ const VALIDES: [string, Ligne][] = [
   ['swn_vaisseaux_etat', { fiche_id: 1, univers_id: 1, etat: '{}', modifie_le: T }],
 ];
 
-/** The folder of migrations up to 0069, applied and seeded with the stub's world. */
-function avant(): Db {
+/** The folder of migrations up to `fin`, applied to `db`: what a later migration changes is that migration's own test. */
+function monter(db: Db, fin: number): number[] {
   const dir = mkdtempSync(join(tmpdir(), 'kanevas-seance-'));
   try {
     cpSync(COMPLET, dir, { recursive: true });
-    for (const f of readdirSync(dir)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) >= 70) rmSync(join(dir, f));
-    const db = openDb(':memory:');
-    migrate(db, `${dir}/`);
-    semerMonde(db, { essai: false });
-    return db;
+    for (const f of readdirSync(dir)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) > fin) rmSync(join(dir, f));
+    return migrate(db, `${dir}/`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+/** A base at 0069, seeded with the stub's world. */
+function avant(): Db {
+  const db = openDb(':memory:');
+  monter(db, 69);
+  semerMonde(db, { essai: false });
+  return db;
 }
 
 /** A small base of its own: two accounts, a system, two universes, three sheets, a section, a file. */
@@ -122,7 +126,7 @@ describe('migration 0070 : montée', () => {
     const lignes = new Map(tables.map((t) => [t, JSON.stringify(db.prepare(`SELECT * FROM "${t}"`).all())]));
     assert.ok(nb(db, 'fiches') > 0 && nb(db, 'univers') > 0, 'la base est peuplée');
 
-    assert.deepEqual(migrate(db), [70]);
+    assert.deepEqual(monter(db, 70), [70]);
 
     const apres = schema(db);
     for (const [o, sql] of objets) assert.equal(apres.get(o), sql, `${o} inchangé`);
@@ -132,7 +136,7 @@ describe('migration 0070 : montée', () => {
     for (const t of TABLES) assert.equal(nb(db, t), 0, t);
     for (const [t, l] of lignes) assert.equal(JSON.stringify(db.prepare(`SELECT * FROM "${t}"`).all()), l, `${t} garde ses lignes`);
     assert.deepEqual(db.pragma('foreign_key_check'), []);
-    assert.deepEqual(migrate(db), []);
+    assert.deepEqual(monter(db, 70), []);
   });
 
   test('chaque clé étrangère vise une colonne qui existe, et une ligne valide entre dans chaque table', () => {

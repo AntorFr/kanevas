@@ -321,11 +321,12 @@ export function pcDepart(v: Concurrent, e: Etape | null): number {
   return Math.max(0, tour - 2 * crisesDe(v, 3).length - v.malus - (e?.drapeaux.eruption && !v.joueurs ? 2 : 0));
 }
 
-/** The sheet of a player character aboard, or `null` for anyone else. */
+/** The sheet of a player character aboard, or `null` for anyone else, and for one whose sheet cannot be computed. */
 function fichePj(l: LectureCourse, cle: string): Fiche | null {
   const etat = l.participant(cle)?.genre === CLE_PJ ? l.etat<EtatPj>(`entite:${cle}`) : undefined;
   const { personnages } = l.systeme ?? {};
-  return etat && personnages && typeof personnages.catalogue === 'object' ? ficheDeSeance(etat, { personnages }) : null;
+  const fiche = etat && personnages && typeof personnages.catalogue === 'object' ? ficheDeSeance(etat, { personnages }) : null;
+  return fiche?.pv ? fiche : null;
 }
 const valeursPj = (l: LectureCourse, cle: string): ValeursEquipier | null => { const f = fichePj(l, cle); return f && valeursEquipier(f); };
 const competencePnj = (l: LectureCourse, cle: string): number | null => {

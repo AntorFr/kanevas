@@ -41,14 +41,14 @@ function Entree({ e, recent, relancer }: { e: Jet; recent: boolean; relancer: (j
   }
   if (j.type === 'attaque') {
     const rappels = [
-      `Dégâts ${j.degats.formule} : ${j.degats.total} (${j.degats.des.map((d) => d.valeur).join(' + ')}${j.degats.bonus ? ` ${signe(j.degats.bonus)}` : ''})`,
+      ...(j.degats ? [`Dégâts ${j.degats.formule} : ${j.degats.total} (${j.degats.des.map((d) => d.valeur).join(' + ')}${j.degats.bonus ? ` ${signe(j.degats.bonus)}` : ''})`] : []),
       ...(j.choc ? [`Choc : ${j.choc}`] : []),
       ...j.si_rate.map((r) => (r.code === 'rate_degats' ? `Si c'est raté : ${r.formule} de dégâts (${r.source})` : `Si c'est raté : une fois par scène, l'attaque touche quand même (${r.source})`)),
     ];
     return (
       <EntreeJet
-        titre={`Attaque : ${j.arme}`} des={j.total === null ? des(j.degats.des, j.degats.faces) : des(j.des, j.faces)} bonus={j.bonus.map(bonusTexte)}
-        total={j.total ?? j.degats.total} rappels={rappels} recent={recent}
+        titre={`Attaque : ${j.arme}`} des={j.total === null && j.degats ? des(j.degats.des, j.degats.faces) : des(j.des, j.faces)} bonus={j.bonus.map(bonusTexte)}
+        total={j.total ?? j.degats?.total ?? 0} rappels={rappels} recent={recent}
       />
     );
   }
