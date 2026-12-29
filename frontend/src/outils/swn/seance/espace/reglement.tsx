@@ -60,7 +60,7 @@ function DetailTir({ s, tir }: { s: Scene; tir: TirEspace }) {
       {tir.naturel !== null && <De faces={20} valeur={tir.naturel} taille={40} />}
       {tir.toucher !== null && <span><b>{tir.toucher}</b> pour toucher<small>1d20 {signe(tir.bonus)}{tir.flak?.toucher != null && `, ou ${tir.flak.toucher} contre un chasseur`}</small></span>}
       {tir.degats !== null && <span><b>{tir.degats}</b> dégâts<small>{formuleDegats(tir)}{tir.flak?.degats != null && `, ou ${tir.flak.degats} contre un chasseur`}</small></span>}
-      {tir.toucher === null && tir.degats === null && <small>1d20 {signe(tir.bonus)}, {formuleDegats(tir)}</small>}
+      {tir.toucher === null && tir.degats === null && <small>1d20 {signe(tir.bonus)}, {formuleDegats(tir) ?? 'dégâts à dire'}</small>}
       {tir.cible !== null && <small>Sur {nomDe(s.c, tir.cible)}, à esquiver</small>}
     </span>
   );
@@ -78,7 +78,7 @@ export function entreeAttente(s: Scene, a: Attente): EntreeJournal {
     cle: nom, acteur, titre: `· ${tir.vise ? 'Tir visé' : 'Tir'}, ${tir.arme.nom}`, detail: <DetailTir s={s} tir={tir} />,
     suite: (
       <div className="ts-esp-touches">
-        <ToucheTable marge="serree" onClick={() => ouvrir({ genre: 'cible', tir: nom })}>{tir.degats === null ? `Dégâts ${formuleDegats(tir)}` : 'Appliquer à…'}</ToucheTable>
+        <ToucheTable marge="serree" onClick={() => ouvrir({ genre: 'cible', tir: nom })}>{tir.degats === null ? formuleDegats(tir) === null ? 'Dire les dégâts' : `Dégâts ${formuleDegats(tir)}` : 'Appliquer à…'}</ToucheTable>
         <ToucheTable marge="serree" disabled={!gestes.ouvert} onClick={() => void gestes.jouer(surCombat(episode, 'regler', { tir: nom, rate: true }))}>Raté</ToucheTable>
       </div>
     ),

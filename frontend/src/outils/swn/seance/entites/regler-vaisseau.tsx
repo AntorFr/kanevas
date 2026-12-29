@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { armesEnJeu, chiffres, parEquipiers, type ArmeEnJeu, type EtatVaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { ChampTable, Coche, PanneauTable, Reglage, ToucheTable } from '../../../table/seance/ui';
 import { Reglee } from './commun';
-import { des, ditQualites, signe } from './lecture';
+import { ditDegats, ditQualites, signe } from './lecture';
 
 /**
  * The one set of figures of a ship, changed at the table: from its sheet and from a fight, by the same panels. Each « Valider » is ONE
@@ -58,7 +58,7 @@ export function ListeArmes({ e, nom, ouvert, envoyer, onArme }: AReglerVaisseau 
       <ul className="ts-ent-lignes">
         {armesEnJeu(e).map((a) => (
           <li key={a.id}>
-            <span><b>{a.nom}</b><small>{[des(a.degats), ...ditQualites(a), ...(a.posee ? ['ajoutée à la table'] : a.changee ? ['changée à la table'] : []), ...(a.gardee ? [] : ['mise de côté'])].join(', ')}</small></span>
+            <span><b>{a.nom}</b><small>{[ditDegats(a.degats), ...ditQualites(a), ...(a.posee ? ['ajoutée à la table'] : a.changee ? ['changée à la table'] : []), ...(a.gardee ? [] : ['mise de côté'])].join(', ')}</small></span>
             {a.gardee && <ToucheTable marge="serree" nom={`Changer ${a.nom}`} onClick={() => onArme(a.id)}>Changer</ToucheTable>}
             <ToucheTable marge="serree" disabled={!ouvert} nom={`${a.gardee ? 'Mettre de côté' : 'Remettre'} ${a.nom}`} onClick={() => envoyer('arme', { id: a.id, garde: !a.gardee }, `${a.nom}, ${a.gardee ? 'mise de côté' : 'remise'}`)}>{a.gardee ? 'Mettre de côté' : 'Remettre'}</ToucheTable>
           </li>

@@ -440,6 +440,11 @@ test('les chiffres et les armes d’un vaisseau se règlent dans le combat, et r
   const posee = L.offresArmes(await c(), MANTE).armes.find((x) => x.arme.nom === 'Éperon')!;
   assert.match(posee.note, /1d20 \+2, 3d4/);
   assert.ok(pose);
+  // A design may name a weapon without its damage: the screen says they are to be said, never an empty formula.
+  await jouer(G.surNavire(MANTE, 'arme_poser', { nom: 'Harpon', degats: ' ', bonus: 1 }));
+  const harpon = L.offresArmes(await c(), MANTE).armes.find((x) => x.arme.nom === 'Harpon')!;
+  assert.equal(harpon.note, '1d20 +1, dégâts à dire');
+  await jouer(G.surNavire(MANTE, 'arme', { id: harpon.arme.id, garde: false }));
   await jouer(G.surNavire(MANTE, 'arme', { id: posee.arme.id, garde: false }));
   assert.deepEqual(L.offresArmes(await c(), MANTE).armes.map((x) => x.arme.nom), avant[1], 'mise de côté, elle ne tire plus');
   await jouer(G.surNavire(MANTE, 'arme', { id: posee.arme.id, garde: true }), G.surNavire(MANTE, 'comme_au_depart'));

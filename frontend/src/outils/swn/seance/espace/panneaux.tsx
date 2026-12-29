@@ -75,8 +75,8 @@ function PanneauCible({ s, tir: nom, remplace }: { s: Scene; tir: string; rempla
           </section>
         )}
         {remplace === undefined ? (
-          <section><h3>Dégâts {formuleDegats(t)}, avant armure</h3>
-            <div className="ts-esp-touches"><ToucheTable jet="combat" icone={Dices} disabled={!gestes.ouvert} onClick={() => { ouvrir(null); void gestes.jouer(surCombat(episode, 'tir_degats_lancer', { tir: nom })); }}>Lancer {des(t.arme.degats)}</ToucheTable>
+          <section><h3>{['Dégâts', formuleDegats(t)].filter(Boolean).join(' ')}, avant armure</h3>
+            <div className="ts-esp-touches">{formuleDegats(t) !== null && <ToucheTable jet="combat" icone={Dices} disabled={!gestes.ouvert} onClick={() => { ouvrir(null); void gestes.jouer(surCombat(episode, 'tir_degats_lancer', { tir: nom })); }}>Lancer {des(t.arme.degats)}</ToucheTable>}
               {t.toucher === null && t.jet === null && <ToucheTable jet="combat" icone={Dices} disabled={!gestes.ouvert} onClick={() => { ouvrir(null); void gestes.jouer(surCombat(episode, 'tir_lancer', { tir: nom })); }}>Lancer pour toucher</ToucheTable>}</div>
             <ClavierNombre nom="Dégâts" de={0} a={19} colonnes={10} hauteur={48} choisi={brut} dit={(x) => `${x} dégâts`} autre={999} disabled={!gestes.ouvert} onChoisir={(x) => appliquer(sur, x, flak, systeme)} />
             {t.flak && <Reglee nom="Second jet de dégâts" sur="le meilleur des deux compte contre un chasseur"><Reglage famille="combat" saisie nom="Second jet de dégâts" valeur={flak ?? 0} maximum={999} onChange={setFlak} /></Reglee>}
@@ -243,7 +243,7 @@ export const departLu = (r: DepartEnReserve): EtatVaisseau | null => { try { ret
 /** « Chasseur · CA 16 · 12 PV · 3 PC · Canon léger 1d8 ». */
 export function ditNavire(e: EtatVaisseau): string {
   const f = chiffres(e);
-  return [NOMS_CLASSES[e.combat.classe], `CA ${f.ca}`, `${f.pv} PV`, f.pc === null ? null : `${f.pc} PC`, ...armesEnJeu(e).filter((a) => a.gardee).map((a) => `${a.nom} ${des(a.degats)}`)].filter(Boolean).join(' · ');
+  return [NOMS_CLASSES[e.combat.classe], `CA ${f.ca}`, `${f.pv} PV`, f.pc === null ? null : `${f.pc} PC`, ...armesEnJeu(e).filter((a) => a.gardee).map((a) => `${a.nom} ${des(a.degats)}`.trim())].filter(Boolean).join(' · ');
 }
 const NEUF: Improvise = { nom: '', classe: 'chasseur', pv: 8, ca: 14, armure: 2, vitesse: 4, pc: 4, competence: 1, arme: 'Canon', degats: '1d8', camp: 'ennemi' };
 const CLASSES = CLASSES_VAISSEAU.map((valeur) => ({ valeur, libelle: NOMS_CLASSES[valeur] }));

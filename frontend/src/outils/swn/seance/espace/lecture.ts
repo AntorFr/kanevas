@@ -16,7 +16,7 @@ import type { EpisodeFil } from '../../../../../../src/outils/table/seance/types
 import type { SeanceJouee } from '../../../table/seance/donnees/port';
 import type { CampTable } from '../../../table/seance/ui';
 import { sceneDuCombat, type Adversaire, type Combat as CombatListe, type Montrable } from '../sol/lecture';
-import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, des, ditQualites as qualites, etatDe, portraitDe, signe, type Monde } from '../entites/lecture';
+import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, ditDegats, ditQualites as qualites, etatDe, portraitDe, signe, type Monde } from '../entites/lecture';
 
 const possede = (o: object, cle: string): boolean => Object.hasOwn(o, cle);
 
@@ -258,7 +258,7 @@ export function offresArmes(c: Combat, v: string): { armes: OffreArme[]; toutes:
   };
   const armes = armesDe(c, v).map((arme): OffreArme => {
     const b = bonusDeTir(c, v, arme, par);
-    const formule = `${des(arme.degats)}${b.degats === 0 ? '' : ` ${signe(b.degats)}`}`;
+    const formule = ditDegats(arme.degats, b.degats);
     const hs = arme.etat === 'sain' ? undefined : arme.etat === 'detruit' ? 'Détruite' : 'Coupée';
     const esquive = arme.esquive !== undefined;
     return {
@@ -357,7 +357,8 @@ export function manquants(j: JetEspace): (string | null)[] {
 }
 /** « 2d6 +3 », and what must be reached. */
 export const formuleJet = (j: JetEspace): string => `2d6${j.bonus === 0 ? '' : ` ${signe(j.bonus)}`}${j.difficulte === null ? '' : ` ≥ ${j.difficulte}`}`;
-export const formuleDegats = (t: TirEspace): string => `${des(t.arme.degats)}${t.bonus_degats === 0 ? '' : ` ${signe(t.bonus_degats)}`}`;
+/** The dice of its damage, `null` for a weapon whose damage nobody wrote: there is nothing to roll. */
+export const formuleDegats = (t: TirEspace): string | null => (t.arme.degats.trim() === '' ? null : ditDegats(t.arme.degats, t.bonus_degats));
 
 /** What a shot would take from a target with this total, armour and halving counted. */
 export const prendraitAvec = (c: Combat, t: TirEspace, k: string, brut: number, flak: number | null): number => prendrait(c, { ...t, degats: brut, flak: t.flak && { ...t.flak, degats: flak } }, k) ?? 0;

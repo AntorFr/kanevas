@@ -10,7 +10,7 @@ import type { PropsPanneau } from '../../../table/seance/modules';
 import { BlocTable, Camp, CaseTable, ClavierNombre, Etiquette, Etiquettes, PanneauTable, PastilleTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { CadrePanneau, Cases, MontrerPortrait, PortraitDe, useReglerPv } from './commun';
 import { surEntite, useGestes } from './gestes';
-import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, des, ditQualites, etatDe, portraitDe, signe } from './lecture';
+import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, ditDegats, ditQualites, etatDe, portraitDe, signe } from './lecture';
 import { useMonde } from './monde';
 import { PostesInconnus } from './postes-inconnus';
 import { ListeArmes, PanneauArme, PanneauChiffres } from './regler-vaisseau';
@@ -47,7 +47,7 @@ function AuCombat({ e, outils }: { e: EtatVaisseau; outils?: ReactNode }) {
 type Arme = ReturnType<typeof armesEnJeu>[number];
 /** A weapon: who fires adds their own bonus when it has none, and that is said by saying nothing. */
 const MotsArme = ({ a }: { a: Arme }) => (
-  <span><b>{a.nom}</b><small>{a.bonus === null ? '' : `${signe(a.bonus)} · `}{des(a.degats)}</small>
+  <span><b>{a.nom}</b><small>{a.bonus === null ? '' : `${signe(a.bonus)} · `}{ditDegats(a.degats)}</small>
     {ditQualites(a).length > 0 && <Etiquettes>{ditQualites(a).map((q) => <Etiquette key={q} nom={q.charAt(0).toUpperCase() + q.slice(1)} famille="combat" taille="qualite" />)}</Etiquettes>}</span>
 );
 const Nom = ({ e, nom, children }: { e: EtatVaisseau; nom: string; children?: ReactNode }) => (

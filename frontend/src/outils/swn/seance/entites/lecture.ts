@@ -181,6 +181,8 @@ export function propresA(m: Monde, participant: string): { compteurs: { cle: str
 export const signe = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 /** Dice as they are read: « 2d6+1 », « 1d8−1 ». */
 export const des = (formule: string): string => formule.replace(/-/g, '−');
+/** The damage of a weapon and what is added to it. A design may name a weapon without its damage: the GM then says them. */
+export const ditDegats = (formule: string, bonus = 0): string => (formule.trim() === '' ? 'dégâts à dire' : `${des(formule)}${bonus === 0 ? '' : ` ${signe(bonus)}`}`);
 export const NOMS_ATTRIBUTS: Readonly<Record<string, string>> = { FOR: 'Force', DEX: 'Dextérité', CON: 'Constitution', INT: 'Intelligence', SAG: 'Sagesse', CHA: 'Charisme' };
 export const NOMS_LIEUX = { pret: 'Sur soi', range: 'Dans le sac', bord: 'À bord' } as const;
 /** The class of a hull in words: read, never set at the table. */
