@@ -11,7 +11,7 @@ Part of [API](../api.md). What a GM does on the screen, a script holding the GM'
 
 - **A write route of the screens** is a route of the whole application (`PARTIES` of `src/app.ts`) whose method is not `GET`, `HEAD` or `OPTIONS`, and whose address is neither under `/api/v1`, nor under its alias `/api/import/v1`, nor under `/mcp`. Session, sign-in and stub routes count: they are listed as exceptions, not left out in silence. The method decides, not the effect: a `POST` that stores nothing has its line too.
 - **A token door** is a write route of `/api/v1` (the alias is never cited), or a tool the MCP door lists.
-- A route is written `METHOD address` as it is registered, each parameter without its pattern: `:cid(^[0-9]+$)` reads `:cid`.
+- A route is written `METHOD address` as it is registered, each parameter without its pattern: `:cid(^[0-9]+$)` reads `:cid`. The token routes of a universe are registered with `:id`, under `/api/v1` as under the alias; the API pages write `:u` for a key or an id.
 
 ## The census
 
@@ -36,7 +36,7 @@ It lives in `docs/guides/gestes-api/lot-<name>.md`, one page per subsystem or to
 |---|---|---|
 | `session` | the gesture exists only for a browser's session (sign out) | why |
 | `no-write` | the route stores nothing (a preview, a calculation) | what it answers |
-| `decision` | a written decision or need withholds the gesture from tokens | its identifier (`AD-…`, `B-…`) |
+| `decision` | a written decision or need withholds the gesture from tokens | its identifier (`AD-…`, `B-…`), or, for a rule that has none, the page that states it (`docs/systemes/….md`) |
 | `stub` | the route is for the stub or a trial tool, not offered in production | why |
 | `awaited` | a planned feature brings the door | the identifier of the feature, then the door it brings |
 
@@ -50,7 +50,7 @@ Between `exception` and `missing`, the default is `missing`: « we would rather 
 2. a line whose route no longer exists;
 3. a verdict or a kind of exception that is not in the tables above, or an empty gesture;
 4. a `door` with no API address or MCP tool, or one that does not exist;
-5. an exception with no reason after its kind, a `decision` with no identifier, an `awaited` with no feature identifier;
+5. an exception with no reason after its kind, a `decision` with neither an identifier nor a page that exists, an `awaited` with no feature identifier;
 6. a `missing` line that is not in the closed list, or an entry of the closed list with no `missing` line.
 
 The **closed list** `MANQUES_CONNUS` of the test holds the gaps found when the census was made ([AD-gestes-ecran-2](../../adr/ad-gestes-ecran-2-the-list-of-gaps-is-closed.md)): a new route cannot join it, and filling a gap takes its entry out.

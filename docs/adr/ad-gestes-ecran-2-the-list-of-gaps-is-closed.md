@@ -11,7 +11,7 @@ The census finds gestures with no token door, and filling them is decided one by
 ## Decision
 
 - The gaps found at the census are listed in the test (`MANQUES_CONNUS`), equal to the `missing` lines both ways. The list only shrinks: a new route takes a door or an exception.
-- An exception has one of five kinds (`session`, `no-write`, `decision`, `stub`, `awaited`) and a reason. `decision` cites the identifier of what was decided; `awaited` names the planned feature that brings the door, so that an epic whose screens land before its MCP tools is not blocked.
+- An exception has one of five kinds (`session`, `no-write`, `decision`, `stub`, `awaited`) and a reason. `decision` cites the identifier of what was decided, or the page that states the rule when it has none; `awaited` names the planned feature that brings the door, so that an epic whose screens land before its MCP tools is not blocked.
 - A partial door is a gap: the line says what is out of reach and the nearest door.
 
 ## Rejected options
