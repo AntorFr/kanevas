@@ -32,7 +32,7 @@ test('annuler et rétablir redisent ce qu\'ils visent, quel que soit le module',
   const vise = { sorte: 'table/fil:compteur', dit: { modele: 'fil.compteur', donnees: { nom: 'Air', delta: 1 } } };
   const annule = { modele: 'socle.annuler', donnees: { cible: 'srv.3', ...vise } };
   assert.equal(direSocle(annule, noms), 'Annulé : « Air : +1. »');
-  assert.equal(direSocle({ modele: 'socle.retablir', donnees: { cible: 'srv.4', sorte: 'table/socle:annuler', dit: annule } }, noms), 'Rétabli : « Annulé : « Air : +1. » »');
+  assert.equal(direSocle({ modele: 'socle.retablir', donnees: { cible: 'srv.4', sorte: 'table/socle:annuler', dit: annule } }, noms), 'Rétabli : « Air : +1. »');
   const ailleurs = { modele: 'socle.annuler', donnees: { cible: 'srv.3', sorte: 'essai/duel:frapper', dit: { modele: 'essai.duel.frapper', donnees: {} } } };
   assert.equal(direSocle(ailleurs, noms), 'Annulé : un geste.');
   assert.equal(direSocle(ailleurs, noms, (m) => (m === 'essai/duel' ? () => 'Bo frappe.' : undefined)), 'Annulé : « Bo frappe. »');

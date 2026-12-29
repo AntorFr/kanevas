@@ -139,16 +139,19 @@ export type Diseurs = (module: string) => Dire | undefined;
 const AUCUN: Diseurs = () => undefined;
 
 /**
- * The sentence of an entry of `table/socle`. An undo and a redo repeat the sentence of what they aim at: `autres` gives the
+ * The sentence of an entry of `table/socle`. An undo and a redo repeat the sentence of the gesture they aim at: `autres` gives the
  * words of the module that wrote it; without it, an entry of another module is not named.
  */
 export function direSocle(dit: Dit, noms: Noms, autres: Diseurs = AUCUN): string {
   const d = dit.donnees;
   if (dit.modele === 'socle.annuler' || dit.modele === 'socle.retablir') {
     const verbe = dit.modele === 'socle.annuler' ? 'Annulé' : 'Rétabli';
-    const vise = objet(d.dit);
-    const quoi = typeof vise.modele === 'string' && typeof d.sorte === 'string'
-      ? phrase({ sorte: d.sorte, dit: { modele: vise.modele, donnees: objet(vise.donnees) } }, noms, autres) : null;
+    // What a redo gives back is the gesture: it is quoted itself, not the undo that had taken it away.
+    const defait = objet(d.dit);
+    const parDessus = dit.modele === 'socle.retablir' && defait.modele === 'socle.annuler' ? objet(defait.donnees) : d;
+    const vise = objet(parDessus.dit);
+    const quoi = typeof vise.modele === 'string' && typeof parDessus.sorte === 'string'
+      ? phrase({ sorte: parDessus.sorte, dit: { modele: vise.modele, donnees: objet(vise.donnees) } }, noms, autres) : null;
     return quoi === null ? `${verbe} : un geste.` : `${verbe} : « ${quoi} »`;
   }
   return Object.hasOwn(PHRASES_SOCLE, dit.modele) ? PHRASES_SOCLE[dit.modele]!(d, noms) : dit.modele;
