@@ -175,9 +175,10 @@ button.case-jet { display: block; text-align: inherit; }
 .pj-a-faire { display: inline-block; margin-left: 2px; padding: 2px 6px; border-radius: 8px; background: var(--pj-montee); color: var(--pj-sur-montee); font: 700 11px/1 var(--police-texte); letter-spacing: 0; text-transform: none; }
 .ligne-valeur-action { flex: 0 1 auto; min-width: 0; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); text-align: right; }
 
-/* Step banner: opaque (the amber tint over the block), under the frame's top bars. Wide: title and steps, boxes, actions. */
-.bandeau-etapes { position: sticky; top: calc(var(--h-bouchon, 0px) + var(--h-ariane, 0px)); z-index: 15; box-sizing: border-box;
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; grid-template-areas: "alerte alerte alerte" "tete points actions"; align-items: center; column-gap: var(--e-4);
+/* Step banner: opaque (the amber tint over the block), under the frame's header and its banners (`--h-entete`, measured by the
+   frame). Wide: title and steps on one line while there is room, the boxes beside them, the actions. */
+.bandeau-etapes { position: sticky; top: calc(var(--h-bouchon, 0px) + var(--h-entete, var(--h-ariane, 0px))); z-index: 15; box-sizing: border-box;
+  display: grid; grid-template-columns: auto minmax(min-content, 1fr) auto; grid-template-areas: "alerte alerte alerte" "tete points actions"; align-items: center; column-gap: var(--e-4);
   margin-bottom: var(--e-3); padding: 10px 14px; border: 2px solid var(--pj-montee); border-radius: 12px;
   background: linear-gradient(var(--pj-montee-fond), var(--pj-montee-fond)), var(--pj-bloc); color: var(--pj-encre); }
 .bandeau-etapes-alerte { grid-area: alerte; margin-bottom: var(--e-2); }
@@ -190,7 +191,7 @@ button.case-jet { display: block; text-align: inherit; }
 .bandeau-etapes li.faite .bandeau-etapes-rond { background: var(--table); }
 .bandeau-etapes-choisir { min-height: 24px; padding: 0 2px; border: 0; background: transparent; color: var(--pj-montee-texte); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .bandeau-etapes-points { grid-area: points; display: flex; flex-wrap: wrap; gap: var(--e-2); min-width: 0; }
-.bandeau-etapes-boite { display: flex; align-items: center; gap: var(--e-2); padding: 4px 10px 4px 8px; border: 2px solid var(--pj-montee); border-radius: 10px; background: var(--pj-bloc); }
+.bandeau-etapes-boite { flex: none; display: flex; align-items: center; gap: var(--e-2); padding: 4px 10px 4px 8px; border: 2px solid var(--pj-montee); border-radius: 10px; background: var(--pj-bloc); }
 .bandeau-etapes-boite > b { min-width: 18px; font-size: 24px; font-weight: 800; line-height: 1; text-align: center; color: var(--pj-montee-texte); }
 .bandeau-etapes-boite > span { display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.15; }
 .bandeau-etapes-boite small { font-size: 11px; color: var(--pj-encre-3); }
