@@ -11,7 +11,7 @@ import type { SonDemande } from '../../../../../../src/outils/table/seance/types
 import { useSeance } from '../donnees/contexte';
 import { ecouterGestes } from '../donnees/echo';
 import { commandeSocle } from '../gestes';
-import { ApercuJoueurs, BlocEcranJoueurs } from '../joueurs';
+import { ApercuEncadre, BlocEcranJoueurs } from '../joueurs';
 import { BlocMoment } from '../regie/bloc-moment';
 import { BlocSons } from '../regie/bloc-sons';
 import { BlocSuite } from '../regie/bloc-suite';
@@ -59,7 +59,7 @@ export default function RegieSeance({ messages }: PropsRegieSeance) {
   const { montrable, rendreMontrable } = useCoquille();
   const close = useSeance().seance.entete.statut === 'close';
   useSortieDuSon();
-  if (montrable) return <RegieTable modeJoueur apercu={<ApercuJoueurs />} onRevenir={() => rendreMontrable(false)} />;
+  if (montrable) return <RegieTable modeJoueur apercu={<ApercuEncadre />} onRevenir={() => rendreMontrable(false)} />;
   return (
     <RegieTable
       ecran={<><BlocClose /><BlocEcranJoueurs panneauImages={PANNEAU_IMAGES} /></>}

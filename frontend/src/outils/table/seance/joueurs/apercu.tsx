@@ -1,5 +1,6 @@
 import { useSeance } from '../donnees/contexte';
-import { manifesteDe } from './reglages';
+import { ApercuEcran } from '../ui';
+import { etatDeLEcran, manifesteDe } from './reglages';
 import { useVueTenue, type VueTenue } from './tenue-vue';
 import { VueJoueurs } from './vue-joueurs';
 
@@ -17,4 +18,10 @@ export function ApercuJoueurs() {
     <VueJoueurs vue={vue} adresseMedia={(jeton) => acces.adresseMediaVue(jeton)} adresseArtefact={(cle, chemin) => acces.adresseArtefact(cle, chemin)}
       entree={(cle) => manifesteDe(preparation, cle)?.entree} />
   );
+}
+
+/** The same drawing in its frame, that nobody can touch: all the column holds while the tablet is shown to the players. */
+export function ApercuEncadre() {
+  const { vue } = useVueDuMj();
+  return <ApercuEcran etat={vue ? etatDeLEcran(vue) : 'rien'}><ApercuJoueurs /></ApercuEcran>;
 }

@@ -160,6 +160,11 @@ test('un seul dessin : le téléviseur, l’aperçu de la colonne et l’écran 
   const seul = await coteMj(apercu.ApercuJoueurs as never);
   assert.equal(dessinDans(colonne.html), seul.html);
   assert.equal(dessinDans(agrandi.html), seul.html);
+  // The tablet turned to the players: the same drawing in its frame, and nothing to touch.
+  const tourne = await coteMj(apercu.ApercuEncadre as never, {}, true);
+  assert.equal(dessinDans(tourne.html), seul.html);
+  assert.match(tourne.html, /^<div class="ts-apercu ts-apercu-montre">/);
+  assert.doesNotMatch(tourne.html, /<button/);
   // The television, on its own access, given the same view.
   const acces = { lireVue: async () => ({ vue: seul.vue }), suivre: () => () => {}, adresseMedia: (j: string) => `kanevas-local://media/${j}`, adresseArtefact: () => 'kanevas-local://artefact', etat: () => ({ mode: 'local', aRemonter: 0, bail: 'actif' }) as const, abonnerEtat: () => () => {}, fermer: () => {} };
   const etat = acces.etat();
