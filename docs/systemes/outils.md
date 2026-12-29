@@ -18,9 +18,12 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [personnages-jeu.md](outils/personnages-jeu.md) | E-45 in play: the controls of play, « Derniers jets », roles and states |
 | [personnages-monter.md](outils/personnages-monter.md) | E-45 levelling: the level-up banner, purchases, talent cards, the level's hit points, roles and states |
 | [personnages-conception.md](outils/personnages-conception.md) | The framing of the characters: `AD-personnages-1` to `17`, `AD-personnages-allure-1` and `2`, interfaces, security |
+| [personnages-progression.md](outils/personnages-progression.md) | The level progression loaded with the catalogue: `AD-personnages-progression-1` to `5`, the sheet without one |
 | [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play), `AD-personnages-import-1` to `6` (import door) and `AD-personnages-monter-1` to `9` (levelling) |
 | [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
 | [personnages-import.md](outils/personnages-import.md) | The import of characters and of their catalogue by token: the request, the history format, the report |
+| [seance.md](outils/seance.md) | The session of play: the two tools `table/seance` and `swn/seance`, the frontier between the core and a game system, the contracts of the pure folders, the services, the report, the rules, `AD-seance-1` to `AD-seance-5` |
+| [seance-ecrans.md](outils/seance-ecrans.md) | The screens of the session: the preparation page, the access and the engine of the page, the game screen and its tabs, the control column, the players' screen, taking a session away |
 
 ## Needs
 
@@ -114,6 +117,11 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 | AD-137 | **Two modules talk through their functions, on a declared dependency** | `../adr/ad-137-two-modules-talk-through-their-functions-on.md` | in force |
 | AD-sans-systeme-1 | **`portee` says whether a tool needs a game system; a universe without one resolves on its own rows** | `../adr/ad-sans-systeme-1-portee-says-whether-a-tool-needs-a-system.md` | in force |
 | AD-modules-production-1 | **One module list; the trial module is the only one declared stub-only** | `../adr/ad-modules-production-1-one-module-list.md` | in force |
+| AD-seance-1 | **A tool declares what it brings to the session of play, and that link has its own activation rule** (refines AD-137); told in [seance.md](outils/seance.md) | `../adr/ad-seance-1-a-tool-declares-what-it-brings-to-the-session.md` | in force |
+| AD-seance-2 | **The rolls of a session are kept in its journal, die by die** (amends AD-personnages-jouer-2 for the session only); told in [seance.md](outils/seance.md) | `../adr/ad-seance-2-the-rolls-of-a-session-are-kept-in-its-journal.md` | in force |
+| AD-seance-3 | **In the app, a session is played without a connection, behind one access** (amends R-7 of the characters for the session in the app only); told in [seance.md](outils/seance.md) | `../adr/ad-seance-3-in-the-app-a-session-is-played-without-a-connection.md` | in force |
+| AD-seance-4 | **The page runs the pure rules of the session, the same files as the server** (amends « The browser carries no rule » for the session only); told in [seance.md](outils/seance.md) | `../adr/ad-seance-4-the-page-runs-the-pure-rules-of-the-session.md` | in force |
+| AD-seance-5 | **An animated display is an archive served in an isolated frame, at an open address that carries a ticket** (amends AD-15, AD-37, AD-66, AD-111 and AD-seance-4); told in [seance.md](outils/seance.md) | `../adr/ad-seance-5-a-display-runs-in-an-isolated-frame.md` | in force |
 | AD-navigation-univers-1 to 10, AD-menu-1 to 7, AD-ouverture-1 to 6 | **Navigation of a universe**: a screen declares its nature, the menu is read from registries, quick opening composes the search; stated with their rejections in [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md) | — | in force |
 | AD-personnages-1 to 17, AD-personnages-allure-1 and 2 | **The characters**: one pure module computes, the history is stored, one guard function, one import door; stated in [personnages-conception.md](outils/personnages-conception.md) | — | in force |
 | AD-personnages-socle-1 to 9, AD-personnages-jouer-1 to 7, AD-personnages-import-1 to 6, AD-personnages-monter-1 to 9 | **The characters' slices**: the read-only object, play, the import door and levelling up; stated in [personnages-tranches.md](outils/personnages-tranches.md) | — | in force |

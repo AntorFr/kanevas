@@ -5,6 +5,7 @@ import { BlocFamille } from './bloc-famille';
 import { PastillesNiveau } from './pastilles-niveau';
 import { ContexteEnJeu } from './en-jeu';
 import { ContexteEnNiveau } from './en-niveau';
+import { seLance } from '../../../../../src/outils/swn/personnages/des';
 import { ATTRIBUTS, signe } from './format';
 import type { FichePersonnage } from './types';
 
@@ -93,9 +94,9 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
               {f.armes.map((a, i) => (
                 <LigneValeur
                   key={`${a.nom}-${i}`}
-                  nom={jets ? <button type="button" className="nom-jet" onClick={() => jets.arme(a)}>{a.nom}</button> : a.nom}
+                  nom={jets && seLance(a) ? <button type="button" className="nom-jet" onClick={() => jets.arme(a)}>{a.nom}</button> : a.nom}
                   pourquoi={[a.portee, a.notes.join(', ')].filter(Boolean).join(' · ')}
-                  valeur={`${a.toucher === null ? 'sans jet' : signe(a.toucher)} · ${a.degats}`}
+                  valeur={[a.toucher === null ? 'sans jet' : signe(a.toucher), a.degats].filter(Boolean).join(' · ')}
                   aide={aideDe(a.nom, a.resume, a.description)}
                 />
               ))}

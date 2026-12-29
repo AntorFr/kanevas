@@ -2,6 +2,7 @@ import { CircleAlert, Dices, Info, FileQuestion, Library, RotateCcw, type Lucide
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useSignalerRefus } from '../cadre/refus';
 import { Bouton } from './composants';
 
 /** Screen states of B-29 (texts of docs/ecrans.md, « Textes communs »). */
@@ -35,11 +36,14 @@ export function Alerte({ children, action, sens = 'danger', statut }: { children
  */
 export function ErreurChargement({
   texte = 'Impossible de charger cette page.',
+  detail,
   onReessayer,
   page,
   desactive,
 }: {
   texte?: string;
+  /** The cause and the way out of it, under the title; read in the full-page form only. */
+  detail?: ReactNode;
   onReessayer: () => void;
   page?: boolean;
   /** « Réessayer » stays shown but does nothing (connection lost). */
@@ -52,6 +56,7 @@ export function ErreurChargement({
           <CircleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
         </div>
         <h1>{texte}</h1>
+        {detail !== undefined && <p>{detail}</p>}
         <div className="actions">
           <Bouton icone={RotateCcw} onClick={onReessayer}>
             Réessayer
@@ -87,6 +92,7 @@ export function EtatVide({ titre, children }: { titre: string; children?: ReactN
  * The bar needs no hint: it shows a selector only for a universe the account has.
  */
 export function PageIntrouvable({ retour = 'univers' }: { retour?: 'univers' | 'systemes' } = {}) {
+  useSignalerRefus('introuvable');
   return (
     <div className="page-message" role="alert">
       <div className="ic-message">

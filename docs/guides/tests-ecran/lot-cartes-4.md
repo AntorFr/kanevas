@@ -28,9 +28,9 @@ Continuation of [lot-cartes.md](lot-cartes.md): same form, same lot, the lines f
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `erreur : la carte qui ne se lit pas dit « Réessayer » sans « Plein écran » dans la page ; « Réessayer » relit` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ensemble-ecran.test.ts` | `E-23 plein écran : mêmes commandes pour tous, un seul astre > un Joueur, un MJ et un MJ en Mode Joueur voient la même colonne de commandes, dans la page comme en plein écran` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ensemble-ecran.test.ts` | `E-23 plein écran : mêmes commandes pour tous, un seul astre > un système à un seul astre : on zoome sur l’étoile comme sur la référence, « + » actif, « Plein écran » marche` | affichage | — | gardé |
-| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `${l} px : la carte remplit sa zone sous l’en-tête jusqu’au bas de la fenêtre, sans défilement horizontal, avec « Plein écran », le zoom et « Recentrer » dans une seule colonne` | affichage | — | gardé |
-| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `API refusée (simulée) : « Plein écran » donne la pleine fenêtre par mise en page ; Échap rend la page à son défilement et le focus à « Plein écran »` | affichage | — | gardé |
-| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `plein écran natif (simulé) : le conteneur est l’élément plein écran ; Échap et le bouton rendent la page à son défilement` | affichage | — | gardé |
+| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `${l} px : la carte remplit la fenêtre sans en-tête ni défilement horizontal, avec le zoom et « Recentrer » dans une seule colonne et « Plein écran » juste avant l’assistant` | affichage | — | gardé |
+| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `API refusée (simulée) : « Plein écran » donne la pleine fenêtre par mise en page ; Échap rend le focus à « Plein écran »` | affichage | — | gardé |
+| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `plein écran natif (simulé) : le conteneur est l’élément plein écran ; Échap et le bouton rendent la page` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `${nom} : Échap avec un panneau ouvert ferme le panneau d’abord (focus rendu à son déclencheur), un second Échap sort du plein écran` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `dans la page, Échap ferme le panneau sans rien d’autre` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `${l} px : ouvrir le panneau d’un système ne change ni la largeur de la carte ni sa vue ; à 390 px c’est une feuille au bas de la carte` | affichage | — | gardé |
@@ -38,7 +38,7 @@ Continuation of [lot-cartes.md](lot-cartes.md): same form, same lot, the lines f
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `sans rôle MJ aucune commande d’écriture, en plein écran comme dans la page ; le MJ en Mode Joueur de même` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `un formulaire d’écriture ouvert est le panneau ancré (la colonne de 320 px n’existe plus) et garde son refus : Échap le ferme` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `${nom} : une boîte de dialogue d’écriture ouverte en plein écran est visible au-dessus de la carte, prend le focus, et Échap la ferme avant de sortir du plein écran` | affichage | — | gardé |
-| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `hors ligne : dans la page la carte n’ajoute aucune ligne ; en plein écran « Connexion perdue. » est sur la carte, en haut à gauche, jusqu’au retour` | affichage | — | gardé |
+| `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `hors ligne : la carte n’ajoute aucune ligne ; la bannière du cadre parle seule, dans la page comme en plein écran, jusqu’au retour` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `chargement : les commandes sont dessinées d’emblée, « Plein écran » disponible, puis la carte paraît` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `erreur : la carte qui ne se lit pas dit « Réessayer » sans « Plein écran » dans la page ; en plein écran le bouton « Quitter le plein écran » reste ; « Réessayer » relit` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `carte vide : « Le ciel est vide ici. », « + », « − » et « Recentrer » inactifs, « Plein écran » marche` | affichage | — | gardé |
@@ -195,3 +195,19 @@ Continuation of [lot-cartes.md](lot-cartes.md): same form, same lot, the lines f
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 n’a aucun rocher, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > le MJ : « Lieux » liste les deux éléments de l’hôte par nom (Alpha avant Zeta), marqués « MJ seul » pour le réservé ; le canvas ne marque que la station (qui tourne autour de l’hôte) et le navire en orbite, pas la ville` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > la joueuse : un seul lieu, aucune trace du réservé ; un corps dont tous les éléments sont réservés n’a pas de section` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Léa touche une épingle : elle se sélectionne, la barre dit son titre et « Fiche », sans « Retirer de la carte » ; la carte reste là` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Léa ne déplace pas l’épingle : le glisser et les flèches ne changent aucune position` | les deux | `src/routes/cartes.test.ts` : `critère : carte illustrée, visibilité, lecture filtrée et fond avec ses en-têtes` | allégé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Échap et un clic sur la carte vide vident la sélection` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Léa : « Fiche » ouvre E-43 sans bloc MJ ; « Ouvrir la fiche » puis « Retour à la carte » rendent l’épingle sélectionnée, E-43 fermé` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Antor : l’onglet du panneau et le nœud du graphe sélectionné reviennent avec « Retour à la carte »` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 un lien de l’onglet « Sur la carte » mène à E-9 avec « Retour à la carte »` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 la carte cachée par Antor pendant que Léa lit la fiche entière : « Page introuvable. » au retour, rien de l’état gardé` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-29 Antor clique le pion : il est sélectionné et aucun panneau ne s’ouvre ; « Fiche » ouvre E-43 et la carte ne bouge pas` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 un lien de la fiche navigue dans le panneau, sa flèche revient au PNJ ; « Ouvrir la fiche » mène à E-9` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 « Retour à la battle map » rend le même zoom, le même pion sélectionné, le panneau fermé ; le retour du navigateur aussi` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 le retour du navigateur depuis la fiche entière rend le même zoom, le pion sélectionné, le panneau fermé` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 le retour tient après un rechargement de la fiche entière : « Retour à la battle map » rend zoom et pion` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-29 un pion sans fiche lisible n’a pas « Fiche » ; un pion dont la fiche est sans section lisible à la joueuse non plus` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 Léa : « Fiche » ouvre la fiche sans aucun bloc MJ, la joueuse sélectionne comme le MJ` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-44 `/` sur la battle map ouvre la fiche choisie dans E-43, la carte reste là` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 erreur : « Impossible de charger la fiche. » puis « Réessayer » lit la fiche ; fiche inconnue : « Introuvable. »` | affichage | — | gardé |

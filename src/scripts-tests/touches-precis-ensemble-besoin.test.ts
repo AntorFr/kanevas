@@ -71,7 +71,7 @@ describe('écrans touchés : le barrel de frontend/src/ui/index.ts (E-ecrans, Li
     }
     // `demo-composants` (the components screen of the map epic) shows a Segments too.
     for (const f of l) assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants'), `${f} déclare ${ecransDe(f)}`);
-    assert.ok(l.length < 72, `${l.length} fichiers`); // 71 with personnages-monter-ecran (kanevas-personnages-monter-ecran), 70 with personnages-conformite-ecran (kanevas-personnages-monter-conformite), 69 with personnages-gerer-ecran and personnages-gerer-verif-ecran merged (kanevas-personnages-gerer), 67 with personnages-jouer-charges-rendu-besoin (tests d'ensemble de kanevas-personnages-jouer), 66 with the jouer tests merged (kanevas-personnages-jouer-ecran), 65 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran), 61 with carte-halo-besoin-ecran and carte-halo-fixe-ecran (kanevas-carte-halo-fixe), 62 with personnages-ecran-lecture-review (kanevas-personnages-socle-ecran), 63 with personnages-allure-besoin (kanevas-personnages-allure), 64 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran)
+    assert.ok(l.length < 77, `${l.length} fichiers`); // +2 with personnages-monter-ecran and personnages-conformite-ecran (kanevas-personnages-monter); 70 with the navigation epic and the characters merged; 69 with personnages-gerer-ecran and personnages-gerer-verif-ecran merged (kanevas-personnages-gerer), 67 with personnages-jouer-charges-rendu-besoin (tests d'ensemble de kanevas-personnages-jouer), 66 with the jouer tests merged (kanevas-personnages-jouer-ecran), 65 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran), 61 with carte-halo-besoin-ecran and carte-halo-fixe-ecran (kanevas-carte-halo-fixe), 62 with personnages-ecran-lecture-review (kanevas-personnages-socle-ecran), 63 with personnages-allure-besoin (kanevas-personnages-allure), 64 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran)
   });
 
   test('LigneFicheLiee et VignetteFiche : les écrans fiche et recherche, aucun autre', () => {
@@ -102,7 +102,8 @@ describe('écrans touchés : l’éditeur d’un outil seul (équivalent de l’
       assert.ok(!l.includes(`${E2E}alias-etiquettes-e9.test.ts`), 'un test fiche seul');
       assert.ok(!l.includes(`${E2E}administration-badge-entete.test.ts`));
       for (const f of l) {
-        assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants'), `${f} déclare ${ecransDe(f)}`);
+        // « seance-jeu »: the map tab of a play session shows the galaxy too.
+        assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants' || e === 'seance-jeu'), `${f} déclare ${ecransDe(f)}`);
       }
     });
   }
@@ -183,7 +184,7 @@ describe('écrans touchés : Rust et wasm associés aux écrans qui les chargent
     const l = choisir('frontend/src/wasm/charger.ts');
     // The battlemap editor core (outils/battlemap/cartes/coeur.ts) loads it, and the tool screens load the editor.
     assert.ok(l.length < 100, `${l.length} fichiers choisis`);
-    for (const f of l) assert.ok(ecransDe(f).some((e) => e.startsWith('outil') || e === 'battlemap-assets'), `${f} déclare ${ecransDe(f)}`);
+    for (const f of l) assert.ok(ecransDe(f).some((e) => e.startsWith('outil') || e === 'battlemap-assets' || e === 'seance-jeu'), `${f} déclare ${ecransDe(f)}`);
     assert.ok(!l.includes(`${E2E}membres-pastille-largeur.test.ts`));
   });
 

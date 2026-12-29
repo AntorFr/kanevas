@@ -15,6 +15,12 @@ const PAYSAGE = readFileSync(new URL('./fixtures/cartes/paysage-brume.png', impo
 
 let srv: Server;
 let browser: Any;
+/** A secondary command of the surface (E-11 in the surface frame): a line of « Commandes ». */
+async function commande(page: Any, nom: string) {
+  await page.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+  await page.getByRole('menuitem', { name: rxExact(nom) }).click();
+}
+const titreCarte = (page: Any, titre: string) => page.locator('.titre-cadre').filter({ hasText: titre });
 const texte = async (page: Any): Promise<string> => (await texteBrut(page)).replace(/\s+/g, ' ');
 
 async function api(page: Any, method: string, url: string, data?: unknown): Promise<Any> {
@@ -75,9 +81,10 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
     await form.locator('input[type=file]').setInputFiles({ name: 'brume.png', mimeType: 'image/png', buffer: PAYSAGE });
     await antor.getByRole('button', { name: rxExact('Créer') }).click();
     await antor.waitForURL(new RegExp(`/univers/[^/]+/cartes/\\d+$`));
-    await antor.getByRole('heading', { name: 'La ville de Brume', level: 1 }).waitFor();
+    await titreCarte(antor, 'La ville de Brume').waitFor();
     await attendre(antor);
     carte = Number(antor.url().split('/').pop());
+    await antor.getByRole('tab', { name: rxExact('Propriétés') }).click();
     const t = await texte(antor);
     assert.ok(t.includes('MJ seul'));
   });
@@ -95,7 +102,7 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
   // Fails if "Ajouter" does not place the sheet, or if the carte is not made visible by the button.
   test('Antor place Aldric et la faction secrète puis rend la carte visible', async () => {
     await antor.goto(`/univers/${U}/cartes/${carte}`);
-    await antor.getByRole('heading', { name: 'La ville de Brume', level: 1 }).waitFor();
+    await titreCarte(antor, 'La ville de Brume').waitFor();
     await attendre(antor);
     for (const [type, titre] of [['Personnage', 'Maître Aldric'], ['Faction', 'Les Ombres de Fer']]) {
       await antor.getByRole('button', { name: rxExact('Ajouter une fiche') }).click();
@@ -106,15 +113,34 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
       await fenetre.getByRole('button', { name: rxExact('Fermer') }).click();
       await fenetre.waitFor({ state: 'detached' });
     }
-    await antor.getByRole('button', { name: rxExact('Rendre visible') }).click();
-    await antor.getByRole('button', { name: rxExact('Cacher aux joueurs') }).waitFor();
+    await commande(antor, 'Montrer aux joueurs');
+    await antor.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: rxExact('Masquer aux joueurs') }).waitFor();
+    await antor.keyboard.press('Escape');
     await antor.reload();
     await attendre(antor);
+    await antor.getByRole('tab', { name: rxExact('Propriétés') }).click();
     const t = await texte(antor);
     assert.ok(t.includes('Visible des joueurs'));
     assert.ok(t.includes('Maître Aldric') && t.includes('Les Ombres de Fer'));
     await antor.screenshot({ path: `${CAPTURES}/critere-antor-carte.png`, fullPage: true });
   });
+
+  /** Replayed alone: pose by the API what the tests before leave (illustrated map with its background, Aldric and the secret faction, visible), then open it as Léa. */
+  async function preparerCarteDeLea() {
+    if (carte === 0) {
+      const r = await antor.request.post(`${srv.base}/api/univers/${U}/cartes`, {
+        multipart: { titre: 'La ville de Brume', forme: 'illustree', fichier: { name: 'brume.png', mimeType: 'image/png', buffer: PAYSAGE } },
+      });
+      assert.equal(r.status(), 201);
+      carte = (await r.json()).id as number;
+      for (const [f, x] of [[aldric, 50], [ids.ombres!, 20]] as const) await api(antor, 'POST', `/api/univers/${U}/cartes/${carte}/elements`, { ficheId: f, x, y: x });
+      await api(antor, 'PATCH', `/api/univers/${U}/cartes/${carte}`, { visible: true });
+    }
+    await lea.goto(`/univers/${U}/cartes/${carte}`);
+    await titreCarte(lea, 'La ville de Brume').waitFor();
+    await attendre(lea);
+  }
 
   // Fails if the secret faction's token, title or presence in any payload reaches Léa.
   test('Léa ouvre la carte : le token d\'Aldric, rien de la faction secrète, ni à l\'écran ni dans la réponse', async () => {
@@ -125,22 +151,25 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
     await lea.goto(`/univers/${U}/cartes`);
     await attendre(lea);
     await lea.getByRole('link', { name: rx('La ville de Brume') }).first().click();
-    await lea.getByRole('heading', { name: 'La ville de Brume', level: 1 }).waitFor();
+    await titreCarte(lea, 'La ville de Brume').waitFor();
     await attendre(lea);
     const t = await texte(lea);
     assert.ok(t.includes('Maître Aldric'));
     assert.ok(!t.includes('Ombres'));
     assert.ok(!t.includes('MJ seul'));
-    assert.equal(await lea.getByRole('button', { name: rx('Cacher aux joueurs|Rendre visible|Ajouter une fiche|Renommer') }).count(), 0);
+    assert.equal(await lea.getByRole('button', { name: rx('Cacher aux joueurs|Masquer aux joueurs|Montrer aux joueurs|Rendre visible|Ajouter une fiche|Renommer') }).count(), 0);
     const toutes = (await Promise.all(corps)).join('\n');
     assert.ok(!toutes.includes('Ombres'));
     assert.ok(!toutes.includes('Secret'));
     await lea.screenshot({ path: `${CAPTURES}/critere-lea-carte.png`, fullPage: true });
   });
 
-  // Fails if touching the token does not navigate to the sheet.
+  // Fails if touching the token does not select it, or if « Fiche » then « Ouvrir la fiche » does not reach the sheet (AD-annexe-6).
   test('Léa touche le token d\'Aldric et arrive sur sa fiche', async () => {
-    await lea.locator('main :is(a, button, [role=button], [role=link]):not(section *)').filter({ hasText: rx('Maître Aldric') }).first().click();
+    await preparerCarteDeLea();
+    await lea.locator('.carte-token').filter({ hasText: rx('Maître Aldric') }).first().click();
+    await lea.getByRole('toolbar').getByRole('button', { name: 'Fiche', exact: true }).click();
+    await lea.getByRole('button', { name: 'Ouvrir la fiche', exact: true }).click();
     await lea.getByRole('heading', { name: 'Maître Aldric', level: 1 }).waitFor();
     assert.ok(!lea.url().includes('/cartes/'));
     assert.ok((await texte(lea)).includes('Apparence'));
@@ -161,7 +190,7 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
       assert.equal(vuParLea.length, 1);
       assert.deepEqual(await liste(antor), vuParLea);
       assert.ok(!(await texte(antor)).includes('Ombres'));
-      assert.equal(await antor.getByRole('button', { name: rx('Retirer de la carte|Ajouter une fiche|Cacher aux joueurs') }).count(), 0);
+      assert.equal(await antor.getByRole('button', { name: rx('Retirer de la carte|Ajouter une fiche|Cacher aux joueurs|Masquer aux joueurs|Montrer aux joueurs') }).count(), 0);
     } finally {
       await antor.getByRole('radio', { name: rxExact('Mode MJ') }).check();
       await attendre(antor);
@@ -198,8 +227,10 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
       await fenetre.getByRole('button', { name: rxExact('Fermer') }).click();
       await fenetre.waitFor({ state: 'detached' });
     }
-    await antor.getByRole('button', { name: rxExact('Rendre visible') }).click();
-    await antor.getByRole('button', { name: rxExact('Cacher aux joueurs') }).waitFor();
+    await commande(antor, 'Montrer aux joueurs');
+    await antor.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: rxExact('Masquer aux joueurs') }).waitFor();
+    await antor.keyboard.press('Escape');
     await antor.reload();
     await attendre(antor);
     const liens = async (p: Any): Promise<string[]> =>
@@ -213,7 +244,7 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
     await antor.screenshot({ path: `${CAPTURES}/critere-antor-graphe.png`, fullPage: true });
 
     await lea.goto(`/univers/${U}/cartes/${graphe}`);
-    await lea.getByRole('heading', { name: 'Les factions', level: 1 }).waitFor();
+    await titreCarte(lea, 'Les factions').waitFor();
     await attendre(lea);
     assert.deepEqual(await liens(lea), ['Les Corbeaux — rival de → La Guilde']);
     const t = await texte(lea);

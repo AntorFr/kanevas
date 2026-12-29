@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force. Amended by AD-seance-5 for the animated displays of the session.
 
 ## Context
 

@@ -10,13 +10,15 @@ export interface EntreeOutil<T extends string> { valeur: T; libelle: string; tou
  * and select, wrapping. The active state is `aria-checked` and the outline, not the tint alone.
  */
 export function ColonneOutils<T extends string>({
-  outils, actif, onChoisir, pied,
+  outils, actif, onChoisir, pied, flottante,
 }: {
   outils: readonly EntreeOutil<T>[];
   actif: T;
   onChoisir: (valeur: T) => void;
   /** Below the tools: the « Aimanter » switch. */
   pied?: ReactNode;
+  /** Variant of a surface frame: a floating card over the map, on `--surface`. */
+  flottante?: boolean;
 }) {
   const racine = useRef<HTMLDivElement>(null);
   const courant = Math.max(0, outils.findIndex((o) => o.valeur === actif));
@@ -31,7 +33,7 @@ export function ColonneOutils<T extends string>({
   }
 
   return (
-    <div ref={racine} className="colonne-outils" role="toolbar" aria-orientation="vertical" aria-label="Outils de la carte" onKeyDown={touche}>
+    <div ref={racine} className={`colonne-outils${flottante ? ' flottante' : ''}`} role="toolbar" aria-orientation="vertical" aria-label="Outils de la carte" onKeyDown={touche}>
       {outils.map((o, i) => (
         <button
           key={o.valeur}

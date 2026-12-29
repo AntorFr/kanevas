@@ -1,6 +1,6 @@
 # Characters (`swn/personnages`)
 
-The character sheet of the tool `swn/personnages`: needs B-175 to B-197 and B-217, journeys P-50 to P-57 and the data model with the rights R-1 to R-14. Screens E-45 and E-46: [personnages-ecrans.md](personnages-ecrans.md); the epic's decisions `AD-personnages-1` to `17` and the look `AD-personnages-allure-1`, `2`: [personnages-conception.md](personnages-conception.md); the slices `socle`, `import`, `jouer` and `monter`: [personnages-tranches.md](personnages-tranches.md); the level-up: [personnages-monter.md](personnages-monter.md).
+The character sheet of the tool `swn/personnages`: needs B-175 to B-197 and B-217, journeys P-50 to P-57 and the data model with the rights R-1 to R-14. Screens E-45 and E-46: [personnages-ecrans.md](personnages-ecrans.md); the epic's decisions `AD-personnages-1` to `17` and the look `AD-personnages-allure-1`, `2`: [personnages-conception.md](personnages-conception.md); the slices `socle`, `import`, `jouer` and `monter`: [personnages-tranches.md](personnages-tranches.md); the level-up: [personnages-monter.md](personnages-monter.md); the level progression: [personnages-progression.md](personnages-progression.md).
 
 ## Journeys of `kanevas-personnages`
 
@@ -146,7 +146,7 @@ The guards are always the server's, from `membres` and the row, never from the c
 - **R-12 — Who deletes**: the linked player and the GM, as any deleted element (AD-105, AD-147): a line kept 90 days, the content readable 30 days by the GMs; the linked sheet of the base untouched.
 - **R-13 — Who reads the journal**: § « The journal » above.
 - **R-14 — The doors**: every gesture exists on the screen, through the MCP door and through the assistant, **with the same answer of the guard**, each write journaled with its door; **the import is the GM's alone** (a player's token is refused) and keeps the file's experience.
-- **R-7 — Writes at the same time and from the tablet**: option (a) — the two counters, a stale write refused « Cette fiche a changé » with « Recharger »; a write that fails (a connection lost) says so and saves nothing; no play without a connection (the iOS app's).
+- **R-7 — Writes at the same time and from the tablet**: option (a) — the two counters, a stale write refused « Cette fiche a changé » with « Recharger »; a write that fails (a connection lost) says so and saves nothing; no play without a connection (the iOS app's). One exception, outside this tool: a session of play taken away in the app is played without a connection, AD-seance-3 ([ad-seance-3](../../adr/ad-seance-3-in-the-app-a-session-is-played-without-a-connection.md)); a character sheet opened outside a session keeps this rule.
 
 ### Permission rules added (to « Permission rules », numbered at the merge)
 

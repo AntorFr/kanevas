@@ -1,35 +1,12 @@
-// Indexing of the resolved catalogue (the oracle's `indexer`) and the tool's progression table.
-import type { Catalogue, Entree, Nature, Progression, Reglages } from './types.js'
+// Indexing of the resolved catalogue (the oracle's `indexer`), the level progression included: the module holds no figure of it.
+import type { Catalogue, Entree, Nature, Progression } from './types.js'
 
 export const ATTRS = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'] as const
 
-/** Defaults of the progression: invented round figures, a system or a universe overrides them in the settings. */
-export const PROGRESSION_PAR_DEFAUT: Progression = {
-  table_xp: [
-    { niveau: 1, xp: 0 }, { niveau: 2, xp: 2 }, { niveau: 3, xp: 5 }, { niveau: 4, xp: 9 }, { niveau: 5, xp: 15 },
-    { niveau: 6, xp: 22 }, { niveau: 7, xp: 30 }, { niveau: 8, xp: 40 }, { niveau: 9, xp: 52 }, { niveau: 10, xp: 66 },
-  ],
-  xp_par_niveau_suivant: 20,
-  cout_competence: [
-    { vers_niveau: 0, cout: 1, niveau_perso_min: 1 },
-    { vers_niveau: 1, cout: 2, niveau_perso_min: 1 },
-    { vers_niveau: 2, cout: 3, niveau_perso_min: 3 },
-    { vers_niveau: 3, cout: 5, niveau_perso_min: 5 },
-    { vers_niveau: 4, cout: 7, niveau_perso_min: 7 },
-  ],
-  cout_attribut_table: [
-    { amelioration: 1, cout: 3, niveau_perso_min: 1 },
-    { amelioration: 2, cout: 4, niveau_perso_min: 2 },
-    { amelioration: 3, cout: 5, niveau_perso_min: 4 },
-    { amelioration: 4, cout: 6, niveau_perso_min: 6 },
-    { amelioration: 5, cout: 7, niveau_perso_min: 8 },
-  ],
-  niveaux_talents: [2, 4, 6, 9],
-}
-
-export function progressionDe(reglages?: Reglages | null): Progression {
-  return { ...PROGRESSION_PAR_DEFAUT, ...(reglages?.progression ?? {}) } as Progression
-}
+/** The one key of the nature `progression` (AD-personnages-progression-1). */
+export const CLE_PROGRESSION = 'progression'
+/** What every function, route and screen says when the catalogue holds no progression (AD-personnages-progression-2). */
+export const SANS_PROGRESSION = "La progression n'est pas au catalogue."
 
 export interface Index {
   comp: Record<string, Entree>
@@ -44,6 +21,8 @@ export interface Index {
   especes: Record<string, Entree>
   /** Competence keys by flag. */
   combat: string[]
+  /** The level progression of the catalogue, `null` when it has none: nothing is computed then (AD-personnages-progression-2). */
+  progression: Progression | null
 }
 
 const parCle = (liste: Entree[] | undefined): Record<string, Entree> => Object.fromEntries((liste ?? []).map(e => [e.cle, e]))
@@ -64,6 +43,7 @@ export function indexer(catalogue: Catalogue): Index {
     comp, compParNom, tal: parCle(n('talents')), hist: parCle(n('origines')), classes: parCle(n('classes')),
     disciplines: Object.fromEntries(Object.values(disciplines).map(d => [competenceDeDiscipline(d), d])), tech, objets: parCle(n('equipement')), especes: parCle(n('especes')),
     combat: (n('competences') ?? []).filter(c => c.donnees?.combat).map(c => c.cle),
+    progression: ((n('progression') ?? []).find(e => e.cle === CLE_PROGRESSION)?.donnees as Progression | undefined) ?? null,
   }
 }
 
@@ -82,8 +62,15 @@ export const techniqueDeBase = (ix: Index, disc: string): string | null =>
 /** Skill key of a discipline (its own key unless `donnees.competence` says otherwise). */
 export const competenceDeDiscipline = (d: Entree) => String(d.donnees?.competence ?? d.cle)
 
-export function niveauPourXp(xp: number, reglages?: Reglages | null): number {
-  const P = progressionDe(reglages), t = P.table_xp
+/** The progression of an index that is known to hold one: `calculer` answers before any replay without it. */
+export function progressionDe(ix: Index): Progression {
+  if (!ix.progression) throw new Error(SANS_PROGRESSION)
+  return ix.progression
+}
+
+/** Level reached by an experience total, on the table given. */
+export function niveauPourXp(xp: number, P: Progression): number {
+  const t = P.table_xp
   let n = 1
   for (const l of t) if (xp >= l.xp) n = l.niveau
   const der = t[t.length - 1]!
@@ -94,8 +81,9 @@ export function niveauPourXp(xp: number, reglages?: Reglages | null): number {
   return n
 }
 
-export function xpPourNiveau(niv: number, reglages?: Reglages | null): number {
-  const P = progressionDe(reglages), t = P.table_xp
+/** Experience a level asks for, on the table given. */
+export function xpPourNiveau(niv: number, P: Progression): number {
+  const t = P.table_xp
   const l = t.find(x => x.niveau === niv)
   if (l) return l.xp
   const der = t[t.length - 1]!

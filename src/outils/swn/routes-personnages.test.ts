@@ -110,7 +110,7 @@ test('catalogue : résolu dans Éneria, lu par tout membre', async () => {
     const c = r.json();
     assert.equal(c.version, '0.2026-12-essai-personnages');
     assert.deepEqual(Object.keys(c.natures).sort(),
-      ['classes', 'competences', 'disciplines', 'equipement', 'especes', 'origines', 'talents', 'techniques']);
+      ['classes', 'competences', 'disciplines', 'equipement', 'especes', 'origines', 'progression', 'talents', 'techniques']);
     assert.ok(c.natures.classes.some((x: any) => x.cle === 'lame' && x.nom === 'Lame'));
     assert.deepEqual(c.natures.especes.map((x: any) => x.cle), ['humain']);
   }

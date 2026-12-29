@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "type": "son",
+  "ordre": "gain",
+  "id": "moteurs",
+  "gain_db": -13.5,
+  "fondu": 0.25
+}

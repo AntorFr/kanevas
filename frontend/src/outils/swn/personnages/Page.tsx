@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { Alerte, Avatar, Bouton, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
+import { SANS_PROGRESSION } from '../../../../../src/outils/swn/personnages/indexation';
 import { BlocFamille } from './bloc-famille';
 import { adresseFiche } from '../galaxie/Liens';
 import { Gestes } from './Gestes';
@@ -24,7 +25,7 @@ import type { VuePersonnage } from './types';
 type Etat = { k: 'chargement' } | { k: 'introuvable' } | { k: 'erreur'; texte: string } | { k: 'ok'; vue: VuePersonnage };
 
 /** E-45's page in reading: header, then the tabs. A character the caller cannot read is « Page introuvable. », like an unknown id. */
-export function Page({ universId, id, suffixe }: { universId: number; id: string; suffixe: string }) {
+export function Page({ universId, id, suffixe, mj }: { universId: number; id: string; suffixe: string; /** A GM outside Player mode. */ mj: boolean }) {
   const [etat, setEtat] = useState<Etat>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
   const [params, setParams] = useSearchParams();
@@ -66,13 +67,28 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
       </div>
     );
 
-  return <PageLue universId={universId} initiale={etat.vue} suffixe={suffixe} onIntrouvable={() => setEtat({ k: 'introuvable' })} onglet={params.get('onglet')} changerOnglet={(o) => setParams((p) => { const n = new URLSearchParams(p); n.set('onglet', o); return n; }, { replace: true })} />;
+  // No sheet at all, never a partial one: the cause, and for the GM the way out (docs/systemes/outils/personnages-progression.md).
+  if (etat.vue.manque)
+    return (
+      <div className="personnage-page">
+        <div className="pj-carte">
+          <ErreurChargement
+            page
+            texte="Impossible de calculer ce personnage."
+            detail={<>{SANS_PROGRESSION}{mj && <> Importez-la (<Link to={`/univers/${universId}/parametres?onglet=outils`}>Outils</Link>).</>}</>}
+            onReessayer={() => setEssai((n) => n + 1)}
+          />
+        </div>
+      </div>
+    );
+
+  return <PageLue universId={universId} initiale={etat.vue} suffixe={suffixe} onManque={(vue) => setEtat({ k: 'ok', vue })} onRelire={() => setEssai((n) => n + 1)} onIntrouvable={() => setEtat({ k: 'introuvable' })} onglet={params.get('onglet')} changerOnglet={(o) => setParams((p) => { const n = new URLSearchParams(p); n.set('onglet', o); return n; }, { replace: true })} />;
 }
 
 /** The page once read: the controls of play, the panel of rolls and the alerts of a failed write live here (AD-personnages-jouer-2, 4). */
-function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, changerOnglet }: { universId: number; initiale: VuePersonnage; suffixe: string; onIntrouvable: () => void; onglet: string | null; changerOnglet: (o: string) => void }) {
+function PageLue({ universId, initiale, suffixe, onManque, onRelire, onIntrouvable, onglet: brut, changerOnglet }: { universId: number; initiale: VuePersonnage; suffixe: string; onManque: (v: VuePersonnage) => void; onRelire: () => void; onIntrouvable: () => void; onglet: string | null; changerOnglet: (o: string) => void }) {
   const perdue = useConnexionPerdue();
-  const jeu = useGestes(universId, initiale, suffixe);
+  const jeu = useGestes(universId, initiale, suffixe, { onManque, onRelire });
   const { vue } = jeu;
   useTitreAriane(vue.nom);
   const niveau = useNiveau(universId, jeu, suffixe);
@@ -123,6 +139,7 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
               vue={vue}
               onVue={jeu.adopter}
               onIntrouvable={onIntrouvable}
+              onRelire={onRelire}
             />
           </div>
         </div>

@@ -101,7 +101,7 @@ test('registre : vide tant que rien n\'est posé, puis union dans l\'ordre de pr
 
 test('registre : le module d\'essai n\'existe qu\'en test ou sous KANEVAS_STUB', () => {
   poserModules(TOUS_LES_MODULES);
-  assert.deepEqual(modulesActifs().map((m) => m.nom), ['essai', 'swn', 'battlemap']);
+  assert.deepEqual(modulesActifs().map((m) => m.nom), ['essai', 'swn', 'battlemap', 'table']);
   assert.throws(() => verifierRegistre([essai, essai]), /duplicate/i);
   const code = `const m = await import('./src/outils/registre.js'); const { TOUS_LES_MODULES } = await import('./src/outils/modules.js'); m.poserModules(TOUS_LES_MODULES); console.log(JSON.stringify(m.modulesActifs().map(x => x.nom)));`;
   const lancer = (env: Record<string, string>) => {
@@ -112,13 +112,13 @@ test('registre : le module d\'essai n\'existe qu\'en test ou sous KANEVAS_STUB',
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop()!);
   };
-  assert.deepEqual(lancer({ NODE_ENV: 'production' }), ['swn', 'battlemap']);
-  assert.deepEqual(lancer({ NODE_ENV: 'development' }), ['swn', 'battlemap']);
-  assert.deepEqual(lancer({ NODE_ENV: 'development', KANEVAS_STUB: '1' }), ['essai', 'swn', 'battlemap']);
-  assert.deepEqual(lancer({ NODE_ENV: 'test' }), ['essai', 'swn', 'battlemap']);
+  assert.deepEqual(lancer({ NODE_ENV: 'production' }), ['swn', 'battlemap', 'table']);
+  assert.deepEqual(lancer({ NODE_ENV: 'development' }), ['swn', 'battlemap', 'table']);
+  assert.deepEqual(lancer({ NODE_ENV: 'development', KANEVAS_STUB: '1' }), ['essai', 'swn', 'battlemap', 'table']);
+  assert.deepEqual(lancer({ NODE_ENV: 'test' }), ['essai', 'swn', 'battlemap', 'table']);
 });
 
-test('registre : en production, l\'onglet « Outils » offre swn et battlemap et rien d\'essai', () => {
+test('registre : en production, l\'onglet « Outils » offre swn, battlemap et table, et rien d\'essai', () => {
   const code = `
     const { buildApp } = await import('./src/app.js');
     const { assurerCompte } = await import('./src/services/comptes.js');
@@ -144,6 +144,7 @@ test('registre : en production, l\'onglet « Outils » offre swn et battlemap et
   const cles: string[] = corps.outils.map((o: { cle: string }) => o.cle);
   assert.ok(cles.some((c) => c.startsWith('swn/')), JSON.stringify(cles));
   assert.ok(cles.some((c) => c.startsWith('battlemap/')), JSON.stringify(cles));
+  assert.ok(cles.includes('swn/seance') && cles.includes('table/seance'), JSON.stringify(cles));
   assert.deepEqual(cles.filter((c) => c.startsWith('essai/')), []);
 });
 
@@ -226,10 +227,12 @@ test('les outils existants portent les phrase et groupe d\'AD-menu-2', async () 
     'battlemap/cartes': ['univers', 'Cartes'], 'battlemap/assets': ['fonction', "Bibliothèque d'images"],
     'battlemap/generation': ['fonction', 'Génération'], 'essai/a': ['univers', 'Essai A'],
     'essai/b': ['systeme', 'Essai B'], 'essai/g': ['systeme', 'Essai G'],
+    'swn/seance': ['systeme', 'Règles de séance'], 'table/seance': ['univers', 'Séances'],
   };
   const { battlemap } = await import('./battlemap/index.js');
   const { swn } = await import('./swn/index.js');
-  const tous = [essai, swn, battlemap].flatMap((m) => m.outils);
+  const { table } = await import('./table/index.js');
+  const tous = [essai, swn, battlemap, table].flatMap((m) => m.outils);
   for (const [k, [groupe, libelle]] of Object.entries(attendu)) {
     const o = tous.find((x) => x.cle === k);
     assert.ok(o, k);

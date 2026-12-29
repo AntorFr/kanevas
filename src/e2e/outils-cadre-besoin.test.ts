@@ -479,8 +479,8 @@ test('mira : sur « Système ancien » (sans responsable stocké) elle a l’int
   const A = carte(mira, 'Essai A');
   await attendreCartesSysteme(mira);
   assert.equal(await A.getByRole('switch').count(), 1);
-  // 9 interrupteurs : les trois outils d'essai, swn/galaxie, swn/vaisseaux et swn/personnages (module swn), battlemap/generation, battlemap/assets et battlemap/cartes (module battlemap), portée « tous »
-  assert.equal(await mira.locator('section').getByRole('switch').count(), 9);
+  // 11 interrupteurs : les trois outils d'essai, swn/galaxie, swn/vaisseaux, swn/personnages et swn/seance (module swn), battlemap/generation, battlemap/assets et battlemap/cartes (module battlemap), table/seance (module table), portée « tous »
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 11);
   await ecrire(mira, /\/systemes\/4\/outils\/essai\/a\/activation$/, () => A.getByRole('switch').click());
   await A.getByText(rx('Système · Activé')).waitFor();
   await photo(mira, 'systeme-ancien-mira');
@@ -542,7 +542,7 @@ test('etats : le chargement échoué du panneau dit « Impossible de charger les
 test('etats : univers sans système de jeu → onglet Outils avec sa note et les outils valables pour tous les jeux', { ...opts, timeout: 240000 }, async () => {
   // B-sans-systeme-1, E-20 « Universe without a game system », at the screen. Its own server, without starting data: a fresh
   // universe « Brume » and a system to attach. Fails if the tab speaks of a system, keeps the third choice, loses the refusal
-  // of a dependency or the way back to the default, or if an activated tool cannot be used from the bar.
+  // of a dependency or the way back to the default, or if an activated tool cannot be used from the universe menu.
   const vierge = await startServer();
   const { ctx, page: p } = await connecte(browser, vierge.base, 'Antor');
   const NOTE = 'Cet univers n’a pas de système de jeu : seuls les outils valables pour tous les jeux sont proposés.';
@@ -830,7 +830,7 @@ test('transfert : Antor transfère à Mira ; elle a l’interrupteur au système
   await ouvrirSysteme(mira);
   await mira.getByText(/Responsable : vous/).waitFor();
   await attendreCartesSysteme(mira);
-  assert.equal(await mira.locator('section').getByRole('switch').count(), 9);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 11);
   await photo(mira, 'apres-transfert-mira');
   // Mira really writes at the system now; Antor's write is refused
   const avantG = await carte(mira, 'Essai G').getByRole('switch').getAttribute('aria-checked');

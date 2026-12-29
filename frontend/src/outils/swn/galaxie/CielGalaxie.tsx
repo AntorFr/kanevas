@@ -13,6 +13,8 @@ interface Props {
   s: number;
   w: number;
   h: number;
+  /** Pixels of the screen for one of the layout, when the map is drawn at another scale; the screen's own by default. */
+  finesse?: number;
 }
 
 /**
@@ -20,7 +22,7 @@ interface Props {
  * zoom, redrawn at the next frame after any change. It carries no text, no control and no pointer event: the SVG over it
  * holds the names, the targets and the marks.
  */
-export function CielGalaxie({ cle, ciel, scene, vx, vy, s, w, h }: Props) {
+export function CielGalaxie({ cle, ciel, scene, vx, vy, s, w, h, finesse }: Props) {
   const toile = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = toile.current;
@@ -28,7 +30,7 @@ export function CielGalaxie({ cle, ciel, scene, vx, vy, s, w, h }: Props) {
     const id = requestAnimationFrame(() => {
       const cx = c.getContext('2d');
       if (!cx) return;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = finesse ?? (window.devicePixelRatio || 1);
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
         c.width = Math.round(w * dpr);
         c.height = Math.round(h * dpr);
@@ -36,6 +38,6 @@ export function CielGalaxie({ cle, ciel, scene, vx, vy, s, w, h }: Props) {
       dessinerGalaxie(cx, ciel, scene, { vx, vy, s, w, h }, dpr);
     });
     return () => cancelAnimationFrame(id);
-  }, [ciel, scene, vx, vy, s, w, h]);
+  }, [ciel, scene, vx, vy, s, w, h, finesse]);
   return <canvas ref={toile} className="gx-fond" aria-hidden="true" data-fond={cle} style={{ width: w, height: h }} />;
 }

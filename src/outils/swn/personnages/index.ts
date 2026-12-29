@@ -3,24 +3,20 @@
 // the browser from `frontend/src/` by a relative path. Nothing here reads storage; the catalogue arrives resolved
 // (AD-personnages-socle-2).
 import { calculerEtat, niveauDe, niveauDeBase } from './calcul.js'
-import { competenceDeDiscipline, indexer, niveauPourXp as niveauPourXpTable, xpPourNiveau, type Index } from './indexation.js'
+import { competenceDeDiscipline, indexer, SANS_PROGRESSION, type Index } from './indexation.js'
 import { etapesNiveau } from './etapes.js'
 import { possibilites } from './options.js'
 import { problemesDe } from './problemes.js'
 import type { Catalogue, Fiche, Histoire, Jeu, Reglages, Resultat } from './types.js'
 
 export * from './types.js'
-export { PROGRESSION_PAR_DEFAUT } from './indexation.js'
+export { CLE_PROGRESSION, niveauPourXp, SANS_PROGRESSION, xpPourNiveau } from './indexation.js'
 export { fautes, problemesDe } from './problemes.js'
 export { appliquerAction, type ActionNiveau, type Contexte, type Refus } from './actions.js'
 export { etapesNiveau, type Etape } from './etapes.js'
 export { marcheurAleatoire, type Marche } from './marcheur.js'
 export * from './des.js'
 export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
-
-/** Level reached by an experience total. */
-export const niveauPourXp = niveauPourXpTable
-export { xpPourNiveau }
 
 const borne = (v: unknown, min: number, max: number, defaut: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.trunc(v))) : defaut)
 
@@ -96,11 +92,13 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
 /**
  * Replays `histoire` against the resolved `catalogue` and the tool's `reglages`; `jeu` is the state of play.
  * Never throws: a history the module cannot read comes back as named errors. An entry missing from the catalogue for a key
- * of the history is an error naming the key, never a silent default.
+ * of the history is an error naming the key, never a silent default. A catalogue without a level progression computes nothing:
+ * an empty sheet, the one sentence, `manque` (AD-personnages-progression-2).
  */
 export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Reglages | null, jeu?: Jeu,
   bonusOffrables?: ReadonlySet<string>): Resultat {
   const ix = indexer(catalogue)
+  if (!ix.progression) return { fiche: {}, options: null, erreurs: [SANS_PROGRESSION], avertissements: [], manque: 'progression' }
   let E: any
   try {
     E = calculerEtat(histoire, ix, reglages, jeu)

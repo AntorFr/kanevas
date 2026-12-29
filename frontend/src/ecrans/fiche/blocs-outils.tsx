@@ -1,4 +1,4 @@
-import { Orbit, UserRound, type LucideIcon } from 'lucide-react';
+import { Orbit, Swords, UserRound, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { CadreBlocFiche } from './bloc-fiche';
@@ -12,7 +12,7 @@ import type { BlocOutil } from './types';
  * illustrated maps (E-11): the title and the region label tell them apart.
  */
 /** The icon of a block, by its key; `Orbit` stays the map's. */
-const ICONES: Record<string, LucideIcon> = { personnage: UserRound };
+const ICONES: Record<string, LucideIcon> = { personnage: UserRound, combat: Swords };
 const iconeDuBloc = (cle: string): LucideIcon => ICONES[cle] ?? Orbit;
 
 export function BlocsOutils({ blocs }: { blocs: BlocOutil[] }) {

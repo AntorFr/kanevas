@@ -5,7 +5,7 @@ import { useRef, type ReactNode } from 'react';
  * `children`. It exists only with a selection (the caller does not mount it otherwise) and never for a player. Left/right
  * arrows move between the controls, Escape clears the selection.
  */
-export function BarreSelection({ nombre, onVider, children }: { nombre: number; onVider: () => void; children: ReactNode }) {
+export function BarreSelection({ nombre, onVider, flottante, children }: { nombre: number; onVider: () => void; flottante?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
 
   function touche(ev: React.KeyboardEvent) {
@@ -23,7 +23,7 @@ export function BarreSelection({ nombre, onVider, children }: { nombre: number; 
   }
 
   return (
-    <div ref={ref} className="barre-selection" role="toolbar" aria-label="Sélection d’assets" onKeyDown={touche}>
+    <div ref={ref} className={`barre-selection${flottante ? ' flottante' : ''}`} role="toolbar" aria-label="Sélection d’assets" onKeyDown={touche}>
       <span className="barre-selection-nombre" role="status">{nombre} sélectionné{nombre > 1 ? 's' : ''}</span>
       <div className="barre-selection-controles">{children}</div>
     </div>

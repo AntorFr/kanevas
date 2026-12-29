@@ -126,11 +126,14 @@ export function versionsDe(db: Db, universId: number): { catalogue: string; regl
   };
 }
 
-/** The eight natures at the two levels, one object for the calculation and for `GET …/catalogue` (no guard: the callers hold theirs). */
+/**
+ * The nine natures at the two levels, one object for the calculation and for `GET …/catalogue` (no guard: the callers hold theirs).
+ * The progression is kept even hidden: the browser computes on the table the server used (AD-personnages-progression-4).
+ */
 function catalogueResolu(db: Db, universId: number, inclureMasques = true): Catalogue {
   const natures: Catalogue['natures'] = {};
   for (const nature of NATURES) {
-    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques }).map((r): Entree => {
+    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques: inclureMasques || nature === 'progression' }).map((r): Entree => {
       const d = r.donnees as Record<string, unknown>;
       return {
         cle: r.cle, nom: r.nom,
@@ -222,6 +225,12 @@ const enCache = (r: Resultat): string => {
 function calculerLigne(db: Db, l: LignePersonnage, bonusOffrables?: ReadonlySet<string>): Resultat {
   const histoire = { ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 };
   return calculer(histoire, catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}), bonusOffrables);
+}
+
+/** A write that recalculates is refused without a level progression: an empty calculation would wipe the cached sheet (AD-personnages-progression-3). */
+function exigerCalcul(r: Resultat): Resultat {
+  if (r.manque === 'progression') throw new ErreurService('invalide', r.erreurs[0]!, 'progression_absente');
+  return r;
 }
 
 const estPerime = (db: Db, l: LignePersonnage): boolean => {
@@ -366,7 +375,7 @@ export function jouerPersonnage(db: Db, acteur: Acteur, universId: number, perso
     const lu = lireEtatJeu(entree?.etat_jeu);
     if ('erreur' in lu) throw new ErreurService('invalide', lu.erreur.raison, undefined, lu.erreur.chemin);
     if (versionJeu !== l.version_jeu) throw new ErreurService('conflit', 'Cette fiche a changé', 'personnage_modifie');
-    const jeu = normaliserJeu(calculerLigne(db, l).fiche, lu.jeu);
+    const jeu = normaliserJeu(exigerCalcul(calculerLigne(db, l)).fiche, lu.jeu);
     if (canonique(jeu) === canonique(parse<Jeu>(l.etat_jeu, {}))) return;
     const resultat = calculer({ ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 },
       catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), jeu);
@@ -412,6 +421,8 @@ export interface VuePersonnage {
   problemes: string[] | null;
   /** What the route would refuse of the level's gestures the screen cannot read from `options`: the passing and the dice. */
   gestes_niveau: GestesNiveau;
+  /** The catalogue has no level progression: `fiche` is empty (AD-personnages-progression-3); absent otherwise. */
+  manque?: 'progression';
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
   /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
@@ -482,13 +493,14 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
   const base = l.fiche_id === null || role === null || !peutVoirFiche(db, role, l.fiche_id, acteur) ? undefined
     : db.prepare('SELECT id, titre FROM fiches WHERE id = ? AND univers_id = ?').get(l.fiche_id, universId) as { id: number; titre: string } | undefined;
   const portrait = portraitDe(db, acteur, universId, l);
+  const identite = parse<Histoire>(l.histoire, {} as Histoire).identite;
   return {
-    id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
-    fiche, non_apprises, options, erreurs: r.erreurs, problemes: r.problemes, droits,
+    id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? identite?.nom ?? l.cle, joueur: joueurDe(db, l.compte_id),
+    fiche, non_apprises, options, erreurs: r.erreurs, problemes: r.problemes, ...(r.manque ? { manque: r.manque } : {}), droits,
     gestes_niveau: gestesNiveau(db, l, r.options?.niveau),
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
     perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
-    notes: parse<Histoire>(l.histoire, {} as Histoire).identite?.notes ?? '',
+    notes: identite?.notes ?? '',
   };
 }
 
@@ -516,7 +528,7 @@ const exigerVersion = (l: LignePersonnage, version: unknown): void => {
 /** Rewrites the cache of a row after a write that moves the calculation; `version` moves with it. */
 function recalculer(db: Db, l: LignePersonnage, champs: Partial<Pick<LignePersonnage, 'xp' | 'libre' | 'histoire'>>): void {
   const n = { ...l, ...champs };
-  const resultat = calculerLigne(db, n);
+  const resultat = exigerCalcul(calculerLigne(db, n));
   const versions = versionsDe(db, l.univers_id);
   const r = db.prepare(`UPDATE swn_personnages SET xp = ?, libre = ?, histoire = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
     version = version + 1 WHERE id = ? AND version = ?`)

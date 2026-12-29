@@ -119,6 +119,8 @@ export interface VuePersonnage {
   /** What the route would refuse: the passing of a level, and the level's dice with the reason. */
   gestes_niveau: { passer: boolean; refus_pv: string | null };
   version_jeu: number; etat_jeu: Jeu;
+  /** The catalogue has no level progression: `fiche` is empty, the page says why (AD-personnages-progression-3). */
+  manque?: 'progression';
   droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
 }

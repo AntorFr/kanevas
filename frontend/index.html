@@ -12,6 +12,10 @@
     <meta name="theme-color" content="#121317" />
   </head>
   <body>
+    <!-- In the app (its tag is in the head) the page covers the whole screen and keeps clear of its edges by itself; on the site nothing changes. -->
+    <script>
+      if (document.querySelector('meta[name="kanevas-app"]')) document.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';
+    </script>
     <div id="racine"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

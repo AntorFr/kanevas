@@ -50,7 +50,7 @@ export const niveauDe = (P: Histoire) => niveauDeBase(P) + (P.niveaux ?? []).len
 
 /** Replays the whole history; returns the raw state (see `fiche.ts` for what leaves the module). */
 export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null | undefined, jeu?: Jeu): any {
-  const prog = progressionDe(reglages)
+  const prog = progressionDe(ix)
   const E: any = {
     attributs: {}, competences: {}, talents: {}, techniques: [], pv_max: 0, ameliorations: 0,
     erreurs: [], avertissements: [], points: { reste: 0, reste_expert: 0, reste_psy: 0 }, journal: [],
@@ -517,8 +517,8 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   const m: Record<string, number> = Object.fromEntries(ATTRS.map(a => [a, E.attributs[a] === undefined ? 0 : modif(E.attributs[a])]))
   E.mods = m
   E.niveau = niveau
-  E.xp_prochain = xpPourNiveau(niveau + 1, reglages)
-  if (P.xp !== undefined && !P.libre && niveauPourXp(P.xp, reglages) < niveau) err(`${P.xp} XP ne suffisent pas pour le niveau ${niveau} (il en faut ${xpPourNiveau(niveau, reglages)})`, 'Niveau')
+  E.xp_prochain = xpPourNiveau(niveau + 1, prog)
+  if (P.xp !== undefined && !P.libre && niveauPourXp(P.xp, prog) < niveau) err(`${P.xp} XP ne suffisent pas pour le niveau ${niveau} (il en faut ${xpPourNiveau(niveau, prog)})`, 'Niveau')
   E.bonus_attaque = K.guerrierComplet ? niveau : Math.floor(niveau / 2) + (K.guerrierPartiel ? (niveau >= 5 ? 2 : 1) : 0)
   E.sauvegardes = {
     physique: 16 - niveau - Math.max(m.FOR!, m.CON!),

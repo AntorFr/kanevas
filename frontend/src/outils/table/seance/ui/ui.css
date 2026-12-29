@@ -1,0 +1,88 @@
+@import './palette.css';
+/* The base components of the session table: the root, the key, the panel. No colour here: palette.css holds them all.
+   Every rule weighs one class (`:where()` around the rest): the order of the file decides, a state after a variant. */
+
+/* ---- Root: the sky, and the dark scheme whatever the reader's theme ---- */
+.ts-racine {
+  --etage-jet: 40; --etage-voile: 50; --etage-message: 60; --etage-bulle: 70;
+  color-scheme: dark; position: relative; isolation: isolate; background: var(--s-ciel); color: var(--texte);
+  font: 400 var(--t-16)/1.45 var(--police-texte); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+.ts-joueurs { color-scheme: dark; color: var(--texte); }
+/* Continuous corners, as on the iPad, where the engine knows them; a plain radius elsewhere. */
+.ts-touche, .ts-panneau { corner-shape: superellipse(1.3); }
+
+/* ---- Key: everything that triggers or chooses. One recipe; variants and states set the --k-… only ---- */
+.ts-touche {
+  --k-fond: var(--k-fond-repos); --k-appui: var(--k-fond-appui); --k-encre: var(--texte); --k-encre-2: var(--k-encre-2-repos);
+  --k-tranche: var(--k-tranche-repos); --k-ep: var(--epaisseur); --k-y: 0px; --k-dedans: var(--k-dedans-repos); --k-cerne: transparent; --k-ombre: var(--k-ombre-repos);
+  box-sizing: border-box; margin: 0; padding: 0; min-width: var(--cible); min-height: var(--cible);
+  border: 1px solid transparent; border-radius: var(--rayon-champ); background: var(--k-fond) border-box; color: var(--k-encre);
+  font: 500 var(--t-16)/1.2 var(--police-texte); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  box-shadow: inset 0 0 0 2px var(--k-cerne), var(--k-dedans), 0 0 0 1px var(--joint), 0 var(--k-ep) 0 0 var(--k-tranche), 0 calc(var(--k-ep) + 2px) 5px var(--k-ombre);
+  translate: 0 var(--k-y); transition: translate 80ms, background-color var(--duree), color var(--duree);
+}
+.ts-touche:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ts-touche :where(svg) { flex: none; }
+.ts-touche :where(small, .ts-legende) { color: var(--k-encre-2); font-size: var(--t-14); font-weight: 400; }
+
+/* What it looks like: a label in a row, an icon alone, a round − or +. Without one of these classes, the caller lays it out. */
+.ts-touche:where(.ts-libelle) { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); padding: 0 var(--e-4); white-space: nowrap; }
+.ts-touche:where(.ts-serree) { padding-inline: var(--e-3); }
+.ts-touche:where(.ts-etroite) { padding-inline: 10px; }
+.ts-touche:where(.ts-grande) { min-height: 52px; font-size: var(--t-18); }
+.ts-touche:where(.ts-large) { width: 100%; }
+.ts-touche:where(.ts-deux) { padding-block: var(--ecart-vu); } /* with the border, 5 px from the text to the edge: the key grows rather */
+.ts-touche:where(.ts-icone) { display: inline-grid; place-items: center; width: var(--cible); height: var(--cible); flex: none; }
+.ts-touche:where(.ts-ronde) { border-radius: 50%; corner-shape: round; }
+.ts-touche :where(.ts-mots) { display: grid; gap: 1px; min-width: 0; text-align: center; }
+
+/* Variants */
+.ts-touche:where(.ts-principal) { --k-fond: var(--k-fond-principal); --k-appui: var(--k-fond-principal-appui); --k-encre: var(--sur-accent); --k-encre-2: var(--k-encre-2-principal); --k-tranche: var(--k-tranche-principal); --k-dedans: var(--k-dedans-principal); font-weight: 600; }
+.ts-touche:where(.ts-danger) { --k-fond: var(--k-fond-danger); --k-appui: var(--k-fond-danger-appui); --k-encre: var(--danger-texte); --k-encre-2: var(--danger-texte); --k-tranche: var(--k-tranche-danger); --k-cerne: var(--danger); --k-dedans: inset 0 0 transparent; }
+.ts-touche:where(.ts-fantome) { --k-fond: none; --k-encre: var(--texte-2); --k-encre-2: var(--texte-2); }
+.ts-touche:where(.ts-jet) { --k-fond: var(--k-fond-jet); --k-appui: var(--k-fond-jet-appui); --k-encre: var(--blanc); --k-encre-2: var(--k-encre-2-jet); --k-tranche: var(--k-tranche-jet); --k-dedans: var(--k-dedans-jet); }
+
+/* Chosen: pushed in, lit, ringed. */
+.ts-touche:where([aria-pressed="true"], [aria-checked="true"]) { --k-fond: var(--k-fond-choisi); --k-encre: var(--blanc); --k-encre-2: var(--k-encre-2-choisi); --k-cerne: var(--accent); --k-dedans: var(--k-dedans-appui); --k-tranche: var(--joint); --k-ep: 1px; --k-y: 2px; --k-ombre: transparent; }
+.ts-touche:where(.ts-table[aria-pressed="true"]) { --k-fond: var(--k-fond-choisi-table); --k-encre: var(--k-encre-choisi-table); --k-encre-2: var(--k-encre-choisi-table); --k-cerne: var(--table); }
+.ts-touche:where(.ts-table[aria-pressed="true"]) :where(svg) { color: var(--table); }
+.ts-touche:where(.ts-repere[aria-pressed="true"]) { --k-fond: var(--k-fond-repere); --k-encre-2: var(--blanc); --k-cerne: var(--fam-comp-texte); }
+.ts-touche:where(.ts-danger[aria-pressed="true"]) { --k-fond: var(--k-fond-danger-choisi); --k-appui: var(--k-fond-danger-choisi); --k-encre: var(--sur-danger); --k-encre-2: var(--sur-danger); --k-cerne: var(--k-cerne-danger-choisi); font-weight: 600; }
+/* Its panel is open: pushed in and ringed, not lit. A discreet key only takes a ground. */
+.ts-touche:where([aria-expanded="true"]:not(.ts-fantome, .ts-principal)) { --k-fond: var(--k-fond-appui); --k-cerne: var(--accent); --k-dedans: var(--k-dedans-appui); --k-tranche: var(--joint); --k-ep: 1px; --k-y: 2px; --k-ombre: transparent; }
+.ts-touche:where(.ts-fantome[aria-expanded="true"]) { --k-fond: var(--surface-2); --k-encre: var(--texte); }
+/* Spent (once per scene): pushed in, neither lit nor ringed. A touch gives it back. */
+.ts-touche:where(.ts-depensee[aria-pressed="true"]) { --k-fond: var(--k-fond-appui); --k-encre: var(--encre-2); --k-encre-2: var(--encre-2); --k-cerne: transparent; }
+/* The finger is on it (`.ts-appui`: the same state set by hand, for the board). */
+.ts-touche:where(:active, .ts-appui) { --k-fond: var(--k-appui); --k-dedans: var(--k-dedans-appui); --k-tranche: var(--joint); --k-ep: 1px; --k-y: 2px; --k-ombre: transparent; }
+/* Off: the same piece, dark. No hole, no outline, no transparency; the label stays readable, and says why. */
+.ts-touche:where(:disabled) { --k-fond: var(--k-fond-eteint); --k-encre: var(--encre-eteinte); --k-encre-2: var(--encre-eteinte); --k-tranche: var(--k-tranche-eteinte); --k-cerne: transparent; --k-dedans: var(--k-dedans-eteint); --k-ep: var(--epaisseur); --k-y: 0px; --k-ombre: transparent; cursor: default; }
+.ts-touche:where(.ts-fantome) { box-shadow: none; }
+
+/* ---- Panel: it floats above the centre only, the right-hand column stays usable. The centre must be positioned ---- */
+.ts-voile { position: absolute; inset: 0; z-index: var(--etage-voile); display: flex; align-items: flex-start; justify-content: center; padding: var(--e-4); background: var(--voile); animation: ts-voile var(--duree) var(--courbe); }
+.ts-voile:where(.ts-a-gauche) { justify-content: flex-start; }
+.ts-voile:where(.ts-a-droite) { justify-content: flex-end; }
+.ts-panneau { box-sizing: border-box; width: min(100%, var(--ts-largeur, 100%)); max-height: 100%; display: flex; flex-direction: column; border-radius: var(--rayon-panneau); background: var(--s-panneau); box-shadow: var(--r-flottant); color: var(--texte); animation: ts-monte var(--duree) var(--courbe); }
+.ts-panneau:where(:focus) { outline: none; } /* it receives the focus when it opens; its keys show theirs */
+.ts-panneau-tete { flex: none; display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) var(--e-3) var(--e-3) 20px; border-bottom: 1px solid var(--bord); }
+.ts-panneau-titres { flex: 1; min-width: 0; }
+.ts-panneau-titre { margin: 0; font: 600 var(--t-19)/1.3 var(--police-texte); }
+.ts-panneau-sous { display: block; font-size: var(--t-14); color: var(--texte-2); }
+.ts-panneau-corps { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--e-4); padding: 20px; }
+.ts-panneau-corps::-webkit-scrollbar { display: none; }
+.ts-panneau-corps > :where(*) { flex: none; margin-block: 0; }
+.ts-question { margin: auto; gap: var(--e-4); padding: var(--e-5); }
+.ts-question-tete { display: flex; align-items: center; gap: var(--e-3); }
+.ts-question-icone { display: grid; place-content: center; width: var(--cible); height: var(--cible); flex: none; border-radius: 50%; background: var(--s-pastille); color: var(--mj); box-shadow: inset 0 0 0 2px var(--mj); }
+.ts-question-texte { min-height: 0; overflow-y: auto; }
+.ts-question-texte > :where(*) { margin-block: 0; }
+.ts-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ecart-h); }
+@keyframes ts-voile { from { opacity: 0; } }
+@keyframes ts-monte { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-touche { translate: none; transition: none; }
+  .ts-voile, .ts-panneau { animation: none; }
+}
