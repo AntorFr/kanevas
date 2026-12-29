@@ -185,6 +185,12 @@ export function pnjEnCombat(l: Lu, cle: string): EtatPnj | undefined {
   return { ...e, membres: Object.fromEntries(Object.entries(e.membres).filter(([m]) => !parti(l, cle, m))) };
 }
 
+/** The number a sentence gives to a member: none for one who is alone of its kind, so that a named opponent is only its name. */
+const numeroDe = (l: Lu, cle: string, m: string | null | undefined): string | null => {
+  const e = m == null ? undefined : l.etat<EtatPnj>(entite(cle));
+  return e?.membres !== undefined && membresDe(e).length > 1 ? m! : null;
+};
+
 /** Whether it takes a turn: a character who is there, even at 0 hit points; a group that has someone standing. */
 export function peutJouer(l: Lu, etat: EtatSol, cle: string): boolean {
   if (!etat.lignes[cle]?.present) return false;
@@ -1119,9 +1125,10 @@ const DECISIONS: Decide = {
     const nom = j.hasard.cle();
     const { round } = j.etat;
     const de = j.nomme(t.de);
+    const numero = numeroDe(j.l, t.de, t.membre);
     const poser = (r: Omit<z.infer<typeof regle>, 'cle' | 'round'>): Ecart => j.pose(`/tirs/${d.tir}/regle`, { cle: nom, round, ...r });
     if (!d.sur) {
-      return j.une('rate', { de: t.de, membre: t.membre }, {
+      return j.une('rate', { de: t.de, ...(numero === null ? {} : { membre: numero }) }, {
         ecarts: [poser({ res: 'rate', sur: null, membre: null, degats: 0, perdu: 0, reaction: null })], ...(de === null ? {} : { public: { table: { modele: 'swn.sol.rate', donnees: { de } } } }),
       });
     }
@@ -1154,7 +1161,7 @@ const DECISIONS: Decide = {
       : sur === null ? null : { modele: 'swn.sol.touche', donnees: { de, sur, ...(effet.tombe ? { a_terre: true } : {}) } };
     const pare = r && 'effet' in r ? { effet: r.effet } : {};
     return suivie(j.une(res === 'applique' ? 'touche' : 'effet' in pare ? 'pare' : 'rate', {
-      de: t.de, ...(t.membre === null ? {} : { de_membre: t.membre }), sur: qui, ...(effet.membre === null || membresDe(j.l.etat<EtatPnj>(entite(qui))!).length < 2 ? {} : { membre: effet.membre }),
+      de: t.de, ...(numero === null ? {} : { de_membre: numero }), sur: qui, ...(numeroDe(j.l, qui, effet.membre) === null ? {} : { membre: effet.membre }),
       degats, perdu: effet.perdu, ...(effet.absorbe > 0 ? { absorbe: effet.absorbe } : {}), tombe: effet.tombe, ...(r ? { reaction: r.nom, ...pare } : {}),
     }, {
       ecarts: [...ecarts, poser({ res, sur: qui, membre: effet.membre, degats, perdu: effet.perdu, reaction: r ?? null }), ...encaisse.moral()], ...(mesures.length > 0 ? { mesures } : {}),
@@ -1310,13 +1317,13 @@ const DECISIONS: Decide = {
     if (nom === undefined) return refus('etat_sans_nom', 'Dire comment cet état s\'appelle.', 'nom');
     const dit = d.dit ?? connu?.dit;
     const quoi: EtatAPoser = { etat: d.etat, nom, ...(dit === undefined ? {} : { dit }), fin: d.fin ?? (d.etat === 'sonne' ? SONNE.fin : null) };
-    return j.une('etat_pose', { sur: d.sur, ...(d.membre === undefined ? {} : { membre: d.membre }), nom, ...(quoi.fin?.round === undefined ? {} : { round: quoi.fin.round }) }, {
+    return j.une('etat_pose', { sur: d.sur, ...(numeroDe(j.l, d.sur, d.membre) === null ? {} : { membre: d.membre }), nom, ...(quoi.fin?.round === undefined ? {} : { round: quoi.fin.round }) }, {
       ecarts: [poserEtat(j, quoi, d.sur, d.membre ?? null, d.de ?? null)],
     });
   },
   etat_retirer: (j, d) => {
     const e = j.etat.etats[d.etat];
-    return e ? j.une('etat_retire', { sur: e.sur, ...(e.membre === null ? {} : { membre: e.membre }), nom: e.nom }, { ecarts: [j.pose(`/etats/${d.etat}`)] }) : refus('etat_inconnu', 'Cet état n\'est plus là.', 'etat');
+    return e ? j.une('etat_retire', { sur: e.sur, ...(numeroDe(j.l, e.sur, e.membre) === null ? {} : { membre: e.membre }), nom: e.nom }, { ecarts: [j.pose(`/etats/${d.etat}`)] }) : refus('etat_inconnu', 'Cet état n\'est plus là.', 'etat');
   },
 
   // The player throws, and says nothing of who is in it. A smoke has nobody to choose: its cloud is there at once.

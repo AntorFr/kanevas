@@ -30,12 +30,13 @@ const MOMENTS: Record<string, string> = { fin_tour_cible: 'Jusqu’à la fin de 
 export function EtatsDe({ c, qui }: { c: CombatOuvert; qui: string }) {
   const siens = Object.entries(c.etat.etats).filter(([, e]) => e.sur === qui);
   if (siens.length === 0) return null;
+  const seul = (c.tous.find((x) => x.cle === qui)?.effectif ?? 1) < 2;
   return (
     <Etiquettes>
       {siens.map(([nom, e]) => {
         const reste = e.fin?.round === undefined ? undefined : Math.max(0, e.fin.round - c.etat.round);
         return (
-          <Etiquette key={nom} nom={e.membre === null ? e.nom : `${e.nom}, n° ${e.membre.slice(1)}`} famille={FAMILLES_ETATS[e.etat] ?? 'ident'} {...(reste === undefined ? {} : { reste })} bulle={{
+          <Etiquette key={nom} nom={e.membre === null || seul ? e.nom : `${e.nom}, n° ${e.membre.slice(1)}`} famille={FAMILLES_ETATS[e.etat] ?? 'ident'} {...(reste === undefined ? {} : { reste })} bulle={{
             texte: e.dit, duree: reste !== undefined ? `Encore ${reste} round${reste > 1 ? 's' : ''}.` : e.fin?.quand ? MOMENTS[e.fin.quand] : 'Jusqu’à ce que tu le retires.',
             actions: <ToucheTable marge="serree" disabled={!c.ouvert} onClick={() => void c.faire(c.sur('etat_retirer', { etat: nom }))}>Retirer</ToucheTable>,
           }} />

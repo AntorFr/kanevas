@@ -18,7 +18,7 @@ import { aRegleDeNouveau, ligneDuReglement, moralDuJournal, propositionsDe, repo
 /** One shot to settle: its die, what it says, and the three ways to answer. The app never says whether it hits. */
 function Tir({ c, t: { cle, tir: t }, pj }: { c: CombatOuvert; t: TirARegler; pj: boolean }) {
   const panneau = usePanneauSol();
-  const detail = [t.membre !== null && `n° ${t.membre.slice(1)}`, t.bonus !== null && `1d20 ${signe(t.bonus)}`].filter(Boolean).join(' · ');
+  const detail = [t.membre !== null && (c.tous.find((x) => x.cle === t.de)?.effectif ?? 1) > 1 && `n° ${t.membre.slice(1)}`, t.bonus !== null && `1d20 ${signe(t.bonus)}`].filter(Boolean).join(' · ');
   return (
     <div className="ts-sol-tir ts-fam-combat">
       <De faces={20} valeur={t.naturel ?? (t.toucher === null ? '?' : '–')} taille={44} />

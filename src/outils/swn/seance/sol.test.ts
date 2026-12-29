@@ -351,6 +351,20 @@ test('escouade 9 / 9 / 9 et 30 dégâts : 0 / 9 / 9, neuf perdus, l’excès ne 
   assert.deepEqual([q.pv(G), q.s.tirs[tir]!.regle], [[9, 9, 9], null]);
 });
 
+test('un adversaire seul n’a pas de numéro dans le journal ; un membre d’escouade a le sien', () => {
+  const q = new Quai('episode:chapelle').creer('chapelle');
+  q.avec([8, 2]).sol('debuter');
+  const dit = (nom: string, d: object): string => q.dit(q.sol(nom, d));
+  q.avec([20, 12, ], [4, 3]).sol('attaquer', { de: H, arme: 'stylet' });
+  assert.match(dit('regler', { tir: q.ouverts[0]![0], sur: { qui: MA } }), /^Sœur Halvène touche Maëlle : /);
+  q.avec([20, 2], [4, 1]).sol('attaquer', { de: H, arme: 'stylet' });
+  assert.equal(dit('regler', { tir: q.ouverts[0]![0], rate: true }), 'Sœur Halvène : manqué.');
+  assert.match(dit('etat_poser', { sur: H, membre: 'm1', etat: 'sonne' }), /^Sœur Halvène : /);
+  const v = combat();
+  v.avec([20, 2], [6, 1]).sol('attaquer', { de: G, membres: ['m2'], arme: 'fusil' });
+  assert.equal(v.dit(v.sol('regler', { tir: v.ouverts[0]![0], rate: true })), 'Vigies du quai n° 2 : manqué.');
+});
+
 test('le MJ choisit le membre et le montant ; un membre à terre ne se touche plus', () => {
   const q = combat();
   q.joueur(MA, 'tir_joueur', { toucher: 15 });
