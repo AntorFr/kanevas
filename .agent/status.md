@@ -25,7 +25,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   `POST /:pid/actions`, marque `problemes`).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre ;
   `resultat` s'écrit par `enCache` seul.
-  Reste : `creer`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
+  Reste : `creer`, E-46, équiper, impression, assistant. Doc et décisions `AD-personnages-*` (pas dans `docs/adr/`) : `outils/personnages*.md`.
 - **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
 - **Suite lente** : le socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
   l'échéance se relance.

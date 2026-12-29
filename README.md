@@ -447,7 +447,7 @@ Where the ids are read: the element's from that list (« Rappel du système » c
 
 ### Stub characters
 
-`docs/systemes/outils/personnages-ecrans.md`.
+Seed and recipes, a level-up included: `docs/systemes/outils/personnages-ecrans.md`.
 
 ### End-to-end tests
 
