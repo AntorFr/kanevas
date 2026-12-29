@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/contrat';
 import { useEcritureOuverte, useSeance } from '../donnees/contexte';
 import type { AccesSeance, ResultatCommandes } from '../donnees/port';
-import { commandeFil, direEchec } from '../gestes';
+import { commandeFil, direEchec, refusDeClose } from '../gestes';
 import { memoireDe } from './memoire';
 import { marquerSelonJet } from './suite-jet';
 
@@ -39,10 +39,10 @@ export function gestesDe(acces: AccesSeance): GestesNotes {
       const mere = r.entrees[0]?.entree;
       tenue.changer({ avis: { phrase, sautes: sautesDe(r), cible: mere && mere.annulable !== 'jamais' ? mere.id : null } });
       // The roll is written whatever happens to what it marks: a refusal of the mark is said, and the roll is handed back.
-      await marquerSelonJet(acces, commande, r).catch((e: unknown) => tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true } }));
+      await marquerSelonJet(acces, commande, r).catch((e: unknown) => tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true, ...refusDeClose(e) } }));
       return r;
     } catch (e) {
-      tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true } });
+      tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true, ...refusDeClose(e) } });
       return null;
     }
   };
@@ -70,7 +70,7 @@ export function gestesDe(acces: AccesSeance): GestesNotes {
           apres = page.suite;
         }
       } catch (e) {
-        tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true } });
+        tenue.changer({ avis: { phrase: direEchec(e), sautes: [], cible: null, echec: true, ...refusDeClose(e) } });
         return;
       }
       if (derniere === null) tenue.changer({ avis: { phrase: `Rien dans le journal ne dit d’où vient « ${nom} » : elle ne se rend pas d’ici.`, sautes: [], cible: null, echec: true } });

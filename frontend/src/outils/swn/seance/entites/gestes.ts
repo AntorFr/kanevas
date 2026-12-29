@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/contrat';
 import { useEcritureOuverte, useSeance } from '../../../table/seance/donnees/contexte';
 import type { AccesSeance, ResultatCommandes } from '../../../table/seance/donnees/port';
-import { direEchec } from '../../../table/seance/gestes';
+import { direEchec, refusDeClose } from '../../../table/seance/gestes';
 import { journalDe } from '../../../table/seance/journal/tenue';
 import type { FamilleTable } from '../../../table/seance/ui';
 import { memoireDe, type AttributDuJet, type JetLu } from './memoire';
@@ -47,7 +47,7 @@ export function gestesDe(acces: AccesSeance): Gestes {
       tenue.changer({ avis: { phrase, cible: mere && mere.annulable !== 'jamais' ? mere.id : null } });
       return r;
     } catch (e) {
-      tenue.changer({ avis: { phrase: direEchec(e), cible: null, echec: true, ...(commande.espace === undefined ? {} : { espace: commande.espace }) } });
+      tenue.changer({ avis: { phrase: direEchec(e), cible: null, echec: true, ...refusDeClose(e), ...(commande.espace === undefined ? {} : { espace: commande.espace }) } });
       return null;
     }
   };

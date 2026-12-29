@@ -4,6 +4,7 @@ import { useContext, type ComponentProps, type ReactNode } from 'react';
 import type { ClasseVaisseau } from '../../../../../../src/outils/swn/seance/types-combat';
 import { ContexteCoquille } from '../../../table/seance/coquille/etat';
 import { useSeance } from '../../../table/seance/donnees/contexte';
+import { vautEncore } from '../../../table/seance/gestes';
 import { De, DernierJet, PastilleTable, Portrait, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { surEntite, surFil, useGestes } from './gestes';
 import { NOMS_ATTRIBUTS, NOMS_CLASSES, contreChasseur, des, estMontre, signe, type Personne } from './lecture';
@@ -18,7 +19,8 @@ import './entites.css';
  */
 export function AvisGeste({ parmi }: { parmi?: readonly Personne[] }) {
   const { avis, tenue } = useMemoire();
-  if (!avis?.echec || (parmi && !parmi.some((x) => avis.espace === `entite:${x.cle}`))) return null;
+  const { statut } = useSeance().seance.entete;
+  if (!avis?.echec || !vautEncore(avis, statut) || (parmi && !parmi.some((x) => avis.espace === `entite:${x.cle}`))) return null;
   return (
     <div className="ts-ent-avis ts-ent-avis-echec" role="alert">
       <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />

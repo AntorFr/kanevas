@@ -1,5 +1,7 @@
 import { CircleAlert, X } from 'lucide-react';
 
+import { useSeance } from '../donnees/contexte';
+import { vautEncore } from '../gestes';
 import { ToucheTable } from '../ui';
 import { useMemoireNotes } from './memoire';
 
@@ -10,7 +12,8 @@ import { useMemoireNotes } from './memoire';
  */
 export function AvisGeste() {
   const { avis, tenue } = useMemoireNotes();
-  if (!avis || !(avis.echec || avis.sautes.length > 0)) return null;
+  const { statut } = useSeance().seance.entete;
+  if (!avis || !vautEncore(avis, statut) || !(avis.echec || avis.sautes.length > 0)) return null;
   return (
     <div className={`ts-note-avis${avis.echec ? ' ts-note-avis-echec' : ''}`} role={avis.echec ? 'alert' : 'status'}>
       {avis.echec && <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />}

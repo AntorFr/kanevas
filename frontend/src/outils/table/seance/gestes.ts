@@ -27,6 +27,11 @@ const DITS: Readonly<Record<Exclude<CodeErreurAcces, 'refuse'>, string>> = {
   indisponible: 'Pas de réponse. Rien n’a été écrit : recommence.',
 };
 
+/** The gesture was refused because the session is closed: what says so is over once the session is opened again. */
+export const refusDeClose = (e: unknown): { close?: true } => (estErreurAcces(e) && e.refus?.code === 'seance_close' ? { close: true } : {});
+/** Whether a failure kept on the screen is still true: a session opened again is not closed any more. */
+export const vautEncore = (avis: { close?: true }, statut: string): boolean => avis.close !== true || statut === 'close';
+
 /**
  * Why a gesture was not made, for the GM. Nothing was written, whatever the reason. A refusal of play has its own reason,
  * which its module wrote; what is not a failure of an access (a bug, a lost answer) reads as no answer.

@@ -5,7 +5,7 @@ import type { z } from 'zod';
 
 import type { schemasCommandesFil } from '../../../../../../src/outils/table/seance/types-fil';
 import { useEcritureOuverte, useSeance } from '../donnees/contexte';
-import { commandeFil, direEchec, type NomCommandeFil } from '../gestes';
+import { commandeFil, direEchec, refusDeClose, vautEncore, type NomCommandeFil } from '../gestes';
 
 type NomCommande = NomCommandeFil;
 export { commandeFil, direEchec };
@@ -20,9 +20,9 @@ export interface GestesEcran {
 
 /** The gestures on the open session, for one part of the screen. */
 export function useGestesEcran(): GestesEcran {
-  const { acces } = useSeance();
+  const { acces, seance } = useSeance();
   const ouvert = useEcritureOuverte();
-  const [echec, setEchec] = useState<string | null>(null);
+  const [avis, setAvis] = useState<{ phrase: string; close?: true } | null>(null);
   const la = useRef(true);
   useEffect(() => {
     la.current = true;
@@ -31,12 +31,12 @@ export function useGestesEcran(): GestesEcran {
   const faire: GestesEcran['faire'] = useCallback(async (nom, donnees) => {
     try {
       await acces.commander([commandeFil(nom, donnees)]);
-      if (la.current) setEchec(null);
+      if (la.current) setAvis(null);
       return true;
     } catch (e) {
-      if (la.current) setEchec(direEchec(e));
+      if (la.current) setAvis({ phrase: direEchec(e), ...refusDeClose(e) });
       return false;
     }
   }, [acces]);
-  return { ouvert, echec, faire };
+  return { ouvert, echec: avis && vautEncore(avis, seance.entete.statut) ? avis.phrase : null, faire };
 }

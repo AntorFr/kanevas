@@ -10,6 +10,7 @@ import { depotMemoire } from '../donnees/depot-memoire';
 import { monterJeu } from '../donnees/jeu';
 import { accesMoteur } from '../donnees/moteur';
 import { ErreurAcces, type AccesSeance } from '../donnees/port';
+import { refusDeClose, vautEncore } from '../gestes';
 import { direEchec, raisonFermee } from './echecs';
 import { JOURNAL_VIDE, RAISON_PLUSIEURS, RAISON_RIEN, aAnnuler, allonger, derniersJets, desDits, estDite, lieuDeScene, sections, type Journal, type LigneDite } from './lecture';
 import { SECONDES_BANDEAU, journalDe, tenirJournal, type Bandeau, type TenueJournal } from './tenue';
@@ -262,4 +263,28 @@ test('chaque échec de l’accès a ses mots, et une touche éteinte dit pourquo
   assert.equal(raisonFermee({ mode: 'serveur', connexion: 'perdue' }, { bail: null, entete }), 'Connexion perdue');
   assert.match(raisonFermee({ mode: 'serveur', connexion: 'direct' }, { bail: S.bail, entete })!, /^Séance emportée sur « /);
   assert.equal(raisonFermee({ mode: 'serveur', connexion: 'direct' }, { bail: null, entete: { ...entete, statut: 'close' } }), 'La séance est close');
+});
+
+test('close, la séance n’offre plus « Annuler » ; rouverte, elle ne dit plus qu’elle est close', async () => {
+  const acces = jouable();
+  const { tenue, arreter } = await suivie(acces);
+  const socle = (nom: string): CommandeEnvoyee => ({ sorte: `table/socle:${nom}`, forme: 1, donnees: {} });
+  await tenue.jouer([fil('noter', { texte: 'Dernière note.' })]);
+  assert.equal(tenue.lire().bandeau?.genre, 'fait');
+  // Another gesture in the same touch (the sounds cut) is not offered either.
+  assert.equal(await tenue.jouer([fil('noter', { texte: 'On coupe.' }), socle('clore')]), true);
+  assert.equal(tenue.lire().bandeau, null);
+  assert.equal(await tenue.jouer([fil('noter', { texte: 'Trop tard.' })]), false);
+  const refus = tenue.lire().bandeau;
+  assert.ok(refus?.genre === 'echec');
+  assert.match(refus.phrase, /^La séance est close/);
+  assert.equal(await tenue.jouer([socle('rouvrir')]), true);
+  assert.equal(tenue.lire().bandeau, null);
+  arreter();
+});
+
+test('un refus gardé à l’écran parce que la séance était close ne vaut plus une fois rouverte ; les autres restent', () => {
+  const close = refusDeClose(new ErreurAcces('refuse', 'x', { code: 'seance_close', raison: 'La séance est close : rouvrez-la pour y jouer.' }));
+  assert.deepEqual([vautEncore(close, 'close'), vautEncore(close, 'ouverte')], [true, false]);
+  assert.equal(vautEncore(refusDeClose(new ErreurAcces('seance_perimee')), 'ouverte'), true);
 });

@@ -13,6 +13,8 @@ export interface Avis {
   cible: string | null;
   /** Nothing was written: `phrase` says why. */
   echec?: boolean;
+  /** It was refused because the session was closed. */
+  close?: true;
   /** The document the gesture was about, when it was about one: the players only read what is about a character of theirs. */
   espace?: string;
 }
