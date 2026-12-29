@@ -59,6 +59,8 @@ export interface VuePersonnage {
   id: number; nom: string; joueur: { nom: string } | null;
   fiche: FichePersonnage; non_apprises: Competence[]; erreurs: string[]; perime: boolean;
   version_jeu: number; etat_jeu: Jeu;
+  /** The catalogue has no level progression: `fiche` is empty, the page says why (AD-personnages-progression-3). */
+  manque?: 'progression';
   droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
 }

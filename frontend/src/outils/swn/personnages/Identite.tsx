@@ -14,9 +14,9 @@ type Portrait = { k: 'garde' } | { k: 'retire' } | { k: 'fichier'; id: number; u
 /** « Modifier l'identité… »: name, notes and portrait. A portrait added from the device is written by the server at once; one picked in the library or removed is written by « Enregistrer ». */
 export function Identite(c: {
   universId: number; suffixe: string; vue: VuePersonnage; base: string; onFermer: () => void;
-  onVue: (v: VuePersonnage) => void; onIntrouvable: () => void;
+  onVue: (v: VuePersonnage) => void; onIntrouvable: () => void; onRelire: () => void;
 }) {
-  const s = useSoumission(c.onIntrouvable);
+  const s = useSoumission(c.onIntrouvable, c.onRelire);
   const [vue, setVue] = useState(c.vue);
   const [nom, setNom] = useState(c.vue.nom);
   const [notes, setNotes] = useState(c.vue.notes);
@@ -62,6 +62,7 @@ export function Identite(c: {
       if (e instanceof ErreurApi && e.statut === -1) return;
       const r = echecDe(e);
       if (r === 'introuvable') return c.onIntrouvable();
+      if (r === 'progression') return c.onRelire();
       setEchecEnvoi({ ...r, champ: undefined });
     } finally {
       annuler.current = null;

@@ -15,6 +15,6 @@ export default function Personnages({ universId, cible, suffixeMode }: PropsOuti
   const suffixe = suffixeMode ?? '';
   const [univers] = useCharge<UniversListe>(`/api/univers/${universId}`);
   const mj = univers.etat === 'ok' && univers.valeur.role === 'mj' && suffixe === '';
-  if (cible !== undefined) return <Page key={cible} universId={universId} id={cible} suffixe={suffixe} />;
+  if (cible !== undefined) return <Page key={cible} universId={universId} id={cible} suffixe={suffixe} mj={mj} />;
   return <Liste universId={universId} suffixe={suffixe} mj={mj} />;
 }

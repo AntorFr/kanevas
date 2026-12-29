@@ -152,6 +152,22 @@ test('un contexte sans catalogue, une amorce d\'une autre forme : une erreur qui
   assert.throws(() => modulePj.vide({ ...MAELLE, surprise: 1 }, CTX));
 });
 
+test('la progression retirée du catalogue après l\'ouverture : aucun jet inventé, le refus le dit ; le total lancé à la table s\'inscrit', () => {
+  const p = partie();
+  const { progression, ...reste } = CATALOGUE.natures;
+  assert.ok(progression);
+  CTX.personnages.catalogue = { version, natures: reste };
+  try {
+    assert.throws(() => modulePj.vide(MAELLE, CTX), /La progression n'est pas au catalogue/);
+    for (const donnees of [{ genre: 'attribut', attribut: 'FOR' }, { genre: 'sauvegarde', sauvegarde: 'evasion' }, { genre: 'initiative' }]) {
+      assert.equal(p.refus(pj('jet', donnees)), 'fiche_non_calculee');
+    }
+    const e = entreeDe(p, p.jouer(pj('jet', { genre: 'initiative', total: 5 })));
+    assert.deepEqual([e.jets![0]!.total, e.jets![0]!.source], [5, 'table']);
+  } finally { CTX.personnages.catalogue = CATALOGUE; }
+  p.jouer(pj('jet', { genre: 'initiative' }));
+});
+
 test('valider : la forme est stricte, un maximum dépassé ne bloque pas', () => {
   const etat = modulePj.vide(MAELLE, CTX);
   assert.ok('etat' in modulePj.valider({ ...etat, jeu: { ...etat.jeu, pv_actuels: 99 } }, CTX));

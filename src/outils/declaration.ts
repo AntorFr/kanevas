@@ -56,6 +56,8 @@ export interface StockageCatalogue {
 }
 /** What a nature may check beyond its own schema: whether another element is known at the import's level (V-10). */
 export interface ContexteVerification {
+  /** The key of the element being checked. */
+  cle: string
   existe(nature: string, cle: string): boolean
   /** The data of an element known at the import's level (the file's valid ones first), `null` when unknown. */
   donnees(nature: string, cle: string): Record<string, unknown> | null

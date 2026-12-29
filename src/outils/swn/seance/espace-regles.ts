@@ -191,7 +191,7 @@ export class Combat {
     let lu: { fiche: Fiche | null; valeurs: ValeursEquipier | null } = { fiche: null, valeurs: null };
     if (genre === CLE_PJ && (this.l.systeme as ContexteLu | undefined)?.personnages?.catalogue?.natures) {
       const fiche = ficheDeSeance(this.l.etat<EtatPj>(`entite:${cle}`)!, this.l.systeme as ContextePj);
-      lu = { fiche, valeurs: valeursEquipier(fiche) };
+      if (fiche.pv) lu = { fiche, valeurs: valeursEquipier(fiche) };
     } else if (genre === MODULE_PNJ) lu = { fiche: null, valeurs: valeursPnj(this.l.etat<EtatPnj>(`entite:${cle}`)!) };
     this.membres.set(cle, lu);
     return lu;

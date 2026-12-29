@@ -24,7 +24,8 @@ export interface JetCompetence {
 }
 export interface JetAttaque {
   type: 'attaque'; arme: string; des: De[]; faces: 20; bonus: Bonus[]; total: number | null
-  degats: JetDegats; choc: string | null; si_rate: Rappel[]
+  /** `null`: the weapon has no damage to roll (a stun grenade, smoke): the attack alone counts, when there is one. */
+  degats: JetDegats | null; choc: string | null; si_rate: Rappel[]
 }
 export interface JetDegats { formule: string; des: De[]; faces: number; bonus: number; total: number }
 export interface JetSauvegarde {
@@ -128,12 +129,18 @@ function rappelsRate(fiche: Fiche, arme: any): Rappel[] {
   return out
 }
 
-/** Attack: 1d20 + the weapon's `toucher`, its damage rolled with it; a weapon with no roll to hit only rolls its damage. */
+/** Whether a click on the weapon has something to roll: an attack, damage, or both. Smoke has neither. */
+export const seLance = (arme: { toucher?: unknown; degats?: unknown }): boolean => typeof arme.toucher === 'number' || analyserDes(String(arme.degats ?? '')) !== null
+
+/**
+ * Attack: 1d20 + the weapon's `toucher`, its damage rolled with it; a weapon with no roll to hit only rolls its damage, and one
+ * whose damage is not dice only rolls its attack.
+ */
 export function attaque(fiche: Fiche, arme: any, hasard: Hasard): JetAttaque {
   const aTouche = typeof arme.toucher === 'number'
   const des = aTouche ? garder(lancer(1, 20, hasard), 1) : []
   const bonus: Bonus[] = aTouche ? [{ nom: 'toucher', valeur: arme.toucher }] : []
-  const dg = degats(arme.degats, hasard)
+  const dg = analyserDes(arme.degats) ? degats(arme.degats, hasard) : null
   return {
     type: 'attaque', arme: arme.nom, des, faces: 20, bonus, total: aTouche ? total(des, bonus) : null,
     degats: dg, choc: arme.choc ?? null, si_rate: rappelsRate(fiche, arme),

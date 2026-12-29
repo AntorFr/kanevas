@@ -111,14 +111,14 @@ test('B-192 : journal — une ligne de création, lue par le joueur lié et par 
   assert.equal((await w.get('mira', `/${w.orlan}/journal`)).json().lignes.length, 1);
 });
 
-test('B-185 : le catalogue résolu — huit natures, « Humaine » seule en espèce, lu par tout membre, 404 pour le non-membre', async () => {
+test('B-185 : le catalogue résolu — neuf natures, « Humaine » seule en espèce, lu par tout membre, 404 pour le non-membre', async () => {
   const w = await monde();
   for (const u of ['lea', 'roxane', 'mira']) {
     const r = await w.get(u, '/catalogue');
     assert.equal(r.statusCode, 200, u);
     const c = r.json();
     assert.deepEqual(Object.keys(c.natures).sort(),
-      ['classes', 'competences', 'disciplines', 'equipement', 'especes', 'origines', 'talents', 'techniques'], u);
+      ['classes', 'competences', 'disciplines', 'equipement', 'especes', 'origines', 'progression', 'talents', 'techniques'], u);
     assert.deepEqual(c.natures.especes.map((e: any) => e.nom), ['Humaine'], u);
     assert.equal(c.natures.competences.length, 7, u);
     assert.equal(c.natures.classes.length, 6, u);

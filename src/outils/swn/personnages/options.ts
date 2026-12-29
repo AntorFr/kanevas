@@ -8,7 +8,7 @@ import type { Histoire, Options, Reglages } from './types.js'
 const copie = <T>(o: T): T => JSON.parse(JSON.stringify(o))
 
 export function possibilites(P: Histoire, ix: Index, reglages: Reglages | null | undefined, E: any): Options | null {
-  const K = classesEffectives(P, ix), prog = progressionDe(reglages)
+  const K = classesEffectives(P, ix), prog = progressionDe(ix)
   const L = niveauDe(P)
   const i = (P.niveaux ?? []).findIndex(n => n.niveau === L)
   if (L <= niveauDeBase(P) || i < 0) return null
