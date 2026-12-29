@@ -7,6 +7,7 @@ import {
   modsDe, nomCrise, planDe, pointsDe, prendrait, repareDe, routeDe, seuilChoc, suivantDe, valeurAuPoste, valeurLibre,
   type ActionCourse, type ArmeCourse, type Concurrent, type EtatCourse, type JetCourse, type LectureCourse, type NumeroCrise, type PhaseCourse, type TirCourse,
 } from '../../../../../../src/outils/swn/seance/course-regles';
+import { deNom } from '../../../../../../src/outils/swn/seance/dire-nom';
 import type { Carte, ElementCourse, Etape } from '../../../../../../src/outils/swn/seance/elements-course';
 import type { Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { analyserDes } from '../../../../../../src/outils/swn/personnages/des';
@@ -29,8 +30,7 @@ export const nomDe = ({ etat, d }: Pick<Course, 'etat' | 'd'>, cle: string): str
   if (estChasseur(cle)) return `Chasseur ${cle.slice('chasseur-'.length)}`;
   return etat.v[cle]?.nom ?? d?.concurrents.find((c) => c.cle === cle)?.nom ?? cle;
 };
-/** « du Colibri », « de La Mante », « des Vigies ». */
-export const deNom = (nom: string): string => (/^Le /.test(nom) ? `du ${nom.slice(3)}` : /^Les /.test(nom) ? `des ${nom.slice(4)}` : `de ${nom}`);
+export { deNom };
 const liste = (l: readonly string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`);
 /** « 0 point », « 1 point », « 13 points ». */
 export const enPoints = (n: number): string => `${n} point${n > 1 ? 's' : ''}`;

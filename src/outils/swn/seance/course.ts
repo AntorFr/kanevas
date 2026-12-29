@@ -17,6 +17,7 @@ import {
   type ActionCourse, type Concurrent, type ContexteCourse, type CoupCourse, type EtatCourse, type Fait, type Fermeture, type JetCourse, type LectureCourse,
   type PhaseCourse, type TirCourse,
 } from './course-regles.js';
+import { deNom } from './dire-nom.js';
 import { EXEMPLAIRES, GENRE_COURSE, schemaElementCourse, type Carte, type ElementCourse, type Etape } from './elements-course.js';
 import { schemaPoste } from './vaisseau.js';
 
@@ -1349,7 +1350,7 @@ function dire(dit: Dit, noms: Noms): string {
     case 'caisse': return suite(d.carte === null ? `caisse, ${d.de} : manquée` : `caisse, ${d.de} : « ${d.carte} »`);
     case 'carte': return suite(`joue « ${d.carte} »${direCarte(d)}`);
     case 'carte_donnee': return suite(d.de === null ? `reçoit « ${d.carte} »` : `reçoit « ${d.carte} » de ${d.de}`);
-    case 'tour': return `Au tour de ${d.nom}.`;
+    case 'tour': return `Au tour ${deNom(d.nom)}.`;
     case 'tour_chasseur': return `${chasseur} de la patrouille, sur ${d.cible}.`;
     case 'action': return suite(`${nomAction(d.action).toLowerCase()}${contre}${d.prix > 0 ? ` (−${d.prix} PC)` : ''}${d.total === null ? ', total attendu' : `, ${d.total}${d.seuil === null ? '' : ` pour ${d.seuil}`}`}`);
     case 'action_finie': return suite(`${nomAction(d.action).toLowerCase()}${contre}, ${d.reussi ? 'réussi' : 'raté'}${d.reussi || d.action === 'depasser' ? direEffet(d) : ''}`);

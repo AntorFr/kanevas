@@ -11,6 +11,7 @@ import {
   type De, type Dit, type Jet, type JetPublic, type Mesure, type PartLue, type VueParticipant,
 } from '../../table/seance/entree.js';
 import type { EtatFil } from '../../table/seance/types-fil.js';
+import { deNom } from './dire-nom.js';
 import { schemaLigneRencontre, schemaRencontre, type LigneRencontre } from './elements-sol.js';
 import {
   armeDe, BORNES_EFFORT, BORNES_PV as BORNES_PV_PJ, CLE_PJ, durableConsommer, ecartStock, effortLibre, ficheDeSeance, objetDeLigne,
@@ -1588,7 +1589,6 @@ const VUES: Record<VueParticipant, string> = { portrait: 'montré avec son portr
 export const prixDe = ({ effort, usage }: CoutDefense): string =>
   [effort && `${effort.n} Effort ${effort.duree === 'scene' ? 'de la scène' : 'du jour'}`, usage !== undefined && 'une fois par scène'].filter(Boolean).join(', ');
 const GENRES_TEST: Record<string, string> = { moral: 'moral', competence: 'compétence', physique: 'sauvegarde physique', evasion: 'sauvegarde d’évasion', mentale: 'sauvegarde mentale' };
-const du = (nom: string): string => (/^[aeiouàâéèêëîïôöùûü]/i.test(nom) ? `d’${nom}` : `de ${nom}`);
 const numero = (m: unknown): string => (typeof m === 'string' ? ` n° ${m.slice(1)}` : '');
 
 /** The sentences of the journal, the same on the screen and for an agent; those of the public parts too, where a name may miss. */
@@ -1598,7 +1598,7 @@ export function direSol(dit: Dit, noms: Noms): string {
   const n = (cle: unknown, sinon = 'Quelqu’un'): string => (typeof cle === 'string' ? noms[cle] : undefined) ?? sinon;
   const qui = n(d.qui ?? d.sur);
   const passe = (): string => [
-    ...(d.round === undefined ? [] : [`Round ${d.round}.`]), ...(typeof d.a === 'string' ? [`Au tour ${du(n(d.a, 'quelqu’un'))}.`] : []),
+    ...(d.round === undefined ? [] : [`Round ${d.round}.`]), ...(typeof d.a === 'string' ? [`Au tour ${deNom(n(d.a, 'quelqu’un'))}.`] : []),
     ...((d.finis ?? []) as { sur: string; nom: string }[]).map((x) => `${n(x.sur)} : fin de « ${x.nom} ».`), ...((d.dissipes ?? []) as string[]).map((x) => `${x} : la fumée se dissipe.`),
     ...((d.recharges ?? []) as { nom: string; prete: boolean }[]).map((x) => `${x.nom} : ${x.prete ? 'de nouveau prête' : 'pas encore prête'}.`),
   ].join(' ');

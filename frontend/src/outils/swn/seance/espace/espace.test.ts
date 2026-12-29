@@ -517,7 +517,7 @@ test('les joueurs voient l’ordre et le nom de qui joue, aucun chiffre ; la tab
   assert.match(dessin({ ...donnees, tour: null, a_suivre: true }), /À suivre/);
   assert.equal(dessin({ ...donnees, phase: 'preparation' }), '');
   const tablette = (await rendre(a, { montrable: true })).replace(/<[^>]+>/g, ' ');
-  assert.match(tablette, /Au tour de Le Colibri/);
+  assert.match(tablette, /Au tour du Colibri/);
   assert.doesNotMatch(tablette.replace('Round 1', ''), /\d|PV|Mante/);
   const flotte = (await rendre(a, { montrable: true, onglet: 'vaisseaux' })).replace(/<[^>]+>/g, ' ');
   assert.match(flotte, /Le Colibri/);

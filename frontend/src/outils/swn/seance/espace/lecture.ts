@@ -2,6 +2,7 @@
 // an answer. Pure. Every rule is `espace-regles.ts`, the one the server applies: nothing is computed twice here.
 import type { Lecture } from '../../../../../../src/outils/table/seance/contrat';
 import { cleEpisode } from '../../../../../../src/outils/table/seance/contrat';
+import { deNom } from '../../../../../../src/outils/swn/seance/dire-nom';
 import { schemaElementEngagement, GENRE_ENGAGEMENT, type ElementEngagement } from '../../../../../../src/outils/swn/seance/elements-espace';
 import { MODULE_ESPACE } from '../../../../../../src/outils/swn/seance/espace';
 import {
@@ -178,7 +179,7 @@ export function montrableDe(m: Monde, c: Combat): Montrable {
   const qui = i < 0 ? null : visage(la[i]!);
   // The key of a ship names it: the row is keyed by rank.
   const suite = i < 0 ? la : [...la.slice(i + 1), ...la.slice(0, i)];
-  const titre = qui === null ? 'À suivre' : camp(la[i]!) === 'joueurs' ? `Au tour de ${qui.nom ?? 'quelqu’un'}` : camp(la[i]!) === 'allie' ? 'Un allié joue' : camp(la[i]!) === 'ennemi' ? 'Les adversaires jouent' : 'Quelqu’un joue';
+  const titre = qui === null ? 'À suivre' : camp(la[i]!) === 'joueurs' ? `Au tour ${deNom(qui.nom ?? 'quelqu’un')}` : camp(la[i]!) === 'allie' ? 'Un allié joue' : camp(la[i]!) === 'ennemi' ? 'Les adversaires jouent' : 'Quelqu’un joue';
   return { titre, round: c.e.round, qui, suite: suite.map((v, n) => ({ cle: String(n), ...visage(v) })) };
 }
 
