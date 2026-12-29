@@ -10,6 +10,9 @@ export const MASQUES: Record<string, string> = {
   'historique.empreinte_apres': 'horloge citée',
   'historique.valeur_avant': 'horloge citée',
   'fichiers.disque': 'nom de fichier stocké (uuid)',
+  'sons_octets.disque': 'nom de fichier stocké (uuid)',
+  // the public id of a participant of a session is drawn
+  'seance_participants.pid': 'identifiant tiré',
 };
 
 const HORLOGE = /_le$/;

@@ -12,6 +12,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import Database from 'better-sqlite3';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Any = any;
@@ -98,14 +99,28 @@ export function doitReconstruire(racine: string): boolean {
   return SOURCES_BUILD.some((s) => plusRecent(join(racine, s)) > produit);
 }
 
-/** Runs `npm run build` when `dist/` is missing or older than its sources; a failure carries the build output. */
+/** How long a file waits for the build another one is running, ms. */
+const ATTENTE_BUILD_MS = 300_000;
+
+/**
+ * Runs `npm run build` when `dist/` is missing or older than its sources; a failure carries the build output.
+ * One build at a time per clone: two builds side by side empty `dist/public` under each other's server. The decision
+ * is taken under the lock, never before: during a build `dist/` may look fresh. The lock is a SQLite one, held by the
+ * system, so a killed process releases it.
+ */
 export function ensureBuilt(): void {
-  if (!doitReconstruire(resolve('.'))) return;
+  const verrou = new Database(resolve('node_modules/.kanevas-build.lock'), { timeout: ATTENTE_BUILD_MS });
   try {
-    execFileSync('npm', ['run', 'build'], { stdio: 'pipe', encoding: 'utf8' });
-  } catch (e) {
-    const err = e as { stdout?: string; stderr?: string; message: string };
-    throw new Error('npm run build failed:\n' + [err.stdout, err.stderr].filter(Boolean).join('\n').slice(-4000) || err.message);
+    verrou.exec('BEGIN EXCLUSIVE');
+    if (!doitReconstruire(resolve('.'))) return;
+    try {
+      execFileSync('npm', ['run', 'build'], { stdio: 'pipe', encoding: 'utf8' });
+    } catch (e) {
+      const err = e as { stdout?: string; stderr?: string; message: string };
+      throw new Error('npm run build failed:\n' + [err.stdout, err.stderr].filter(Boolean).join('\n').slice(-4000) || err.message);
+    }
+  } finally {
+    verrou.close();
   }
 }
 
@@ -663,10 +678,41 @@ export async function ouvrirUniversDepuisAccueil(page: Any, nom: string): Promis
   await attendre(page);
 }
 
+/** Opens the universe menu (E-42) from the button of the top bar, unless it is already open; returns the dialog. */
+export async function ouvrirMenuUnivers(page: Any): Promise<Any> {
+  const menu = page.getByRole('dialog', { name: /^Menu de l.univers$/ });
+  if (!(await menu.isVisible())) {
+    await page.locator('.bouton-univers').click();
+    await menu.waitFor({ state: 'visible' });
+  }
+  return menu;
+}
+
+/** Goes to a line of the universe menu (« Membres », « Paramètres », « Cartes »…): menu, then the line, the way a user does. */
+export async function allerMenu(page: Any, ligne: string | RegExp): Promise<void> {
+  const menu = await ouvrirMenuUnivers(page);
+  await menu.getByRole('link', { name: typeof ligne === 'string' ? new RegExp('^' + ligne.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'u') : ligne }).first().click();
+  await attendre(page);
+}
+
 export async function allerMembres(page: Any): Promise<void> {
-  await page.getByRole('link', { name: rxExact('Membres') }).click();
+  await allerMenu(page, 'Membres');
   await page.getByRole('heading', { name: 'Membres', level: 1 }).waitFor();
   await attendre(page);
+}
+
+/** The tree of the documents frame (E-43): a column from 760 px, a drawer below; opens the drawer when it is closed. */
+export async function ouvrirArbre(page: Any): Promise<Any> {
+  const arbre = page.getByRole('complementary', { name: 'Arbre', exact: true });
+  const bouton = page.getByRole('button', { name: 'Arbre de la base de connaissance' });
+  if (!(await arbre.count())) {
+    // A screen without a tree (a gallery, a settings page): the knowledge base is one menu line away.
+    await allerMenu(page, 'Base de connaissance');
+    await arbre.waitFor({ state: 'attached' });
+  }
+  if ((await bouton.count()) && (await bouton.isVisible()) && (await bouton.getAttribute('aria-expanded')) === 'false') await bouton.click();
+  await arbre.waitFor({ state: 'visible' });
+  return arbre;
 }
 
 export async function ajouterMembre(page: Any, identifiant: string, role: 'MJ' | 'Joueur' = 'Joueur'): Promise<void> {
@@ -686,7 +732,7 @@ export const TYPES: Record<string, { nav: string; nouveau: string }> = {
 };
 
 export async function allerListe(page: Any, type: keyof typeof TYPES): Promise<void> {
-  await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact(TYPES[type]!.nav) }).click();
+  await (await ouvrirArbre(page)).getByRole('link', { name: rxExact(TYPES[type]!.nav) }).click();
   await attendre(page);
 }
 

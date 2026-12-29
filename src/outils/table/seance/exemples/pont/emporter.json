@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "type": "emporter",
+  "univers": 7,
+  "seance": "balise-muette-1",
+  "modules": [
+    {
+      "cle": "table/socle",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "table/fil",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/pj",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/pnj",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/vaisseau",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/sol",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/espace",
+      "regles": 1,
+      "forme": 1
+    },
+    {
+      "cle": "swn/course",
+      "regles": 1,
+      "forme": 1
+    }
+  ]
+}

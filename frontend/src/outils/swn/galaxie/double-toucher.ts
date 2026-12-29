@@ -25,3 +25,11 @@ export function hexDuDoubleClic<H>(retenue: PremierClic<H> | null, dbl: { x: num
   if (!retenue) return null;
   return Math.hypot(dbl.x - retenue.x, dbl.y - retenue.y) <= DISTANCE_DOUBLE_TOUCHER ? retenue.hex : null;
 }
+
+/** After a touch, the mouse events the browser emulates (and a mouse click that follows) are ignored for this long (ms). */
+export const GARDE_TACTILE = 600;
+
+/** Whether a click at `maintenant` follows a real touch (`dernier`, `null`: none yet) by less than the guard; the limit itself does not count. */
+export function suitUnToucher(dernier: number | null, maintenant: number): boolean {
+  return dernier !== null && maintenant - dernier < GARDE_TACTILE;
+}

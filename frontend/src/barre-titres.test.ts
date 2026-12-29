@@ -14,6 +14,7 @@ const { renderToStaticMarkup } = require('react-dom/server') as typeof import('r
 
 const vite = await createServer({ configFile: false, ssr: { external: ['react-router-dom', 'react-router'] }, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const { Barre } = (await vite.ssrLoadModule('./Barre.tsx')) as typeof import('./Barre');
+const { Arbre } = (await vite.ssrLoadModule('./cadre/Arbre.tsx')) as typeof import('./cadre/Arbre');
 const { FournisseurCadre } = (await vite.ssrLoadModule('./cadre-contexte.tsx')) as typeof import('./cadre-contexte');
 const { MemoryRouter } = await import('react-router-dom');
 test.after(() => vite.close());
@@ -26,8 +27,8 @@ test('barre d’un système : le groupe des types s’intitule « Éléments »,
   assert.match(h, /groupe-titre">Éléments</);
   assert.doesNotMatch(h, />Lore</);
 });
-test('barre d’un univers : « Lore » toujours, jamais « Éléments »', () => {
-  const h = rendre('/univers/1');
+test('arbre d’un univers : « Lore » toujours, jamais « Éléments »', () => {
+  const h = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/univers/1'] }, createElement(FournisseurCadre, null, createElement(Arbre, { refUnivers: 1, role: 'mj', onChoix: () => {} }))));
   assert.match(h, /groupe-titre">Lore</);
   assert.doesNotMatch(h, />Éléments</);
 });

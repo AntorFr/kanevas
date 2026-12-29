@@ -1,8 +1,9 @@
 import type { Db } from '../db/db.js';
 import { env } from '../config/env.js';
 import { applicable, schemaValeur, type CarteOutil, type DeclarationCarte, type DeclarationModule, type DeclarationOutil,
-  type Reglages, type ValeurReglage } from '../outils/declaration.js';
+  type GroupeMenuOutil, type Reglages, type ValeurReglage } from '../outils/declaration.js';
 import { modulesActifs } from '../outils/registre.js';
+import { CLE_SOCLE_SEANCE, refusActivationSeance } from '../outils/table/activation.js';
 import { resumeCatalogue, type ResumeCatalogue } from './catalogues.js';
 import { exigerMJ, roleDe, vueMJ } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
@@ -267,7 +268,39 @@ export function poserActivation(db: Db, compte: number | Acteur, cible: CibleOut
           `${dependant.libelle} demande ${outil.libelle} : désactivez-le d'abord.`, 'dependant');
       }
     }
+    // AD-seance-1: the core of the session and the tools that bring it rules are not linked by `dependances`.
+    if (outil.seance || cle === CLE_SOCLE_SEANCE) {
+      const juger = (ou: CibleOutils, univers?: string): void => {
+        const refus = refusActivationSeance({
+          outil, active: resolution(db, ou, cle).active,
+          actifs: modulesActifs().flatMap((m) => m.outils)
+            .filter((o) => o.cle !== cle && applicable(o, nomSysteme) && resolution(db, ou, o.cle).active),
+          seanceOuverte: (modules) => seanceOuverteSans(db, ou, cle, modules),
+        });
+        if (refus) throw new ErreurService('conflit', univers === undefined ? refus.message : `Univers « ${univers} » : ${refus.message}`, refus.detail);
+      };
+      juger(cible);
+      // The rule holds universe by universe: a write at the system level is also judged in every universe that inherits it.
+      if (cible.niveau === 'systeme') for (const u of universQuiHeritent(db, cible.id, cle)) juger({ niveau: 'univers', id: u.id }, u.nom);
+    }
   })();
+}
+/** The universes of a game system that have no activation of their own for this tool: they follow the system's (AD-seance-1). */
+function universQuiHeritent(db: Db, systemeId: number, cle: string): { id: number; nom: string }[] {
+  return db.prepare(`SELECT u.id, u.nom FROM univers u WHERE u.systeme_id = ? AND NOT EXISTS (
+      SELECT 1 FROM outils_univers o WHERE o.univers_id = u.id AND o.outil = ? AND o.active IS NOT NULL
+    ) ORDER BY u.id`).all(systemeId, cle) as { id: number; nom: string }[];
+}
+/** An open session that holds a space of one of these modules, in a universe where the tool is no longer active (AD-seance-1). */
+function seanceOuverteSans(db: Db, cible: CibleOutils, cle: string, modules: readonly string[]): { titre: string } | null {
+  if (modules.length === 0) return null;
+  const ou = cible.niveau === 'univers' ? 's.univers_id = ?' : 's.univers_id IN (SELECT id FROM univers WHERE systeme_id = ?)';
+  const seances = db.prepare(
+    `SELECT s.univers_id, s.titre FROM seance_seances s WHERE ${ou} AND s.statut = 'ouverte' AND EXISTS (
+       SELECT 1 FROM seance_etats e WHERE e.seance_id = s.id AND e.module IN (${modules.map(() => '?').join(', ')})
+     ) ORDER BY s.id`,
+  ).all(cible.id, ...modules) as { univers_id: number; titre: string }[];
+  return seances.find((s) => !resolution(db, { niveau: 'univers', id: s.univers_id }, cle).active) ?? null;
 }
 export function poserVisibilite(db: Db, compte: number | Acteur, cible: CibleOutils, cle: string,
   valeurs: { mj?: boolean | null; joueur?: boolean | null }): void {
@@ -327,7 +360,7 @@ export function poserReglages(db: Db, compte: number | Acteur, cible: CibleOutil
 
 // ---- Reads for the common API (C-5) -------------------------------------------------------
 
-export interface EntreeOutil { cle: string; libelle: string; icone: string; chemin: string }
+export interface EntreeOutil { cle: string; libelle: string; icone: string; phrase: string; groupe: GroupeMenuOutil; chemin: string }
 /** The sidebar's entries: tools enabled and visible to the actor, nothing about the hidden ones. */
 export function entreesOutils(db: Db, acteur: Acteur, universId: number): EntreeOutil[] {
   const role = roleDe(db, universId, acteur.compteId);
@@ -335,7 +368,7 @@ export function entreesOutils(db: Db, acteur: Acteur, universId: number): Entree
   systemeDeCible(db, { niveau: 'univers', id: universId }); // the space of a system has no tool: `introuvable`
   return modulesActifs().flatMap((m) => m.outils)
     .filter((o) => accessible(db, acteur, universId, o.cle))
-    .map((o) => ({ cle: o.cle, libelle: o.ecran.libelle, icone: o.ecran.icone, chemin: `/univers/${universId}/outils/${o.cle}` }));
+    .map((o) => ({ cle: o.cle, libelle: o.ecran.libelle, icone: o.ecran.icone, phrase: o.ecran.phrase, groupe: o.ecran.groupe, chemin: `/univers/${universId}/outils/${o.cle}` }));
 }
 
 const vueReglages = (reglages: Reglages) => Object.entries(reglages).map(([nom, r]) => ({ nom, ...r }));

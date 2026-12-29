@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import { ErreurApi, appeler } from '../../api';
 import { useMoi } from '../../cadre-contexte';
-import { GROUPE_ADMIN } from '../../items';
+import { GROUPE_ADMIN } from '../../menu';
 import './jetons.css';
 import { BlocSystemes, lignesSystemes, type ListeSystemes } from './systemes';
 import { Alerte, Bouton, Case, ChoixSegmente, Champ, Fenetre, ListeAcces, ValeurCopiable, type ChoixAcces } from '../../ui';

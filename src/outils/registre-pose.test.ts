@@ -12,7 +12,7 @@ function lancer(code: string): unknown {
   return JSON.parse(r.stdout.trim().split('\n').pop()!);
 }
 
-const NOMS = ['essai', 'swn', 'battlemap'];
+const NOMS = ['essai', 'swn', 'battlemap', 'table'];
 
 test('registre posé : semerBouchon pose tous les modules, même sur une base déjà semée', () => {
   const res = lancer(`const { migrate, openDb } = await import('./src/db/db.js');

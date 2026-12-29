@@ -144,7 +144,8 @@ describe('E-28 Éditeur de carte au navigateur', { skip: skipBrowser }, () => {
     assert.ok(r.status() < 300, await r.text());
     const posee = await lire(cid);
     await ouvrir(antor, cid);
-    await antor.getByRole('button', { name: /30 × 20|30×20/ }).click();
+    await antor.getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: 'Taille de la carte…' }).click();
     const d = antor.getByRole('dialog', { name: 'Taille de la carte' });
     let requetes = 0;
     antor.on('request', (q: Any) => { if (q.method() === 'PATCH') requetes++; });

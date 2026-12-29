@@ -1,18 +1,13 @@
 // Generated blocks (G-3, AD-132): pure, deterministic. No database, no clock.
 import { createHash } from 'node:crypto'
-import { contient, type Plage } from './forme.js'
-import type { Hex, Point } from './hex.js'
+import { TAILLE_BLOC } from '../carte/tirage.js'
+import type { Hex } from './hex.js'
 
-export const TAILLE_BLOC = 5
+// The size of a block and the density of a hexagon live with the draw of the map, which the page runs too: this file, whose
+// former draw needs `node:crypto`, stays on the server.
+export { densiteHexagone, TAILLE_BLOC, type ZoneDensite } from '../carte/tirage.js'
 
 export type ChampDensite = (q: number, r: number) => number
-
-export interface ZoneDensite {
-  contour: readonly Point[]
-  /** Ranges of a zone that is a set of hexagons (Z-1); its `contour` is then empty. */
-  plages?: readonly Plage[] | null
-  densite: number | null
-}
 
 /** u in [0, 1): first 6 bytes of SHA-256("<graine>:<q>:<r>") over 2^48. */
 export function tirage(graine: string, q: number, r: number): number {
@@ -29,23 +24,4 @@ export function bloc(graine: string, bx: number, by: number, champ: ChampDensite
     }
   }
   return res
-}
-
-/**
- * Density of a hexagon: the lowest `densite` among the given (already readable) zones
- * containing it; zones with a null density are ignored; none: the default.
- */
-export function densiteHexagone(
-  q: number,
-  r: number,
-  zones: readonly ZoneDensite[],
-  defaut: number,
-): number {
-  let mini: number | null = null
-  for (const z of zones) {
-    if (z.densite === null) continue
-    if (!contient(z, q, r)) continue
-    if (mini === null || z.densite < mini) mini = z.densite
-  }
-  return mini ?? defaut
 }

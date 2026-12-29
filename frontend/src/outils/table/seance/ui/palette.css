@@ -1,0 +1,203 @@
+/* The palette of the session table (« la séance »): dark only, night blue, read from an iPad lying on the table.
+   This file and ui/tokens.css (with the night map's palette) are the only ones allowed to write a colour, and it declares
+   custom properties only (ui/fondations.test.ts). Contrasts: contraste.test.ts, next to it.
+
+   - `.ts-racine` redeclares the names of ui/tokens.css: a shared component of `ui/` takes the look of the table without being
+     rewritten. Nothing leaks outside the class, and nothing of the light theme gets in.
+   - New names: --s-… surface, --r-… relief, --k-… key (ToucheTable), --fam-… family, --e-/--t-… come from tokens.css.
+   - The families set --c (plate, die), --ct (figure, line), --cf (light ground), --pied (the bar of what can be touched) and what
+     derives from them. The derived ones live on the family class: declared on the root, they would be computed there, without a family.
+   - `.ts-joueurs` gives the players' screen its own tokens back (Kanevas dark), wherever it is drawn. */
+.ts-racine {
+  /* One light, above the screen; the night is every cast shadow. Triplets, read by this file only. */
+  --lumiere: 222,232,255; --nuit: 2,4,10; --joint: #03050b; --blanc: #fff;
+
+  /* ---- Surfaces, from the deepest to the highest ---- */
+  --fond: #080d19; --fond-lateral: #0a101e; --s-papier: #0b111f; --s-bac: #0b1120; --s-puits: #070b15;
+  --surface: #161e32; --surface-2: #202a43; --surface-3: #29344f;
+  --s-plein: #151d31; --s-plein-2: #232d48;
+  --s-ciel: radial-gradient(1180px 560px at 42% -130px,#20345f 0%,rgba(28,46,86,.55) 42%,rgba(16,28,56,0) 100%),linear-gradient(180deg,#0c1426 0,#090f1d 46%,#060a13 100%);
+  --s-colonne: linear-gradient(180deg,rgba(4,7,15,0),rgba(4,7,15,.45) 260px);
+  --s-bloc: linear-gradient(180deg,#1f2a45,#151d32 220px);
+  --s-carte: linear-gradient(180deg,#29344f,#212b45);
+  --s-panneau: linear-gradient(180deg,#1e2842,#161e33 200px);
+  --s-tete: linear-gradient(180deg,#2c3858,#1e2740);
+  --s-lecture: linear-gradient(180deg,#1d2741,#171f35); /* a text to read aloud */
+  --s-bulle: #26314e; --s-pastille: #0c1323; --s-ecran: #02040a;
+  --s-carte-fermee: rgba(6,10,20,.32); --s-carte-ouverte: linear-gradient(180deg,#1f4a55,#1d3a4b); --s-voilee: rgba(var(--lumiere),.05);
+  --s-nav: #1c2640; --s-nav-joint: rgba(var(--lumiere),.08); --s-fumee: linear-gradient(180deg,#26324f,#1d2742);
+
+  /* ---- Inks and lines ---- */
+  --texte: #f1f4fc; --texte-2: #aeb8d0; --texte-3: #8b96b1;
+  --encre: #f1f4fc; --encre-2: #b0bad2; --encre-3: #8993ae; --encre-eteinte: #9aa4bd;
+  --bord: rgba(var(--lumiere),.09); --bord-fort: rgba(var(--lumiere),.17); --bord-champ: #76839f;
+  --trait: rgba(var(--lumiere),.085); --trait-barre: rgba(var(--lumiere),.07); --trait-titre: rgba(var(--lumiere),.2);
+  --trait-champ: rgba(var(--lumiere),.3); /* a field, and the dashes of what is still to come */
+
+  /* ---- Meanings: ink (act, chosen), green (the players see it), amber (GM only, a line), red (the alert) ---- */
+  --accent: #a6c0ff; --sur-accent: #0a1530; --accent-texte: #b6caff; --accent-fond: rgba(134,170,255,.17); --focus: #cddbff;
+  --table: #4ddcab; --table-fond: rgba(52,205,155,.15); --table-bord: rgba(77,220,171,.5); --table-encre: #86f2cd;
+  --mj: #ffb84d; --mj-fond: #0e1526; --mj-bord: rgba(255,184,77,.55); --mj-trame: rgba(255,184,77,.20);
+  --mj-section-fond: #0e1526; --mj-section-bord: rgba(255,184,77,.24); --mj-section-filet: rgba(255,184,77,.55);
+  --trame-mj: repeating-linear-gradient(135deg,rgba(255,184,77,.20) 0 1.5px,transparent 1.5px 9px);
+  --danger: #ff8581; --danger-texte: #ffa39c; --sur-danger: #22060a; --danger-fond: rgba(255,72,96,.17);
+  --neutre-fond: rgba(174,184,208,.14); --clair-fond: rgba(241,244,252,.10);
+  --voile: rgba(3,6,14,.74); --squelette: rgba(var(--lumiere),.06);
+
+  /* Rings and routes of the space map: the dark values of ui/tokens.css, whatever the theme of the reader. */
+  --element-accent: #8b9bf0; --element-table: #3fc79a; --element-ambre: #f2a33c; --element-danger: #ec7b6f; --element-neutre: #a6a7b0; --element-clair: #ebecf0;
+  --route-public: #5ad1c4; --route-private: #efe27a; --route-pirate: #ff6b6b; --route-autre: #a6a7b0;
+
+  /* ---- Families: plate, figure, ground. The figures of a fight are white: its red goes to the foot. ---- */
+  --fam-attr: #2b5da8; --fam-attr-texte: #a6c8ff; --fam-attr-fond: rgba(96,152,240,.15);
+  --fam-sante: #427420; --fam-sante-texte: #bdec78; --fam-sante-fond: rgba(160,230,80,.13);
+  --fam-comp: #0f716a; --fam-comp-texte: #74e3d3; --fam-comp-fond: rgba(70,210,190,.13);
+  --fam-combat: #c02a4a; --fam-combat-texte: #f6f7fd; --fam-combat-fond: rgba(255,96,124,.14); --fam-combat-pied: #ff6f8c;
+  --fam-psy: #6b42ab; --fam-psy-texte: #d0b6fb; --fam-psy-fond: rgba(180,136,250,.15);
+  --fam-objet: #1f769d; --fam-objet-texte: #97dcfa; --fam-objet-fond: rgba(92,196,240,.14);
+  --fam-ident: #445b8a; --fam-ident-texte: #c0d0f2; --fam-ident-fond: rgba(140,170,235,.13);
+
+  /* ---- Sides, read on the frame of a portrait ---- */
+  --camp-joueur: #fff; --camp-ennemi: #d8435c; --camp-ennemi-texte: #ffb0ba; --camp-allie: #97dcfa; --camp-neutre: #b0bad2; --trait-camp: 3px;
+
+  /* ---- Shapes and gaps ---- */
+  --rayon-item: 9px; --rayon-champ: 12px; --rayon-carte: 14px; --rayon-panneau: 20px;
+  --cible: 44px;     /* the smallest thing a finger touches */
+  --epaisseur: 3px;  /* the edge of a key */
+  --ecart-vu: 4px;   /* what stays empty between two objects, relief included */
+  --ecart-l: 6px;    /* side by side: --ecart-vu and two joints */
+  --ecart-h: 8px;    /* one above the other: --ecart-vu, an edge and a joint */
+  --t-24: 24px; --t-26: 26px; --t-52: 52px; /* a figure, a text to read aloud, the title of a scene */
+
+  /* ---- Relief: hollow (read, written) · laid (block, card) · key · floating (panel, bubble) ---- */
+  --arete: inset 0 1px 0 rgba(var(--lumiere),.16);
+  --r-creux: inset 0 2px 5px rgba(var(--nuit),.55),inset 0 0 0 1px rgba(var(--lumiere),.09);
+  --r-champ-actif: inset 0 2px 5px rgba(var(--nuit),.55),inset 0 0 0 1px rgba(var(--lumiere),.09),0 0 0 3px rgba(134,170,255,.17);
+  --r-pose: inset 0 1px 0 rgba(var(--lumiere),.16),inset 0 0 0 1px rgba(var(--lumiere),.045),0 2px 4px rgba(var(--nuit),.4),0 18px 30px -18px rgba(var(--nuit),.9);
+  --r-flottant: inset 0 1px 0 rgba(var(--lumiere),.26),inset 0 0 0 1px rgba(var(--lumiere),.07),0 4px 10px rgba(var(--nuit),.5),0 40px 80px -16px rgba(var(--nuit),.95);
+  --ombre-flottant: var(--r-flottant);
+  --r-portee: 0 18px 30px -18px rgba(var(--nuit),.9); /* the cast shadow alone, under a ringed card */
+  --r-carte-fermee: inset 0 0 0 1px rgba(var(--lumiere),.09);
+  --r-moitie-joueurs: inset 0 0 0 1.5px var(--table-bord),var(--r-portee);
+  --anneau: 0 0 0 2px #0d1426,0 0 0 4.5px var(--accent); /* round a picture: where we are */
+
+  /* ---- Keys (ToucheTable): a state changes the --k-… of the component, never its rules ---- */
+  --k-encre-2-repos: #b9c4dd; --k-ombre-repos: rgba(0,0,0,.34);
+  --k-fond-repos: linear-gradient(180deg,#3b4f77,#2b3b5b); --k-tranche-repos: #1a2541;
+  --k-dedans-repos: inset 0 1px 0 rgba(208,221,255,.34),inset 0 -1px 0 rgba(0,0,0,.2);
+  --k-fond-appui: linear-gradient(180deg,#15203a,#20304b); --k-dedans-appui: inset 0 3px 5px rgba(0,0,0,.5);
+  --k-fond-eteint: linear-gradient(180deg,#2d3751,#262f47); --k-tranche-eteinte: #151c2e; --k-dedans-eteint: inset 0 1px 0 rgba(208,221,255,.09);
+  --k-fond-choisi: linear-gradient(180deg,#23376b,#3657a0); --k-encre-2-choisi: #dbe5fb;
+  --k-fond-choisi-table: linear-gradient(180deg,#145248,#1b6a5a); --k-encre-choisi-table: #8df5d0;
+  --k-fond-principal: linear-gradient(180deg,#b9ccff,#8fabf8); --k-fond-principal-appui: linear-gradient(180deg,#7f9ae6,#94aef6);
+  --k-encre-2-principal: #1d2b55; --k-tranche-principal: #3b5596; --k-dedans-principal: inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(20,28,90,.3);
+  --k-fond-danger: linear-gradient(180deg,#54203a,#3b172c); --k-fond-danger-appui: linear-gradient(180deg,#33122a,#461a33); --k-tranche-danger: #240c1b;
+  --k-fond-danger-choisi: linear-gradient(180deg,#f9736f,#ff9f9a); --k-cerne-danger-choisi: #ffc3bd;
+  --k-fond-abime: linear-gradient(180deg,#8d2440,#b8324a);
+  --k-fond-repere: linear-gradient(180deg,#0f6d66,#168279);
+  --k-encre-2-jet: #d5def3; /* the grounds of a rolling key follow its family, below */
+
+  /* ---- Figures, fields, marks ---- */
+  --case-ombre: inset 0 3px 7px rgba(var(--nuit),.7); --case-zero: #8b95af;
+  --coche-fond: linear-gradient(180deg,#b3c9ff,#92aefa);
+  --pastille-mj-cerne: rgba(255,184,77,.72);
+  --plaque-relief: inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.35),0 0 0 1.5px var(--joint);
+  --plaque-ombre-texte: 0 1px 2px rgba(var(--nuit),.45);
+
+  /* ---- The two halves of the notes, what is for the GM only, the alarm drawing near ---- */
+  --moitie-joueurs: linear-gradient(180deg,#17443f 0,#16303a 90px,#141f30 220px,#141b2e);
+  --moitie-joueurs-titre: rgba(52,205,155,.2); --moitie-joueurs-filet: rgba(77,220,171,.4); --moitie-mj-filet: rgba(255,184,77,.4);
+  --menace-forte: linear-gradient(180deg,#4a1a34,#35142a); --menace-forte-cerne: rgba(255,133,129,.7);
+
+  /* ---- Where we are: the scene, the tab, the one whose turn it is, the step, the line of a list. On these lighter grounds the
+     second ink is --tour-encre-2: --encre-2 falls under 4.5 on the top of --tour-fond and on --ligne-attendue ---- */
+  --sceau-courant: linear-gradient(180deg,#c8d6ff,#a6c0ff);
+  --onglet-trait: #dbe4ff; --onglet-lueur: radial-gradient(62% 26px at 50% 100%,rgba(150,176,255,.26),transparent);
+  --tour-fond: linear-gradient(180deg,#344b7a 0,#223054 200px,#1a2542); --tour-tete: linear-gradient(180deg,#3a5489,rgba(44,64,108,.5)); --tour-encre-2: #c5d2f0;
+  --tour-colonne: linear-gradient(180deg,rgba(150,182,255,.66),rgba(120,155,245,.34) 60%,rgba(120,155,245,.16));
+  --ligne-nous: rgba(140,166,255,.11); --ligne-attendue: linear-gradient(180deg,#36507e,#283c62);
+  --etape-fond: linear-gradient(180deg,#4d6db0,#304b83); --etape-numero: #e4ebff; --etape-numero-encre: #111a3a;
+  --etape-rond: #2b3654; --etape-rond-libre: linear-gradient(180deg,#168279,#0e6660); /* its top a shade darker than the mockup's: white was at 4.2 */
+  --courant-fond: linear-gradient(90deg,rgba(140,166,255,.28),rgba(140,166,255,.12)); --courant-fond-couche: linear-gradient(180deg,rgba(140,166,255,.06),rgba(140,166,255,.22));
+  --courant-encre-2: #dbe4f7; --courant-ici: #cfdcff;
+
+  /* ---- Pictures and dice ---- */
+  --image-ombre: 0 5px 10px -4px rgba(var(--nuit),.85); --image-ombre-large: 0 14px 22px -14px rgba(var(--nuit),.95);
+  --image-lisere: inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(var(--lumiere),.1);
+  --image-fondu: linear-gradient(transparent,rgba(8,12,24,.62) 42%,rgba(8,12,24,.94)); --image-fondu-court: linear-gradient(transparent,rgba(8,12,24,.9) 66%);
+  --image-ombre-texte: 0 1px 3px rgba(var(--nuit),.8);
+  --de-arete: rgba(255,255,255,.34); --de-face: rgba(255,255,255,.04); --de-face-trait: rgba(255,255,255,.3); --de-cerne: rgba(4,8,24,.85);
+}
+
+.ts-fam-attr { --c: var(--fam-attr); --ct: var(--fam-attr-texte); --cf: var(--fam-attr-fond); --pied: var(--fam-attr-texte); }
+.ts-fam-sante { --c: var(--fam-sante); --ct: var(--fam-sante-texte); --cf: var(--fam-sante-fond); --pied: var(--fam-sante-texte); }
+.ts-fam-comp { --c: var(--fam-comp); --ct: var(--fam-comp-texte); --cf: var(--fam-comp-fond); --pied: var(--fam-comp-texte); }
+.ts-fam-combat { --c: var(--fam-combat); --ct: var(--fam-combat-texte); --cf: var(--fam-combat-fond); --pied: var(--fam-combat-pied); }
+.ts-fam-psy { --c: var(--fam-psy); --ct: var(--fam-psy-texte); --cf: var(--fam-psy-fond); --pied: var(--fam-psy-texte); }
+.ts-fam-objet { --c: var(--fam-objet); --ct: var(--fam-objet-texte); --cf: var(--fam-objet-fond); --pied: var(--fam-objet-texte); }
+.ts-fam-ident { --c: var(--fam-ident); --ct: var(--fam-ident-texte); --cf: var(--fam-ident-fond); --pied: var(--fam-ident-texte); }
+
+/* What every family derives from its colours. */
+:is(.ts-fam-attr, .ts-fam-sante, .ts-fam-comp, .ts-fam-combat, .ts-fam-psy, .ts-fam-objet, .ts-fam-ident) {
+  --k-fond-jet: linear-gradient(180deg,color-mix(in srgb,var(--c) 66%,#33456a),color-mix(in srgb,var(--c) 62%,#1c2844));
+  --k-fond-jet-appui: linear-gradient(180deg,color-mix(in srgb,var(--c) 40%,#0c1424),color-mix(in srgb,var(--c) 52%,#16213a));
+  --k-tranche-jet: color-mix(in srgb,var(--c) 30%,#0b1222); --k-dedans-jet: inset 0 1px 0 rgba(255,255,255,.26),inset 0 -3px 0 var(--pied);
+  --plaque-fond: linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.2)),var(--c);
+  --ct-trait: color-mix(in srgb,var(--ct) 80%,transparent); /* the outline of a figure, a label, an empty counter */
+  --ct-filet: color-mix(in srgb,var(--ct) 42%,transparent);
+  --ct-appui: color-mix(in srgb,var(--ct) 20%,var(--s-puits)); /* a figure held down */
+  --ct-plein: linear-gradient(180deg,color-mix(in srgb,var(--ct) 60%,#fff),var(--ct) 55%); /* a counter still there */
+  --etiquette-fond: linear-gradient(var(--cf),var(--cf)),var(--s-bac);
+  --rond-fond: linear-gradient(180deg,color-mix(in srgb,var(--c) 84%,#fff),var(--c) 60%); --rond-arete: inset 0 1px 0 color-mix(in srgb,var(--ct) 60%,transparent);
+  --de-corps: color-mix(in srgb,var(--c) 84%,#0b1120); --de-trait: color-mix(in srgb,var(--ct) 72%,var(--c));
+  --de-ombre: drop-shadow(0 2px 0 color-mix(in srgb,var(--c) 45%,#02040a)) drop-shadow(0 2px 2px rgba(0,0,0,.45));
+}
+
+/* The players' screen: one drawing for the television, the preview and the enlarged view, in the dark theme of ui/tokens.css
+   (contraste.test.ts compares the values), even when it is drawn inside `.ts-racine`. */
+.ts-joueurs {
+  --fond: #121317; --fond-lateral: #0e0f12; --surface: #191a1f; --surface-2: #202128; --surface-3: #2a2b33;
+  --bord: rgba(255,255,255,.08); --bord-fort: rgba(255,255,255,.14); --bord-champ: #74757f;
+  --texte: #ebecf0; --texte-2: #a6a7b0; --texte-3: #8b8c97;
+  --accent: #8b9bf0; --sur-accent: #11142b; --accent-texte: #9aa6f5; --accent-fond: rgba(154,166,245,.16); --focus: #9aa6f5;
+  --mj: #f2a33c; --mj-fond: rgba(242,163,60,.14); --mj-bord: rgba(242,163,60,.42); --mj-trame: rgba(242,163,60,.075);
+  --mj-section-fond: color-mix(in srgb, var(--mj-fond) 22%, transparent); --mj-section-bord: color-mix(in srgb, var(--mj-bord) 45%, transparent); --mj-section-filet: color-mix(in srgb, var(--mj-bord) 50%, transparent);
+  --table: #3fc79a; --table-fond: rgba(63,199,154,.14); --table-bord: rgba(63,199,154,.55);
+  --danger: #ec7b6f; --sur-danger: #1a0c0a; --danger-fond: rgba(236,123,111,.14);
+  --neutre-fond: rgba(166,167,176,.14); --clair-fond: rgba(235,236,240,.10); --voile: rgba(5,6,9,.62); --squelette: rgba(255,255,255,.06);
+  --ombre-flottant: 0 0 0 1px rgba(255,255,255,.06), 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.35);
+  --element-accent: #8b9bf0; --element-table: #3fc79a; --element-ambre: #f2a33c; --element-danger: #ec7b6f; --element-neutre: #a6a7b0; --element-clair: #ebecf0;
+  --route-public: #5ad1c4; --route-private: #efe27a; --route-pirate: #ff6b6b; --route-autre: #a6a7b0;
+  --rayon-item: 6px; --rayon-champ: 8px; --rayon-panneau: 12px;
+}
+
+/* What the players' screen draws OVER a picture (`joueurs/joueurs.css`): its inks and its shades do not depend on a theme, they must
+   be read on any image, across a room. Apart from `.ts-joueurs`, whose values are those of ui/tokens.css one for one. */
+.ts-vue-joueurs, .ts-affichage, .ts-doigt {
+  --j-fond: #000; --j-blanc: #fff; --j-encre: #f3f4fa; --j-clair: #c3ccff; --j-gris: #dfe3f6;
+  --j-plaque: rgba(8,10,20,.84); --j-plaque-bord: rgba(214,222,255,.34);
+  --j-texte-ombre: 0 .3cqh 1.6cqh rgba(4,5,12,.9),0 0 .5cqh rgba(4,5,12,.7);
+  --j-ciel: radial-gradient(120% 90% at 74% 58%,#16264f 0,#0a1024 42%,#04050c 80%); --j-astre: #fff; --j-astre-froid: #cfdcff;
+  --j-coin: radial-gradient(100% 100% at 0 0,rgba(8,10,20,.95) 0,rgba(8,10,20,.88) 62%,rgba(8,10,20,.45) 82%,transparent 100%);
+  --j-pied: linear-gradient(transparent,rgba(8,10,20,.78) 40%,rgba(8,10,20,.96) 74%);
+  --j-lisere: rgba(255,255,255,.92); --j-halo: rgba(195,204,255,.4); --j-halo-fort: rgba(170,184,255,.7); --j-lisere-file: rgba(255,255,255,.5); --j-silhouette: linear-gradient(#2a3154,#141930);
+  --j-annonce: linear-gradient(90deg,rgba(24,30,66,.97) 0,rgba(24,30,66,.95) 76%,transparent);
+  --j-attente: linear-gradient(transparent,rgba(0,0,0,.55));
+  --j-alerte-rouge: rgba(235,46,34,.72);
+  --j-alerte-teinte: radial-gradient(80% 88% at 50% 56%,#ffb0a4 20%,#e0382c 66%,#8a0a0c);
+  --j-alerte-faisceau: conic-gradient(from 0deg,transparent 0 42%,rgba(255,56,40,.5) 50%,transparent 58%);
+  --j-alerte-haut: linear-gradient(rgba(62,0,6,.96) 0,rgba(62,0,6,.88) 58%,transparent);
+  --j-alerte-mot: 0 0 3.4cqh #ff3b2c,0 .3cqh .8cqh rgba(40,0,0,.8);
+  --j-brique-basse: #f2b33d; --j-brique-haute: #e64740; --j-brique-rouge: #e5342b;
+  --j-brique-relief: linear-gradient(rgba(255,255,255,.34),transparent 16%,transparent 78%,rgba(0,0,0,.3)); --j-brique-bord: rgba(16,8,4,.55); --j-brique-lueur-rouge: rgba(255,60,44,.8);
+  --j-voile-etape: radial-gradient(82cqw 92cqh at 0 0,rgba(8,10,20,.9) 0,rgba(8,10,20,.72) 42%,transparent 84%),linear-gradient(0deg,rgba(8,10,20,.8),transparent 32%);
+  --j-voile-rangs: linear-gradient(90deg,transparent,rgba(8,10,20,.86) 17%,rgba(8,10,20,.93));
+  --j-voile-podium: linear-gradient(transparent,rgba(8,10,20,.8) 58%,rgba(8,10,20,.95));
+  --j-voile-vainqueur: linear-gradient(transparent 46%,rgba(8,10,20,.8) 68%,rgba(8,10,20,.8) 84%,transparent); --j-masque-vainqueur: linear-gradient(90deg,#000 66%,transparent);
+  --j-nous: rgba(154,166,245,.26); --j-nous-bord: rgba(195,204,255,.75); --j-trace: rgba(214,222,255,.5); --j-sombre: #10121c;
+  --j-coque-0: #e3b341; --j-coque-1: #e0585c; --j-coque-2: #ff8c2e; --j-coque-3: #dce6f0; --j-coque-4: #d65bd0;
+  --j-coque-5: #7fa0bf; --j-coque-6: #4fc3a1; --j-coque-7: #8fa0f5; --j-coque-8: #a9d65b; --j-coque-9: #c99566;
+  --j-masque-cotes: linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); --j-masque-rond: radial-gradient(closest-side,#000,transparent);
+}
+/* One brick of a gauge: `--j-rang` (a percentage, laid on the brick) takes it from amber to red. */
+.ts-brique-joueurs { --j-b: color-mix(in srgb,var(--j-brique-haute) var(--j-rang),var(--j-brique-basse)); --j-b-lueur: color-mix(in srgb,var(--j-b) 55%,transparent); }

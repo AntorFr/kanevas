@@ -88,7 +88,7 @@ describe('E-29 / E-30 La table à deux fenêtres : Antor joue, l’écran joueur
   it('jouer : « Jouer » ouvre E-29 ; le compte de table ouvre E-30 qui dit « En attente du MJ »', async () => {
     await antor.goto(`/univers/${uid}/outils/battlemap/cartes/${cid}`);
     await antor.getByLabel('Carte', { exact: true }).waitFor();
-    await antor.getByRole('button', { name: 'Jouer' }).click();
+    await antor.getByRole('radio', { name: 'Jouer' }).click();
     await antor.waitForURL(new RegExp(`/cartes/${cid}/jeu$`));
     await antor.getByRole('button', { name: rxExact('Ajouter un pion') }).waitFor();
     await affichage(table);
@@ -174,20 +174,55 @@ describe('E-29 / E-30 La table à deux fenêtres : Antor joue, l’écran joueur
   });
 
   it('images : le sol et le pion d’asset sont dessinés avec leurs images sur E-30, sans recharger', async () => {
-    // the floor asset (sand, 220/200/120) and the asset token (red, 200/60/60) are drawn as images, not as grey cells and a disc
-    for (const [nom, couleur] of [['le sol de la salle', [220, 200, 120]], ['le pion d’asset', [200, 60, 60]]] as const) {
-      await table.waitForFunction(([r, g, b]: number[]) => {
-        const c = document.querySelector('canvas') as HTMLCanvasElement;
-        const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-        let n = 0;
-        for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i]! - r!) < 12 && Math.abs(d[i + 1]! - g!) < 12 && Math.abs(d[i + 2]! - b!) < 12) n++;
-        return n > 300;
-      }, [...couleur], { timeout: 5000 }).catch(async () => {
-        await table.screenshot({ path: '/tmp/table-e30-sans-image.png' });
-        assert.fail(`${nom} n’est pas dessiné sur l’écran joueurs, cinq secondes après la révélation`);
-      });
+    // Self-contained: its own map, table, token and reveal, through the doors; only E-30 is on screen.
+    const ids: Record<string, string> = {};
+    for (const a of ((await (await antor.request.get(`${api}/assets`)).json()) as Any).assets as Any[]) ids[String(a.nom).replace(/\.png$/, '')] = String(a.id);
+    const c = await antor.request.post(`${api}/cartes`, { data: { titre: 'Station Orak (images)', largeur: 12, hauteur: 8 } });
+    assert.equal(c.status(), 201);
+    const mien = ((await c.json()) as Any).id as number;
+    assert.equal((await antor.request.patch(`${api}/cartes/${mien}`, { data: { version: 1, visible: true } })).status(), 200);
+    const sol = [3, 4, 5, 6].flatMap((x) => [2, 3, 4].map((y) => ({ x, y })));
+    const murs = [
+      ...[3, 4, 5, 6].flatMap((x) => [{ x, y: 2, cote: 'h' }, { x, y: 5, cote: 'h' }]),
+      ...[2, 3, 4].flatMap((y) => [{ x: 3, y, cote: 'v' }, { x: 7, y, cote: 'v' }]),
+    ];
+    const d = await antor.request.post(`${api}/cartes/${mien}/commandes`, { data: { version: 2, commandes: [
+      { type: 'peindre_sol', calque: 'sol', cellules: sol, asset_id: ids.dalle },
+      { type: 'tracer_mur', calque: 'murs', segments: murs, asset_id: ids.mur },
+    ] } });
+    assert.equal(d.status(), 200, await d.text());
+    const t = await antor.request.post(`${api}/cartes/${mien}/table`);
+    assert.ok(t.status() < 300, await t.text());
+    const cmd = async (commandes: Any[]) => {
+      const v = ((await (await antor.request.get(`${api}/cartes/${mien}/table`)).json()) as Any).version;
+      const r = await antor.request.post(`${api}/cartes/${mien}/table/commandes`, { data: { version: v, commandes } });
+      assert.ok(r.status() < 300, await r.text());
+    };
+    await cmd([{ type: 'ajouter_pion', id: 'console', nom: 'Console', x: 4, y: 3, asset_id: ids.console }]);
+    await cmd([{ type: 'partager_vue', vue: { x: 0, y: 0, l: 12, h: 8 } }]);
+    const fenetre = (await connecte(browser, srv.base, 'Léa')).page;
+    try {
+      await fenetre.goto(`/univers/${uid}/outils/battlemap/cartes/${mien}/affichage`);
+      await pret(fenetre).waitFor({ timeout: 8000 });
+      assert.equal(await clairs(fenetre), 0, 'sous le brouillard, tout est noir');
+      await cmd([{ type: 'reveler_piece', x: 4, y: 3 }]);
+      // the floor asset (sand, 220/200/120) and the asset token (red, 200/60/60) are drawn as images, not as grey cells and a disc
+      for (const [nom, couleur] of [['le sol de la salle', [220, 200, 120]], ['le pion d’asset', [200, 60, 60]]] as const) {
+        await fenetre.waitForFunction(([r, g, b]: number[]) => {
+          const cv = document.querySelector('canvas') as HTMLCanvasElement;
+          const px = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          let n = 0;
+          for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i]! - r!) < 12 && Math.abs(px[i + 1]! - g!) < 12 && Math.abs(px[i + 2]! - b!) < 12) n++;
+          return n > 300;
+        }, [...couleur], { timeout: 5000 }).catch(async () => {
+          await fenetre.screenshot({ path: '/tmp/table-e30-sans-image.png' });
+          assert.fail(`${nom} n’est pas dessiné sur l’écran joueurs, cinq secondes après la révélation`);
+        });
+      }
+      await fenetre.screenshot({ path: '/tmp/table-e30-images.png' });
+    } finally {
+      await fenetre.close();
     }
-    await table.screenshot({ path: '/tmp/table-e30-images.png' });
   });
 
   it('reprise : Antor ferme et rouvre E-29, les trois pions y sont ; l’écran joueurs garde la pièce', async () => {
@@ -201,7 +236,8 @@ describe('E-29 / E-30 La table à deux fenêtres : Antor joue, l’écran joueur
   });
 
   it('réinitialiser : la boîte dit ce qui part, puis « Aucun pion. » et l’écran joueurs redevient noir', async () => {
-    await antor.getByRole('button', { name: /Réinitialiser la table/ }).click();
+    await antor.getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: /Réinitialiser la table/ }).click();
     await antor.getByText('Les pions, le brouillard et la vue partagée seront effacés.').waitFor();
     assert.equal((await lire(antor)).etat.pions.length, 3, 'rien n’est effacé avant la confirmation');
     await antor.getByRole('button', { name: rxExact('Réinitialiser') }).click();

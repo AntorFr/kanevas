@@ -1,9 +1,12 @@
-import type { LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 /** One line of a menu: an action, a group title or a separator. */
 export type EntreeMenu =
-  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean }
+  /** `coche` makes the line a toggle: a `menuitemcheckbox`, ticked and tinted when on. `valeur`: secondary value on the right (« Léa »). */
+  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean; coche?: boolean; valeur?: string }
+  /** A switch entry (`role="menuitemcheckbox"`): toggled by click, Space or Enter without closing the menu. */
+  | { libelle: string; icone?: LucideIcon; interrupteur: { actif: boolean; onBasculer: (actif: boolean) => void }; impossible?: boolean }
   | { separateur: true }
   | { titre: string }
   /** Free, non-interactive content (who is signed in, for instance). */
@@ -46,6 +49,7 @@ export function Menu({
   onOuvrir,
   focusFermeture,
   titreDeclencheur,
+  nomDeclencheur,
 }: {
   /** Accessible name of the trigger. */
   etiquette: string;
@@ -59,6 +63,8 @@ export function Menu({
   focusFermeture?: () => void;
   /** Tooltip of a trigger that has content (the `outil` variant). */
   titreDeclencheur?: string;
+  /** Accessible name of a trigger that has content, when its text is not enough (the account button without its identifier). */
+  nomDeclencheur?: string;
   icone?: LucideIcon;
   entrees: EntreeMenu[];
   aligne?: 'debut' | 'fin';
@@ -77,7 +83,7 @@ export function Menu({
   const idMenu = useId();
   const Icone = icone;
 
-  const items = () => Array.from(racine.current?.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemradio"]') ?? []);
+  const items = () => Array.from(racine.current?.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]') ?? []);
   const fermer = (rendreFocus: boolean) => {
     setOuvert(false);
     if (rendreFocus) (focusFermeture ?? (() => bouton.current?.focus()))();
@@ -123,7 +129,7 @@ export function Menu({
         disabled={desactive}
         aria-disabled={desactive || undefined}
         aria-controls={ouvert ? idMenu : undefined}
-        aria-label={declencheur && varianteDeclencheur !== 'outil' ? undefined : etiquette}
+        aria-label={nomDeclencheur ?? (declencheur && varianteDeclencheur !== 'outil' ? undefined : etiquette)}
         title={titreDeclencheur ?? (declencheur ? undefined : etiquette)}
         onClick={() => {
           if (!ouvert) onOuvrir?.();
@@ -175,12 +181,37 @@ export function Menu({
                 </div>
               );
             }
+            if ('interrupteur' in e) {
+              const actif = e.interrupteur.actif;
+              const Ic = e.icone;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={actif}
+                  tabIndex={-1}
+                  className="menu-entree menu-interrupteur"
+                  aria-disabled={e.impossible || undefined}
+                  onClick={() => {
+                    if (!e.impossible) e.interrupteur.onBasculer(!actif);
+                  }}
+                >
+                  {Ic && <Ic size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  <span className="menu-entree-libelle">{e.libelle}</span>
+                  <span className="menu-piste" aria-hidden="true">
+                    <span className="menu-piste-bouton" />
+                  </span>
+                </button>
+              );
+            }
             const I = e.icone;
             return (
               <button
                 key={i}
                 type="button"
-                role="menuitem"
+                role={e.coche === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                aria-checked={e.coche}
                 tabIndex={-1}
                 className={`menu-entree${e.danger ? ' danger' : ''}`}
                 aria-disabled={e.impossible || undefined}
@@ -191,7 +222,9 @@ export function Menu({
                 }}
               >
                 {I && <I size={16} strokeWidth={1.75} aria-hidden="true" />}
-                {e.libelle}
+                <span className="menu-entree-libelle">{e.libelle}</span>
+                {e.valeur !== undefined && <span className="menu-entree-valeur">{e.valeur}</span>}
+                {e.coche && <Check className="menu-coche" size={16} strokeWidth={1.75} aria-hidden="true" />}
               </button>
             );
           })}

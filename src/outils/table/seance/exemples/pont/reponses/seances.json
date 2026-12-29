@@ -1,0 +1,36 @@
+{
+  "seances": [
+    {
+      "univers": 7,
+      "seance": "balise-muette-1",
+      "titre": "La balise muette",
+      "empreinte": "5eac0de5eac0de5eac0de5eac0de5eac",
+      "version_format": 1,
+      "version_kanevas": "0.70.0",
+      "descendu_le": "2027-03-06T21:32:38.000Z",
+      "medias": {
+        "attendus": 20,
+        "presents": 20
+      },
+      "manques": 1,
+      "bail": "{\"bail\":\"b3\",\"appareil\":\"Tablette de la table\",\"statut\":\"actif\",\"depuis_rang\":85,\"dernier_n\":0,\"pris_le\":\"2027-03-06T21:32:40.000Z\",\"rendu_le\":null}",
+      "partie": "7.balise-muette-1.b3"
+    },
+    {
+      "univers": 7,
+      "seance": "escale-a-brume",
+      "titre": "Escale à Brume",
+      "empreinte": "0b5e55ed0b5e55ed0b5e55ed0b5e55ed",
+      "version_format": 1,
+      "version_kanevas": "0.70.0",
+      "descendu_le": "2027-03-05T18:12:40.000Z",
+      "medias": {
+        "attendus": 9,
+        "presents": 7
+      },
+      "manques": 0,
+      "bail": null,
+      "partie": null
+    }
+  ]
+}

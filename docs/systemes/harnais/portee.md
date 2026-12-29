@@ -45,14 +45,52 @@ One row per test file that the socle chooses for any change of the build (served
 | Test file | Reason |
 |---|---|
 | `frontend/src/barre-titres.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/cadre-besoin.test.ts` | It names a folder that holds `frontend/src/sons/lecteur-gain.test.ts`. |
+| `frontend/src/cadre-sources.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/cadre/annexe-panneau.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/cadre/menu-univers-echap.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/cadre/menu-univers.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/cadre/modes-controle.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/cadre/ouverture-cadre.test.ts` | Scans every source of `frontend/src/`: narrowing it would weaken what it proves. |
+| `frontend/src/cadre/ouverture.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/cadre/retour-barre.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/cadre/surface-besoin.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/cadre/surface-centre.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/ecrans/carte/annexe-source.test.ts` | It names a folder that holds `frontend/src/ecrans/acces-api/lots-outil.test.ts`. |
 | `frontend/src/ecrans/systeme-parametres.test.ts` | Serves the built application: every change of the build chooses it. |
+| `frontend/src/menu.test.ts` | It names a folder that holds `frontend/src/outils/battlemap/annexe-source.test.ts`. |
+| `frontend/src/outils/battlemap/annexe-source.test.ts` | It names a folder that holds `frontend/src/outils/battlemap/cartes/dessin.test.ts`. |
 | `frontend/src/outils/battlemap/flux.test.ts` | It names a folder that holds `frontend/src/outils/battlemap/table/logique.test.ts`. |
 | `frontend/src/outils/swn/galaxie/halo-retire-source.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/outils/swn/galaxie/mode-besoin.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/outils/swn/personnages/allure-source.test.ts` | It names a folder that holds `frontend/src/outils/swn/personnages/allure-composants.test.ts`. |
+| `frontend/src/outils/swn/personnages/lecture-seule-besoin.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/swn/seance/carte/carte-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/swn/seance/catalogues/bout-en-bout.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/swn/seance/preparation/bout-en-bout.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/swn/seance/course/course-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/swn/seance/course/vue-joueurs-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/swn/seance/entites/entites-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/swn/seance/espace/espace-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/swn/seance/sol/sol-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/table/seance/artefacts/cadre-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser, in front of the real routes of the displays: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/coquille/coquille-dom.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/outils/table/seance/donnees/ecrans.test.ts` | Renders the screens the addresses of the session answer with, through the whole registry of the screens: it names a folder that holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/donnees/source.test.ts` | It names a folder that holds `frontend/src/outils/table/seance/donnees/contrat.test.ts`. |
+| `frontend/src/outils/table/seance/joueurs/joueurs-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; it also reads the example session, whose literals reach `src/outils/table/seance/appliquer.test.ts`. |
+| `frontend/src/outils/table/seance/joueurs/vue.test.ts` | Loads the sources of the players' screen through vite, from the root of the frontend: every change of a component it draws may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/notes/notes-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/preparer/bout-en-bout.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/regie/regie-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it (`regie.test.ts`) lists its folder. |
+| `frontend/src/outils/table/seance/report/report-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/registre-chemins.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/registre-declaration.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/saisie-en-cours.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/systeme-regles.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/ui/composants-e24.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/fondations.test.ts` | Serves the built application: every change of the build chooses it. |
+| `frontend/src/ui/jeux-composants.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
+| `frontend/src/ui/ouverture-rapide.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/toast-action.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/bouchon/depart-natures.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
 | `src/bouchon/depart-vidage.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
@@ -67,9 +105,18 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/outils/swn/carte-modes-memoire-ecran-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/outils/swn/carte-systeme-edition-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/outils/swn/carte-systeme-palette-besoin-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/carte/purete.test.ts` | It names a folder that holds `src/outils/swn/carte/lecteur.test.ts`: it follows every import of the pure map. |
 | `src/outils/swn/galaxie-etoiles-systemes-verification-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/liens-ensemble-besoin.test.ts` | It names a folder that holds `src/outils/swn/carte/lecteur.test.ts`: a word `carte` of its texts reads as the folder `src/outils/swn/carte/`. |
+| `src/outils/swn/personnages/source.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/outils/swn/regles/ecriture.test.ts` | It names a folder that holds `src/outils/swn/regles/forme.test.ts`. |
 | `src/outils/swn/regles/regles.test.ts` | It names a folder that holds `src/outils/swn/regles/ecriture.test.ts`. |
+| `src/outils/swn/routes-carte.test.ts` | It names a folder that holds `src/outils/swn/carte/lecteur.test.ts`: the end `/carte` of the address reads as the folder `src/outils/swn/carte/`. |
+| `src/outils/swn/routes-personnages-gerer-besoin.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
+| `src/outils/swn/routes-personnages-gerer-verif.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
+| `src/outils/swn/routes-personnages.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
+| `src/outils/table/assistant.test.ts` | It names a folder that holds `src/outils/table/seance/appliquer.test.ts`: the word `seance` of a tool parameter reads as the folder `src/outils/table/seance/`. |
+| `src/outils/table/seance/source.test.ts` | It names a folder that holds `src/outils/table/seance/contrat.test.ts`. |
 | `src/routes/agentique-livres-ensemble-besoin.test.ts` | Proves that `semerBouchon` does not seed twice: imports `src/bouchon/depart.ts`. |
 | `src/routes/cles-api.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/routes/cles-besoin.test.ts` | Serves the built application: every change of the build chooses it. |
@@ -136,7 +183,10 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/web-publie-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/services/assistant/elements-source-scan.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/assistant/outils-sons.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/battlemap-assets.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
+| `src/services/battlemap-cartes.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/battlemap-direction-annuler.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/battlemap-tables.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/cles.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
 | `src/services/comptes-admin-vu.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/fichiers-droits.test.ts` | It names a folder that holds `src/services/images/connexion-codex.test.ts`. |
@@ -145,12 +195,17 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/historique.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
 | `src/services/inventaire-ecritures.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/jetons-systemes-source.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/jetons.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/markdown-pellicule.test.ts` | Seeds the whole stub world, or mounts the whole application: imports `src/bouchon/depart.ts`. |
 | `src/services/outils-assistant-lot-outils.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/outils-retrait.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
+| `src/services/propositions.test.ts` | It names a folder that holds `src/services/table/donnees.test.ts`: the word `table` of a text or of a query reads as the folder `src/services/table/`. |
 | `src/services/references-fichier.test.ts` | It names a folder that holds `src/services/images/connexion-codex.test.ts`. |
 | `src/services/sons-ecrivain.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/sons-mesures.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/swn/catalogue-aspects.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/catalogue-combat.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/catalogue-seance.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/catalogue-vaisseaux.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/ecriture-carte.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/ecriture-elements.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
@@ -159,7 +214,12 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/swn/illustration-bornes.test.ts` | Seeds the whole stub world: imports `src/bouchon/depart.ts`. |
 | `src/services/swn/illustration-fiche.test.ts` | Scans `src/services/swn/` and `src/outils/swn/`, which hold the tests of the star map. |
 | `src/services/swn/lisibilite.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
+| `src/services/swn/personnages.test.ts` | It names a folder that holds `src/app-socle.test.ts`. |
 | `src/services/swn/reglages.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/table-personnages.test.ts` | Scans every source of `src/`: no file outside the module `swn` names the adaptor. |
+| `src/services/swn/table-vaisseaux.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/table/journal.test.ts` | Scans every source of `src/services/table/`: narrowing it would weaken what it proves. |
+| `src/services/table/seances.test.ts` | It names a folder that holds `src/services/table/elements.test.ts`: it reads every service of the session to say who writes each table. |
 | `src/wasm/battlemap-regles.test.ts` | Scans every source of `src/` and `frontend/src/`. |
 | `src/wasm/coeur.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/wasm/essai-construite.test.ts` | Serves the built application: every change of the build chooses it. |

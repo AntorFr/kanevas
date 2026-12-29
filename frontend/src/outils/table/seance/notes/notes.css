@@ -1,0 +1,109 @@
+/* The notes of a scene: where its pieces sit. The pieces are those of ui/ (keys, halves, steps, ways); no colour is written
+   here: palette.css holds them all. Measures of the validated design: 16 px around, 14 px between, halves that scroll alone. */
+.ts-notes { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: var(--e-4); }
+.ts-notes > :where(*) { flex: none; }
+.ts-notes > :where(.ts-moities) { flex: 1; min-height: 0; }
+
+/* The two halves take what is left; what the last gesture did is laid over their foot. */
+.ts-notes > .ts-note-place { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.ts-note-place > :where(.ts-moities) { flex: 1; min-height: 0; }
+.ts-note-seule { margin: auto; }
+.ts-note-vide { margin: 0; color: var(--texte-2); font-size: var(--t-16); }
+
+.ts-note-avis { box-sizing: border-box; display: flex; align-items: center; gap: var(--e-3); min-height: 56px; padding: 6px 6px 6px var(--e-4); border-radius: var(--rayon-carte); background: var(--s-bulle); box-shadow: var(--r-flottant); color: var(--encre); font-size: var(--t-16); line-height: 1.3; }
+.ts-note-place > .ts-note-avis { position: absolute; left: var(--e-4); right: var(--e-4); bottom: var(--e-4); z-index: 1; }
+.ts-note-avis-mots { flex: 1; min-width: 0; }
+.ts-note-avis-mots > :where(small) { display: block; color: var(--encre-2); font-size: var(--t-14); }
+.ts-note-avis-echec { background: var(--menace-forte); box-shadow: inset 0 0 0 1.5px var(--menace-forte-cerne), var(--r-flottant); }
+
+/* A scene that is read without being played: its number and its title. */
+.ts-note-tete { display: grid; gap: 2px; }
+.ts-note-tete > :where(span) { color: var(--texte-2); font-size: var(--t-16); }
+.ts-note-tete > :where(h1) { margin: 0; font: 600 var(--t-32)/1.2 var(--police-titre); }
+
+/* The moments, in equal columns; more than a line holds go to a second one. */
+.ts-note-moments .ts-segments .choix-segmente { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+.ts-note-moments .choix-segmente [role="radio"] { padding-block: 6px; overflow-wrap: anywhere; }
+
+/* The people of a place. */
+.ts-note-hotes { display: grid; grid-template-columns: repeat(var(--ts-colonnes), minmax(0, 1fr)); gap: var(--ecart-h); }
+.ts-note-hote { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0 0 8px; border: 0; border-radius: var(--rayon-carte); overflow: hidden; background: var(--s-carte); box-shadow: var(--r-pose); color: var(--encre); font: 400 var(--t-14)/1.2 var(--police-texte); text-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-note-hote > :where(span:last-child) { padding: 6px 4px 0; overflow-wrap: anywhere; }
+.ts-note-hote:where([aria-current]) { background: var(--etape-fond); box-shadow: 0 0 0 2px var(--accent), var(--r-portee); color: var(--blanc); font-weight: 600; }
+.ts-note-hote:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ts-note-hote-image { position: relative; display: block; height: 82px; }
+.ts-note-hote-coche { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--etape-rond-libre); color: var(--blanc); }
+
+/* The players' half. */
+.ts-note-figure { position: relative; margin: 0; }
+.ts-note-figure > :where(.ts-touche) { position: absolute; right: 10px; bottom: 12px; }
+.ts-note-image { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--rayon-carte); }
+.ts-note-image-absente { display: grid; place-items: center; padding: var(--e-4); background: var(--s-puits); color: var(--texte-2); font-size: var(--t-16); }
+.ts-note-personne-tete { display: flex; align-items: center; gap: var(--e-4); }
+.ts-note-personne-tete :where(h3) { margin: 0; font: 600 var(--t-32)/1.15 var(--police-titre); }
+.ts-note-personne-tete :where(p) { margin: 4px 0 0; color: var(--encre-2); font-size: var(--t-18); }
+.ts-note-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ecart-h); }
+.ts-note-entier { align-self: center; }
+
+/* The GM's half. */
+.ts-note-titre { margin: 0 0 6px; color: var(--encre-2); font: 600 var(--t-16)/1.3 var(--police-texte); }
+.ts-note-section { display: grid; gap: 6px; }
+.ts-note-section > :where(.ts-note-titre) { margin: 0; }
+.ts-note-facons { display: grid; gap: 14px; }
+.ts-note-facons > :where(.ts-note-titre) { margin: 0 0 -6px; }
+.ts-facon-detail > .ts-note-issue { color: var(--encre); font-weight: 600; }
+.ts-note-fait { margin: 0; color: var(--encre-2); font-size: var(--t-16); line-height: 1.4; }
+.ts-note-fait > :where(strong) { color: var(--encre); font-weight: 600; }
+.ts-note-parole { font-style: italic; }
+.ts-note-rangee { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ecart-h); }
+.ts-facon-detail > :where(.ts-note-rangee) { margin-top: var(--e-2); }
+.ts-note-pistes { display: grid; gap: 10px; }
+.ts-note-pistes > :where(p) { margin: 0; }
+.ts-note-pistes + .ts-note-pistes { margin-top: var(--e-3); }
+.ts-note-remplir, .ts-note-revele { display: flex; align-items: center; gap: var(--e-3); }
+.ts-note-remplir > :where(span), .ts-note-revele > :where(p) { flex: 1; min-width: 0; }
+
+/* What they found, in equal columns, at the foot. */
+.ts-note-trouvailles :where(.ts-reperes) { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.ts-note-trouvailles :where(.ts-touche) { min-height: 58px; white-space: normal; }
+
+/* The text of a scene, as the server rendered it. */
+.ts-note-texte { color: var(--encre); font-size: var(--t-18); line-height: 1.5; }
+.ts-note-texte :where(.ts-note-action) { vertical-align: middle; margin-block: 4px; }
+/* Read aloud: the face made for reading, at its size; what is for the GM keeps the one of the screen. */
+.ts-lire .ts-note-texte { font: inherit; }
+.ts-lire .md, .ts-note-texte .md { font: inherit; color: inherit; }
+.ts-lire .md > :where(p) { margin: 0 0 .5em; }
+.ts-note-texte .md .bloc-mj::before { font-size: var(--t-14); }
+/* A word that rolls takes 44 px of the finger: its lines leave it that room. */
+.ts-note-texte :where(p, li):has(.ts-mot) { line-height: 2.1; }
+
+/* The panel of the scenes: one line each, its key at the right. */
+.ts-note-scenes { display: grid; gap: var(--ecart-h); margin: 0; padding: 0; list-style: none; }
+.ts-note-scene { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--ecart-l); }
+.ts-note-scene-lire { display: flex; align-items: center; gap: var(--e-3); min-width: 0; min-height: 52px; margin: 0; padding: 0 var(--e-3); border: 0; border-radius: var(--rayon-champ); background: none; color: var(--encre); font: 400 var(--t-16)/1.3 var(--police-texte); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-note-scene-lire:where(:focus-visible), .ts-note-passage:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ts-note-scene-lire > :where(.ts-sceau) { background: var(--s-carte); box-shadow: var(--r-pose); color: var(--encre); }
+.ts-note-scene-ici > :where(.ts-note-scene-lire) { background: var(--ligne-attendue); box-shadow: inset 3px 0 0 var(--accent); }
+.ts-note-scene-ici .ts-sceau { background: var(--sceau-courant); color: var(--sur-accent); }
+.ts-note-scene-mots { display: grid; min-width: 0; }
+.ts-note-scene-mots > :where(small) { color: var(--tour-encre-2); font-size: var(--t-14); }
+.ts-note-scene-mots > :where(span) { font-size: var(--t-18); }
+.ts-note-reglage { grid-column: 1 / -1; display: grid; gap: var(--e-2); padding: 0 var(--e-3) var(--e-3) 62px; color: var(--encre-2); font-size: var(--t-16); line-height: 1.35; }
+.ts-note-reglage > :where(p) { margin: 0; }
+
+/* The search. */
+.ts-note-passages { display: grid; gap: var(--ecart-h); }
+.ts-note-compte { margin: 0; color: var(--texte-2); font-size: var(--t-16); }
+.ts-note-passage { display: grid; gap: 4px; min-height: var(--cible); margin: 0; padding: 10px 14px; border: 0; border-radius: var(--rayon-champ); background: var(--s-carte); box-shadow: var(--r-pose); color: var(--encre); font: 400 var(--t-16)/1.4 var(--police-texte); text-align: left; cursor: pointer; touch-action: manipulation; }
+.ts-note-passage > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-note-passage :where(mark) { background: var(--accent-fond); color: var(--accent-texte); font-weight: 600; }
+
+/* Who rolls. */
+.ts-note-qui { display: grid; gap: var(--ecart-h); }
+.ts-note-personne { display: flex; align-items: center; gap: var(--e-3); padding: 6px var(--e-3); font-size: var(--t-18); text-align: left; }
+.ts-note-bonus { margin-left: auto; font-variant-numeric: tabular-nums; }
+.ts-note-lanceur { display: grid; gap: 6px; }
+.ts-note-attributs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ts-note-attributs > * { min-height: 48px; justify-content: center; text-align: center; padding: 6px; font-size: var(--t-18); font-variant-numeric: tabular-nums; }
+.ts-note-lance { margin: 0; padding: 0; list-style: none; }

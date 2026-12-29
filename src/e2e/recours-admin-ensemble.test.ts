@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 
 import {
+  ouvrirArbre,
+  ouvrirMenuUnivers,
   type Any,
   type Server,
   allerMembres,
@@ -264,10 +266,10 @@ describe('kanevas-recours-admin : B-6 / P-2 étape 3 / E-5 (navigateur)', { skip
     await attendre(m.admin.page);
     assert.match(m.admin.page.url(), /\/univers\/[^/]+/);
     assert.ok(!/Page introuvable/.test(await texte(m.admin.page)));
-    const barre = m.admin.page.getByRole('complementary', { name: 'Barre latérale' });
-    await barre.getByRole('link', { name: 'Personnages' }).waitFor();
-    assert.equal(await barre.getByRole('link', { name: 'Administration' }).count(), 1);
-    assert.match(await barre.innerText(), /Instance/);
+    await (await ouvrirArbre(m.admin.page)).getByRole('link', { name: 'Personnages' }).waitFor();
+    const menu = await ouvrirMenuUnivers(m.admin.page);
+    assert.equal(await menu.getByRole('link', { name: 'Administration' }).count(), 1);
+    assert.match(await menu.innerText(), /Pour l.instance/);
   });
 
   // Panne visée : un autre compte accède à E-5 ou voit l'entrée.

@@ -11,7 +11,7 @@ The sidebar on `/systemes/:sid[/…]` and on `/systemes/:sid/fiches/:fid` is the
 3. the types activated for the system, under the heading « Éléments » (a universe's says « Lore »), one entry per type with its icon;
 4. the section **« Système de jeu »**: « Membres » (`contact-round`), « Paramètres » (`settings-2`), « Accès par API » (`key-round`), absent as a heading when none of its entries shows.
 
-An entry the role does not carry is **absent**, never greyed, and its address answers « Page introuvable. »; a hidden thing is never counted (AD-espace-systeme-4). Entries are `ITEMS_SYSTEME` and `ITEMS_SYSTEME_FIXES` in `items.ts` (`role`: `'mj-systeme'`, `'mj-univers'` for a GM of an attached universe, `'membre'` for any other account that reads the system, `'admin'`), filtered by the registered screens like the universe's; the roles in attached universes come from `mesUnivers`. Many types: the bar scrolls as a universe's; a long name wraps in the bar and is cut with an ellipsis in the breadcrumb.
+An entry the role does not carry is **absent**, never greyed, and its address answers « Page introuvable. »; a hidden thing is never counted (AD-espace-systeme-4). Entries are `ITEMS_SYSTEME` and `ITEMS_SYSTEME_FIXES` in `menu.ts` (`role`: `'mj-systeme'`, `'mj-univers'` for a GM of an attached universe, `'membre'` for any other account that reads the system, `'admin'`), filtered by the registered screens like the universe's; the roles in attached universes come from `mesUnivers`. Many types: the bar scrolls as a universe's; a long name wraps in the bar and is cut with an ellipsis in the breadcrumb.
 
 | Address | Entry | Content | Who |
 |---|---|---|---|

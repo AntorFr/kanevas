@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-lieux-r';
 const A = { q: 80, r: 71 };
@@ -25,7 +26,7 @@ describe('E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joue
     const c = await connecte(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: h });
     await c.page.goto(url());
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
   const dialogueDe = async (page: Any, cle: string) => {

@@ -10,7 +10,7 @@
 // Breaks if a screen grows its own theme switch (or the sidebar takes it back).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, ajouterMembre, allerMembres, attendre, connecte, creerFiche, creerUnivers, launch, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, ajouterMembre, allerMembres, attendre, connecte, creerFiche, creerUnivers, launch, ouvrirMenuUnivers, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -60,15 +60,25 @@ async function controlesDeTheme(p: Any): Promise<number> {
   return n;
 }
 
+/** The account's menu where the screen has one: the block « Compte » of the universe menu (E-42) inside a universe, the sidebar's avatar menu outside. */
+async function ouvrirLeMenuDuCompte(p: Any, compte: RegExp): Promise<{ theme: (nom: string) => Any; deconnexion: Any }> {
+  if (new URL(p.url()).pathname.startsWith('/univers/') && (await p.locator('.bouton-univers').count())) {
+    const menu = await ouvrirMenuUnivers(p);
+    return { theme: (nom) => menu.getByRole('group', { name: 'Thème' }).getByRole('button', { name: nom, exact: true }), deconnexion: menu.getByRole('button', { name: 'Se déconnecter' }) };
+  }
+  await p.getByRole('button', { name: compte }).first().click();
+  const menu = p.getByRole('menu');
+  await menu.waitFor();
+  return { theme: (nom) => menu.getByRole('menuitemradio', { name: nom }), deconnexion: menu.getByRole('menuitem', { name: 'Se déconnecter' }) };
+}
+
 async function verifier(p: Any, url: string, compte: RegExp) {
   await p.goto(url);
   await attendre(p);
   assert.equal(await controlesDeTheme(p), 0, `${url} : un réglage de thème hors du menu de l’avatar`);
-  await p.getByRole('button', { name: compte }).first().click();
-  const menu = p.getByRole('menu');
-  await menu.waitFor();
-  for (const t of ['Clair', 'Sombre', 'Système']) await menu.getByRole('menuitemradio', { name: t }).waitFor();
-  await menu.getByRole('menuitem', { name: 'Se déconnecter' }).waitFor();
+  const menu = await ouvrirLeMenuDuCompte(p, compte);
+  for (const t of ['Clair', 'Sombre', 'Système']) await menu.theme(t).waitFor();
+  await menu.deconnexion.waitFor();
   await p.keyboard.press('Escape');
 }
 
@@ -81,9 +91,8 @@ for (const [nom, vue] of [['bureau', { width: 1280, height: 900 }], ['téléphon
         await attendre(antor);
         assert.equal(await controlesDeTheme(antor), 0, `${url} : un réglage de thème hors du menu de l’avatar`);
         const menu = antor.getByRole('button', { name: /^Menu$/ });
-        if (await menu.count()) await menu.click();
-        await antor.getByRole('button', { name: /antor/i }).first().click();
-        await antor.getByRole('menuitemradio', { name: 'Sombre' }).waitFor();
+        if ((await menu.count()) && new URL(antor.url()).pathname.startsWith('/univers/')) await menu.click();
+        await (await ouvrirLeMenuDuCompte(antor, /antor/i)).theme('Sombre').waitFor();
         await antor.keyboard.press('Escape');
       } else {
         await verifier(antor, url, /antor/i);
@@ -104,8 +113,7 @@ test('choisir Sombre depuis le menu de l’avatar d’un écran s’applique à 
   await antor.setViewportSize({ width: 1280, height: 900 });
   await antor.goto('/univers/1/parametres');
   await attendre(antor);
-  await antor.getByRole('button', { name: /antor/i }).first().click();
-  await antor.getByRole('menuitemradio', { name: 'Clair' }).click();
+  await (await ouvrirLeMenuDuCompte(antor, /antor/i)).theme('Clair').click();
   assert.equal(await antor.evaluate(() => document.documentElement.dataset.theme), 'light');
   await antor.goto('/univers/1/membres');
   await attendre(antor);

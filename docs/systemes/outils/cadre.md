@@ -35,7 +35,7 @@ Reglage           { libelle, aide?, niveau: 'systeme+univers' | 'univers',
 ```
 
 - `portee` says where a tool applies (AD-sans-systeme-1); a tool that does not apply to a universe is `introuvable` there.
-  - `'tous'`: valid for every game, hence in every universe, with or without a game system (`battlemap/*`, `essai/*`).
+  - `'tous'`: valid for every game, hence in every universe, with or without a game system (`battlemap/*`, `table/seance`, `essai/*`).
   - `'avec-systeme'`: needs a universe attached to a game system, whichever it is; never in a universe without one (every tool of the module `swn`).
   - `{ noms }`: needs a system of one of these names, compared after trimming and case-folding.
 
@@ -86,7 +86,7 @@ All routes are in the guarded session scope (`registerSessionRoutes`, AD-15) and
 
 | Route | Who | Gives |
 |---|---|---|
-| `GET /api/univers/:id/outils/entrees` | any member | the sidebar entries `[{ cle, libelle, icone, chemin }]`, only for tools enabled and visible to the actor; never a count of hidden ones |
+| `GET /api/univers/:id/outils/entrees` | any member | the universe menu's tool lines `[{ cle, libelle, icone, chemin, phrase, groupe }]` (`phrase` and `groupe` declared by the module, AD-menu-2), only for tools enabled and visible to the actor; never a count of hidden ones |
 | `GET /api/univers/:id/outils/:module/:outil/description` | an actor who can use the tool | label, type, description, settings and their shape, dependencies, usages, effective values; `introuvable` otherwise |
 | `GET /api/univers/:id/outils` | GM | E-20, universe tab: every applicable tool, even disabled, system and universe level side by side (`systeme: null` on each tool, on the common settings and in each catalogue summary when the universe has no game system), common settings, dependencies, `version_reglages`; `introuvable` for others |
 | `GET /api/systemes/:id/outils` | GM of an attached universe | E-20, system tab, with `responsable` (`{ id, nom, vousEtes }`); a non-responsible GM gets `ecriture: false` |

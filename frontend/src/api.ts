@@ -1,7 +1,17 @@
 import { useSyncExternalStore } from 'react';
 
+import { porteDeLApp } from './outils/table/seance/donnees/choix';
+
+/**
+ * In the app the page is served by the app itself: what it reads never depends on the network, and a table without one is the
+ * ordinary case. There the state of the network says nothing of this page, so it never declares the connection lost. Read
+ * once: the app writes its tag before the page runs.
+ */
+const dansLApp = porteDeLApp() !== null;
+const horsReseau = (): boolean => !dansLApp && typeof navigator !== 'undefined' && navigator.onLine === false;
+
 /** Network state: true once a request failed to reach the server, until one succeeds again. */
-let perdue = typeof navigator !== 'undefined' && navigator.onLine === false;
+let perdue = horsReseau();
 const abonnes = new Set<() => void>();
 
 /** Counts the losses declared so far: an answer to a request sent before the last loss proves nothing. */
@@ -22,7 +32,7 @@ async function sonder() {
 
 function definirPerdue(valeur: boolean) {
   // An in-flight response can arrive after `offline`; it cannot restore the connection.
-  valeur = valeur || (typeof navigator !== 'undefined' && navigator.onLine === false);
+  valeur = valeur || horsReseau();
   if (perdue === valeur) return;
   perdue = valeur;
   if (valeur) {
@@ -37,7 +47,7 @@ function definirPerdue(valeur: boolean) {
 
 if (typeof window !== 'undefined') {
   if (perdue) sonde = setInterval(() => void sonder(), 3000);
-  window.addEventListener('offline', () => definirPerdue(true));
+  if (!dansLApp) window.addEventListener('offline', () => definirPerdue(true));
   window.addEventListener('online', () => definirPerdue(false));
 }
 
@@ -65,10 +75,11 @@ export class ErreurApi extends Error {
 }
 
 /** JSON call to the backend. 401 means the session ended: go back through the sign-in. */
-export async function appeler<T>(methode: string, chemin: string, corps?: unknown, delaiMs?: number): Promise<T> {
+export async function appeler<T>(methode: string, chemin: string, corps?: unknown, delaiMs?: number, annuler?: AbortSignal): Promise<T> {
   let reponse: Response;
   const avant = pertes;
-  const signal = delaiMs === undefined ? undefined : AbortSignal.timeout(delaiMs);
+  const delai = delaiMs === undefined ? undefined : AbortSignal.timeout(delaiMs);
+  const signal = annuler && delai ? AbortSignal.any([annuler, delai]) : (annuler ?? delai);
   try {
     reponse = await fetch(chemin, {
       method: methode,
@@ -79,7 +90,8 @@ export async function appeler<T>(methode: string, chemin: string, corps?: unknow
     });
   } catch {
     // A deadline we set ourselves is not a lost connection.
-    if (signal?.aborted) throw new ErreurApi(0, 'Délai dépassé.');
+    if (annuler?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (delai?.aborted) throw new ErreurApi(0, 'Délai dépassé.');
     definirPerdue(true);
     throw new ErreurApi(0, 'Connexion perdue.');
   }
@@ -108,7 +120,13 @@ export async function appeler<T>(methode: string, chemin: string, corps?: unknow
   return json as T;
 }
 
-export const lire = <T,>(chemin: string) => appeler<T>('GET', chemin);
+export const lire = <T,>(chemin: string, signal?: AbortSignal) => appeler<T>('GET', chemin, undefined, undefined, signal);
+
+/** Closes the session, then goes where the server says (the login page). */
+export async function deconnecter(): Promise<void> {
+  const r = await appeler<{ loginUrl: string }>('POST', '/api/auth/logout');
+  window.location.assign(r.loginUrl);
+}
 
 /**
  * Uploads one file (multipart, field « fichier ») with a progress callback — `fetch` cannot report an

@@ -20,7 +20,7 @@ const { exigerUsage, listerCartesOutil, peutUsage, poserActivation, declarationO
   await import('../services/outils.js');
 
 const base = { portee: 'tous' as const, dependances: [], visibiliteParDefaut: { mj: true, joueur: true },
-  usages: [], reglages: {}, ecran: { libelle: 'X', icone: 'Map' }, description: 'd' };
+  usages: [], reglages: {}, ecran: { libelle: 'X', icone: 'Map', phrase: 'Une phrase', groupe: 'univers' as const }, description: 'd' };
 const aide = (cle: string, plus: Partial<DeclarationAide> = {}): DeclarationAide =>
   ({ ...base, cle, libelle: cle, type: 'aide', ...plus });
 const module = (outils: DeclarationAide[], plus: Partial<DeclarationModule> = {}): DeclarationModule =>
@@ -101,7 +101,7 @@ test('registre : vide tant que rien n\'est posé, puis union dans l\'ordre de pr
 
 test('registre : le module d\'essai n\'existe qu\'en test ou sous KANEVAS_STUB', () => {
   poserModules(TOUS_LES_MODULES);
-  assert.deepEqual(modulesActifs().map((m) => m.nom), ['essai', 'swn', 'battlemap']);
+  assert.deepEqual(modulesActifs().map((m) => m.nom), ['essai', 'swn', 'battlemap', 'table']);
   assert.throws(() => verifierRegistre([essai, essai]), /duplicate/i);
   const code = `const m = await import('./src/outils/registre.js'); const { TOUS_LES_MODULES } = await import('./src/outils/modules.js'); m.poserModules(TOUS_LES_MODULES); console.log(JSON.stringify(m.modulesActifs().map(x => x.nom)));`;
   const lancer = (env: Record<string, string>) => {
@@ -112,13 +112,13 @@ test('registre : le module d\'essai n\'existe qu\'en test ou sous KANEVAS_STUB',
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop()!);
   };
-  assert.deepEqual(lancer({ NODE_ENV: 'production' }), ['swn', 'battlemap']);
-  assert.deepEqual(lancer({ NODE_ENV: 'development' }), ['swn', 'battlemap']);
-  assert.deepEqual(lancer({ NODE_ENV: 'development', KANEVAS_STUB: '1' }), ['essai', 'swn', 'battlemap']);
-  assert.deepEqual(lancer({ NODE_ENV: 'test' }), ['essai', 'swn', 'battlemap']);
+  assert.deepEqual(lancer({ NODE_ENV: 'production' }), ['swn', 'battlemap', 'table']);
+  assert.deepEqual(lancer({ NODE_ENV: 'development' }), ['swn', 'battlemap', 'table']);
+  assert.deepEqual(lancer({ NODE_ENV: 'development', KANEVAS_STUB: '1' }), ['essai', 'swn', 'battlemap', 'table']);
+  assert.deepEqual(lancer({ NODE_ENV: 'test' }), ['essai', 'swn', 'battlemap', 'table']);
 });
 
-test('registre : en production, l\'onglet « Outils » offre swn et battlemap et rien d\'essai', () => {
+test('registre : en production, l\'onglet « Outils » offre swn, battlemap et table, et rien d\'essai', () => {
   const code = `
     const { buildApp } = await import('./src/app.js');
     const { assurerCompte } = await import('./src/services/comptes.js');
@@ -144,6 +144,7 @@ test('registre : en production, l\'onglet « Outils » offre swn et battlemap et
   const cles: string[] = corps.outils.map((o: { cle: string }) => o.cle);
   assert.ok(cles.some((c) => c.startsWith('swn/')), JSON.stringify(cles));
   assert.ok(cles.some((c) => c.startsWith('battlemap/')), JSON.stringify(cles));
+  assert.ok(cles.includes('swn/seance') && cles.includes('table/seance'), JSON.stringify(cles));
   assert.deepEqual(cles.filter((c) => c.startsWith('essai/')), []);
 });
 
@@ -203,6 +204,40 @@ test('contrat générateur : l\'usage « concevoir » est offert au MJ seul', ()
 test('contrat aide : a son point d\'entrée (écran) et se retrouve par sa seule déclaration', () => {
   const b = cle('essai/b') as DeclarationAide;
   assert.equal(b.type, 'aide');
-  assert.deepEqual(b.ecran, { libelle: 'Essai B', icone: 'BookOpen' });
+  assert.deepEqual(b.ecran, { libelle: 'Essai B', icone: 'BookOpen', phrase: "Le module d'essai B", groupe: 'systeme' });
   assert.throws(() => cle('essai/inconnu'), { code: 'introuvable' });
+});
+
+const avecEcran = (plus: object) => module([aide('m/a', { ecran: { ...base.ecran, ...plus } as any })]);
+test('ecran : phrase de 1 à 80 caractères, groupe parmi univers, systeme, fonction (AD-menu-2)', () => {
+  verifierDeclaration(avecEcran({ phrase: 'x' }));
+  verifierDeclaration(avecEcran({ phrase: 'x'.repeat(80) }));
+  for (const groupe of ['univers', 'systeme', 'fonction']) verifierDeclaration(avecEcran({ groupe }));
+  refus(avecEcran({ phrase: 'x'.repeat(81) }));
+  refus(avecEcran({ phrase: '' }));
+  refus(avecEcran({ phrase: 42 }));
+  refus(avecEcran({ groupe: 'autre' }));
+  refus(avecEcran({ groupe: 'Univers' }));
+  refus(avecEcran({ groupe: undefined }));
+  refus(avecEcran({ phrase: undefined }));
+});
+test('les outils existants portent les phrase et groupe d\'AD-menu-2', async () => {
+  const attendu: Record<string, [string, string]> = {
+    'swn/galaxie': ['univers', 'Galaxie'], 'swn/vaisseaux': ['univers', 'Concepteur de vaisseaux'],
+    'battlemap/cartes': ['univers', 'Cartes'], 'battlemap/assets': ['fonction', "Bibliothèque d'images"],
+    'battlemap/generation': ['fonction', 'Génération'], 'essai/a': ['univers', 'Essai A'],
+    'essai/b': ['systeme', 'Essai B'], 'essai/g': ['systeme', 'Essai G'],
+    'swn/seance': ['systeme', 'Règles de séance'], 'table/seance': ['univers', 'Séances'],
+  };
+  const { battlemap } = await import('./battlemap/index.js');
+  const { swn } = await import('./swn/index.js');
+  const { table } = await import('./table/index.js');
+  const tous = [essai, swn, battlemap, table].flatMap((m) => m.outils);
+  for (const [k, [groupe, libelle]] of Object.entries(attendu)) {
+    const o = tous.find((x) => x.cle === k);
+    assert.ok(o, k);
+    assert.equal(o.ecran.groupe, groupe, k);
+    assert.equal(o.ecran.libelle, libelle, k);
+    assert.ok(o.ecran.phrase.length >= 1 && o.ecran.phrase.length <= 80, k);
+  }
 });

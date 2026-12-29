@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, rx, rxExact, startServer, type Server } from './harnais.test.js';
+import { allerMenu, type Any, attendre, connecte, launch, rx, rxExact, startServer, type Server } from './harnais.test.js';
 
 const opts = { timeout: 180000 };
 const CAP = join(tmpdir(), 'captures-outils-sans-systeme');
@@ -105,7 +105,7 @@ describe('outils sans système, de bout en bout', { timeout: 900000 }, () => {
     await antor.setViewportSize({ width: 1280, height: 800 });
 
     await aller(`/univers/${brume}`);
-    await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Cartes') }).click();
+    await allerMenu(antor, 'Cartes');
     await antor.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
     await antor.getByRole('button', { name: rxExact('Nouvelle carte') }).first().click();
     await antor.getByRole('menuitem', { name: rxExact('Carte composée') }).click();
@@ -115,7 +115,7 @@ describe('outils sans système, de bout en bout', { timeout: 900000 }, () => {
     await d.getByRole('button', { name: rxExact('Créer') }).click();
     assert.equal((await creee).status(), 201);
     await aller(`/univers/${brume}`);
-    await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Cartes') }).click();
+    await allerMenu(antor, 'Cartes');
     await antor.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
     await antor.getByText('Pont de Brume').first().waitFor();
   });
