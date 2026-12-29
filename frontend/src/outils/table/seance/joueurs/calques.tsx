@@ -73,9 +73,10 @@ export const Releves = ({ poses, annuaire, sousAlerte }: { poses: readonly Calqu
   </div>
 );
 
-/** The alert: a tint, two slow beams, one word. Nothing ever blinks, whatever is asked: it is a screen children watch. */
+/** The alert: the whole picture turns red, two slow beams, one word. Nothing ever blinks, whatever is asked: it is a screen children watch. */
 export const Alerte = ({ faisceaux }: { faisceaux: boolean }) => (
   <>
+    <div className="tsj-alerte-rouge" />
     <div className="tsj-alerte-teinte" />
     {faisceaux && <><div className="tsj-faisceau" /><div className="tsj-faisceau" /></>}
     <div className="tsj-alerte-haut" />

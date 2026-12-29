@@ -69,12 +69,25 @@ export interface ModuleSeance<E = unknown, C = unknown> {
   vues?(etat: E): Record<string, VueParticipant>;
   vue(etat: E, l: Lecture<C>): unknown;
   schemaVue?: z.ZodType;
+  images?(etat: E, l: Lecture<C>): Record<string, readonly ImageVue[]>;
   vuePour?(etat: E, l: Lecture<C>, tenus: readonly string[]): unknown;
   publie?: Record<string, DonneePubliee<E, C>>;
   dire(dit: Dit, noms: Noms): string;
   propositions?(l: Lecture<C>, espace: string): Proposition[];
   durables?: Record<string, DefDurable>;
 }
+
+/**
+ * A picture the players' drawing of an episode may use (§ 8.2 `images`), NAMED by the module and opened by the core: a module
+ * never holds an address nor a file. Under each name of `ModuleSeance.images`, the first of the list that leads to a picture is
+ * kept; the drawing receives its token under the same name, and nothing when none does. A name goes to the players: no key of a
+ * participant in it.
+ *
+ * - `participant`: the portrait of someone of the session, never while an episode hides them or shows them as a shape;
+ * - `fiche`: the picture of a lore sheet; `fichier`: a file of the media library;
+ * - `scene`: the picture the setting of that scene shows (`null`: the scene the episode was opened in), a surprise only once shown.
+ */
+export type ImageVue = { participant: string } | { fiche: string } | { fichier: string } | { scene: string | null };
 
 /**
  * One durable action an entity module declares (§ 4.4 « Tout module d'entité peut en déclarer », § 3.1 `$defs.durable`): the

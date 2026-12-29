@@ -47,6 +47,13 @@ test('chaque genre de vue a son dessin : rien, une image, un portrait, un titre,
   assert.equal(texte(attente), '');
   assert.equal(rendre(vueAvec({ genre: 'carte', carte: 'plan-du-relais' })), attente);
 
+  // The waiting screen, once the preparation names the universe: over the sky, or over the picture the GM chose.
+  const nommee = rendre(vueAvec({ genre: 'rien', attente: { titre: 'Les Marches', sous_titre: 'La nuit des balises', media: null } }));
+  assert.equal(texte(nommee), 'Les Marches La nuit des balises');
+  assert.match(nommee, /class="tsj-ciel"/);
+  const choisie = rendre(vueAvec({ genre: 'rien', attente: { titre: null, sous_titre: null, media: 'j9' } }));
+  assert.match(choisie, /<div class="tsj-attente"><img src="\/m\/j9" alt=""\/><\/div>/);
+
   const image = rendre(vueAvec({ genre: 'image', media: 'j1', titre: 'Le quai 9' }));
   assert.equal(image.match(/src="\/m\/j1"/g)?.length, 2);
   assert.match(image, /class="tsj-nette" src="\/m\/j1" alt="Le quai 9"/);
@@ -118,6 +125,18 @@ test('l’ordre d’un combat : qui joue en grand, les suivants à la file, une 
   assert.ok(texte(cache).startsWith('À suivre Round 2'));
   assert.ok(!cache.includes('tsj-tete') && !cache.includes('tsj-reprise'));
   assert.match(renderToStaticMarkup(h(ordre.OrdreJoueurs, { tetes: [{ cle: 'x', nom: 'Le Colibri', image: null, aNous: true, hors: true }, tetes[0]!], tour: 1, round: 1, forme: 'vaisseaux', calme: true })), /tsj-ordre-large.*tsj-hors.*<b>Colibri<\/b>/);
+});
+
+test('la file d’un combat spatial : une escadrille numérotée se lit à ses numéros, deux escadrilles gardent leurs noms', () => {
+  assert.deepEqual(ordre.nomsDeFile(['Chasseur 1', 'Le Colibri', 'Chasseur 2', null], 'vaisseaux'), ['1', 'Colibri', '2', '']);
+  assert.deepEqual(ordre.nomsDeFile(['Chasseur 1', 'Drone 1', 'Chasseur 2'], 'vaisseaux'), ['Chasseur 1', 'Drone 1', 'Chasseur 2']);
+  assert.deepEqual(ordre.nomsDeFile(['Relais 9', 'La Mante'], 'vaisseaux'), ['Relais 9', 'Mante']);
+  assert.deepEqual(ordre.nomsDeFile(['Ilse Varn', 'Garde 2'], 'personnes'), ['Ilse', 'Garde']);
+});
+
+test('une alerte se pose sur un portrait : toute l’image rougit, et le mot se lit', () => {
+  const html = rendre(vueAvec({ genre: 'portrait', media: 'j2' }, { a: { genre: 'alerte', teinte: 'rouge' } }));
+  assert.match(html, /tsj-portrait.*tsj-alerte-rouge.*tsj-alerte-teinte.*Alerte/);
 });
 
 test('un écran animé est dans un cadre isolé : des scripts, jamais la même origine, sa page d’entrée dite par le MJ ou par défaut', () => {

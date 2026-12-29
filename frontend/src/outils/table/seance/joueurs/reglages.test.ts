@@ -56,9 +56,8 @@ test('la file des suivants tient toujours : les noms partent d’abord, les cart
   assert.deepEqual(mesurerFile([tete('Ilse'), tete('', false), tete('Dorian')], 'personnes', false), { hauteur: 12, serree: false });
   for (const forme of ['personnes', 'vaisseaux'] as const) for (let n = 1; n <= 24; n++) {
     const m = mesurerFile(Array.from({ length: n }, () => tete('Un nom bien long')), forme, false);
-    const rapport = forme === 'vaisseaux' ? 1.6 : 1;
-    const largeur = m.serree ? n * (m.hauteur * rapport + 1.1) + 1.5 : n * (Math.max(12 * rapport, 18) + 1.9);
-    assert.ok(largeur <= (forme === 'vaisseaux' ? 82 : 113) + 0.01, `${forme} ${n} : ${largeur}`);
+    const largeur = m.serree ? n * (m.hauteur + 1.1) + 1.5 : n * (18 + 1.9);
+    assert.ok(largeur <= 113 + 0.01, `${forme} ${n} : ${largeur}`);
   }
 });
 

@@ -36,8 +36,17 @@ export const tetesDe = (liste: readonly { qui: string; a_nous?: boolean; a_terre
     return { cle: qui, nom: connu.nom, image: connu.media === null ? null : adresseMedia(connu.media), aNous: a_nous === true, ...(a_terre ? { hors: true } : {}) };
   });
 
-/** The name under a card: its first word, a ship keeps its own whole. */
-const nomCourt = (nom: string, forme: FormeOrdre): string => (forme === 'vaisseaux' ? nom.replace(/^(La |Le |Les |L[’'])/, '') : nom.split(' ')[0]!);
+const NUMERO = /^(.*\S)\s+(\d+)$/;
+/**
+ * The names under the cards: the first word of a person; a ship keeps its own, without its article. The ships of ONE numbered flight
+ * have their number alone; with two flights, a number would not say which.
+ */
+export function nomsDeFile(noms: readonly (string | null)[], forme: FormeOrdre): string[] {
+  if (forme !== 'vaisseaux') return noms.map((n) => n?.split(' ')[0] ?? '');
+  const vols = noms.flatMap((n) => NUMERO.exec(n ?? '')?.[1] ?? []);
+  const seul = vols.length > 1 && new Set(vols).size === 1;
+  return noms.map((n) => (seul && NUMERO.exec(n ?? '')?.[2]) || (n ?? '').replace(/^(La |Le |Les |L[’'])/, ''));
+}
 
 interface Place { boite: DOMRect; grande: boolean }
 type Avant = Map<string, Place> | null;
@@ -110,7 +119,9 @@ export class OrdreJoueurs extends Component<PropsOrdre> {
     // Someone hidden plays: the row starts from the first of the round, and says nothing of where it stands.
     const depart = joue ? tour! : 0;
     const suivent = tetes.map((_, i) => (depart + i) % tetes.length).slice(joue ? 1 : 0);
-    const noms = suivent.map((i) => (tetes[i]!.nom === null ? '' : nomCourt(tetes[i]!.nom!, forme)));
+    // Of the whole order: who plays may be one of the flight.
+    const courts = nomsDeFile(tetes.map((t) => t.nom), forme);
+    const noms = suivent.map((i) => courts[i]!);
     const { hauteur, serree } = mesurerFile(suivent.map((i, n) => ({ aNous: tetes[i]!.aNous, nom: noms[n]! })), forme, !joue);
     const corps = Math.max(PLANCHER_CQH, Math.min(13, 170 / (joue?.nom?.length ?? 1)));
     return (

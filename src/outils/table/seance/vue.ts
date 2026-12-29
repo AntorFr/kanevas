@@ -1,5 +1,5 @@
-import type { ModuleSeance } from './contrat.js';
-import { artefactDe, coteJoueurs, de, elementDe, etatTenu, fauteDeSchema, jetonMedia, nomPublic, rendreOutil, type PreparationFil } from './effets.js';
+import type { ImageVue, ModuleSeance } from './contrat.js';
+import { artefactDe, coteJoueurs, de, elementDe, elementsDe, etatTenu, fauteDeSchema, jetonMedia, miseEnPlaceDe, nomPublic, rendreOutil, type PreparationFil } from './effets.js';
 import { lecture } from './appliquer.js';
 import { MODULE_FIL, type VueParticipant } from './entree.js';
 import { empreinte } from './empreinte.js';
@@ -165,8 +165,28 @@ export function construireVue(e: EntreesVue): VueConstruite {
   };
   const portrait = (participant: string): string | null => media(p.portrait?.(participant, l));
 
+  /**
+   * The picture the setting of a scene shows. Never another one: a picture the GM did not mean to show alone is not chosen here,
+   * and a surprise stays one until it was shown.
+   */
+  const imageDeScene = (cle: string | null): string | null => {
+    const scene = p.scenes.find((s) => s.cle === cle);
+    for (const e of (scene && miseEnPlaceDe(p, scene)?.donnees.effets) ?? []) {
+      if (e.effet !== 'montrer' || !('vue' in e) || e.vue.genre !== 'image') continue;
+      const { image } = e.vue;
+      const surprise = elementsDe(p, 'image').some((x) => x.donnees.fichier === image && x.donnees.surprise);
+      return surprise && de(fil.ecran.vus, image) === undefined ? null : media(image);
+    }
+    return null;
+  };
+  const ouvrirImage = (i: ImageVue, sceneDeLEpisode: string | null): string | null => {
+    if ('participant' in i) return ['cache', 'silhouette'].includes(vues.get(i.participant) ?? '') ? null : portrait(i.participant);
+    if ('fiche' in i) return media(de(p.fiches, i.fiche)?.portrait);
+    return 'fichier' in i ? media(i.fichier) : imageDeScene(i.scene ?? sceneDeLEpisode);
+  };
+
   /** What an episode shows, made by its module: pure JSON, or nothing when it cannot leave. */
-  const episode = (cle: string, ou: string): { genre: 'episode'; module: string; donnees: unknown } | null => {
+  const episode = (cle: string, ou: string): Extract<VueRendue, { genre: 'episode' }> | null => {
     const listee = de(fil.episodes, cle);
     const module = listee && regles.modules.get(listee.module);
     const lm = module && lecture(etats, regles, module.cle);
@@ -185,8 +205,15 @@ export function construireVue(e: EntreesVue): VueConstruite {
         return null;
       }
       const donnees = JSON.parse(JSON.stringify(lu.data ?? null)) as unknown;
-      const vu = secret(donnees);
-      if (vu === null) return { genre: 'episode', module: module.cle, donnees };
+      const demandees = module.images?.(etat, lm) ?? {};
+      const vu = secret([donnees, Object.keys(demandees)]);
+      if (vu === null) {
+        const images = Object.fromEntries(Object.entries(demandees).flatMap(([nom, liste]) => {
+          for (const i of liste) { const m = ouvrirImage(i, listee!.scene); if (m !== null) return [[nom, m]]; }
+          return [];
+        }));
+        return { genre: 'episode', module: module.cle, donnees, ...(Object.keys(images).length > 0 ? { images } : {}) };
+      }
       fautes.push(`${ou}: ${module.cle} would show ${vu}`);
     } catch (x) { fautes.push(`${ou}: ${module.cle}: ${x instanceof Error ? x.message : String(x)}`); }
     return null;
@@ -249,16 +276,32 @@ export function construireVue(e: EntreesVue): VueConstruite {
     }
   };
 
-  const vue = rendreVue(fil.ecran.vue);
-  // A portrait and a display are alone (§ 8.2), even when their picture is missing: nothing may show around them.
-  if (fil.ecran.vue.genre === 'portrait' || fil.ecran.vue.genre === 'artefact') return { vue: vide(vue), medias, raisons: {}, fautes };
+  let vue = rendreVue(fil.ecran.vue);
+  // A display is alone (§ 8.2). So is a portrait, even when its picture is missing: nothing may show around it, but the alert, which
+  // is laid over everyone and names nobody.
+  if (fil.ecran.vue.genre === 'artefact') return { vue: vide(vue), medias, raisons: {}, fautes };
+  const seul = fil.ecran.vue.genre === 'portrait';
 
   const calques: Record<string, CalqueRendu> = {};
   for (const [cle, c] of Object.entries(fil.ecran.calques)) {
+    if (seul && c.genre !== 'alerte') continue;
     const vu = secret(cle);
     const rendu = vu === null ? rendreCalque(cle, c) : null;
     if (vu !== null) fautes.push(`calques: a layer is named after ${vu}`);
     if (rendu) calques[cle] = rendu;
+  }
+  // The waiting screen: the picture the GM chose, the name of the universe, the title of the session. The words step aside for what is
+  // laid over them, but the alert; the picture stays.
+  if (fil.ecran.vue.genre === 'rien' && p.attente) {
+    const libre = Object.values(calques).every((c) => c.genre === 'alerte');
+    const dit = (t: string | null): string | null => {
+      const vu = t === null ? null : secret(t);
+      if (vu !== null) fautes.push(`vue: the waiting screen would show ${vu}`);
+      return vu === null && libre ? t : null;
+    };
+    const [univers, seance] = [dit(p.attente.univers), dit(p.attente.seance)];
+    const image = media(elementsDe(p, 'image').find((e) => e.donnees.attente === true && !e.donnees.surprise)?.donnees.fichier);
+    if (univers !== null || seance !== null || image !== null) vue = { genre: 'rien', attente: { titre: univers ?? seance, sous_titre: univers === null ? null : seance, media: image } };
   }
   // The register holds those the view names, and no one else: a list of everyone would tell who is still to come. Someone on
   // the side of the players has their name; an opponent has theirs as soon as the GM made them visible, never as a silhouette.

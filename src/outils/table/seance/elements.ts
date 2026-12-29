@@ -148,8 +148,11 @@ export const schemaCompteur = z.strictObject({
 /** `issue`: a way out of the scene; what follows is not always the next scene (§ 7.3). */
 export const schemaIssue = z.strictObject({ titre, texte, vers_scene: z.string().min(1).max(64) });
 
-/** `image`: a file of the scene; `surprise` is a mark of the image IN THIS SCENE (§ 7.3). */
-export const schemaImage = z.strictObject({ fichier: cle, titre, surprise: z.boolean() });
+/**
+ * `image`: a file of the scene; `surprise` is a mark of the image IN THIS SCENE (§ 7.3). `attente`: the picture of the waiting screen
+ * of the whole session, whatever the scene; the first one marked is taken, never a surprise.
+ */
+export const schemaImage = z.strictObject({ fichier: cle, titre, surprise: z.boolean(), attente: z.boolean().optional() });
 
 /** `son`: what stays at hand during the scene (§ 7.3). */
 export const schemaSon = z.strictObject({ son: cle, favori: z.boolean() });

@@ -202,6 +202,7 @@ export type Manque = z.infer<typeof schemaManque>;
  * - `portraits`: whose picture is which file: under the key of a participant, or of a lore sheet, the key of a line of
  *   `fichiers`. The two never meet: the key of a participant has a dot, the key of a sheet has none. Whoever has no picture is
  *   not in it. Optional, so that a package already on a device still reads; the server always writes it.
+ * - `univers`: its name, which the waiting screen of the players bears. Optional, for the same reason as `portraits`.
  * - Under a lease the app writes the journal and the states, nothing else: all the rest is read only (§ 1.2).
  */
 export const schemaPaquet = z.strictObject({
@@ -209,6 +210,7 @@ export const schemaPaquet = z.strictObject({
   version_kanevas: z.string().min(1).max(32),
   empreinte: schemaEmpreinte,
   seance: schemaEnteteSeance,
+  univers: z.strictObject({ nom: z.string().min(1).max(200) }).optional(),
   scenarios: z.array(schemaScenarioSeance),
   scenes: z.array(schemaScenePaquet),
   elements: z.array(schemaElementPaquet),

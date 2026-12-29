@@ -64,6 +64,8 @@ test('le paquet porte tout ce qu’il faut pour jouer, et passe son schéma', as
   assert.deepEqual([p.version_format, p.seance.cle, p.seance.statut, p.scenes.map((s) => s.cle), p.elements.map((e) => e.cle)], [1, 'soir', 'preparee', ['quai', 'pause'], ['alerte', 'renfort']]);
   assert.deepEqual(p.participants.map((x) => Object.keys(x).sort()), [['cle', 'genre', 'nom', 'pid']], 'ni source ni compte');
   assert.deepEqual(p.portraits, { [m.lieu.cle]: String(lieu.id) }, 'la fiche citée, et personne sans portrait');
+  assert.deepEqual(p.univers, m.db.prepare('SELECT nom FROM univers WHERE id = ?').get(m.u), 'l’écran d’attente le dit');
+  assert.ok(schemaPaquet.safeParse({ ...p, univers: undefined }).success, 'un paquet d’avant se lit encore');
   assert.deepEqual(p.reserve.map((r) => r.source), ['noor-castellan']);
   assert.deepEqual(p.contributions, { 'jeu/regles': { jets: ['adresse'] } });
   assert.deepEqual(p.modules[0], { cle: 'table/socle', regles: 1, forme: 1 });

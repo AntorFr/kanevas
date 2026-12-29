@@ -256,3 +256,11 @@ test('le lot de l’import compte les éléments, dès que l’outil de la séan
   cloreLot(m.db, jeton, sans);
   assert.equal(erreur(() => poserEnLot([compteur('c')], sans)).detail, 'lot_clos');
 });
+
+test('l’élément d’un outil ne cite que ses images, à toute profondeur, pour qu’elles partent dans le paquet', () => {
+  const donnees = { titre: 'Une traversée', image: 'la-carte', etapes: [{ cle: 'a', image: 'le-chenal' }, { cle: 'b', scene: 'quai' }], son: 'cloche' };
+  const cites = E.citations('jeu/traversee', donnees);
+  assert.deepEqual(cites.map((c) => [c.nature, c.cle]), [['fichier', 'la-carte'], ['fichier', 'le-chenal']]);
+  cites[1]!.remplacer('autre');
+  assert.equal(donnees.etapes[0]!.image, 'autre');
+});

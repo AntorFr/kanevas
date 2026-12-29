@@ -186,16 +186,23 @@ test('un nom à trait d\'union ou à parenthèses se reconnaît aussi', () => {
   assert.deepEqual(vue(p, prep).calques, {});
 });
 
-test('un portrait est seul, même quand son image manque', () => {
+test('sur un portrait, l\'alerte seule reste, même quand son image manque', () => {
   const p = duel(partieFil());
   p.jouer(fil('lancer', { scene: 'quai', mise_en_place: 'tout' }));
-  calque(p, 'alerte', { genre: 'alerte', teinte: 'rouge' });
+  const alerte = { genre: 'alerte', teinte: 'rouge' };
+  calque(p, 'mefiance', { genre: 'compteur', sur: 'mefiance' });
+  calque(p, 'alerte', alerte);
   montrer(p, { genre: 'portrait', fiche: 'osric-tallow' });
-  assert.deepEqual(vue(p), { v: 1, vue: { genre: 'portrait', media: jeton(p, 'portrait-osric-tallow') }, calques: {}, annuaire: {}, efface: [], calme: false });
+  assert.deepEqual(vue(p), { v: 1, vue: { genre: 'portrait', media: jeton(p, 'portrait-osric-tallow') }, calques: { alerte }, annuaire: {}, efface: [], calme: false });
   montrer(p, { genre: 'portrait', fiche: 'sans-image' });
-  assert.deepEqual([vue(p).vue, vue(p).calques], [{ genre: 'rien' }, {}]);
+  assert.deepEqual([vue(p).vue, vue(p).calques], [{ genre: 'rien' }, { alerte }]);
   montrer(p, { genre: 'portrait', participant: VIGILES });
   assert.ok(!octets(p).includes('Vigiles') && !octets(p).includes(VIGILES));
+  // Rung while the portrait is there, or ended there: the same.
+  calque(p, 'alerte', null);
+  assert.deepEqual(vue(p).calques, {});
+  calque(p, 'alerte', alerte);
+  assert.deepEqual(vue(p).calques, { alerte });
 });
 
 test('un affichage reçoit ses branchements, jamais ce qui est réservé au MJ', () => {
@@ -252,4 +259,66 @@ test('annuler « montrer » rend l\'écran d\'avant, sur les octets de la vue', 
     p.annuler(id);
     assert.equal(octets(p), avant, v.genre);
   }
+});
+
+test('l\'écran d\'attente dit l\'univers et la séance, sur l\'image choisie ; ses mots s\'effacent sous ce qu\'on pose, jamais sous l\'alerte', () => {
+  const nommee: PreparationFil = { ...P, attente: { univers: 'Les Marches', seance: 'La nuit des balises' } };
+  const p = partieFil();
+  assert.deepEqual(vue(p, nommee).vue, { genre: 'rien', attente: { titre: 'Les Marches', sous_titre: 'La nuit des balises', media: null } });
+  assert.deepEqual(vue(p, { ...nommee, attente: { univers: null, seance: 'La nuit des balises' } }).vue, { genre: 'rien', attente: { titre: 'La nuit des balises', sous_titre: null, media: null } });
+  // Before the opening, nothing is known of who hides: no word.
+  assert.deepEqual(vueTable({ etats: {}, regles: reglesFil(nommee), preparation: nommee }).vue, { genre: 'rien' });
+
+  const image = ELEMENTS_SOCLE_EXEMPLE.find((e) => e.genre === 'image' && e.donnees.surprise === false)!;
+  const illustree = { ...nommee, elements: ELEMENTS_SOCLE_EXEMPLE.map((e) => (e === image ? { ...e, donnees: { ...e.donnees, attente: true } } : e)) };
+  const media = jeton(p, image.donnees.fichier as string);
+  const mots = { titre: 'Les Marches', sous_titre: 'La nuit des balises', media };
+  assert.deepEqual(vue(p, illustree).vue, { genre: 'rien', attente: mots });
+  assert.equal(construireVue(entrees(p, illustree)).medias[media], image.donnees.fichier);
+  const surprise = { ...illustree, elements: illustree.elements.map((e) => (e.cle === image.cle ? { ...e, donnees: { ...e.donnees, surprise: true } } : e)) };
+  assert.deepEqual(vue(p, surprise).vue, { genre: 'rien', attente: { ...mots, media: null } });
+  calque(p, 'alerte', { genre: 'alerte', teinte: 'rouge' });
+  assert.deepEqual(vue(p, illustree).vue, { genre: 'rien', attente: mots });
+  calque(p, 'mefiance', { genre: 'compteur', sur: 'mefiance' });
+  assert.deepEqual(vue(p, illustree).vue, { genre: 'rien', attente: { titre: null, sous_titre: null, media } });
+});
+
+test('le titre de la séance qui nomme quelqu\'un de caché ne se montre pas, et le MJ le sait', () => {
+  const p = duel(partieFil());
+  voir(p, VIGILES, 'cache');
+  const v = construireVue(entrees(p, { ...P, attente: { univers: 'Les Marches', seance: 'Le retour des Vigiles' } }));
+  assert.deepEqual(v.vue.vue, { genre: 'rien', attente: { titre: 'Les Marches', sous_titre: null, media: null } });
+  assert.match(v.fautes.join(' '), /the waiting screen would show/);
+});
+
+test('les images d\'un épisode : la première qui mène à un fichier, un jeton chacune ; ni caché, ni silhouette, ni surprise', () => {
+  const surprise = ELEMENTS_SOCLE_EXEMPLE.find((e) => e.genre === 'image' && e.donnees.surprise === true)?.donnees.fichier as string;
+  assert.ok(surprise, 'the example has a surprise picture');
+  const mise = ELEMENTS_SOCLE_EXEMPLE.find((e) => e.genre === 'action' && e.donnees.mise_en_place === true && JSON.stringify(e.donnees.effets).includes('"genre":"image"'))!;
+  const scene = P.scenes.find((s) => s.section === mise.section)!;
+  const montree = (mise.donnees.effets as { vue?: { genre: string; image: string } }[]).find((e) => e.vue?.genre === 'image')!.vue!.image;
+  const images = () => ({
+    absente: [{ fichier: 'nulle-part' }, { fiche: 'osric-tallow' }], rien: [{ fichier: 'nulle-part' }], cache: [{ participant: VIGILES }], vu: [{ participant: DORIAN }],
+    fond: [{ scene: scene.cle }], ici: [{ scene: null }],
+  });
+  const portrait = () => 'portrait-osric-tallow';
+  const prep = { ...P, portrait, outils: [outilEssai({ duel: { images } })] };
+  const p = duel(partieFil(prep));
+  const montrees = (pr: PreparationFil = prep) => { const v = vue(p, pr).vue; return v.genre === 'episode' ? v.images : null; };
+  voir(p, DORIAN, 'portrait');
+  montrer(p, { genre: 'episode', episode: EMBUSCADE });
+  const osric = jeton(p, 'portrait-osric-tallow');
+  const fond = jeton(p, montree);
+  assert.deepEqual(montrees(), { absente: osric, vu: osric, fond });
+  // The setting shows a surprise: it stays one until the GM showed it.
+  const enSurprise = { ...prep, elements: prep.elements.map((e) => (e === mise ? { ...e, donnees: { ...e.donnees, effets: [{ effet: 'montrer', vue: { genre: 'image', image: surprise } }] } } : e)) };
+  assert.equal(montrees(enSurprise)?.fond, undefined);
+  montrer(p, { genre: 'image', image: surprise });
+  montrer(p, { genre: 'episode', episode: EMBUSCADE });
+  assert.equal(montrees(enSurprise)?.fond, jeton(p, surprise));
+  // The name of a picture is public: one that tells a secret takes the whole piece away.
+  const bavarde = { ...P, outils: [outilEssai({ duel: { images: () => ({ [VIGILES]: [] }) } })] };
+  const q = duel(partieFil(bavarde));
+  montrer(q, { genre: 'episode', episode: EMBUSCADE });
+  assert.deepEqual(vue(q, bavarde).vue, { genre: 'rien' });
 });

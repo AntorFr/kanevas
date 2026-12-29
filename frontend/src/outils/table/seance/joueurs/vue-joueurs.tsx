@@ -8,7 +8,7 @@ import type { CalqueRendu, GenreCalque, VueRendue, VueTable } from '../../../../
 import { ecransDuModule, type EcransModule, type PropsVueJoueurs } from '../modules';
 import { CadreArtefact, ENTREE_PAR_DEFAUT } from './artefact';
 import { Alerte, Annonces, CompteurSeul, Jauges, Releves, Suivis, enBriques, type CalquePose } from './calques';
-import { Ciel } from './ciel';
+import { Attente, Ciel } from './ciel';
 import { corpsDuTexte } from './mesures';
 import { Passage } from './passage';
 
@@ -55,7 +55,8 @@ function cleDeVue(v: VueRendue): string {
     case 'artefact': return `artefact:${v.artefact}`;
     case 'outil': return `outil:${v.module}`;
     // The view of a map is drawn by nobody yet: it waits, like nothing.
-    case 'rien': case 'carte': return 'attente';
+    case 'rien': return `attente${v.attente?.media ? `:${v.attente.media}` : ''}`;
+    case 'carte': return 'attente';
   }
 }
 const clesDe = (poses: readonly { cle: string }[]): string | null => (poses.length === 0 ? null : poses.map((p) => p.cle).join('\n'));
@@ -78,11 +79,11 @@ export function VueJoueurs({ vue, adresseMedia, adresseArtefact, entree, ecrans 
   const { annuaire, calme } = vue;
   const surUnOrdre = poses.episodes.length > 0;
 
-  const module = (cle: string, donnees: unknown, place: PropsVueJoueurs['place']): ReactNode => {
+  const module = (cle: string, donnees: unknown, place: PropsVueJoueurs['place'], images?: PropsVueJoueurs['images']): ReactNode => {
     const charger = ecrans(cle)?.vueJoueurs;
     if (!charger || donnees === null) return null;
     const Dessin = dessinDe(charger);
-    return <SansCasse donnees={donnees}><Suspense fallback={null}><Dessin place={place} donnees={donnees} annuaire={annuaire} calme={calme} adresseMedia={adresseMedia} /></Suspense></SansCasse>;
+    return <SansCasse donnees={donnees}><Suspense fallback={null}><Dessin place={place} donnees={donnees} annuaire={annuaire} images={images} calme={calme} adresseMedia={adresseMedia} /></Suspense></SansCasse>;
   };
   const fond = (v: VueRendue): ReactNode => {
     switch (v.genre) {
@@ -90,10 +91,11 @@ export function VueJoueurs({ vue, adresseMedia, adresseArtefact, entree, ecrans 
       case 'portrait': return <div className="tsj-portrait"><img className="tsj-floue" src={adresseMedia(v.media)} alt="" /><img className="tsj-nette" src={adresseMedia(v.media)} alt="" /></div>;
       case 'titre': return <><Ciel /><div className="tsj-centre" style={{ '--tsj-corps': `${corpsDuTexte(v.texte, [[48, 13], [90, 9.6]], 7)}cqh` } as CSSProperties}><b>{v.texte}</b>{v.sous_titre !== null && <span>{v.sous_titre}</span>}</div></>;
       case 'compteur': return <><Ciel /><CompteurSeul compteur={v} annuaire={annuaire} adresseMedia={adresseMedia} /></>;
-      case 'episode': return <><Ciel />{module(v.module, v.donnees, 'vue')}</>;
+      case 'episode': return <><Ciel />{module(v.module, v.donnees, 'vue', v.images)}</>;
       case 'artefact': return <CadreArtefact nom="Écran animé" adresse={adresseArtefact(v.artefact, entree?.(v.artefact) ?? ENTREE_PAR_DEFAUT)} pour="table" reglages={v.reglages} etat={v.etat} />;
       case 'outil': return <><Ciel />{module(v.module, v.donnees, 'vue')}</>;
-      case 'rien': case 'carte': return <Ciel />;
+      case 'rien': return v.attente ? <Attente {...v.attente} adresseMedia={adresseMedia} /> : <Ciel />;
+      case 'carte': return <Ciel />;
     }
   };
 
@@ -105,7 +107,7 @@ export function VueJoueurs({ vue, adresseMedia, adresseArtefact, entree, ecrans 
       <Passage {...plan} nom="tsj-alertes" cle={poses.alertes.length === 0 ? null : 'alerte'} valeur={poses.alertes} rendre={(p) => <Alerte faisceaux={p.some((a) => a.calque.clignote !== false)} />} />
       <Passage {...plan} nom="tsj-plan-releves" cle={clesDe(poses.releves)} valeur={poses.releves} rendre={(p) => <Releves poses={p} annuaire={annuaire} sousAlerte={poses.alertes.length > 0} />} />
       <Passage {...plan} nom="tsj-plan-jauges" cle={clesDe(poses.jauges)} valeur={poses.jauges} rendre={(p) => <Jauges poses={p} surUnOrdre={surUnOrdre} rouges={poses.alertes.length > 0} />} />
-      <Passage {...plan} nom="tsj-plan-episodes" cle={clesDe(poses.episodes)} valeur={poses.episodes} rendre={(p) => p.map(({ cle, calque }) => <div key={cle} className="tsj-piece">{module(calque.module, calque.donnees, 'calque')}</div>)} />
+      <Passage {...plan} nom="tsj-plan-episodes" cle={clesDe(poses.episodes)} valeur={poses.episodes} rendre={(p) => p.map(({ cle, calque }) => <div key={cle} className="tsj-piece">{module(calque.module, calque.donnees, 'calque', calque.images)}</div>)} />
       <Passage {...plan} nom="tsj-plan-annonces" cle={poses.annonces.length === 0 ? null : poses.annonces.map((a) => a.calque.texte).join('\n')} valeur={poses.annonces} rendre={(p) => <Annonces poses={p} surUnOrdre={surUnOrdre} avecJauge={poses.jauges.some((j) => j.calque.valeur > 0)} />} />
     </div>
   );
