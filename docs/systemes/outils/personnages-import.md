@@ -22,19 +22,45 @@ Create an API token for the universe as the GM, in the « Créer un jeton » box
 - `cle` — the character's own key (a letter at least, not digits only); the import names a character by it;
 - `histoire` — the history, version 1, as in [personnages.md](personnages.md) (`swn_personnages`): `identite {nom, notes}`, `classe`, `partielles`, `creation` (a whole creation, or `methode: "import"` with its `instantane`), `niveaux` (20 at most), `equipement` (200 lines at most, each with a `ligne` below `ligne_suivante`);
 - `xp`, `credits` — integers ≥ 0, default 0;
-- `etat_jeu` — optional, the state of play, laid down at creation only.
+- `etat_jeu` — optional, the state of play, laid down at creation only;
+- `portrait` — optional, the **key of a file** of the media library (the `:cle` it was pushed under by `PUT /fichiers/:cle`, for example `img:_images/maelle.png`), an image;
+- `fiche` — optional, the reference of a **sheet of type `personnage`** of the universe: its key, a former key, or its id, resolved like every sheet reference of the API.
 
-A prototype file's `identite.joueur`, `espece`, `monde`, `employeur`, `historique_libelle` and `portrait` are **ignored**, not refused. Any other unknown field is refused with its name.
+Push the images and the sheets **before** the characters, with a token that has the content permission: an unknown reference is refused, never kept waiting. The import does not change the file's visibility: push the image with the visibility `joueurs`, or the players see the initials.
 
-A character is created « without player » and without sheet; linking is done in Kanevas.
+Inside `histoire`, a prototype file's `identite.joueur`, `espece`, `monde`, `employeur`, `historique_libelle` and `portrait` are **ignored**, not refused: that `portrait` is a path of the prototype, the one the import reads is the element's own `portrait`, beside `cle`. Any other unknown field is refused with its name.
+
+| Refused element | `champ` | `raison` |
+|---|---|---|
+| a `portrait` that is not a non-empty text (`null` included) | `portrait` | « Une clé de fichier est attendue. » |
+| no file of the universe has this key | `portrait` | « Fichier inconnu : « img:_images/maelle.png ». » |
+| the file is not an image | `portrait` | « Ce fichier n'est pas une image : « … ». » |
+| a `fiche` that is not a non-empty text | `fiche` | « Une clé de fiche est attendue. » |
+| no sheet of the universe answers this reference | `fiche` | « Fiche inconnue : « maelle ». » |
+| the sheet has another type | `fiche` | « Cette fiche n'est pas une fiche de personnage : « … ». » |
+| another character already holds the sheet | `fiche` | « Cette fiche est déjà reliée à un autre personnage : « … ». » |
+
+A character is created « without player »; without `fiche` it has no sheet. Linking the player is done in Kanevas.
 
 ## Counters and refusals
 
-The answer is `{ natures: { personnages: { creees, mises_a_jour, inchangees, refusees } }, refus: [{ cle, champ, raison }] }`; with a batch the same counters and one entry per refusal enter the batch's report. An element is checked whole, the calculation included, before anything is written: a refused one leaves nothing (for example an unknown skill of the catalogue is refused with its path under `histoire`), and the others of the request go through.
+The answer is `{ natures: { personnages: { creees, mises_a_jour, inchangees, refusees } }, refus: [{ cle, champ, raison }], avertissements: [{ cle, champ, raison }] }`; with a batch the same counters, one entry per refusal and one per warning enter the batch's report (the screen of the batches shows them). An element is checked whole, the calculation included, before anything is written: a refused one leaves nothing (for example an unknown skill of the catalogue is refused with its path under `histoire`), and the others of the request go through.
 
 ## Replaying
 
-The key finds the character. Equal to what is stored (portrait and columns apart): `inchangees`, nothing computed or written, `etat_jeu` untouched. Different: `mises_a_jour` only if the stored levels are a prefix of the file's and the XP does not go down; otherwise it is refused (`histoire.niveaux`, `xp`) — the import never removes what was gained in Kanevas. The stored portrait, the state of play, the player and the `libre` flag are never touched by a replay.
+The key finds the character. Equal history, `xp` and `credits`: nothing is computed and `etat_jeu` is untouched; the element counts `inchangees`, or `mises_a_jour` when its `portrait` or its `fiche` was laid down. Different: `mises_a_jour` only if the stored levels are a prefix of the file's and the XP does not go down; otherwise it is refused (`histoire.niveaux`, `xp`) — the import never removes what was gained in Kanevas. The state of play, the player and the `libre` flag are never touched by a replay.
+
+**`portrait` and `fiche` on a replay.** Absent from the element: the stored one stays, without a word. Present, each is compared with what the character holds and with what **the last import laid down**:
+
+| The character holds | The import | The report |
+|---|---|---|
+| the file's value already | writes nothing | nothing |
+| nothing, and nothing was taken off on the screen | lays it down | counted `mises_a_jour` |
+| what the last import laid down | replaces it | counted `mises_a_jour` |
+| something else, chosen on the screen | **keeps it** | warning « Portrait gardé : il a été choisi à l'écran. » / « Fiche gardée : elle a été reliée à l'écran. » |
+| nothing, because it was taken off on the screen | **keeps it empty** | warning « Portrait laissé vide : il a été retiré à l'écran. » / « Fiche laissée vide : elle a été déliée à l'écran. » |
+
+The warning (`champ` `portrait` or `fiche`) comes back at each replay as long as the two differ; the rest of the element goes through. To hand the choice back to the script, put on the screen the image (or the sheet) the file names. A file or a sheet deleted from the universe counts as « nothing, and nothing was taken off ». A character that already had a portrait before this field existed counts as chosen on the screen. An element whose history is refused is refused whole: its portrait is not laid down either.
 
 ## Example
 
