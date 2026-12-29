@@ -91,7 +91,7 @@ function PageLue({ universId, initiale, suffixe, onManque, onRelire, onIntrouvab
   const jeu = useGestes(universId, initiale, suffixe, { onManque, onRelire });
   const { vue } = jeu;
   useTitreAriane(vue.nom);
-  const niveau = useNiveau(universId, jeu, suffixe);
+  const niveau = useNiveau(universId, jeu, suffixe, onRelire);
   // A refused write takes the controls of the level away with those of play.
   const monte = jeu.jouable;
   // « Compétences » is one list, the skills not learnt included: each can be rolled (B-178).

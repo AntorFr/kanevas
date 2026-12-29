@@ -3,12 +3,14 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calculer, fautes, problemesDe, type Achat, type Catalogue, type Histoire, type Niveau, type Reglages } from './index.js'
+import { avecProgression, PROGRESSION_ESSAI } from '../exemples/progression-essai.js'
 
 const e = (cle: string, nom: string, donnees: Record<string, any> = {}) => ({ cle, nom, donnees })
 
 const CATALOGUE: Catalogue = {
   version: 'essai-1',
   natures: {
+    progression: [PROGRESSION_ESSAI],
     competences: [
       e('tir', 'Tir', { combat: true }), e('melee', 'Mêlée', { combat: true }), e('bagarre', 'Bagarre', { combat: true }),
       e('reparation', 'Réparation'), e('discretion', 'Discrétion'), e('pilotage', 'Pilotage'), e('telepathie', 'Télépathie', { psychique: true }),
@@ -87,8 +89,7 @@ describe('un choix devenu impossible a sa ligne, qui nomme le niveau et le choix
   test('attribut : la règle maison demande un niveau plus haut', () => {
     const h = GUERRIER([N2, N3([{ type: 'attribut', id: 'CHA' }])])
     valable(h)
-    const reglages: Reglages = { progression: { cout_attribut_table: [{ amelioration: 1, cout: 3, niveau_perso_min: 5 }] } }
-    assert.deepEqual(problemesDe(h, CATALOGUE, reglages), ["Le niveau 3 augmente Charisme, qui n'est plus possible."])
+    assert.deepEqual(problemesDe(h, avecProgression(CATALOGUE, { cout_attribut_table: [{ amelioration: 1, cout: 3, niveau_perso_min: 5 }] }), null), ["Le niveau 3 augmente Charisme, qui n'est plus possible."])
   })
   test('technique achetée', () => {
     const h = PSY([{ niveau: 2, talent: { id: 'athlete' }, achats: [{ type: 'technique', id: 'echo' }], des: [3, 4] }])
@@ -109,8 +110,7 @@ describe('un choix devenu impossible a sa ligne, qui nomme le niveau et le choix
   test('deux choix rompus au même niveau : une ligne chacun', () => {
     const h = GUERRIER([N2, N3([achat('bagarre'), { type: 'attribut', id: 'CHA' }])])
     valable(h)
-    const reglages: Reglages = { progression: { cout_attribut_table: [{ amelioration: 1, cout: 2, niveau_perso_min: 5 }] } }
-    assert.deepEqual(problemesDe(h, change('competences', 'bagarre', { psychique: true }), reglages), [
+    assert.deepEqual(problemesDe(h, avecProgression(change('competences', 'bagarre', { psychique: true }), { cout_attribut_table: [{ amelioration: 1, cout: 2, niveau_perso_min: 5 }] }), null), [
       "Le niveau 3 achète Bagarre-0, qui n'est plus possible.",
       "Le niveau 3 augmente Charisme, qui n'est plus possible.",
     ])
@@ -130,8 +130,7 @@ describe('seul le premier niveau rompu est dit', () => {
   test('les niveaux 2 et 3 rompus : le 2 seul', () => {
     const h = GUERRIER([{ ...N2, achats: [achat('bagarre')] }, N3([{ type: 'attribut', id: 'CHA' }])])
     valable(h)
-    const reglages: Reglages = { progression: { cout_attribut_table: [{ amelioration: 1, cout: 3, niveau_perso_min: 5 }] } }
-    assert.deepEqual(problemesDe(h, change('competences', 'bagarre', { psychique: true }), reglages), ["Le niveau 2 achète Bagarre-0, qui n'est plus possible."])
+    assert.deepEqual(problemesDe(h, avecProgression(change('competences', 'bagarre', { psychique: true }), { cout_attribut_table: [{ amelioration: 1, cout: 3, niveau_perso_min: 5 }] }), null), ["Le niveau 2 achète Bagarre-0, qui n'est plus possible."])
   })
 })
 

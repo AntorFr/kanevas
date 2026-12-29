@@ -2,7 +2,7 @@ import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
 import { appliquerAction, calculer, etapesNiveau, lireEtatJeu, normaliserJeu, NATURES, type ActionNiveau, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { calculerEtat } from '../../outils/swn/personnages/calcul.js';
-import { compBonusDe, indexer } from '../../outils/swn/personnages/indexation.js';
+import { compBonusDe, indexer, SANS_PROGRESSION } from '../../outils/swn/personnages/indexation.js';
 import { resoudreElements } from '../catalogues.js';
 import { brancherCrochetsPersonnages, declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
@@ -487,7 +487,7 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
   const non_apprises = nonApprises(db, universId, r.fiche, mj);
   const options = mj ? r.options : sansMasques(db, universId, r.options, r.fiche);
   // A step is judged on what this reader is offered: a level whose only choices are hidden from him can still be finished.
-  const fiche = mj ? r.fiche : { ...r.fiche, etapes: etapesNiveau(parse<Histoire>(l.histoire, {} as Histoire), options) };
+  const fiche = mj || r.manque ? r.fiche : { ...r.fiche, etapes: etapesNiveau(parse<Histoire>(l.histoire, {} as Histoire), options) };
   const ref = refDe(l);
   const droits = Object.fromEntries(GESTES_DROITS.map((g) => [g, peut(db, acteur, ref, g)])) as Droits;
   const base = l.fiche_id === null || role === null || !peutVoirFiche(db, role, l.fiche_id, acteur) ? undefined
@@ -587,6 +587,8 @@ export function agirPersonnage(db: Db, acteur: Acteur, universId: number, person
     const action = lireAction(entree?.action);
     const l = pourGeste(db, acteur, universId, personnageId, action.geste === 'relancer' ? 'relancer' : 'monter');
     exigerVersion(l, entree.version);
+    // Before the choice is judged: without a progression nothing of the sheet is computed (AD-personnages-progression-3).
+    if (!indexer(catalogueResolu(db, l.univers_id)).progression) throw new ErreurService('invalide', SANS_PROGRESSION, 'progression_absente');
     const role = roleDe(db, universId, acteur.compteId)!;
     if (nommeUnElementAbsent(db, l, vueMJ(role, acteur), action)) {
       throw new ErreurActionPersonnage("Ce choix n'existe pas dans le catalogue.", 'action_refusee');

@@ -98,7 +98,7 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
 export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Reglages | null, jeu?: Jeu,
   bonusOffrables?: ReadonlySet<string>): Resultat {
   const ix = indexer(catalogue)
-  if (!ix.progression) return { fiche: {}, options: null, erreurs: [SANS_PROGRESSION], avertissements: [], manque: 'progression' }
+  if (!ix.progression) return { fiche: {}, options: null, erreurs: [SANS_PROGRESSION], avertissements: [], problemes: null, manque: 'progression' }
   let E: any
   try {
     E = calculerEtat(histoire, ix, reglages, jeu)

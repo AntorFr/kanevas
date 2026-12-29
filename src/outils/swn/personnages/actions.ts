@@ -2,7 +2,7 @@
 // is left on the replay. The offers of `options.ts` are judged by this same function, so an option offered and refused cannot
 // exist. Pure, like the whole folder.
 import { calculerEtat, classesEffectives, niveauDe, niveauDeBase, pluriel } from './calcul.js'
-import { ATTRS, compBonusDe, estPsy, indexer, niveauPourXp, progressionDe, xpPourNiveau, type Index } from './indexation.js'
+import { ATTRS, compBonusDe, estPsy, indexer, niveauPourXp, progressionDe, SANS_PROGRESSION, xpPourNiveau, type Index } from './indexation.js'
 import { fautes, problemesDe } from './problemes.js'
 import { MAX_NIVEAUX } from './lecture.js'
 import type { Achat, Catalogue, Histoire, Niveau, Reglages } from './types.js'
@@ -59,6 +59,7 @@ export function appliquerAction(histoire: Histoire, action: ActionNiveau, contex
   try {
     const P: Histoire = { ...histoire, xp, libre }
     const ix = indexer(catalogue)
+    if (!ix.progression) return non(SANS_PROGRESSION)
     const etat = calculerEtat(P, ix, reglages)
     // A replay without a fault has no problem: the level by level search is spared
     const rompu = fautes(etat).length ? problemesDe(P, catalogue, reglages)?.[0] ?? null : null
@@ -76,7 +77,7 @@ export function appliquerAction(histoire: Histoire, action: ActionNiveau, contex
 /** Words a purchase that cannot be paid or taken before any replay; `null` when the replay is to decide. */
 function empechement(s: Situation, a: Achat): string | null {
   const { ix, etat: E } = s
-  const prog = progressionDe(s.reglages), K = classesEffectives(s.histoire, ix), L = niveauDe(s.histoire), pts = E.points
+  const prog = progressionDe(ix), K = classesEffectives(s.histoire, ix), L = niveauDe(s.histoire), pts = E.points
   if (a.type === 'competence') {
     const c = ix.comp[a.id]
     if (!c) return null
@@ -111,7 +112,7 @@ function empechement(s: Situation, a: Achat): string | null {
 /** The character level a skill's next rank asks, when it is not reached. */
 function verrou(s: Situation, id: string): string | null {
   const cur = s.etat.competences[id], vers = cur === undefined ? 0 : cur + 1
-  const ligne = progressionDe(s.reglages).cout_competence.find((x) => x.vers_niveau === vers)
+  const ligne = progressionDe(s.ix).cout_competence.find((x) => x.vers_niveau === vers)
   return ligne && niveauDe(s.histoire) < ligne.niveau_perso_min ? `le niveau ${vers} s'ouvre au niveau ${ligne.niveau_perso_min} du personnage` : null
 }
 
@@ -178,7 +179,8 @@ export function juger(s: Situation, action: ActionNiveau): Issue {
   if (geste === 'passer_niveau') {
     if (L >= MAX_NIVEAUX) return non(`Le niveau ${MAX_NIVEAUX} est le dernier.`, 'niveau_max')
     const xp = P.xp ?? 0
-    if (!P.libre && niveauPourXp(xp, s.reglages) < L + 1) return non(`Il manque ${xpPourNiveau(L + 1, s.reglages) - xp} XP pour le niveau ${L + 1}.`, 'xp_insuffisante')
+    const prog = progressionDe(ix)
+    if (!P.libre && niveauPourXp(xp, prog) < L + 1) return non(`Il manque ${xpPourNiveau(L + 1, prog) - xp} XP pour le niveau ${L + 1}.`, 'xp_insuffisante')
     Q.niveaux = [...(Q.niveaux ?? []), { niveau: L + 1 }]
   } else if (geste === 'annuler_niveau') {
     if (!N) return non('Aucun niveau à annuler.', 'rien_a_annuler')

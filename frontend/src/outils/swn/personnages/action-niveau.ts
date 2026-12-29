@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../../api';
 import type { ContexteJeu } from './jeu';
+import { sansProgression } from './soumission';
 import type { VuePersonnage } from './types';
 
 /** One level action as the route takes it (AD-personnages-monter-4). */
@@ -25,7 +26,7 @@ export type EchecNiveau = { k: 'module'; texte: string } | { k: 'serveur'; actio
  * after « Passer au niveau » or « Changer les choix », and on arrival when the last level has a step left. Nothing is kept to
  * send later: after a lost connection the person reads the view again, or waits for `online`.
  */
-export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string) {
+export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string, onRelire: () => void) {
   const { vue, adopter, signaler } = jeu;
   const [ouvert, setOuvert] = useState(() => vue.droits.monter && vue.options !== null && (vue.fiche.etapes ?? []).some((e) => !e.fait));
   const [enCours, setEnCours] = useState<string | null>(null);
@@ -38,6 +39,8 @@ export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string) 
   const reseau = useConnexionPerdue();
   const perdue = reseau || coupe;
   const occupe = useRef(false);
+  const relire = useRef(onRelire);
+  relire.current = onRelire;
   const version = useRef(vue.version);
   version.current = vue.version;
   const base = `/api/univers/${universId}/outils/swn/personnages/${vue.id}`;
@@ -66,7 +69,9 @@ export function useNiveau(universId: number, jeu: ContexteJeu, suffixe: string) 
       if (action.geste === 'annuler_niveau') setOuvert(v.options !== null);
     } catch (e) {
       const statut = e instanceof ErreurApi ? e.statut : -1;
-      if (statut === 409) signaler({ k: 'conflit' });
+      // The progression left the catalogue meanwhile: the page reads the view again and says so.
+      if (sansProgression(e)) relire.current();
+      else if (statut === 409) signaler({ k: 'conflit' });
       else if (statut === 403 || statut === 404) refuser();
       else if (statut === 0) setCoupe(true);
       else if (statut === 400) setEchec({ k: 'module', texte: (e as ErreurApi).message });

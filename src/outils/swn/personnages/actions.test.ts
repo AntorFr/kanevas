@@ -3,12 +3,14 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { appliquerAction, calculer, marcheurAleatoire, type ActionNiveau, type Catalogue, type Histoire } from './index.js'
+import { PROGRESSION_ESSAI } from '../exemples/progression-essai.js'
 
 const e = (cle: string, nom: string, donnees: Record<string, any> = {}) => ({ cle, nom, donnees })
 
 const CATALOGUE: Catalogue = {
   version: 'essai-1',
   natures: {
+    progression: [PROGRESSION_ESSAI],
     competences: [
       e('tir', 'Tir', { combat: true }), e('melee', 'Mêlée', { combat: true }), e('reparation', 'Réparation'),
       e('pilotage', 'Pilotage'), e('telepathie', 'Télépathie', { psychique: true }),
