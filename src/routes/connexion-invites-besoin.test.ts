@@ -889,3 +889,97 @@ test('connexion : la page de choix s’affiche aussi avec une session ouverte', 
     assert.match(html, /href="\/api\/auth\/oidc\/second\/login"/);
   });
 });
+
+// ---- Critère amendé (28/12) : une adresse encodée ne rend pas l'admin, un « false » en texte vaut « non vérifié »
+
+test('droits : ni la session du second ni un compte sans « parents » ne passent la garde d’instance en encodant une lettre de l’adresse', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    await api(m, admin, 'PATCH', '/api/moi', { mail: 'maitre@maison.example' });
+    const u = (await (await api(m, admin, 'POST', '/api/univers', { nom: 'Lame' })).json()) as { id: number };
+    const qui = {
+      'second, compte de l’admin': await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example', groups: ['parents'] }),
+      'second, invité': await ouvrir(m, SECOND, INVITE),
+      'Authelia sans parents': await ouvrir(m, PRINCIPAL, AUTHELIA_LEA),
+    };
+    const lectures = [
+      '/api/%69nstance/reglages', '/api/i%6Estance/reglages', '/api/instanc%65/reglages', '/api/%69nstance/univers',
+      `/api/%69nstance/univers/${u.id}/membres`, '/api/%69nstance/jetons', '/api/%69nstance/systemes',
+      '/api/%69nstance/assistant/jeton', '/api/%69nstance/image/codex', '/api/%69nstance/sons/tags',
+      '/api/%69nstance/agentique/elements',
+    ];
+    for (const [nom, cookie] of Object.entries(qui)) {
+      for (const url of lectures) assert.equal((await api(m, cookie, 'GET', url)).status, 404, `${nom} GET ${url}`);
+      assert.equal((await api(m, cookie, 'PUT', '/api/%69nstance/reglages', { fichiersMaxMo: 1 })).status, 404, `${nom} PUT`);
+      assert.equal((await api(m, cookie, 'DELETE', '/api/%69nstance/assistant/jeton/connexion')).status, 404, `${nom} DELETE`);
+      const ajout = await api(m, cookie, 'POST', `/api/%69nstance/univers/${u.id}/membres`, { username: 'lea', role: 'mj' });
+      assert.equal(ajout.status, 404, `${nom} POST membres`);
+    }
+    // ce que la session Authelia de l'admin lit : rien n'a été écrit, et l'adresse encodée lui répond
+    assert.deepEqual(await (await api(m, admin, 'GET', '/api/%69nstance/reglages')).json(), { fichiersMaxMo: 75 });
+    const membres = (await (await api(m, admin, 'GET', `/api/univers/${u.id}/membres`)).json()) as unknown;
+    assert.ok(!JSON.stringify(membres).includes('lea'), JSON.stringify(membres));
+  });
+});
+
+test('droits : avec « api » encodé, la session du second ne lit aucun réglage d’instance et n’en écrit aucun', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    const invite = await ouvrir(m, SECOND, INVITE);
+    for (const url of ['/%61pi/instance/reglages', '/%61pi/%69nstance/reglages', '/a%70i/instance/reglages']) {
+      const lu = await api(m, invite, 'GET', url);
+      assert.ok(!(await lu.text()).includes('fichiersMaxMo'), `GET ${url} (${lu.status})`);
+      assert.equal((await api(m, invite, 'PUT', url, { fichiersMaxMo: 1 })).status, 404, `PUT ${url}`);
+    }
+    assert.deepEqual(await (await api(m, admin, 'GET', '/api/instance/reglages')).json(), { fichiersMaxMo: 75 });
+  });
+});
+
+/** Ce que le MJ obtient en ajoutant ce mail : 400 « jamais connecté » tant qu'aucun compte ne le porte. */
+async function ajoutParMail(m: Monde, mail: string): Promise<{ status: number; texte: string }> {
+  const mj = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+  const u = (await (await api(m, mj, 'POST', '/api/univers', { nom: 'Témoin' })).json()) as { id: number };
+  const r = await api(m, mj, 'POST', `/api/univers/${u.id}/membres`, { username: mail, role: 'joueur' });
+  return { status: r.status, texte: await r.text() };
+}
+
+test('clé : un « email_verified » en texte « false » n’ouvre ni le compte qui porte le mail ni un compte neuf', async () => {
+  await avecMonde({}, async (m) => {
+    const zoe = await moi(m, await ouvrir(m, SECOND, INVITE));
+    const refuse = async (claims: Claims, cas: string) => {
+      const r = await seConnecter(m, SECOND, claims);
+      assert.equal(r.rappel.status, 401, cas);
+      assert.equal(r.cookie, null, cas);
+    };
+    // dans userinfo, sur un compte existant puis sur une adresse que personne ne porte
+    await refuse({ sub: 'c-intrus', email: INVITE.email, email_verified: 'false' }, 'userinfo, compte existant');
+    await refuse({ sub: 'c-neuf', email: 'neuf@invites.example', email_verified: 'false' }, 'userinfo, adresse inconnue');
+    // dans le seul jeton d'identité
+    m.second!.etat.idTokenClaims = { email: INVITE.email, email_verified: 'false' };
+    await refuse({ sub: 'c-intrus' }, 'jeton d’identité, compte existant');
+    m.second!.etat.idTokenClaims = { email: 'neuf@invites.example', email_verified: 'false' };
+    await refuse({ sub: 'c-neuf' }, 'jeton d’identité, adresse inconnue');
+    m.second!.etat.idTokenClaims = {};
+
+    const neuf = await ajoutParMail(m, 'neuf@invites.example');
+    assert.equal(neuf.status, 400, neuf.texte);
+    assert.match(neuf.texte, /Ce compte ne s'est jamais connecté\./);
+
+    // « true » en texte ne déclare pas l'adresse non vérifiée : le même compte s'ouvre
+    const vrai = await moi(m, await ouvrir(m, SECOND, { sub: 'c-1', email: INVITE.email, email_verified: 'true' }));
+    assert.equal(vrai.mail, zoe.mail);
+    assert.equal(vrai.pseudo, zoe.pseudo);
+  });
+});
+
+test('clé : le « false » en texte vaut pour la clé mail d’Authelia aussi, et ne gêne pas une connexion par le login', async () => {
+  const claims = { sub: 'a-x', preferred_username: 'xavier', email: 'xavier@maison.example', email_verified: 'false', groups: [] };
+  await avecMonde({}, async (m) => {
+    assert.equal((await moi(m, await ouvrir(m, PRINCIPAL, claims))).username, 'xavier');
+  });
+  await avecMonde({ extraEnv: { OIDC_CLE: 'email:mail' } }, async (m) => {
+    const r = await seConnecter(m, PRINCIPAL, claims);
+    assert.equal(r.rappel.status, 401);
+    assert.equal(r.cookie, null);
+  });
+});

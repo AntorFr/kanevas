@@ -475,6 +475,50 @@ const MESURE = `(() => {
   };
 })()`;
 
+test('E-connexion-1 · à 360 px, un long libellé passe à la ligne dans son bouton, sans dépasser de la page', { skip: skipBrowser, timeout: 180000 }, async () => {
+  const maison = await startFauxFournisseur(CLIENT_ID, { sub: 'a-lea', preferred_username: 'lea' });
+  const invite = await startFauxFournisseur('kanevas-invites', { sub: 'c-1', email: 'zoe@invites.example' });
+  const dossier = mkdtempSync(join(tmpdir(), 'kanevas-libelle-'));
+  const port = await freePort();
+  const local = `http://127.0.0.1:${port}`;
+  const long = 'Depuis la maison, ou depuis l’extérieur avec le réseau privé de la famille et des amis';
+  let k: Awaited<ReturnType<typeof startKanevas>> | undefined;
+  let browser: Awaited<ReturnType<typeof launch>> | undefined;
+  try {
+    k = await startKanevas({
+      DB_PATH: join(dossier, 'k.db'),
+      OIDC_ISSUER: maison.issuer,
+      OIDC_CLIENT_ID: CLIENT_ID,
+      OIDC_CLIENT_SECRET: 's3cret',
+      OIDC_REDIRECT_URI: `${local}/api/auth/oidc/callback`,
+      OIDC_LIBELLE: long,
+      OIDC_SECOND_ISSUER: invite.issuer,
+      OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
+      OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
+      OIDC_SECOND_REDIRECT_URI: `${local}/api/auth/oidc/second/callback`,
+      OIDC_SECOND_LIBELLE: 'Code par email',
+    }, port);
+    browser = await launch();
+    const ctx = await browser.newContext({ baseURL: local, ignoreHTTPSErrors: true, viewport: { width: 360, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto('/connexion');
+    await page.getByRole('heading', { name: 'Connexion à Kanevas' }).waitFor();
+    const grand = await page.getByRole('link', { name: long }).boundingBox();
+    const court = await page.getByRole('link', { name: 'Code par email' }).boundingBox();
+    assert.ok(grand && court);
+    assert.ok(grand.height > court.height, `le long libellé tient sur plusieurs lignes : ${grand.height} / ${court.height}`);
+    assert.ok(grand.x >= 0 && grand.x + grand.width <= 360, `dans la page : ${grand.x} + ${grand.width}`);
+    assert.equal(await page.getByRole('link', { name: long }).evaluate((a: any) => a.scrollWidth <= a.clientWidth), true, 'rien ne dépasse du bouton');
+    assert.equal(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
+  } finally {
+    await browser?.close();
+    k?.stop();
+    maison.stop();
+    invite.stop();
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
 test('AD-connexion-6 · dès 360 px, l’identifiant de 60 caractères est coupé dans sa carte, son bouton de copie reste visible et copie tout, et un identifiant court reste entier', { skip: skipBrowser, timeout: 180000 }, async () => {
   assert.equal(ADRESSE_LONGUE.length, 60);
   const comptes = [

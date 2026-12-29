@@ -232,3 +232,21 @@ test('E-1 : avec un pseudo, l’accueil vide dit « Connecté en tant que » le 
   assert.equal(await p.locator('.accueil-vide .identifiant [title]').first().getAttribute('title'), 'teo');
   await ctx.close();
 });
+
+test('E-connexion-2 : tant que le compte n’est pas lu, des champs d’attente et aucun champ à saisir', opts, async () => {
+  const { page: p, ctx } = await connecte(browser, srv.base, 'Antor');
+  let rendre: () => void = () => {};
+  const attente = new Promise<void>((r) => (rendre = r));
+  await p.route('**/api/moi', async (route: Any) => {
+    await attente;
+    await route.continue();
+  });
+  await p.goto('/compte');
+  await p.getByLabel('Chargement de votre compte').locator('.squelette').first().waitFor();
+  assert.equal(await p.getByLabel('Identifiant de connexion').count(), 0);
+  assert.equal(await p.getByRole('button', { name: rxExact('Enregistrer') }).count(), 0);
+  rendre();
+  await p.getByLabel('Identifiant de connexion').and(p.locator('[value="antor"]')).waitFor();
+  assert.equal(await p.getByLabel('Chargement de votre compte').count(), 0);
+  await ctx.close();
+});
