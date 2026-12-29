@@ -35,14 +35,17 @@ const MONTES = [
   'frontend/src/ui/ligne-valeur.tsx',
   'frontend/src/ui/case-valeur.tsx',
   'frontend/src/ui/composants.tsx',
+  'frontend/src/ui/etats.tsx',
+  'frontend/src/cadre.css',
 ];
 
 // The style of the outer block stands for the frame's two bars (36 + 52 px) above the page, as in the application: at rest the banner is not pushed down.
 const ENTREE = `
-import { createElement as h, useState } from 'react';
+import { createElement as h, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '/src/ui/tokens.css';
 import '/src/ui/ui.css';
+import '/src/cadre.css';
 import '/src/outils/swn/personnages/personnages.css';
 import { BandeauEtapes } from '/src/outils/swn/personnages/bandeau-etapes.tsx';
 import { CarteTalent, GrilleChoix } from '/src/outils/swn/personnages/carte-talent.tsx';
@@ -51,7 +54,8 @@ import { BlocFamille } from '/src/outils/swn/personnages/bloc-famille.tsx';
 import { PastillesNiveau } from '/src/outils/swn/personnages/pastilles-niveau.tsx';
 import { LigneValeur, ListeValeurs } from '/src/ui/ligne-valeur.tsx';
 import { CaseValeur } from '/src/ui/case-valeur.tsx';
-import { Bouton, Champ } from '/src/ui/composants.tsx';
+import { Bandeau, Bouton, Champ } from '/src/ui/composants.tsx';
+import { Alerte } from '/src/ui/etats.tsx';
 
 window.appels = [];
 const noter = (x) => window.appels.push(x);
@@ -83,7 +87,40 @@ function Essai() {
       h(CaseValeur, { variante: 'attribut', abreviation: 'DEX', nom: 'Dextérité', valeur: 10, secondaire: '+0' }),
       h(Champ, { etiquette: 'Dé 1', libelleMasque: true, inputMode: 'numeric' })));
 }
-createRoot(document.getElementById('racine')).render(h(Essai));
+// The documents frame around the banner (Cadre.tsx, CadreDocuments): the stub banner's height, a sticky header holding the top bar and
+// then the banners, and --h-entete written by the parent's observer, after the banner's own effect has run.
+function DansLeCadre() {
+  const [perdue, setPerdue] = useState(false);
+  const racine = useRef(null);
+  const entete = useRef(null);
+  useEffect(() => {
+    const mesurer = () => racine.current.style.setProperty('--h-entete', entete.current.offsetHeight + 'px');
+    mesurer();
+    const o = new ResizeObserver(mesurer);
+    o.observe(entete.current);
+    return () => o.disconnect();
+  }, []);
+  window.perdre = setPerdue;
+  return h('div', { className: 'cadre avec-bouchon' },
+    h('div', { className: 'cadre-documents', ref: racine },
+      h('div', { className: 'entete-documents', ref: entete },
+        h('header', { className: 'haute haute-doc' }, 'Kanevas'),
+        perdue && h('div', { className: 'bandeaux' },
+          h(Bandeau, { sorte: 'perdue' }, 'Connexion perdue. Ce que vous voyez peut être dépassé ; rien n’est enregistré tant qu’elle ne revient pas.'),
+          h(Bandeau, { sorte: 'joueur' }, 'Mode Joueur : vous voyez ce que voit un joueur.'))),
+      h('div', { style: { padding: 16 } },
+        h('div', { style: { maxWidth: 1240, margin: '0 auto' } },
+          h(BandeauEtapes, {
+            titre: 'Passage au niveau 2',
+            etapes: [{ nom: 'Points de vie', fait: false }, { nom: 'Un talent', fait: false, onChoisir: () => {} }, { nom: 'Les points de compétence', fait: false }, { nom: 'Une technique gratuite', fait: false, onChoisir: () => {} }],
+            points: [{ genre: 'libres', nombre: 3, usage: 'toute compétence' }, { genre: 'psy', nombre: 1, usage: 'pouvoirs psy' }],
+            onFini: () => {},
+            annuler: { libelle: 'Annuler le passage au niveau 2', onAnnuler: () => {} },
+            alerte: perdue ? h(Alerte, null, 'Connexion perdue — rien n’a été enregistré.') : undefined,
+          }),
+          h('div', { style: { height: 2000 } })))));
+}
+createRoot(document.getElementById('racine')).render(h(location.search === '?cadre' ? DansLeCadre : Essai));
 `;
 
 let vite: ViteDevServer;
@@ -106,7 +143,7 @@ before(async () => {
         load: (id) => (id === '\0essai-niveau.tsx' ? ENTREE : null),
         configureServer(s) {
           s.middlewares.use(async (req, res, next) => {
-            if (req.url !== '/essai.html') return next();
+            if (req.url?.split('?')[0] !== '/essai.html') return next();
             res.setHeader('content-type', 'text/html; charset=utf-8');
             res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"><div id="racine"></div><script type="module" src="/@id/__x00__essai-niveau.tsx"></script></body></html>'));
           });
@@ -126,10 +163,10 @@ after(async () => {
   if (cache) await rm(cache, { recursive: true, force: true });
 });
 
-async function ouvrir({ largeur = 1200, theme = 'dark', doigt = false } = {}): Promise<Any> {
+async function ouvrir({ largeur = 1200, theme = 'dark', doigt = false, cadre = false } = {}): Promise<Any> {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 800 }, hasTouch: doigt, isMobile: doigt });
   const p = await contexte.newPage();
-  await p.goto(url, { timeout: 60000 });
+  await p.goto(cadre ? `${url}?cadre` : url, { timeout: 60000 });
   await p.getByRole('heading', { name: 'Passage au niveau 2' }).waitFor({ timeout: 60000 });
   // No transition nor animation: a measure or an image taken at once would read a colour half way.
   await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
@@ -289,4 +326,73 @@ describe('Composants du niveau, DOM réel', { timeout: 90000 }, () => {
     await capture(p, 'niveau-360');
     assert.equal(await p.evaluate('document.documentElement.scrollWidth'), 360);
   });
+
+  for (const largeur of [1180, 1280, 1440]) {
+    test(`BandeauEtapes à ${largeur} px : les quatre étapes sur une ligne, les cases de points à côté sans être comprimées, puis les gestes`, async () => {
+      const p = await ouvrir({ largeur, cadre: true });
+      const r = await p.locator('.bandeau-etapes').evaluate((b: HTMLElement) => {
+        return {
+          etapes: [...b.querySelectorAll('li')].map((e) => Math.round(e.getBoundingClientRect().top)),
+          tete: b.querySelector('.bandeau-etapes-tete')!.getBoundingClientRect(),
+          points: b.querySelector('.bandeau-etapes-points')!.getBoundingClientRect(),
+          actions: b.querySelector('.bandeau-etapes-actions')!.getBoundingClientRect(),
+          comprimees: [...b.querySelectorAll<HTMLElement>('.bandeau-etapes-boite')].filter((e) => {
+            const avant = e.offsetWidth;
+            e.style.width = 'max-content';
+            const libre = e.offsetWidth;
+            e.style.width = '';
+            return avant < libre;
+          }).length,
+          deborde: b.scrollWidth - b.clientWidth,
+        };
+      });
+      await capture(p, `bandeau-cadre-${largeur}`);
+      assert.equal(r.etapes.length, 4);
+      assert.equal(new Set(r.etapes).size, 1, `étapes à ${r.etapes.join(', ')}`);
+      assert.ok(r.points.left >= r.tete.right && r.actions.left >= r.points.right, 'étapes, cases, gestes de gauche à droite');
+      assert.ok(r.points.top < r.tete.bottom && r.points.bottom > r.tete.top, 'les cases à côté des étapes');
+      assert.equal(r.comprimees, 0);
+      assert.equal(r.deborde, 0);
+    });
+  }
+
+  for (const largeur of [360, 834, 900, 1024]) {
+    test(`BandeauEtapes à ${largeur} px, quatre étapes dans le cadre : rien ne déborde en largeur`, async () => {
+      const p = await ouvrir({ largeur, cadre: true });
+      assert.equal(await p.evaluate('document.documentElement.scrollWidth'), largeur);
+      assert.equal(await p.locator('.bandeau-etapes').evaluate((b: HTMLElement) => b.scrollWidth - b.clientWidth), 0);
+    });
+  }
+
+  for (const largeur of [360, 834, 1440]) {
+    test(`BandeauEtapes à ${largeur} px, connexion perdue et mode Joueur, page défilée : le bandeau reste sous l’en-tête du cadre, son message entier visible ; la marge de défilement suit`, async () => {
+      const p = await ouvrir({ largeur, cadre: true });
+      const lire = (): Promise<{ entete: number; haut: number }> =>
+        p.evaluate(`({ entete: document.querySelector('.entete-documents').getBoundingClientRect().bottom, haut: document.querySelector('.bandeau-etapes').getBoundingClientRect().top })`);
+      // 36 px of stub banner, the whole header, the step banner.
+      const suit = () => p.waitForFunction(
+        `Math.abs(parseFloat(document.documentElement.style.scrollPaddingTop) - (36 + document.querySelector('.entete-documents').offsetHeight + document.querySelector('.bandeau-etapes').offsetHeight)) < 1`,
+        undefined, { timeout: 5000 });
+      await suit();
+      const sans = await lire();
+      await p.evaluate('window.perdre(true)');
+      await p.getByText('Connexion perdue — rien n’a été enregistré.').waitFor();
+      await suit();
+      await p.evaluate('window.scrollTo(0, 600)');
+      await p.waitForFunction('window.scrollY === 600');
+      const avec = await lire();
+      await capture(p, `bandeau-cadre-perdue-${largeur}`);
+      assert.ok(avec.entete > sans.entete, 'les bandeaux agrandissent l’en-tête');
+      assert.ok(Math.abs(avec.haut - avec.entete) <= 1, `bandeau à ${avec.haut}, en-tête jusqu’à ${avec.entete}`);
+      // What is painted at the top, the middle and the bottom of the message is the message itself.
+      const couverts = await p.locator('.bandeau-etapes-alerte > *').first().evaluate((a: Element) => {
+        const r = a.getBoundingClientRect();
+        return [r.top + 2, r.top + r.height / 2, r.bottom - 2].filter((y) => !a.contains(document.elementFromPoint(r.left + r.width / 2, y))).length;
+      });
+      assert.equal(couverts, 0);
+      await p.evaluate('window.perdre(false)');
+      await suit();
+      await p.waitForFunction(`Math.abs(document.querySelector('.bandeau-etapes').getBoundingClientRect().top - document.querySelector('.entete-documents').getBoundingClientRect().bottom) <= 1`, undefined, { timeout: 5000 });
+    });
+  }
 });
