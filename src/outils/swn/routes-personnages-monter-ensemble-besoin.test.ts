@@ -531,3 +531,43 @@ test('B-177 : entrée absente du catalogue — aucune option offerte, ni passage
   v = await w.ok('lea', id, DEFAIRE);
   assert.equal(v.fiche.niveau, 1);
 });
+
+test('R-13 : le journal garde le nom d’un élément acheté ou annulé que le MJ a masqué depuis, sans le rendre aux offres ni au catalogue', async () => {
+  const w = await monde();
+  await w.xp(w.marta, 1);
+  await w.ok('lea', w.marta, PASSER);
+  assert.equal(niveauComp(await w.vue('lea', w.marta), 'bagarre'), undefined);
+  await w.ok('lea', w.marta, acheter('competence', 'bagarre'));
+  await w.ok('lea', w.marta, annuler('competence', 'bagarre'));
+  await w.ok('lea', w.marta, { geste: 'choisir_talent', id: 'sportif' });
+  await w.ok('lea', w.marta, { geste: 'choisir_talent', id: 'beau-parleur' });
+  w.app.db.prepare("UPDATE swn_catalogue_competences SET masque = 1 WHERE univers_id = ? AND cle = 'bagarre'").run(w.E);
+  w.app.db.prepare("UPDATE swn_catalogue_talents SET masque = 1 WHERE univers_id = ? AND cle = 'sportif'").run(w.E);
+
+  const lus = async (compte: string) => {
+    const r = await w.get(compte, `/${w.marta}/journal`);
+    assert.equal(r.statusCode, 200, `${compte} ${r.body}`);
+    return r.json().lignes.filter((x: any) => x.detail?.nom).map((x: any) => [x.geste, x.detail.nom]);
+  };
+  const attendu = [['choisir_talent', 'Beau parleur'], ['choisir_talent', 'Sportif'], ['annuler_achat', 'Bagarre-0'], ['acheter', 'Bagarre-0']];
+  assert.deepEqual(await lus('lea'), attendu);
+  assert.deepEqual(await lus('mira'), attendu);
+
+  // hidden for what is offered and for the catalogue
+  const v = await w.vue('lea', w.marta);
+  assert.equal(comp(v, 'bagarre'), undefined);
+  assert.deepEqual(talentsPermis(v).filter((t: string) => t === 'sportif'), []);
+  assert.doesNotMatch(JSON.stringify(v), /Bagarre|Sportif/);
+  const catalogue = await w.get('lea', '/catalogue');
+  assert.equal(catalogue.statusCode, 200, catalogue.body);
+  assert.match(catalogue.body, /Beau parleur/);
+  assert.doesNotMatch(catalogue.body, /Bagarre|Sportif/);
+  await w.refus('lea', w.marta, acheter('competence', 'bagarre'), "Ce choix n'existe pas dans le catalogue.");
+
+  // and only for who may read it: not another player, nor the former one once unlinked
+  assert.equal((await w.get('roxane', `/${w.marta}/journal`)).statusCode, 404);
+  assert.equal((await w.send('PUT', 'mira', `/${w.marta}/joueur`, { compteId: null })).statusCode, 200);
+  const apres = await w.get('lea', `/${w.marta}/journal`);
+  assert.equal(apres.statusCode, 404, apres.body);
+  assert.doesNotMatch(apres.body, /Bagarre|Sportif/);
+});
