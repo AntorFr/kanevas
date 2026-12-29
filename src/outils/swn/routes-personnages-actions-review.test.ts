@@ -261,3 +261,93 @@ test('psychique importé (Résonance 0), niveau 2 : la dernière technique se pr
   assert.equal(w.ligne(id).version_jeu, version_jeu);
   assert.equal(w.ligne(id).etat_jeu, etat);
 });
+
+// Second review, after verify's finding (a player read a hidden element's name in a talent's refusal reason). « Brume » is a
+// second invented psychic skill, so that a talent can offer a hidden and a visible one.
+async function avecCatalogue(enrichir: (c: any) => void) {
+  const w = await monde();
+  const c = JSON.parse(readFileSync(new URL('./exemples/catalogue-essai-personnages.json', import.meta.url), 'utf8'));
+  enrichir(c);
+  appliquerCatalogue(w.app.db, { compteId: w.cid('antor') }, { niveau: 'univers', id: w.E }, 'swn/personnages', c);
+  const lire = async (u: string, pid: number, q = '') => {
+    const r = await w.app.inject({ method: 'GET', url: `${w.B}/${pid}${q}`, headers: w.cookie(u) });
+    assert.equal(r.statusCode, 200, r.body);
+    return r;
+  };
+  await w.donner(1);
+  return { ...w, lire };
+}
+const CACHE = /R[ée]sonance|Lecture de surface|lecture-de-surface|Contact d.esprit/i;
+
+for (const [ordre, bonus] of [['masquée puis visible', ['resonance', 'brume']], ['visible puis masquée', ['brume', 'resonance']]] as const) {
+  test(`talent à deux bonus psychiques (${ordre}) : ni la vue, ni la réponse d’une action, ni un refus ne nomment la masquée`, async () => {
+    const w = await avecCatalogue((c) => {
+      c.competences.push({ ...c.competences.find((x: any) => x.cle === 'resonance'), cle: 'brume', nom: 'Brume' });
+      c.talents.push({ ...c.talents.find((x: any) => x.cle === 'beau-parleur'), cle: 'double-don', nom: 'Double don', donnees: { type: 'non_combat', competence_bonus: bonus, niveau_1: 'x' } });
+    });
+    w.masquer('swn_catalogue_competences', 'resonance');
+    const passe = await w.agir('lea', w.marta, PASSER);
+    assert.equal(passe.statusCode, 200, passe.body);
+    const raison = (r: any) => r.json().options.talents.exclus.find((t: any) => t.id === 'double-don')?.raison;
+    for (const r of [passe, await w.lire('lea', w.marta)]) {
+      assert.equal(raison(r), 'Brume est psychique : interdit ici');
+      assert.doesNotMatch(r.body, CACHE);
+    }
+    for (const b of [{}, { competence_bonus: 'brume' }]) {
+      const refus = await w.refus('lea', w.marta, { geste: 'choisir_talent', id: 'double-don', niveau: 1, ...b });
+      assert.doesNotMatch(refus.body, CACHE);
+    }
+    // the GM keeps the whole catalogue; a linked GM in player mode does not
+    assert.equal(raison(await w.lire('mira', w.marta)), `${bonus[0] === 'brume' ? 'Brume' : 'Résonance'} est psychique : interdit ici`);
+    w.app.db.prepare('UPDATE swn_personnages SET compte_id = ? WHERE id = ?').run(w.cid('mira'), w.marta);
+    const enJoueur = await w.lire('mira', w.marta, '?mode=joueur');
+    assert.equal(raison(enJoueur), 'Brume est psychique : interdit ici');
+    assert.doesNotMatch(enJoueur.body, CACHE);
+  });
+}
+
+test('technique d’une discipline masquée non tenue : l’acheter répond comme un inconnu à la joueuse, le MJ a les mots du module', async () => {
+  const w = await avecCatalogue(() => {});
+  await w.ok('lea', w.marta, PASSER);
+  w.masquer('swn_catalogue_competences', 'resonance');
+  const achat = (id: string) => ({ geste: 'acheter', type: 'technique', id });
+  const masquee = await w.refus('lea', w.marta, achat('lecture-de-surface'), INCONNU);
+  assert.equal(masquee.body, (await w.refus('lea', w.marta, achat('nulle-part'), INCONNU)).body);
+  const mj = await w.refus('mira', w.marta, achat('lecture-de-surface'));
+  assert.notEqual(mj.json().message, INCONNU);
+});
+
+test('psychique sauvage : la technique d’une discipline masquée n’est ni offerte à la joueuse ni acceptée d’elle ; le MJ la prend', async () => {
+  const w = await avecCatalogue((c) => {
+    c.talents.push({ ...c.talents.find((x: any) => x.cle === 'beau-parleur'), cle: 'eveil', nom: 'Éveil', donnees: { type: 'non_combat', effets_calc: { psychique_sauvage: true }, niveau_1: 'x' } });
+  });
+  await w.ok('lea', w.marta, PASSER);
+  w.masquer('swn_catalogue_competences', 'resonance');
+  const apres = await w.ok('lea', w.marta, { geste: 'choisir_talent', id: 'eveil', niveau: 1 });
+  assert.deepEqual(apres.options.gratuites.choix, []);
+  assert.doesNotMatch(JSON.stringify(apres), CACHE);
+  // nothing to take: the level can still be finished
+  assert.equal(apres.fiche.etapes.find((e: any) => /technique gratuite/i.test(e.nom))?.fait, true);
+  const prendre = { geste: 'prendre_technique_gratuite', id: 'lecture-de-surface' };
+  await w.refus('lea', w.marta, prendre, INCONNU);
+  const vueMj = (await w.lire('mira', w.marta)).json();
+  assert.ok(vueMj.options.gratuites.choix.some((t: any) => t.id === 'lecture-de-surface' && t.ok));
+  await w.ok('mira', w.marta, prendre);
+});
+
+test('discipline masquée mais tenue : ses techniques restent offertes et acceptées (ce que le personnage tient reste)', async () => {
+  const w = await avecCatalogue((c) => {
+    c.techniques.push({ ...c.techniques.find((x: any) => x.cle === 'lecture-de-surface'), cle: 'echo', nom: 'Écho' });
+  });
+  const { id } = poserPersonnage(w.app.db, { compteId: w.cid('antor') }, w.E, {
+    nom: 'Ise Daun', xp: 2, compteId: w.cid('lea'),
+    histoire: {
+      classe: 'medium', identite: { nom: 'Ise Daun' }, niveaux: [],
+      creation: { methode: 'import', instantane: { niveau: 1, attributs: { FOR: 10, DEX: 10, CON: 10, INT: 10, SAG: 10, CHA: 10 }, competences: { resonance: 1 }, talents: [], techniques: [], pv_max: 6 } },
+    },
+  });
+  w.masquer('swn_catalogue_competences', 'resonance');
+  const vue = await w.ok('lea', id, PASSER);
+  assert.ok(vue.options.techniques.some((t: any) => t.id === 'echo' && t.ok), JSON.stringify(vue.options.techniques));
+  await w.ok('lea', id, { geste: 'acheter', type: 'technique', id: 'echo' });
+});
