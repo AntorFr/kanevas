@@ -21,11 +21,10 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système (correspondance dans
   la discussion de `kanevas-docs-regime`).
 - **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
-  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page), `-monter` (`actions.ts`,
-  `POST /:pid/actions`, marque `problemes`).
-  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre ;
+  `-jouer` (`PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`).
+  Pièges : `/catalogue` avant `/:pid` ; illisible = 404 ; aucun texte du livre ;
   `resultat` s'écrit par `enCache` seul.
-  Reste : `creer`, E-46, équiper, impression, assistant. Doc et décisions `AD-personnages-*` (pas dans `docs/adr/`) : `outils/personnages*.md`.
+  Reste : `creer`, E-46, équiper, impression, assistant. Doc et `AD-personnages-*` : `outils/personnages*.md`.
 - **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
 - **Suite lente** : le socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
   l'échéance se relance.
@@ -36,10 +35,10 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : le jugement du rendu par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Des commentaires du code citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md`, retirés : la correspondance
   donne la page qui les porte ; à reprendre.
-- Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
+- Doc française d'avant la règle « anglais » : non traduite, par décision.
 - Mineurs connus : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px (nom
   de 80 caractères sans espace) ; refus de dépendance d'E-20 qui reste affiché.
-- Code mort, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
+- Code mort : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
   `blocsVisibles`/`blocsSectionVisibles` jumeaux.
 
 ## Pièges encore vrais
