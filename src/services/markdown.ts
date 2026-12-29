@@ -40,6 +40,112 @@ export function lireReglageImage(titre: string | null | undefined): { taille: Ta
 /** The three forms of the grammar (`docs/ecrans.md`): text and key are 1 to 200 characters, no `]`, `|` nor line break. */
 const LIEN = /\[\[(?:([1-9]\d{0,14})|cle:([^|\]\r\n]{1,200}))(?:\|([^|\]\r\n]{1,200}))?\]\]/y;
 
+// Links in tables (AD-tableau-liens-1). The engine's table rule cuts a row on every `|` while it reads blocks,
+// before any inline rule sees a link: the rule is wrapped, never copied, and reads a source in which the bar of
+// each link form is hidden.
+const FORMES_LIEN = new RegExp(LIEN.source, 'g');
+/** Stands for a hidden bar. The engine turns every U+0000 of its input into U+FFFD first: no text can hold one. */
+const BARRE_MASQUEE = '\u0000';
+
+/**
+ * The same text, of the same length, with the bar of each `[[…|…]]` form hidden. A bar behind a backslash is
+ * left alone: the table rule unescapes it itself, and hiding it would put the backslash in the key.
+ */
+function masquerBarres(texte: string): string {
+  if (!texte.includes('[[')) return texte;
+  return texte.replace(FORMES_LIEN, (forme) => {
+    const barre = forme.indexOf('|');
+    if (barre < 0 || forme[barre - 1] === '\\') return forme;
+    return forme.slice(0, barre) + BARRE_MASQUEE + forme.slice(barre + 1);
+  });
+}
+
+/** Where a table cell was cut from: its line (0-based), the columns of the row in that line, and its rank. */
+interface PlaceCellule {
+  ligne: number;
+  debut: number;
+  fin: number;
+  rang: number;
+}
+
+type RegleBloc = Parameters<InstanceType<typeof MarkdownIt>['block']['ruler']['at']>[1];
+
+/** Wraps the engine's table rule: it cuts a source with hidden bars, and each cell it makes knows its place. */
+function garderLesLiensDesTableaux(md: InstanceType<typeof MarkdownIt>): void {
+  const tableau = md.block.ruler.getRules('').find((regle) => regle.name === 'table');
+  // Never a silent return to cut rows.
+  if (!tableau) throw new Error('markdown-it: the table rule is missing, links in tables cannot be kept.');
+  // One mask per parse, not one per line.
+  const masques = new WeakMap<object, string>();
+  const regle: RegleBloc = (state, startLine, endLine, silent) => {
+    const source = state.src;
+    let masque = masques.get(state);
+    if (masque === undefined) {
+      masque = masquerBarres(source);
+      masques.set(state, masque);
+    }
+    if (masque === source) return tableau(state, startLine, endLine, silent);
+    const avant = state.tokens.length;
+    state.src = masque;
+    try {
+      return tableau(state, startLine, endLine, silent);
+    } finally {
+      state.src = source;
+      let ligne = startLine;
+      let rang = 0;
+      for (let i = avant; i < state.tokens.length; i++) {
+        const t = state.tokens[i]!;
+        if (t.type === 'tr_open') {
+          ligne = t.map![0];
+          rang = 0;
+        } else if (t.type === 'inline') {
+          t.content = t.content.replaceAll(BARRE_MASQUEE, '|');
+        }
+        if (t.type !== 'inline') continue;
+        // Read while the marks of the parent (quote, list) are still those of the table.
+        const debut = state.bMarks[ligne]! + state.tShift[ligne]!;
+        const debutDeLigne = source.lastIndexOf('\n', debut - 1) + 1;
+        t.meta = { cellule: { ligne, debut: debut - debutDeLigne, fin: state.eMarks[ligne]! - debutDeLigne, rang: rang++ } };
+      }
+    }
+  };
+  md.block.ruler.at('table', regle, { alt: ['paragraph', 'reference'] });
+}
+
+/**
+ * For each character of the text of a cell, its column in the source line. The row is cut as the engine cuts it,
+ * with the bars of the links hidden: a bar separates two cells unless a backslash precedes it, which then drops.
+ */
+function colonnesDeCellule(ligne: string, place: PlaceCellule): number[] {
+  const brute = ligne.slice(place.debut, place.fin);
+  const rangee = masquerBarres(brute.trim());
+  const depart = place.debut + brute.length - brute.trimStart().length;
+  const cellules: { texte: string; colonnes: number[] }[] = [{ texte: '', colonnes: [] }];
+  for (let i = 0; i < rangee.length; i++) {
+    if (rangee[i] === '|' && rangee[i - 1] !== '\\') {
+      cellules.push({ texte: '', colonnes: [] });
+    } else if (!(rangee[i] === '\\' && rangee[i + 1] === '|')) {
+      const cellule = cellules[cellules.length - 1]!;
+      cellule.texte += rangee[i];
+      cellule.colonnes.push(depart + i);
+    }
+  }
+  if (cellules[0]!.texte === '') cellules.shift();
+  if (cellules.length && cellules[cellules.length - 1]!.texte === '') cellules.pop();
+  const { texte, colonnes } = cellules[place.rang]!;
+  const marge = texte.length - texte.trimStart().length;
+  return colonnes.slice(marge, marge + texte.trim().length);
+}
+
+/** What the grammar of a link found, carried by its token. */
+interface MetaLien {
+  debut: number;
+  fin: number;
+  id: number | null;
+  cle: string | null;
+  texte: string | null;
+}
+
 /** The inline rule of a `[[…]]` link: one token whose `meta` carries what the grammar found. */
 type RegleInline = Parameters<InstanceType<typeof MarkdownIt>['inline']['ruler']['before']>[2];
 
@@ -129,6 +235,7 @@ function creerMoteur(avecBlocMJ: boolean, avecLiens: boolean): InstanceType<type
     });
   }
   if (avecLiens) {
+    garderLesLiensDesTableaux(md);
     // The film strip (AD-pellicule-1): `+++pellicule` … `+++`. The `+` marker lets it sit inside or around a `:::mj`
     // block, which a same-marker container could not (it would close it). Scenarios and sections only, never `mdTexte`.
     md.use(container, 'pellicule', {
@@ -702,6 +809,25 @@ export function extraireLiens(source: string): LienExtrait[] {
     if (t.type !== 'inline' || !t.children?.some((c) => c.type === 'lien_fiche')) continue;
     const base = t.map ?? carte;
     if (!base) continue;
+    const cellule = (t.meta as { cellule?: PlaceCellule } | null)?.cellule;
+    if (cellule) {
+      // A cell is located by its row and its rank, never by a search for its text: two cells may read the same,
+      // and an escaped bar is not in the text the engine hands over.
+      const colonnes = colonnesDeCellule(lignes[cellule.ligne]!, cellule);
+      for (const c of t.children) {
+        if (c.type !== 'lien_fiche') continue;
+        const m = c.meta as unknown as MetaLien;
+        trouves.push({
+          debut: debuts[cellule.ligne]! + colonnes[m.debut]!,
+          fin: debuts[cellule.ligne]! + colonnes[m.fin - 1]! + 1,
+          id: m.id,
+          cle: m.cle,
+          texte: m.texte,
+          dansBlocMJ: mj.has(cellule.ligne),
+        });
+      }
+      continue;
+    }
     // Where each line of the inline content sits in the source: found by search, in order, because
     // the engine strips quote marks, list markers and indentation from what it hands the inline rules.
     const segments: { ligne: number; contenu: number; source: number; longueur: number }[] = [];
@@ -722,7 +848,7 @@ export function extraireLiens(source: string): LienExtrait[] {
     if (!ok) continue;
     for (const c of t.children) {
       if (c.type !== 'lien_fiche') continue;
-      const m = c.meta as { debut: number; fin: number; id: number | null; cle: string | null; texte: string | null };
+      const m = c.meta as unknown as MetaLien;
       const seg = [...segments].reverse().find((x) => x.contenu <= m.debut);
       if (!seg) continue;
       const debut = seg.source + (m.debut - seg.contenu);
