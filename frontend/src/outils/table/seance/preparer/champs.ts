@@ -201,7 +201,7 @@ const LIBELLES: Readonly<Record<string, string>> = {
   suspect: 'S’il se méfie', ensuite: 'Ensuite', remplir: 'Compteur à remplir', max: 'Maximum', jauge: 'Compteur en jauge', scenes: 'Scènes où il sert', suivi: 'Suivi', nom: 'Nom',
   faire: 'Ce que fait le MJ', par_participant: 'Pour chaque participant', nom_cache: 'Nom avant de savoir', sert: 'À quoi elle sert', etendue: 'Remis à zéro', pour: 'Compté',
   aux_joueurs: 'Montré aux joueurs', seuils: 'Seuils', a: 'À partir de', faces: 'Faces du dé', dit: 'Ce que dit le dé', sauf: 'Exceptions', participant: 'Participant', mot: 'Mot affiché',
-  vers_scene: 'Vers la scène', fichier: 'Fichier (clé)', surprise: 'Surprise : ne rien montrer avant', son: 'Son', favori: 'Sous la main', effet: 'Effet', vue: 'À l’écran',
+  vers_scene: 'Vers la scène', fichier: 'Fichier (clé)', surprise: 'Surprise : ne rien montrer avant', attente: 'Image de l’écran d’attente', son: 'Son', favori: 'Sous la main', effet: 'Effet', vue: 'À l’écran',
   genre: 'Montrer', sous_titre: 'Sous-titre', carte: 'Carte', episode: 'Épisode', artefact: 'Affichage animé', reglages: 'Réglages', calque: 'Nom du calque', pose: 'Calque',
   teinte: 'Teinte', clignote: 'Clignote', lecture: 'Lecture', actif: 'Geste', gain_db: 'Niveau (dB)', lectures: 'Ce qui se coupe', etat: 'État', branches: 'Branchements',
   donnee: 'Donnée', compteur: 'Compteur', valeur: 'Mettre à', jalon: 'Jalon', mise_en_place: 'Mise en place de la scène, posée à son ouverture',

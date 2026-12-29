@@ -27,6 +27,20 @@ async function teleTait(texte: string): Promise<void> {
   montre.push(await tele.locator('body').innerText());
 }
 
+/** Who plays, as the television has it: the key of the large head. */
+const enTete = (): Promise<string | null> => tele.evaluate(() => (document.querySelector('.tsj-tete') as Any)?.dataset.tsjCle ?? null);
+/** « Tour suivant » until `nom` plays: the opponents roll their own initiative, so one of them may stand before. */
+async function jusquAuTourDe(nom: string): Promise<void> {
+  const grand = tele.locator('.tsj-ordre-nom').getByText(nom, { exact: true });
+  for (let tour = 0; tour < 5 && !(await grand.count()); tour++) {
+    const avant = await enTete();
+    await touche(/^Tour suivant/).click();
+    await tele.waitForFunction((x: string | null) => ((document.querySelector('.tsj-tete') as Any)?.dataset.tsjCle ?? null) !== x, avant);
+    montre.push(await tele.locator('body').innerText());
+  }
+  await attendreVisible(grand);
+}
+
 describe('une soirée de jeu, sur la tablette et sur la télévision', () => {
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
@@ -66,8 +80,7 @@ describe('une soirée de jeu, sur la tablette et sur la télévision', () => {
     await mj.getByRole('button', { name: /^Initiative/ }).last().click();
     await teleDit('Round 1');
     await teleDit('Ilse Varn');
-    await touche(/^Tour suivant/).click();
-    await teleDit('Dorian Hale');
+    await jusquAuTourDe('Dorian Hale');
     await touche(rxExact('Finir')).click();
     await mj.getByRole('alertdialog').getByRole('button', { name: /^(Finir|Terminer)/ }).click();
     await teleTait('Round 1');

@@ -76,12 +76,13 @@ export const schemaDrapeaux = z.strictObject({
 export type Drapeaux = z.infer<typeof schemaDrapeaux>;
 
 /**
- * A stage. `scene`: the key of the scene that is launched with it; absent, the scene in play stays. `lire` is read aloud,
+ * A stage. `scene`: the key of the scene that is launched with it; absent, the scene in play stays. `image`: the file the players see
+ * behind their ranking; absent, the picture the setting of its scene shows. `lire` is read aloud,
  * `regles` and `infos` are the GM's. `obstacle`: what stands in the way, in words; its presence raises by 4 the shock of a
  * boosted ship.
  */
 export const schemaEtape = z.strictObject({
-  cle, titre: nom, court: nom.optional(), scene: z.string().min(1).max(64).optional(),
+  cle, titre: nom, court: nom.optional(), scene: z.string().min(1).max(64).optional(), image: z.string().min(1).max(200).optional(),
   lire: texte.optional(), regles: texte.optional(), infos: texte.optional(),
   obstacle: nom.optional(),
   drapeaux: schemaDrapeaux.default({}),

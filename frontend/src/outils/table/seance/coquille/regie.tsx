@@ -55,7 +55,7 @@ function BlocClose() {
   );
 }
 
-export default function RegieSeance({ messages }: PropsRegieSeance) {
+export default function RegieSeance({ messages, moment }: PropsRegieSeance) {
   const { montrable, rendreMontrable } = useCoquille();
   const close = useSeance().seance.entete.statut === 'close';
   useSortieDuSon();
@@ -63,7 +63,7 @@ export default function RegieSeance({ messages }: PropsRegieSeance) {
   return (
     <RegieTable
       ecran={<><BlocClose /><BlocEcranJoueurs panneauImages={PANNEAU_IMAGES} /></>}
-      tour={<>{!close && <BlocMoment />}<BlocSuite /></>}
+      tour={<>{!close && <BlocMoment />}{!close && moment}<BlocSuite /></>}
       journal={<div className="ts-geste-place">{messages}</div>}
       sons={<BlocSons />}
     />

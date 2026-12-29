@@ -15,7 +15,7 @@ import { lancerPuis, ouvrirPreparee, surCourse } from './gestes';
 import { courseMontree, coursesDe, etapesDuJournal, etatCourse, imageDe, lectureDe, nomDeCourseLibre } from './lecture';
 import { aRegler, ciblesDuTir, classement, conduite, effets, enPts, equipiers, etendue, faits, jetDeCourse, phases, postesDe, principal, rappels, recours, visee, type Course, type GesteCourse } from './modele';
 import { aUneCourse } from './presence';
-import { rangsDe } from './vue-joueurs-rangs';
+import { rangsDe, traceDe } from './vue-joueurs-rangs';
 
 const DORIAN = 'pj.dorian-hale';
 
@@ -253,13 +253,34 @@ test('l’écran des joueurs : la place, le nom, les points ; aucun PV, aucun je
   let c = await avancer(s, (x) => x.etat.phase === 'jets' && x.etat.etape === 2);
   let vue = course.vue(c.etat, c.l) as VueCourse;
   assert.equal(rangsDe(vue).titre, 'Classement');
-  assert.deepEqual(Object.keys(rangsDe(vue).rangs[0]!).sort(), ['aNous', 'cle', 'gain', 'nom', 'place', 'points']);
+  assert.deepEqual(Object.keys(rangsDe(vue).rangs[0]!).sort(), ['aNous', 'cle', 'couleur', 'gain', 'nom', 'place', 'points']);
   c = await avancer(s, (x) => x.etat.phase === 'classement');
   vue = course.vue(c.etat, c.l) as VueCourse;
   assert.equal(rangsDe(vue).titre, 'Arrivée');
   assert.deepEqual(rangsDe(vue).rangs.map((r) => r.gain), [6, 4, 3, 2, 1]);
   assert.deepEqual(rangsDe(vue).rangs.map((r) => r.cle), classement(c).map((r) => r.cle));
   s.arreter();
+});
+
+test('les images de la course : le fond et les vaisseaux arrivent en jetons, hors ligne, depuis le paquet', async () => {
+  const s = await ouverte();
+  await s.acces.commander([{ sorte: 'table/fil:montrer', forme: 1, donnees: { vue: { genre: 'episode', episode: COURSE_ESSAI } } }]);
+  const { vue } = await s.acces.lireVue();
+  assert.equal(vue.vue.genre, 'episode');
+  const { images = {} } = vue.vue as { images?: Record<string, string> };
+  assert.deepEqual(Object.keys(images).sort(), ['fond', 'v.butor', 'v.colibri', 'v.heron', 'v.luciole', 'v.mante'].filter((x) => Object.hasOwn(images, x)));
+  for (const nom of ['fond', 'v.colibri', 'v.mante', 'v.luciole']) assert.ok(images[nom], nom);
+  assert.equal(images['v.mante'], images['v.luciole'], 'deux vaisseaux de la même fiche ont la même image');
+  for (const jeton of Object.values(images)) assert.match(s.acces.adresseMediaVue(jeton), /[0-9a-f]{64}/, 'le jeton ouvre un fichier du paquet');
+  assert.ok(!JSON.stringify(vue).includes('portrait-'), 'aucune clé de fichier ne part');
+  s.arreter();
+});
+
+test('le tracé : une marque par étape, la bonne en cours, rien de couru avant le départ', () => {
+  assert.deepEqual(traceDe(3, 5).marques.map((m) => m.ou), ['courue', 'courue', 'ici', 'devant', 'devant']);
+  assert.equal(traceDe(0, 4).couru, null);
+  assert.ok(traceDe(0, 4).marques.every((m) => m.ou === 'devant'));
+  for (const n of [1, 8, 40]) for (const m of traceDe(1, n).marques) assert.ok(m.x > 30 && m.x < 890 && m.y >= 78 && m.y <= 170, `${n}`);
 });
 
 test('les points d’une case s’accordent', () => {

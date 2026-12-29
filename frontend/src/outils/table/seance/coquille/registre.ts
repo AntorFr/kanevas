@@ -55,9 +55,10 @@ export interface PanneauSeance {
   auMj?: boolean;
 }
 
-/** What the column receives: the brief messages, already mounted, to lay in the place it keeps for them. */
+/** What the column receives, already mounted: the brief messages, and the block a tool adds under the block of the moment. */
 export interface PropsRegieSeance {
   messages?: ReactNode;
+  moment?: ReactNode;
 }
 
 /**
@@ -69,6 +70,7 @@ export interface PropsRegieSeance {
  *   messages it is given (`PropsRegieSeance`).
  * - `messages`: the brief messages, mounted once in the column whatever the tab and the panel: over the centre they would
  *   cover the keys of a part.
+ * - `moment`: one block of the column, under the block of the moment. It says by itself when it has nothing to show.
  */
 export interface CoquilleOutil {
   parties?: readonly PartieSeance[];
@@ -76,6 +78,7 @@ export interface CoquilleOutil {
   scene?: ComposantCharge<object>;
   regie?: ComposantCharge<PropsRegieSeance>;
   messages?: ComposantCharge<object>;
+  moment?: ComposantCharge<object>;
 }
 
 /** Everything that fills the shell, gathered: one part per tab at most, the panels in order, one scene, one column, one place for the messages. */
@@ -85,6 +88,7 @@ export interface RegistreCoquille {
   scene: ComposantCharge<object> | null;
   regie: ComposantCharge<PropsRegieSeance> | null;
   messages: ComposantCharge<object> | null;
+  moment: ComposantCharge<object> | null;
 }
 
 /**
@@ -98,6 +102,7 @@ export function rassemblerCoquille(socle: CoquilleOutil, outils: readonly { outi
   let scene: ComposantCharge<object> | null = null;
   let regie: ComposantCharge<PropsRegieSeance> | null = null;
   let messages: ComposantCharge<object> | null = null;
+  let moment: ComposantCharge<object> | null = null;
   const poser = (c: CoquilleOutil, qui: string): void => {
     for (const p of c.parties ?? []) {
       if (!(ONGLETS as readonly string[]).includes(p.onglet)) throw new Error(`Shell registry: « ${p.onglet} » (${qui}) is not a tab.`);
@@ -121,10 +126,14 @@ export function rassemblerCoquille(socle: CoquilleOutil, outils: readonly { outi
       if (messages) throw new Error(`Shell registry: the place of the messages is filled twice (${qui}).`);
       messages = c.messages;
     }
+    if (c.moment) {
+      if (moment) throw new Error(`Shell registry: the block of the moment of a tool is filled twice (${qui}).`);
+      moment = c.moment;
+    }
   };
   poser(socle, 'core');
   for (const o of outils) if (o.coquille) poser(o.coquille, o.outil);
-  return { parties, panneaux, scene, regie, messages };
+  return { parties, panneaux, scene, regie, messages, moment };
 }
 
 /**

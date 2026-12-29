@@ -54,5 +54,6 @@ export const SWN_SEANCE: OutilSeance = {
       { onglet: 'carte', charger: () => import('./carte/carte') },
     ],
     panneaux: [{ cle: 'combat-sol', charger: () => import('./sol/panneaux'), auMj: true }],
+    moment: () => import('./course/bloc-etape'),
   },
 };

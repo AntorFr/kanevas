@@ -212,4 +212,5 @@
 .ts-crs-montrable .tsj-crs-rangs :where(.tsj-crs-place, .tsj-crs-points) { color: inherit; }
 .ts-crs-montrable .tsj-crs-rangs :where(.tsj-crs-gain) { grid-column: 4; color: var(--fam-comp-texte); }
 .ts-crs-montrable .tsj-crs-rangs :where(.tsj-crs-points) { grid-column: 5; }
-.ts-crs-montrable .tsj-crs-image { height: auto; }
+.ts-crs-montrable .tsj-crs-image { height: auto; aspect-ratio: 1.6; }
+.ts-crs-montrable .tsj-crs-nom { white-space: nowrap; }

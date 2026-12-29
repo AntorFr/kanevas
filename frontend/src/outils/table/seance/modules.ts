@@ -65,6 +65,8 @@ export interface PropsVueJoueurs<D = unknown> {
   donnees: D;
   /** The directory of the view: the name and the media token of each participant shown, by `pid` or alias. A hidden one is absent. */
   annuaire: VueTable['annuaire'];
+  /** The tokens of the pictures the module named (`ModuleSeance.images`), by the same names: whatever has no picture is absent. */
+  images?: Readonly<Record<string, string>>;
   /** No animation (`calme` of the view). */
   calme: boolean;
   /** The address of a medium of the view, by its token (`adresseMediaVue` of the access of the GM, `adresseMedia` of the players' one). */

@@ -104,6 +104,7 @@ function preparationDeSeance(db: Db, acteur: Acteur, seance: LigneSeance, contex
     }),
     fiches: aLaDemande((cle) => ficheMontree(db, acteur, u, cle)),
     portrait: (cle) => (portraits ??= portraitsDesParticipants(db, acteur, u, seance.id, participantsDe(db, seance.id), outils)).get(cle) ?? null,
+    attente: { univers: (db.prepare('SELECT nom FROM univers WHERE id = ?').get(u) as { nom: string }).nom, seance: seance.titre },
     outils: outils.map((o) => outilFil(o.seance, contexte, { db, acteur, universId: u })),
   };
 }

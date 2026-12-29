@@ -1,3 +1,8 @@
+import type { CSSProperties } from 'react';
+
+import type { VueRendue } from '../../../../../../src/outils/table/seance/types-fil';
+import { corpsDuTexte } from './mesures';
+
 /** The stars, always the same: drawn once from a fixed seed, in a box of 1600 × 900. */
 const ASTRES = (() => {
   let graine = 7;
@@ -13,4 +18,17 @@ export const Ciel = () => (
   <svg className="tsj-ciel" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     {ASTRES.map((a, i) => <circle key={i} cx={a.x} cy={a.y} r={a.r} opacity={a.force} className={a.froid ? 'tsj-froid' : undefined} />)}
   </svg>
+);
+
+type PropsAttente = NonNullable<Extract<VueRendue, { genre: 'rien' }>['attente']> & { adresseMedia(jeton: string): string };
+/** The waiting screen: the picture the GM chose, or the sky; the name of the universe, and under it the title of the session. */
+export const Attente = ({ titre, sous_titre, media, adresseMedia }: PropsAttente) => (
+  <div className="tsj-attente">
+    {media === null ? <Ciel /> : <img src={adresseMedia(media)} alt="" />}
+    {titre !== null && (
+      <div className={`tsj-attente-mots${titre.length > 18 ? ' tsj-long' : ''}`} style={{ '--tsj-corps': `${corpsDuTexte(titre, [[9, 12.8], [18, 9.6], [36, 8]], 6)}cqh` } as CSSProperties}>
+        <b>{titre}</b>{sous_titre !== null && <span>{sous_titre}</span>}
+      </div>
+    )}
+  </div>
 );

@@ -364,19 +364,25 @@ const compteurRendu = {
   par: z.record(refVisible, z.int()).optional(),
 };
 
+/** The pictures of an episode, by the name its module gives them (`ModuleSeance.images`): absent when it has none. */
+const imagesEpisode = z.record(z.string().min(1).max(80), jetonMedia).optional();
+
 /**
  * The view as the players' screen receives it (§ 8.2 `vue`), genre by genre. Media are tokens. What an episode shows is
  * under `donnees`: made by its module against a schema it declares, drawn by the component its tool registers; the core
  * does not know the shape of a fight. The same holds of a view of genre `outil`, whose `nom` is public too. A display receives its state WITHOUT the fields the manifest reserves to the GM.
  */
 export const schemaVueRendue = z.discriminatedUnion('genre', [
-  z.strictObject({ genre: z.literal('rien') }),
+  z.strictObject({
+    genre: z.literal('rien'),
+    attente: z.strictObject({ titre: z.string().min(1).nullable(), sous_titre: z.string().nullable(), media: jetonMedia.nullable() }).optional(),
+  }),
   z.strictObject({ genre: z.literal('image'), media: jetonMedia, titre: z.string().nullable() }),
   z.strictObject({ genre: z.literal('portrait'), media: jetonMedia }),
   z.strictObject({ genre: z.literal('titre'), texte: z.string(), sous_titre: z.string().nullable() }),
   z.strictObject({ genre: z.literal('compteur'), ...compteurRendu }),
   z.strictObject({ genre: z.literal('carte'), carte: cle }),
-  z.strictObject({ genre: z.literal('episode'), module: z.string().regex(MOTIF_CLE_MODULE), donnees: z.unknown() }),
+  z.strictObject({ genre: z.literal('episode'), module: z.string().regex(MOTIF_CLE_MODULE), donnees: z.unknown(), images: imagesEpisode }),
   z.strictObject({
     genre: z.literal('artefact'), artefact: cleCourte,
     reglages: z.record(z.string(), z.unknown()), etat: z.record(z.string(), z.unknown()),
@@ -392,7 +398,7 @@ export const schemaCalqueRendu = z.discriminatedUnion('genre', [
   z.strictObject({ genre: z.literal('compteur'), ...compteurRendu }),
   z.strictObject({ genre: z.literal('alerte'), teinte: z.enum(['rouge']), clignote: z.boolean().optional() }),
   z.strictObject({ genre: z.literal('annonce'), texte: z.string() }),
-  z.strictObject({ genre: z.literal('episode'), module: z.string().regex(MOTIF_CLE_MODULE), donnees: z.unknown() }),
+  z.strictObject({ genre: z.literal('episode'), module: z.string().regex(MOTIF_CLE_MODULE), donnees: z.unknown(), images: imagesEpisode }),
 ]);
 /** One layer of the players' screen, as it receives it (§ 8.2). */
 export type CalqueRendu = z.infer<typeof schemaCalqueRendu>;
@@ -405,7 +411,7 @@ export type CalqueRendu = z.infer<typeof schemaCalqueRendu>;
  *   name, a shape has no image; a hidden one is ABSENT.
  * - `efface`: the keys of the layers that step back for now (the reason is for the GM, never in the view).
  * - `calme`: no animation.
- * - A portrait or a display is ALONE: the function removes the layers, whatever the state says.
+ * - A display is ALONE: the function removes the layers, whatever the state says. A portrait keeps the alert, and nothing else.
  */
 export const schemaVueTable = z.strictObject({
   v: z.literal(1),

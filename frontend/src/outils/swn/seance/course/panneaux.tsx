@@ -13,7 +13,7 @@ import { useCourse } from './contexte';
 import { duSocle } from './gestes';
 import { imageEtape } from './lecture';
 import type { PanneauCourse } from './memoire';
-import { annoncesDe, carteDe, court, deNom, effets, enPts, faits, nomCourt, nomDe } from './modele';
+import { aNom, annoncesDe, carteDe, court, deNom, effets, enPts, faits, nomCourt, nomDe } from './modele';
 import { QuiEstTouche } from './regler-jets';
 
 /** The panel over the race. */
@@ -144,7 +144,7 @@ function Regler({ cle }: { cle: string }) {
           </ul>
         </BlocTable>
         <div className="ts-crs-colonne">
-          <BlocTable famille="combat" titre="Un coup" aide="Dégâts après l’armure"><ClavierNombre nom={`Dégâts à ${v.nom}`} de={1} a={12} colonnes={6} hauteur={48} autre={999} dit={(n) => `${n} dégâts`} disabled={!c.libre || !enEtape} onChoisir={(n) => void c.jouer({ nom: 'coup', donnees: { concurrent: cle, n } })} /></BlocTable>
+          <BlocTable famille="combat" titre="Un coup" aide="Dégâts après l’armure"><ClavierNombre nom={`Dégâts ${aNom(v.nom)}`} de={1} a={12} colonnes={6} hauteur={48} autre={999} dit={(n) => `${n} dégâts`} disabled={!c.libre || !enEtape} onChoisir={(n) => void c.jouer({ nom: 'coup', donnees: { concurrent: cle, n } })} /></BlocTable>
           <BlocTable famille="combat" titre="Une crise">
             <div className="ts-crs-touches">
               <ToucheTable jet="combat" marge="serree" disabled={!c.libre || !enEtape} onClick={() => void c.jouer({ nom: 'crise', donnees: { concurrent: cle } })}>Au hasard</ToucheTable>

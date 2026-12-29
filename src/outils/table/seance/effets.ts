@@ -85,11 +85,13 @@ export interface PreparationFil {
   fiches?: Readonly<Record<string, { nom: string; portrait: string | null }>>;
   /** The key of the picture of a participant, `null` when it has none. */
   portrait?: (participant: string, l: Lecture<unknown>) => string | null;
+  /** The names the waiting screen bears: PUBLIC. Absent, it is a sky without a word. */
+  attente?: { univers: string | null; seance: string };
   outils?: readonly OutilFil[];
 }
 
 /** The part of a preparation a package carries (§ 11.2); the caller adds the pictures and the tools. */
-export function preparationDuPaquet(p: Pick<Paquet, 'elements' | 'scenes' | 'artefacts' | 'fichiers'>): Pick<PreparationFil, 'elements' | 'scenes' | 'artefacts' | 'fichiers'> {
+export function preparationDuPaquet(p: Pick<Paquet, 'elements' | 'scenes' | 'artefacts' | 'fichiers'> & Partial<Pick<Paquet, 'seance' | 'univers'>>): Pick<PreparationFil, 'elements' | 'scenes' | 'artefacts' | 'fichiers' | 'attente'> {
   const fichiers: Record<string, { nom: string }> = {};
   for (const s of p.scenes) {
     for (const son of s.sons) fichiers[son.cle] ??= { nom: son.nom ?? nomDeCle(son.cle) };
@@ -99,6 +101,7 @@ export function preparationDuPaquet(p: Pick<Paquet, 'elements' | 'scenes' | 'art
   for (const f of p.fichiers) fichiers[f.cle] = { nom: f.nom };
   return {
     elements: p.elements, scenes: p.scenes, fichiers,
+    ...(p.seance ? { attente: { univers: p.univers?.nom ?? null, seance: p.seance.titre } } : {}),
     artefacts: p.artefacts.flatMap((a) => {
       const lu = lireManifeste(a.manifeste);
       return 'manifeste' in lu ? [{ cle: a.cle, manifeste: lu.manifeste }] : [];

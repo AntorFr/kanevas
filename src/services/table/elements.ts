@@ -173,7 +173,7 @@ export function lireElements(db: Db, acteur: Acteur, universId: number, porteur:
  * Every element a session plays (§ 7.2): those of its scenarios in order, each key behind the prefix of its scenario, then
  * its own; at the same key, the element of the session wins and takes the place of the other. In a scenario that has a
  * prefix, the citations of another element of the SAME scenario receive that prefix too, so that a key means one thing in
- * the whole session. The citations inside an element a tool brings are not touched: only that tool knows them.
+ * the whole session. The citations inside an element a tool brings are not touched: only that tool knows them (its pictures are files).
  */
 export function elementsDeSeance(
   db: Db, seance: LigneSeance, scenarios: readonly LigneScenario[], sections: readonly SectionScenario[], genres: ReadonlyMap<string, GenreConnu>,
@@ -362,7 +362,7 @@ export interface Citation { nature: NatureCitee; cle: string; dans?: string; lec
 const tableau = (v: unknown): Donnees[] => (Array.isArray(v) ? v.filter((x): x is Donnees => typeof x === 'object' && x !== null) : []);
 const sous = (v: unknown): Donnees => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Donnees) : {});
 
-/** Every key an element of the core cites (§ 7.3, § 7.4), in its data in the shape of today; none for a genre a tool brings. */
+/** Every key an element of the core cites (§ 7.3, § 7.4), in its data in the shape of today; of a genre a tool brings, its pictures alone. */
 export function citations(genre: string, d: Donnees): Citation[] {
   const sortie: Citation[] = [];
   const cite = (nature: NatureCitee, o: Donnees, champ: string, plus: Pick<Citation, 'dans' | 'lecture'> = {}): void => {
@@ -411,6 +411,12 @@ export function citations(genre: string, d: Donnees): Citation[] {
       cite('jalon', e, 'jalon');
     }
   };
+  /** Of an element a tool brings, one word is known by convention, as `lignes` above: `image`, at any depth, is a file. */
+  const images = (v: unknown): void => {
+    if (typeof v !== 'object' || v === null) return;
+    if (!Array.isArray(v)) cite('fichier', v as Donnees, 'image');
+    Object.values(v).forEach(images);
+  };
   switch (genre) {
     case 'moment': cite('fichier', d, 'image'); cite('son', d, 'sons'); cite('affichage', d, 'affichages'); break;
     case 'hote':
@@ -437,7 +443,7 @@ export function citations(genre: string, d: Donnees): Citation[] {
     case 'son': cite('son', d, 'son'); break;
     case 'rappel': cite('participant', d, 'participant'); cite('moment', d, 'moment'); break;
     case 'action': tableau(d.effets).forEach(effet); break;
-    default: break;
+    default: images(d); break;
   }
   return sortie;
 }

@@ -70,6 +70,9 @@ export function partsDesOutils(db: Db, acteur: Acteur, universId: number, seance
 export const empreintePaquet = (p: Omit<Paquet, 'empreinte'>): string =>
   empreinte(Object.fromEntries(Object.entries(p).filter(([champ]) => !(HORS_EMPREINTE as readonly string[]).includes(champ))));
 
+/** The name of the universe, which the waiting screen of the players bears. */
+export const nomUnivers = (db: Db, universId: number): { nom: string } => db.prepare('SELECT nom FROM univers WHERE id = ?').get(universId) as { nom: string };
+
 /** What a build gives: the package, or the names on the disk of the files that must be hashed before it can be made. */
 export type Construit = { paquet: Paquet } | { aHacher: string[] };
 
@@ -175,6 +178,7 @@ export function construirePaquet(db: Db, moteur: Moteur, acteur: Acteur, univers
   const corps = {
     version_format: VERSION_FORMAT, version_kanevas: env.APP_VERSION.slice(0, 32),
     seance: { cle: seance.cle, titre: seance.titre, serie: seance.serie, statut: seance.statut, ouverture: seance.ouverture, version: seance.version },
+    univers: nomUnivers(db, universId),
     scenarios: p.scenarios, scenes, elements: p.elements,
     participants: p.participants.map(({ cle: c, pid, genre, nom }) => ({ cle: c, pid, genre, nom })),
     reserve: p.reserve,

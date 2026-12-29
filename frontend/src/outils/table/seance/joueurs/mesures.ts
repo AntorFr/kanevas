@@ -18,7 +18,7 @@ export const rangBrique = (index: number): number => Math.round(Math.min(1, inde
 export const corpsDuTexte = (texte: string, paliers: readonly (readonly [longueur: number, corps: number])[], dernier: number): number =>
   Math.max(PLANCHER_CQH, paliers.find(([longueur]) => texte.length <= longueur)?.[1] ?? dernier);
 
-/** How an order shows its heads: people (three by four; ours wider, square), or ships (lying down, whole). */
+/** How an order shows its heads: people (three by four; ours wider, square), or ships (square, from their middle). */
 export type FormeOrdre = 'personnes' | 'vaisseaux';
 
 /** Average width of a letter of the row, for a text of 4.5. */
@@ -31,9 +31,9 @@ const NOM_MAX = 18;
  * (`''` for none). Returns the height of a card, and whether the names went.
  */
 export function mesurerFile(tetes: readonly { aNous: boolean; nom: string }[], forme: FormeOrdre, seule: boolean): { hauteur: number; serree: boolean } {
-  const large = (forme === 'vaisseaux' ? 82 : 113) + (seule ? 39 : 0);
+  const large = 113 + (seule ? 39 : 0);
   if (tetes.length === 0) return { hauteur: 12, serree: false };
-  const rapport = (t: { aNous: boolean }): number => (forme === 'vaisseaux' ? 1.6 : t.aNous ? 1 : 0.75);
+  const rapport = (t: { aNous: boolean }): number => (forme === 'vaisseaux' || t.aNous ? 1 : 0.75);
   const nommee = tetes.reduce((somme, t) => somme + Math.max(12 * rapport(t), Math.min(NOM_MAX, t.nom.length * LETTRE)) + 1.9, 0);
   const serree = nommee > large;
   if (!serree) return { hauteur: 12, serree };

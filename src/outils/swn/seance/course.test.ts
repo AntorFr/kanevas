@@ -665,6 +665,29 @@ test('les joueurs voient l’étape et le classement, et rien des PV, des jets n
   assert.equal(course.vuePour!(s.c, s.lecture(), ['pj.personne']), null);
 });
 
+test('les images de la course : celle de l’étape, sinon celle de sa scène ; le vaisseau de la séance, sinon sa fiche de combat ; et sa couleur ne change pas', () => {
+  const donnees = { ...LA_PASSE, etapes: LA_PASSE.etapes.map((e) => (e.cle === 'arche' ? { ...e, image: 'arche-de-pierre' } : e)) };
+  assert.equal(verifierElementCourse(donnees), null);
+  const s = Soiree.etape(3, preparation(donnees));
+  const images = () => course.images!(s.c, s.lecture());
+  assert.deepEqual(images().fond, [{ fichier: 'arche-de-pierre' }, { scene: null }]);
+  assert.deepEqual(images()['v.colibri'], [{ participant: COLIBRI }]);
+  const mante = COMBATS_RESOLUS_EXEMPLE['la-mante']!;
+  assert.deepEqual(images()['v.mante'], [...(mante.portrait ? [{ fichier: mante.portrait }] : []), ...(mante.fiche ? [{ fiche: mante.fiche }] : [])]);
+  assert.ok(images()['v.mante']!.length > 0);
+  assert.deepEqual(images()['v.guepe'], [], 'un vaisseau improvisé n’a pas d’image');
+  assert.deepEqual(course.images!(s.c, { ...s.lecture(), element: () => undefined } as LectureCourse).fond, [{ scene: null }]);
+
+  s.jouer({ sorte: 'table/fil:montrer', donnees: { vue: { genre: 'episode', episode: PASSE } } });
+  const prep: PreparationFil = { ...s.prep, portrait: () => 'le-colibri', fichiers: { 'arche-de-pierre': { nom: 'L’arche' }, 'le-colibri': { nom: 'Le Colibri' } } };
+  const { vue, medias, fautes } = construireVue({ etats: s.seance.etats, regles: s.regles, preparation: prep });
+  assert.deepEqual(fautes, []);
+  const { images: jetons, donnees: vu } = vue.vue as unknown as { images: Record<string, string>; donnees: VueCourse };
+  assert.deepEqual(Object.fromEntries(Object.entries(jetons).map(([nom, j]) => [nom, medias[j]])), { fond: 'arche-de-pierre', 'v.colibri': 'le-colibri' });
+  assert.deepEqual(Object.fromEntries(vu.classement.map((c) => [c.cle, c.couleur])), Object.fromEntries(Object.entries(s.c.v).map(([cle, v]) => [cle, v.ordre])));
+  assert.equal(new Set(vu.classement.map((c) => c.couleur)).size, 4);
+});
+
 test('la carte ramassée n’est dite qu’à ceux du bord, et le choc d’un concurrent sans son compte', () => {
   const s = Soiree.etape(2);
   s.geste('regler', { concurrent: 'colibri', champ: 'chauffe', valeur: 0 });

@@ -8,7 +8,7 @@ The screens of the session are the site's, online and in the app. Code: `fronten
 
 | Address | Screen |
 |---|---|
-| `/univers/:id/outils/table/seance` | the list of sessions: the generic screen of a tool |
+| `/univers/:id/outils/table/seance` | the choice of a session, in the clothes of the table: a card plays it, « Préparer » on the card opens its preparation |
 | `/univers/:id/outils/table/seance/:cible` | one session in preparation: the generic screen with a target; `:cible` is the key of the session |
 | `/univers/:id/outils/table/seance/:cible/jeu` | the game screen, a surface; the two modes « Préparer » and « Jouer » name the session by the same parameter |
 | `/univers/:id/outils/table/seance/:cible/affichage` | the players' screen, outside the frame |
@@ -140,6 +140,9 @@ opening of a session.
 
 - It draws what `VueTable` carries and nothing more: no hit points, no maximum, no threshold, no reason why a layer steps back.
 - Every size is in `cqh`, hundredths of the height of the drawing. No text under 4.5, 5 of margin on the four edges.
+- An alert is laid over everything but a display, a portrait included: the only layer a portrait keeps.
+- With nothing shown, the screen waits: the picture marked « Image de l’écran d’attente », else a sky, with the name of the universe and the title of the session. In the app they come from the package (`univers`, optional, and `seance`).
+- A stage of a race has its own picture (`image`), else the one its scene shows. A ship keeps one colour for the whole race, given by the order of engagement.
 - The alert never blinks. `clignote: false` removes its two slow beams.
 - A display (artefact) lives in a sandboxed frame: scripts, never the same origin. It receives `kanevas.artefact` (`pour`, `reglages`, `etat`); only the copy of the GM is listened to, for a change of state. Its files come from a ZIP archive: AD-seance-5, [ad-seance-5](../../adr/ad-seance-5-a-display-runs-in-an-isolated-frame.md).
 - A field of a display follows a counter shown to the players, or what an episode publishes in its shape (`artefacts/publications.ts`). Its fields are shown in the order of the list `ordre` the deposit writes, never in that of an object.
@@ -163,8 +166,8 @@ opening of a session.
 The tab « Combat » opens both kinds of fight, on the ground and in space. `frontend/src/outils/swn/seance/sol/` draws the first, gives the panel `combat-sol` and draws `swn/sol` on the players' screen.
 
 - The tab lists EVERY fight of the session, on the ground and between ships: the one under way first, then those of the scene in
-  play, then the others. It opens by itself on the only one under way. « Nouveau combat » asks which kind; « … » reopens a
-  finished fight where it stopped, or puts one under way back to its start.
+  play, then the others. It opens by itself on the only one under way. « Nouveau combat » asks which kind; « … » renames a
+  fight, puts it back to its start or opens it again, or takes it out of the list; « Nouveau combat » puts back those taken out.
 - Nothing goes by itself: the app rolls the dice of the opponents, the GM says whom a shot goes to and how much it takes. What waits stands above the journal.
 - A squad is one head in the order and one card, with one die per member who stands.
 - The target of a shot is taken in the order of the fight: a ship is never offered.

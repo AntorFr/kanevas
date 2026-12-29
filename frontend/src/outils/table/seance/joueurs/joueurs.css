@@ -31,6 +31,15 @@
 .tsj-ciel circle { fill: var(--j-astre); }
 .tsj-ciel :where(.tsj-froid) { fill: var(--j-astre-froid); }
 
+/* The waiting screen: a picture under a shade, a name spaced out, a title. */
+.tsj-attente { position: absolute; inset: 0; }
+.tsj-attente > img + .tsj-attente-mots { background: var(--j-attente); }
+.tsj-attente > :where(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.tsj-attente-mots { position: absolute; inset: 0; padding: 5cqh; display: grid; align-content: center; justify-items: center; gap: 1.4cqh; text-align: center; text-shadow: var(--j-texte-ombre); }
+.tsj-attente-mots > :where(b) { font: 600 var(--tsj-corps)/1.18 var(--police-texte); letter-spacing: .2em; text-indent: .2em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+.tsj-long > :where(b) { letter-spacing: .08em; text-indent: .08em; }
+.tsj-attente-mots > :where(span) { color: var(--j-clair); font-size: 4.8cqh; letter-spacing: .1em; text-wrap: balance; }
+
 /* ---- A title; a counter alone ---- */
 .tsj-centre { position: absolute; inset: 5cqh; display: grid; align-content: center; justify-items: center; gap: 2.4cqh; text-align: center; text-shadow: var(--j-texte-ombre); }
 .tsj-centre > :where(b) { font: 600 var(--tsj-corps, 13cqh)/1.08 var(--police-titre); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
@@ -79,8 +88,9 @@
 @keyframes tsj-tombe { 0% { transform: translateY(-34cqh); opacity: 0; } 30% { opacity: 1; } 72% { transform: none; } 84% { transform: translateY(-1cqh); } }
 
 /* ---- The alert: the light of the room changes, then the word goes to its place ----
-   The tint multiplies the picture: IT appears, never its container (a container that fades would isolate it, and hide the picture). */
+   One layer takes the picture its colours, the next one darkens it from the edges. The tint multiplies the picture: IT appears, never its container (a container that fades would isolate it, and hide the picture). */
 .tsj-alertes > .tsj-vient, .tsj-alertes > .tsj-part { animation: none; }
+.tsj-alerte-rouge { position: absolute; inset: 0; mix-blend-mode: color; background: var(--j-alerte-rouge); }
 .tsj-alerte-teinte { position: absolute; inset: 0; mix-blend-mode: multiply; background: var(--j-alerte-teinte); }
 .tsj-faisceau { position: absolute; top: -6cqh; left: 0; width: 4cqh; height: 4cqh; mix-blend-mode: screen; }
 .tsj-faisceau::before { content: ""; position: absolute; left: 0; top: 0; width: 190cqh; height: 190cqh; margin: -95cqh; border-radius: 50%; background: var(--j-alerte-faisceau); -webkit-mask: var(--j-masque-rond); mask: var(--j-masque-rond); animation: tsj-gyro 9s linear infinite; }
@@ -89,7 +99,7 @@
 @keyframes tsj-gyro { from { transform: rotate(-20deg); } to { transform: rotate(340deg); } }
 .tsj-alerte-haut { position: absolute; inset: 0 0 auto; height: 30cqh; background: var(--j-alerte-haut); }
 .tsj-alerte-mot { position: absolute; left: 0; right: 0; top: 5cqh; color: var(--j-blanc); font: 700 9cqh/1.1 var(--police-pj-titre); letter-spacing: .09em; text-align: center; text-indent: .09em; text-transform: uppercase; text-shadow: var(--j-alerte-mot); white-space: nowrap; }
-.tsj-alertes > .tsj-vient > :where(.tsj-alerte-teinte, .tsj-faisceau) { animation: tsj-vient .6s ease both; }
+.tsj-alertes > .tsj-vient > :where(.tsj-alerte-rouge, .tsj-alerte-teinte, .tsj-faisceau) { animation: tsj-vient .6s ease both; }
 .tsj-alertes > .tsj-vient > :where(.tsj-alerte-haut) { animation: tsj-vient .6s 1.6s ease both; }
 .tsj-alertes > .tsj-vient > :where(.tsj-alerte-mot) { animation: tsj-mot 2.4s cubic-bezier(.6, 0, .2, 1) both; }
 .tsj-alertes > .tsj-part > :where(*) { animation: tsj-part .3s ease both; }
@@ -108,7 +118,7 @@
 .tsj-ordre-ligne { position: absolute; left: 5cqh; right: 5cqh; bottom: 5cqh; display: flex; align-items: flex-end; gap: 4.5cqh; }
 .tsj-tete { position: relative; width: 34.5cqh; height: 46cqh; border-radius: 3cqh; box-shadow: 0 0 0 .9cqh var(--j-clair), 0 0 9cqh var(--j-halo-fort); }
 .tsj-tete:where(.tsj-nous) { width: 46cqh; }
-.tsj-ordre-large :where(.tsj-tete) { width: 73.6cqh; }
+.tsj-ordre-large :where(.tsj-tete) { width: 46cqh; }
 .tsj-ordre-large :where(.tsj-visage) > :where(img) { object-position: 50% 50%; }
 .tsj-ordre-droite { flex: 1; min-width: 0; display: grid; gap: 3cqh; }
 .tsj-ordre-nom { text-shadow: var(--j-texte-ombre); white-space: nowrap; }
@@ -120,7 +130,7 @@
 .tsj-file :where(.tsj-visage) { width: calc(var(--tsj-s) * .75); height: var(--tsj-s); border-radius: 1.2cqh; box-shadow: 0 0 0 .3cqh var(--j-lisere-file); }
 .tsj-file :where(.tsj-nous) { width: var(--tsj-s); box-shadow: 0 0 0 .4cqh var(--j-lisere); }
 .tsj-ordre-large :where(.tsj-file) :where(.tsj-nous) { box-shadow: 0 0 0 .3cqh var(--j-lisere-file); }
-.tsj-ordre-large :where(.tsj-file) :where(.tsj-visage) { width: calc(var(--tsj-s) * 1.6); }
+.tsj-ordre-large :where(.tsj-file) :where(.tsj-visage) { width: var(--tsj-s); }
 .tsj-file > :where(.tsj-reprise) { flex: none; width: .5cqh; height: var(--tsj-s); margin: 0 .4cqh; border-radius: 1cqh; background: var(--j-clair); opacity: .8; }
 .tsj-hors { filter: grayscale(1) brightness(.42); }
 .tsj-serree { gap: 1.05cqh; min-height: 0; }

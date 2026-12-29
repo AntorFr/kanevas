@@ -209,6 +209,11 @@ describe('L’écran des joueurs dans un vrai DOM', { skip: pw ? false : 'Playwr
       ['annonce', { ...VUES.quai, calques: { ...VUES.quai.calques, a: { genre: 'annonce', texte: 'La grille se referme derrière vous.' } } }],
       ['annonce-longue', { ...VUES.quai, calques: { ...VUES.quai.calques, a: { genre: 'annonce', texte: 'La grille se referme derrière vous, et les lampes du quai s’éteignent une à une jusqu’au bout de la jetée.' } } }],
       ['portrait', { ...VUES.attente, vue: { genre: 'portrait', media: PORTRAITS[0]! } }],
+      ['portrait-et-alerte', { ...VUES.attente, vue: { genre: 'portrait', media: PORTRAITS[0]! }, calques: { alerte: alerte! } }],
+      ['attente-nommee', { ...VUES.attente, vue: { genre: 'rien', attente: { titre: 'Kestrel', sous_titre: 'La nuit des balises', media: null } } }],
+      ['attente-choisie', { ...VUES.attente, vue: { genre: 'rien', attente: { titre: 'Kestrel', sous_titre: 'La nuit des balises', media: 'une-planete' } } }],
+      ['attente-longue', { ...VUES.attente, vue: { genre: 'rien', attente: { titre: 'Les Marches oubliées du Septentrion et des îles', sous_titre: 'Troisième soirée : la nuit où toutes les balises du quai se sont tues', media: null } } }],
+      ['attente-et-alerte', { ...VUES.attente, vue: { genre: 'rien', attente: { titre: 'Kestrel', sous_titre: 'La nuit des balises', media: null } }, calques: { alerte: alerte! } }],
     ];
     for (const [nom, vue] of vues) {
       const p = await tele(vue);

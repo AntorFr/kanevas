@@ -120,8 +120,8 @@ function CopieDuMj({ cle, manifeste, gestes }: { cle: string; manifeste: Manifes
 }
 
 /**
- * The players' screen, enlarged, and its settings: the drawing of the television, then one row a layer. A portrait is alone: it has no
- * row. A display has its own settings, one a field of its manifest, and the copy of the GM. Panel `ecran-joueurs` of the shell, the
+ * The players' screen, enlarged, and its settings: the drawing of the television, then one row a layer. A portrait has the row of
+ * the alert, the one layer laid over it. A display has its own settings, one a field of its manifest, and the copy of the GM. Panel `ecran-joueurs` of the shell, the
  * GM's (`auMj`): it does not open while the tablet is shown to the players.
  */
 export default function PanneauEcranJoueurs({ onFermer }: PropsPanneauSeance) {
@@ -137,7 +137,8 @@ export default function PanneauEcranJoueurs({ onFermer }: PropsPanneauSeance) {
 
   let lignes: ReactNode = null;
   if (vue && demandee.genre === 'artefact') lignes = champsDe(preparation, fil.etat, demandee.artefact, vue.vue, publiees).map((c) => <LigneChamp key={`${demandee.artefact}/${c.champ}`} artefact={demandee.artefact} c={c} gestes={gestes} />);
-  else if (vue && demandee.genre !== 'portrait' && !cache) {
+  else if (vue && demandee.genre === 'portrait') lignes = rangees(preparation, fil.etat, vue).filter((r) => r.genre === 'alerte').map((r) => <LigneCalque key={r.cle} r={r} gestes={gestes} />);
+  else if (vue && !cache) {
     lignes = <>{rangees(preparation, fil.etat, vue).map((r) => <LigneCalque key={`${r.genre}/${r.cle}`} r={r} gestes={gestes} />)}<LigneAnnonce annonce={annonceDe(fil.etat)} gestes={gestes} /></>;
   }
   return (
