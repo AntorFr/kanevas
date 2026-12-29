@@ -358,36 +358,42 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
     await ctx.close();
   });
 
+  /** Bagarre psychic or not for the time of `corps`: psychic, what level 3 bought is no longer possible. */
+  const bagarrePsychique = async (corps: () => Promise<void>, psychique = true) => {
+    const lit = (db: Any) => db.prepare("SELECT donnees FROM swn_catalogue_competences WHERE univers_id = ? AND cle = 'bagarre'").get(univers) as Any;
+    const ecrit = (d: string) => base((db) => db.prepare("UPDATE swn_catalogue_competences SET donnees = ? WHERE univers_id = ? AND cle = 'bagarre'").run(d, univers));
+    const avant = base(lit).donnees as string;
+    ecrit(JSON.stringify({ ...JSON.parse(avant), psychique }));
+    try { await corps(); } finally { ecrit(avant); }
+  };
+
   it('personnage rompu sous « Modification libre » : aucun achat, chaque option dit le problème ; annulé, la marque redevient verte', async () => {
     const achats = [...NIVEAU3.achats, { type: 'attribut', id: 'FOR' }];
     const id = poser([NIVEAU2, { ...NIVEAU3, achats }], 7);
-    base((db) => {
-      db.prepare('UPDATE swn_personnages SET libre = 1 WHERE id = ?').run(id);
-      const c = db.prepare("SELECT donnees FROM swn_catalogue_competences WHERE univers_id = ? AND cle = 'bagarre'").get(univers) as Any;
-      db.prepare("UPDATE swn_catalogue_competences SET donnees = ? WHERE univers_id = ? AND cle = 'bagarre'")
-        .run(JSON.stringify({ ...JSON.parse(c.donnees), psychique: true }), univers);
+    base((db) => db.prepare('UPDATE swn_personnages SET libre = 1 WHERE id = ?').run(id));
+    await bagarrePsychique(async () => {
+      const probleme = "Le niveau 3 achète Bagarre-0, qui n'est plus possible.";
+      const { page, ctx } = await ouvre('Léa', id);
+      await page.getByRole('button', { name: '1 problème de règles', exact: true }).waitFor();
+      await page.getByText('Modification libre', { exact: true }).waitFor();
+      assert.equal(await bouton(page, 'Passer au niveau 4').count(), 0);
+      await bouton(page, 'Changer les choix du niveau 3').click();
+      await bandeau(page, 3).waitFor();
+      assert.equal(await bouton(page, /^(\+1|apprendre) · /).count(), 0);
+      await ligne(page, 'Conduite').getByText(probleme).waitFor();
+      // The six attributes too, the one this level raised included.
+      assert.equal(await page.locator('.pj-achat-l').filter({ hasText: probleme }).count(), 6);
+      const muettes = await page.getByRole('list', { name: 'Compétences' }).getByRole('listitem').filter({ hasNotText: probleme }).allInnerTexts();
+      await bouton(page, 'Annuler le passage au niveau 3').click();
+      await bouton(page, 'Annuler le niveau').click();
+      await page.getByRole('button', { name: 'Conforme aux règles', exact: true }).waitFor();
+      await bandeau(page, 2).waitFor();
+      assert.equal(await bouton(page, 'C\'est fini').isDisabled(), false);
+      await bouton(page, 'C\'est fini').click();
+      await bouton(page, 'Passer au niveau 3').waitFor();
+      assert.deepEqual(muettes, [], 'skill rows that do not give the problem as their reason');
+      await ctx.close();
     });
-    const probleme = "Le niveau 3 achète Bagarre-0, qui n'est plus possible.";
-    const { page, ctx } = await ouvre('Léa', id);
-    await page.getByRole('button', { name: '1 problème de règles', exact: true }).waitFor();
-    await page.getByText('Modification libre', { exact: true }).waitFor();
-    assert.equal(await bouton(page, 'Passer au niveau 4').count(), 0);
-    await bouton(page, 'Changer les choix du niveau 3').click();
-    await bandeau(page, 3).waitFor();
-    assert.equal(await bouton(page, /^(\+1|apprendre) · /).count(), 0);
-    await ligne(page, 'Conduite').getByText(probleme).waitFor();
-    // The six attributes too, the one this level raised included.
-    assert.equal(await page.locator('.pj-achat-l').filter({ hasText: probleme }).count(), 6);
-    const muettes = await page.getByRole('list', { name: 'Compétences' }).getByRole('listitem').filter({ hasNotText: probleme }).allInnerTexts();
-    await bouton(page, 'Annuler le passage au niveau 3').click();
-    await bouton(page, 'Annuler le niveau').click();
-    await page.getByRole('button', { name: 'Conforme aux règles', exact: true }).waitFor();
-    await bandeau(page, 2).waitFor();
-    assert.equal(await bouton(page, 'C\'est fini').isDisabled(), false);
-    await bouton(page, 'C\'est fini').click();
-    await bouton(page, 'Passer au niveau 3').waitFor();
-    assert.deepEqual(muettes, [], 'skill rows that do not give the problem as their reason');
-    await ctx.close();
   });
 
   // « Talents et classe » at a level and the free techniques (kanevas-personnages-monter-talents).
@@ -689,6 +695,108 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
         await capture(page, `talents-psy-${largeur}-${theme}`);
         await ctx.close();
       }
+    }
+  });
+
+  it('niveau rompu : aucun dé offert ni saisissable, pour la joueuse comme pour le MJ, et la boîte des PV dit le problème', async () => {
+    const sansDes = poser([NIVEAU2, { ...NIVEAU3, des: undefined }], 7);
+    const avecDes = poser([NIVEAU2, NIVEAU3], 7);
+    await bagarrePsychique(async () => {
+      for (const [qui, id] of [['Léa', sansDes], ['Mira', sansDes], ['Mira', avecDes]] as const) {
+        const { page, ctx, ecritures } = await ouvre(qui, id);
+        await bouton(page, /^Changer les choix|^Annuler le passage/).first().waitFor();
+        if (await bandeau(page, 3).count() === 0) await bouton(page, 'Changer les choix du niveau 3').click();
+        await bandeau(page, 3).waitFor();
+        const boite = page.locator('.pj-pv-niveau');
+        await boite.getByText("Le niveau 3 achète Bagarre-0, qui n'est plus possible.").waitFor();
+        assert.equal(await bouton(page, /^(Lancer pour moi|Relancer)$/).count(), 0, `${qui}: a die is offered`);
+        for (const i of [1, 2, 3]) assert.equal(await page.getByLabel(`Dé ${i}`).isDisabled(), true);
+        assert.equal(await boite.getByText('Les dés restent modifiables').count(), 0);
+        await bouton(page, 'Saisir le maximum directement').click();
+        assert.equal(await page.getByLabel('Maximum').isDisabled(), true);
+        assert.deepEqual(ecritures, []);
+        await ctx.close();
+      }
+    });
+  });
+
+  /** The rows of the sheet's lists where a word of the name is cut across two lines. */
+  const motsCoupes = (page: Any) => page.locator('.bloc-famille .ligne-valeur-nom').evaluateAll((es: Any[]) => es.flatMap((e) => {
+    const w = globalThis as Any;
+    const texte = w.document.createTreeWalker(e, 4);
+    const coupes: string[] = [];
+    for (let t = texte.nextNode(); t; t = texte.nextNode()) {
+      for (const m of t.textContent.matchAll(/[^\s-]+/g)) {
+        const r = w.document.createRange();
+        r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+        if (r.getClientRects().length > 1) coupes.push(m[0]);
+      }
+    }
+    return coupes;
+  }));
+  // The widths the page and the verification name: a phone, the two tablet widths, and the three columns.
+  const LARGEURS = [390, 700, 834, 1024, 1180, 1440];
+  const balayer = async (page: Any, onglet: string) => {
+    const fautes: string[] = [];
+    for (const width of LARGEURS) {
+      await page.setViewportSize({ width, height: 1000 });
+      const coupes = await motsCoupes(page);
+      if (coupes.length) fautes.push(`${onglet} ${width}: ${coupes.join(', ')}`);
+      await capture(page, `largeur-${onglet}-${width}`);
+    }
+    return fautes;
+  };
+
+  it('listes étroites : aucun nom n’est coupé au milieu d’un mot, raisons, achats et « annuler » compris, rompu ou non', async () => {
+    const sain = poser([NIVEAU2, NIVEAU3], 7);
+    const fautes: string[] = [];
+    for (const [rompu, tactile] of [[false, false], [true, false], [false, true], [true, true]] as const) {
+      const joue = async () => {
+        const { page, ctx } = await ouvre('Léa', sain, { hasTouch: tactile, isMobile: tactile });
+        await bouton(page, 'Changer les choix du niveau 3').click();
+        await bandeau(page, 3).waitFor();
+        await bouton(page, 'annuler, Bagarre').waitFor();
+        assert.ok(await page.getByRole('list', { name: 'Compétences' }).getByRole('listitem').count() > 5);
+        fautes.push(...await balayer(page, `${rompu ? 'rompu' : 'sain'}${tactile ? '-tactile' : ''}`));
+        await ctx.close();
+      };
+      await bagarrePsychique(joue, rompu);
+    }
+    assert.deepEqual(fautes, []);
+  });
+
+  it('listes étroites d’un psychique : disciplines, techniques et technique gratuite gardent les mots entiers', async () => {
+    const id = poser([], 2, PSY);
+    const { page, ctx } = await ouvre('Léa', id);
+    await bouton(page, 'Passer au niveau 2').click();
+    await bandeau(page, 2).waitFor();
+    await bouton(page, /^\+1 · \d pts?, Résonance$/).click();
+    await bouton(page, 'annuler, Résonance').waitFor();
+    const fautes = await balayer(page, 'psy-fiche');
+    await page.getByRole('tab', { name: 'Pouvoirs psy' }).click();
+    await page.getByRole('list', { name: 'Techniques', exact: true }).waitFor();
+    fautes.push(...await balayer(page, 'psy-pouvoirs'));
+    await page.getByRole('tab', { name: /Talents et classe/ }).click();
+    await bouton(page, /^Prendre gratuitement, /).first().waitFor();
+    fautes.push(...await balayer(page, 'psy-talents'));
+    assert.deepEqual(fautes, []);
+    await ctx.close();
+  });
+
+  it('« Relancer » suit les dés, sur leur rangée, au-dessus de « Saisir le maximum directement »', async () => {
+    const id = poser([NIVEAU2], 2);
+    for (const width of [834, 1440]) {
+      const { page, ctx } = await ouvre('Mira', id, { viewport: { width, height: 1000 } });
+      await bouton(page, 'Changer les choix du niveau 2').click();
+      await bandeau(page, 2).waitFor();
+      const de = await page.getByLabel('Dé 2').boundingBox();
+      const relancer = await bouton(page, 'Relancer').boundingBox();
+      const lien = await bouton(page, 'Saisir le maximum directement').boundingBox();
+      const milieu = relancer.y + relancer.height / 2;
+      assert.ok(relancer.x >= de.x + de.width && milieu > de.y && milieu < de.y + de.height, `${width}: not after the dice`);
+      assert.ok(relancer.y + relancer.height <= lien.y, `${width}: not above the link`);
+      await capture(page, `relancer-${width}`);
+      await ctx.close();
     }
   });
 });
