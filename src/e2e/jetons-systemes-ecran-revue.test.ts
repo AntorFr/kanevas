@@ -130,9 +130,17 @@ test('exclusion : plus MJ du système, puis plus lecteur', opts, async () => {
   await page.screenshot({ path: `${CAP}/plus-mj.png` });
   await page.getByRole('button', { name: 'Annuler' }).click();
 
-  // Antor no longer reads SWN at all.
+  // No universe has SWN any more: Antor, its owner, still reads it (AD-sans-systeme-3).
   m.app.db.prepare('UPDATE univers SET systeme_id = NULL WHERE nom = ?').run('Les Cendres de Vaëlis');
   m.app.db.prepare('DELETE FROM membres WHERE univers_id = ? AND compte_id = ?').run(espace, m.antor);
+  await page.reload();
+  await attendre(page);
+  const proprio = (await page.locator('.ligne-jeton').filter({ hasText: 'Jeton fragile' }).textContent()) ?? '';
+  assert.match(proprio, /Stars Without Number : écriture.*lecture seule, vous n’êtes plus MJ du système/);
+  assert.doesNotMatch(proprio, /plus lecteur/);
+
+  // Owned by someone else: Antor no longer reads SWN at all.
+  m.app.db.prepare("UPDATE systemes_jeu SET responsable_id = (SELECT id FROM comptes WHERE username = 'teo') WHERE id = ?").run(m.swn);
   await page.reload();
   await attendre(page);
   assert.match((await page.locator('.ligne-jeton').filter({ hasText: 'Jeton fragile' }).textContent()) ?? '', /Stars Without Number : écriture.*\(plus lecteur\)/);

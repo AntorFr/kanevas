@@ -17,6 +17,7 @@ Game systems: the catalogue, attaching a system to a universe (`services/systeme
 - **B-13** — A GM attaches their universe to a shared game system, or creates one, from universe settings (E-14). *(P-8)*
 - **B-14** — GMs of universes sharing a system enrich its common reference material from the system page (E-15); members of those universes read it, others do not see it. The system's elements are sheets written by the system's own GMs (B-113, B-114). *(P-8)*
 - **B-31** — An account finds, **outside any universe**, the game systems attached to its universes (E-16), each with those of its universes using it and never others, and opens a system page (E-15) at its own address; it reads it if it is a member of an attached universe, and the address of a system it cannot see answers like an unknown address. *(P-8)*
+- **B-sans-systeme-3** — A GM creates a game system from « Systèmes de jeu » (E-16), attached to no universe, and finds it there afterwards; creating from a universe's settings stays (B-13). *(P-8)*
 
 *Elements as sheets*
 
@@ -78,7 +79,7 @@ There is no `gabarits` table: the elements are sheets. The details are in [syste
 1. **A system is a dimension of its own** (AD-11, AD-23, AD-94): it has no universe, its own address `/systemes/:sid` by id only (no key), and an account that cannot read it gets the 404 of an unknown id.
 2. **A system reveals nothing about neighbouring universes** (AD-84): a count of universes, and only the account's own universes, named with its role.
 3. **The elements are sheets of a system space** (AD-151): a hidden `univers` row owned by the system, so sections, search, links, history, keys and import come for free.
-4. **Rights of a space** (AD-152): the system's GMs are the `membres` of its space, granted by the instance admin only; a member of an attached universe reads through `lectureSysteme` (`services/droits.ts`, player-level sections); no read of a space by universe role anywhere else. The system's **GMs** write elements and enable types; the **owner** keeps the tools, the catalogue import and the transfer.
+4. **Rights of a space** (AD-152): the system's GMs are the `membres` of its space, granted by the instance admin only; a member of an attached universe reads through `lectureSysteme` (`services/droits.ts`, player-level sections), and so does the owner while no universe is attached (AD-sans-systeme-3); no read of a space by universe role anywhere else. The system's **GMs** write elements and enable types; the **owner** keeps the tools, the catalogue import and the transfer.
 5. **Customising is copy-on-write** (AD-153): a universe's own sheet with `surcharge_de`, edited through that universe's ordinary services; no write path crosses spaces except AD-158's detaching. Resolved once in `listerFiches`, `lireFiche` and `resolveurLiens`, never in the browser.
 6. **One search** (AD-154): `listerFiches` takes `origine` (`tous`, `univers`) and every row carries it; the system's elements are indexed once, in the space.
 7. **API** (AD-155): a system is addressed at `/api/v1/systemes/<id>` by id, with a token level in `jetons_systemes`; the effective access is the lesser of it and the account's right; the universe's own door returns the system's elements at player level.
@@ -116,6 +117,7 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-recherche-1 | **`origine` is read from the resolution of the customisation, never recomputed** | `adr/ad-recherche-1-origine-is-read-from-the-resolution-of.md` | in force |
 | AD-recherche-2 | **The filter is an address, not a stored setting** | `adr/ad-recherche-2-the-filter-is-an-address-not-a.md` | in force |
 | AD-recherche-3 | **The pictogram is a `Pastille`, said by `origine`, drawn from the row** | `adr/ad-recherche-3-the-pictogram-is-a-pastille-said-by.md` | in force |
+| AD-sans-systeme-3 | **The owner reads his system while no universe is attached** | `adr/ad-sans-systeme-3-the-owner-reads-his-unattached-system.md` | in force |
 | AD-surcharge-1 | **One service writes `surcharge_de`: `services/surcharge.ts`** | `adr/ad-surcharge-1-one-service-writes-surcharge-de.md` | in force |
 | AD-surcharge-2 | **The entry is resolved once, by the original's id, in `services/droits.ts`** | `adr/ad-surcharge-2-the-entry-is-resolved-once-by-the.md` | in force |
 | AD-surcharge-3 | **Detaching goes through the callers of the disappearance, in their transaction** | `adr/ad-surcharge-3-detaching-goes-through-the-callers-of-the.md` | in force |

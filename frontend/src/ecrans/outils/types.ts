@@ -22,7 +22,8 @@ export interface Communs {
   module: string;
   libelle: string;
   reglages: Reglage[];
-  systeme: Ligne;
+  /** `null` in a universe without a game system (AD-sans-systeme-1). */
+  systeme: Ligne | null;
   univers: Ligne | null;
   effectif: Record<string, Resolue>;
 }
@@ -38,7 +39,8 @@ export interface Outil extends Omit<Communs, 'effectif'> {
 }
 export interface CatalogueSummary {
   natures: { nom: string; libelle: string; libellePluriel: string }[];
-  systeme: { version: string | null; comptes: Record<string, number> };
+  /** `null` in a universe without a game system: the universe's line is the only one. */
+  systeme: { version: string | null; comptes: Record<string, number> } | null;
   univers: { version: string | null; comptes: Record<string, number> };
 }
 export interface Responsable {

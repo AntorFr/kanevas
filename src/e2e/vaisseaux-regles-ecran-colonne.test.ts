@@ -80,10 +80,10 @@ describe('E-22 : bande périmée dans la colonne de droite, titre « Résultats 
     const page = await ouvrir(m);
     const b = await boites(page);
     assert.ok(b.bande && b.bouton && b.titre && b.colonne, 'bande, bouton, titre et colonne visibles');
-    assert.ok(b.bande.y + b.bande.height <= b.titre.y + 1, 'bande au-dessus du titre « Résultats »');
-    assert.ok(Math.abs(b.bande.x - b.colonne.x) <= 4, `bande au bord gauche de la colonne de droite (${b.bande.x} / ${b.colonne.x})`);
-    assert.ok(Math.abs(b.bande.width - b.colonne.width) <= 8, `bande aussi large que la colonne de droite (${b.bande.width} / ${b.colonne.width})`);
-    assert.ok(b.colonne.x > 400, 'la colonne de droite est à droite de l’écran');
+    // a design is a surface: the band stays in the atelier's column, the « Résultats » panel floats to its right
+    assert.ok(b.bande.x + b.bande.width <= b.colonne.x + 1, `bande dans la colonne de l'atelier, à gauche du panneau (${b.bande.x + b.bande.width} / ${b.colonne.x})`);
+    assert.ok(b.colonne.x > 400, 'le panneau est à droite de l’écran');
+    assert.equal(await page.locator('.vx-surface .vx').filter({ has: page.getByText(BANDE) }).count(), 1, 'la bande est dans la colonne de l’atelier');
     // « Recalculer » est dans la bande, pas à côté
     assert.ok(b.bouton.x >= b.bande.x - 1 && b.bouton.x + b.bouton.width <= b.bande.x + b.bande.width + 1, 'bouton dans la bande (horizontal)');
     assert.ok(b.bouton.y >= b.bande.y - 1 && b.bouton.y + b.bouton.height <= b.bande.y + b.bande.height + 1, 'bouton dans la bande (vertical)');
@@ -126,8 +126,8 @@ describe('E-22 : bande périmée dans la colonne de droite, titre « Résultats 
     const page = await ouvrir(m, 390);
     const b = await boites(page);
     assert.ok(b.bande && b.bouton && b.titre && b.colonne);
-    assert.ok(b.bande.y + b.bande.height <= b.titre.y + 1, 'bande au-dessus du titre');
-    assert.ok(Math.abs(b.bande.x - b.colonne.x) <= 4 && Math.abs(b.bande.width - b.colonne.width) <= 8, 'même colonne que les résultats');
+    assert.equal(await page.locator('.vx-surface .vx').filter({ has: page.getByText(BANDE) }).count(), 1, 'la bande est dans la colonne de l’atelier');
+    assert.ok(b.bande.x >= 0 && b.bande.x + b.bande.width <= 391, 'bande dans la largeur');
     assert.ok(b.bouton.y >= b.bande.y - 1 && b.bouton.y + b.bouton.height <= b.bande.y + b.bande.height + 1, 'bouton dans la bande');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'pas de défilement horizontal');
     assert.equal(await page.getByText('Résultats enregistrés').count(), 0);

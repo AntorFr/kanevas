@@ -67,3 +67,4 @@ Continuation of [lot-mediatheque.md](lot-mediatheque.md): same form, same lot, t
 | `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-2 éditeur : trois images cochées dans l’ordre 3, 1, 2 — « Insérer » inactif à une coche, le texte porte le bloc dans cet ordre` | affichage | — | gardé |
 
 **Fichiers de l’epic `kanevas-battlemap`** (bibliothèque d’assets et direction artistique, E-25 et E-26, ajoutés après l’inventaire) : 73 tests (puis 15 de l’éditeur et de la liste, E-28 et E-10, puis 15 de la génération, E-27, au même classement), classés `affichage` et gardés tels quels ; leurs effets (droits, comptes, empreinte, retrait) sont déjà prouvés par les tests de routes et de services du module `battlemap`, non reclassés ici.
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbre, et suit jusqu’à la Sonothèque` | affichage | — | gardé |

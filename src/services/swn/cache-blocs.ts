@@ -1,25 +1,18 @@
 import { createHash } from 'node:crypto';
 import type { Db } from '../../db/db.js';
-import { TAILLE_BLOC } from '../../outils/swn/regles/generation.js';
-import { lirePlages } from '../../outils/swn/regles/forme.js';
-import type { Point } from '../../outils/swn/regles/hex.js';
+import type { BlocGenere } from '../../outils/swn/carte/blocs.js';
+import { lireZoneStockee } from '../../outils/swn/carte/lignes.js';
+import { rectangleValide, type CoordonneesBloc } from '../../outils/swn/carte/tirage.js';
 import { invalide } from '../erreurs.js';
 import type { Acteur } from '../types.js';
 import { entreesBloc, systemesExclusants, tirerEtoiles, type EtoileGeneree } from './tirage-etoiles.js';
 import { reglagesDe } from './reglages.js';
 import { galaxieLisible, zonesLisibles, type NiveauLecture } from './galaxies.js';
 
-export interface CoordonneesBloc { bx: number; by: number }
-export interface BlocGenere extends CoordonneesBloc { generes: EtoileGeneree[] }
+export type { BlocGenere, CoordonneesBloc };
 
-/** Inclusive block rectangle; safe integer arithmetic also bounds the work of the loops. */
 export function validerRectangle(de: CoordonneesBloc, a: CoordonneesBloc): void {
-  const valeurs = [de.bx, de.by, a.bx, a.by];
-  if (!valeurs.every((n) => Number.isSafeInteger(n) && Number.isSafeInteger(n * TAILLE_BLOC)
-    && Number.isSafeInteger(n * TAILLE_BLOC + TAILLE_BLOC - 1))
-    || a.bx < de.bx || a.by < de.by || a.bx - de.bx >= 12 || a.by - de.by >= 12) {
-    throw invalide('Choisissez un rectangle de 12 × 12 blocs au maximum.');
-  }
+  if (!rectangleValide(de, a)) throw invalide('Choisissez un rectangle de 12 × 12 blocs au maximum.');
 }
 
 const LIMITE = 4_000;
@@ -61,9 +54,7 @@ export function lireBlocsGeneres(
   const versions = zones.map((z) => [z.cle, z.version] as const)
     .sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
   const empreinte = createHash('sha256').update(JSON.stringify(versions)).digest('hex');
-  const densites = zones.map((z) => ({
-    contour: JSON.parse(z.contour) as Point[], plages: z.plages === null ? null : lirePlages(z.plages), densite: z.densite,
-  }));
+  const densites = zones.map(lireZoneStockee);
   const definis = systemesExclusants(db, galaxie.id, de, a); // unfiltered: the same for every reader
   const versionGenerateur = reglagesDe(db, galaxie.id).versionGenerateur; // the only setting a star reads (AD-reglages-3)
   let base = bases.get(db);

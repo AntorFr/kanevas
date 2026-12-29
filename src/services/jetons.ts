@@ -176,19 +176,25 @@ const ligne = (db: Db, id: number): JetonRow | undefined =>
 const etatDe = (r: { revoque_le: string | null; expire_le: string }, maintenant: Date): EtatJeton =>
   r.revoque_le !== null ? 'revoque' : r.expire_le <= maintenant.toISOString() ? 'expire' : 'actif';
 
+/** The tools a token may carry: a catalogue, an importation or a script door (`parJeton`) (T-9), in registry order. */
+function portables(): { outil: DeclarationOutil; vue: OutilProposable }[] {
+  return modulesActifs().flatMap((m) =>
+    m.outils.filter((o) => o.catalogue || o.importation || o.parJeton).map((o) => ({
+      outil: o, vue: { cle: o.cle, libelle: o.libelle, module: m.nom, libelleModule: m.libelle, type: o.type },
+    })));
+}
+
 /**
- * Tools with a catalogue, an importation or a script door (`parJeton`) (T-9) that apply to the universe's game system, in registry order; none without
- * a system. The caller guards the role.
+ * The portable tools that apply to the universe, with or without a game system (AD-sans-systeme-1); none for an unknown
+ * universe or the space of a system. The caller guards the role.
  */
 function proposables(db: Db, universId: number): OutilProposable[] {
-  const s = db
-    .prepare('SELECT s.nom FROM univers u JOIN systemes_jeu s ON s.id = u.systeme_id WHERE u.id = ?')
-    .get(universId) as { nom: string } | undefined;
-  if (!s) return [];
-  return modulesActifs().flatMap((m) =>
-    m.outils.filter((o) => (o.catalogue || o.importation || o.parJeton) && applicable(o, s.nom)).map((o) => ({
-      cle: o.cle, libelle: o.libelle, module: m.nom, libelleModule: m.libelle, type: o.type,
-    })));
+  const u = db
+    .prepare(`SELECT s.nom, u.espace_systeme_id AS espace FROM univers u LEFT JOIN systemes_jeu s ON s.id = u.systeme_id
+      WHERE u.id = ?`)
+    .get(universId) as { nom: string | null; espace: number | null } | undefined;
+  if (!u || u.espace !== null) return [];
+  return portables().filter((p) => applicable(p.outil, u.nom)).map((p) => p.vue);
 }
 
 /** The tools a GM can put in a token's scope on E-18 (K-6). GM only. */
@@ -488,27 +494,40 @@ function outilsChoisis(
       }))
       .map((o) => o.cle),
   );
-  if (brut.some((o) => !offerts.has(o as string) && !portes.has(o as string))) throw faux();
+  const refuses = new Set((brut as string[]).filter((o) => !offerts.has(o) && !portes.has(o)));
+  if (refuses.size > 0) {
+    // A key no token may carry has no name to give; the others are named, in registry order (AD-sans-systeme-2).
+    const nommes = portables().filter((p) => refuses.has(p.vue.cle));
+    if (nommes.length < refuses.size) throw faux();
+    throw champ(`Indisponible dans les univers choisis : ${nommes.map((p) => p.vue.libelle).join(', ')}.`, 'outils');
+  }
   return [...new Set(brut as string[])];
 }
 
-/** A tool an account may offer to a token (E-23, K-6), with the ids of the universes where it is offered. */
+/**
+ * A tool an account may offer to a token (E-23, K-6): the ids of the universes where it is available, and what it needs —
+ * `null` nothing, `[]` any game system, names one of these systems.
+ */
 export interface OutilOffrable extends OutilProposable {
   univers: number[];
+  demande: string[] | null;
 }
 
-/** The tools offered in the universes where the account is a GM, in registry order. */
+/**
+ * Every tool a token may carry when the account is a GM of a universe, available there or not; otherwise only those its
+ * own tokens carry, revoked and expired ones included, to name them (AD-sans-systeme-2). In registry order.
+ */
 export function outilsOffrables(db: Db, compteId: number): OutilOffrable[] {
-  const parCle = new Map<string, OutilOffrable>();
   const mj = db.prepare("SELECT m.univers_id AS id FROM membres m JOIN univers u ON u.id = m.univers_id WHERE m.compte_id = ? AND m.role = 'mj' AND u.espace_systeme_id IS NULL ORDER BY m.univers_id").all(compteId) as { id: number }[];
-  for (const { id } of mj) {
-    for (const o of proposables(db, id)) {
-      const e = parCle.get(o.cle) ?? { ...o, univers: [] };
-      e.univers.push(id);
-      parCle.set(o.cle, e);
-    }
-  }
-  return [...parCle.values()];
+  const disponibles = mj.map(({ id }) => ({ id, cles: new Set(proposables(db, id).map((o) => o.cle)) }));
+  const portes = mj.length > 0 ? null : new Set((db.prepare(
+    'SELECT o.outil FROM jetons_outils o JOIN jetons_api j ON j.id = o.jeton_id WHERE j.compte_id = ?',
+  ).all(compteId) as { outil: string }[]).map((l) => l.outil));
+  return portables().filter((p) => portes === null || portes.has(p.vue.cle)).map(({ outil, vue }) => ({
+    ...vue,
+    univers: disponibles.filter((u) => u.cles.has(vue.cle)).map((u) => u.id),
+    demande: outil.portee === 'tous' ? null : outil.portee === 'avec-systeme' ? [] : outil.portee.noms,
+  }));
 }
 
 const listeSur = (universId: number) => ({

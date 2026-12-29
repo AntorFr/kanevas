@@ -10,7 +10,7 @@ import { plierNom } from './nom-plie.js';
 interface CompteRow {
   id: number;
   username: string | null;
-  // Absent on a base read before migration 0069 (a test that serves an old schema).
+  // Absent on a base read before migration 0072 (a test that serves an old schema).
   email?: string | null;
   pseudo?: string | null;
   nom_affiche?: string;

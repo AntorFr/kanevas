@@ -3,14 +3,14 @@
 // latérale, § Détail de `kanevas-refonte-visuelle`, « États des composants du cadre »).
 //
 // TEST PLAN
-//   compte        : the sidebar carries neither the theme nor « Se déconnecter »; the avatar menu carries both
+//   compte        : the bar carries neither the theme nor « Se déconnecter »; the account block of the universe menu (E-42) carries both
 //                   (3 theme choices), the theme applies, « Se déconnecter » signs out
 //   connexion perdue : the account menu opens, the theme changes, « Se déconnecter » stays enabled;
 //                   the lost banner sits above the player-mode banner
 //   barre haute   : breadcrumb universe › Personnages › sheet, last crumb is the page; long title truncated with a tooltip
 //   bascule       : GM sees « Mode MJ »/« Mode Joueur » + the banner in player mode; a player sees neither
-//   tiroir        : at 390 px the bar is hidden behind « Menu »; Escape, the veil or an entry close it
-//   hors univers  : reduced bar (« Mes univers », account), no selector, no « Menu » drawer content of a universe
+//   tiroir        : at 390 px the tree is a drawer behind the bar's tree button; Escape, the veil or an entry close it
+//   hors univers  : reduced bar (« Mes univers », account), no selector, no content of a universe
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import {
@@ -18,6 +18,7 @@ import {
   ajouterMembre,
   allerMembres,
   attendre,
+  ouvrirMenuUnivers,
   connecte,
   creerFiche,
   creerUnivers,
@@ -65,11 +66,11 @@ after(async () => {
 });
 
 const barre = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' });
-/** Opens the account menu if it is not open yet (choosing a theme may or may not close it). */
-const ouvrirCompte = async (p: Any) => {
-  if ((await p.getByRole('menuitemradio').count()) > 0) return;
-  await barre(p).getByRole('button', { name: /antor|lea|léa/i }).click();
-};
+const arbre = (p: Any) => p.getByRole('complementary', { name: 'Arbre', exact: true });
+const boutonArbre = (p: Any) => p.getByRole('button', { name: 'Arbre de la base de connaissance' });
+/** Opens the universe menu (E-42), whose « Compte » block carries the theme and « Se déconnecter »; returns the dialog. */
+const ouvrirCompte = (p: Any) => ouvrirMenuUnivers(p);
+const theme = (m: Any, nom: string) => m.getByRole('group', { name: 'Thème' }).getByRole('button', { name: nom, exact: true });
 const sur = async (p: Any, url: string) => {
   await p.goto(url);
   await attendre(p);
@@ -77,33 +78,31 @@ const sur = async (p: Any, url: string) => {
 
 test('compte : la barre ne porte ni thème ni déconnexion, le menu de l’avatar porte les deux', opts, async () => {
   await sur(antor, urlFiche);
-  const b = barre(antor);
-  assert.equal(await b.getByText(/Se déconnecter/).count(), 0);
-  assert.equal(await b.getByRole('button', { name: /^(Clair|Sombre|Système)$/ }).count(), 0);
-  await b.getByRole('button', { name: /antor|lea|léa/i }).click();
-  const menu = antor.getByRole('menu');
-  await menu.getByText('antor').first().waitFor();
-  assert.equal(await menu.getByRole('menuitemradio').count(), 3);
-  for (const t of ['Clair', 'Sombre', 'Système']) await menu.getByRole('menuitemradio', { name: t }).waitFor();
-  await menu.getByRole('menuitem', { name: 'Se déconnecter' }).waitFor();
+  assert.equal(await antor.getByText(/Se déconnecter/).count(), 0, 'menu fermé : rien');
+  assert.equal(await antor.locator('header').getByRole('button', { name: /^(Clair|Sombre|Système)$/ }).count(), 0);
+  const menu = await ouvrirCompte(antor);
+  const compte = menu.locator('.bloc-compte');
+  await compte.getByText('antor', { exact: true }).waitFor();
+  assert.equal(await compte.getByRole('group', { name: 'Thème' }).getByRole('button').count(), 3);
+  for (const t of ['Clair', 'Sombre', 'Système']) await theme(menu, t).waitFor();
+  await compte.getByRole('button', { name: 'Se déconnecter' }).waitFor();
 });
 
 test('compte : choisir Clair puis Sombre change le thème de la page', opts, async () => {
   await sur(antor, urlFiche);
-  await ouvrirCompte(antor);
-  await antor.getByRole('menuitemradio', { name: 'Clair' }).click();
+  const menu = await ouvrirCompte(antor);
+  await theme(menu, 'Clair').click();
   assert.equal(await antor.evaluate(() => document.documentElement.dataset.theme), 'light');
-  await ouvrirCompte(antor);
-  await antor.getByRole('menuitemradio', { name: 'Sombre' }).click();
-  assert.equal(await antor.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  assert.equal(await theme(await ouvrirCompte(antor), 'Clair').getAttribute('aria-pressed'), 'true');
+  await theme(await ouvrirCompte(antor), 'Sombre').click();
   assert.equal(await antor.evaluate(() => document.documentElement.dataset.theme), 'dark');
 });
 
 test('compte : « Se déconnecter » ferme la session', opts, async () => {
   const { ctx, page } = await connecte(browser, srv.base, 'Antor');
   await sur(page, urlUnivers);
-  await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('button', { name: /antor|lea|léa/i }).click();
-  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  const menu = await ouvrirCompte(page);
+  await menu.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.waitForURL((u: URL) => !u.pathname.startsWith('/univers'));
   await ctx.close();
 });
@@ -112,7 +111,8 @@ test('barre haute : fil univers › Personnages › fiche, la fiche est la page 
   await sur(antor, urlFiche);
   const fil = antor.getByRole('navigation', { name: /Ariane/ });
   const t = (await fil.innerText()).replace(/\s+/g, ' ');
-  assert.match(t, /Lame d’Ébène.*Personnages.*Maître Aldric/);
+  assert.match(t, /Personnages.*Maître Aldric/);
+  assert.doesNotMatch(t, /Lame d’Ébène/, 'the universe is the bar\'s button, not a crumb');
   assert.equal(await fil.locator('[aria-current="page"]').innerText(), 'Maître Aldric');
   await fil.getByRole('link', { name: /Personnages/ }).waitFor();
   assert.equal(await fil.getByRole('link', { name: /Maître Aldric/ }).count(), 0);
@@ -158,10 +158,19 @@ test('bascule : un Joueur ne voit ni bascule ni bandeau', opts, async () => {
 });
 
 test('bascule : au téléphone les libellés sont « MJ » et « Joueur »', opts, async () => {
+  // The frame's phone form (E-9 bar): one 44 px icon button, « Mode MJ » / « Mode Joueur », the player mode as a pressed state.
   await antor.setViewportSize({ width: 390, height: 800 });
   await sur(antor, urlFiche);
-  const t = (await antor.getByRole('radiogroup').innerText()).replace(/\s+/g, ' ').trim();
-  assert.equal(t, 'MJ Joueur');
+  assert.equal(await antor.getByRole('radiogroup').count(), 0);
+  const bouton = antor.getByRole('button', { name: 'Mode MJ', exact: true });
+  await bouton.waitFor();
+  assert.equal(await bouton.getAttribute('aria-pressed'), 'false');
+  assert.equal((await bouton.boundingBox()).width, 44);
+  await bouton.click();
+  const joueur = antor.getByRole('button', { name: 'Mode Joueur', exact: true });
+  assert.equal(await joueur.getAttribute('aria-pressed'), 'true');
+  await joueur.click();
+  await antor.getByRole('button', { name: 'Mode MJ', exact: true }).waitFor();
   await antor.setViewportSize({ width: 1440, height: 900 });
 });
 
@@ -178,57 +187,54 @@ test('connexion perdue : le bandeau passe au-dessus de celui du mode Joueur ; le
     assert.ok(yPerdu < yJoueur, 'lost banner above the player-mode banner');
     const haute = (await antor.locator('header').first().boundingBox()) as { y: number; height: number };
     assert.ok(yPerdu >= haute.y + haute.height - 1, 'banners sit under the top bar');
-    await ouvrirCompte(antor);
-    assert.equal(await antor.getByRole('menuitem', { name: 'Se déconnecter' }).isDisabled(), false);
-    await antor.getByRole('menuitemradio', { name: 'Clair' }).click();
+    const menu = await ouvrirCompte(antor);
+    assert.equal(await menu.getByRole('button', { name: 'Se déconnecter' }).isDisabled(), false);
+    await theme(menu, 'Clair').click();
     assert.equal(await antor.evaluate(() => document.documentElement.dataset.theme), 'light');
   } finally {
     await antor.context().setOffline(false);
   }
   await antor.getByText(PERDU).waitFor({ state: 'detached', timeout: 30000 });
   await antor.getByText(JOUEUR).waitFor();
-  await ouvrirCompte(antor);
-  await antor.getByRole('menuitemradio', { name: 'Sombre' }).click();
+  await theme(await ouvrirCompte(antor), 'Sombre').click();
 });
 
 test('tiroir : à 390 px la barre est cachée, « Menu » l’ouvre, Échap la ferme et rend le focus à « Menu »', opts, async () => {
   await antor.setViewportSize({ width: 390, height: 800 });
   await sur(antor, urlFiche);
-  const menu = antor.getByRole('button', { name: 'Menu', exact: true });
-  const aside = barre(antor);
-  assert.equal(await aside.isVisible(), false);
-  assert.equal(await menu.getAttribute('aria-expanded'), 'false');
-  await menu.click();
-  await aside.waitFor({ state: 'visible' });
-  assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+  const bouton = boutonArbre(antor);
+  assert.equal(await barre(antor).count(), 0, 'plus de barre latérale dans un univers');
+  assert.equal(await arbre(antor).isVisible(), false);
+  assert.equal(await bouton.getAttribute('aria-expanded'), 'false');
+  await bouton.click();
+  await arbre(antor).waitFor({ state: 'visible' });
+  assert.equal(await bouton.getAttribute('aria-expanded'), 'true');
   await antor.keyboard.press('Escape');
-  await aside.waitFor({ state: 'hidden' });
-  assert.equal(await antor.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Menu');
+  await arbre(antor).waitFor({ state: 'hidden' });
+  assert.equal(await antor.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Arbre de la base de connaissance');
 });
 
 test('tiroir : le voile ferme, une entrée navigue et ferme', opts, async () => {
   await antor.setViewportSize({ width: 390, height: 800 });
   await sur(antor, urlFiche);
-  const menu = antor.getByRole('button', { name: 'Menu', exact: true });
-  await menu.click();
-  await barre(antor).waitFor({ state: 'visible' });
+  const bouton = boutonArbre(antor);
+  await bouton.click();
+  await arbre(antor).waitFor({ state: 'visible' });
   await antor.mouse.click(385, 400); // on the veil, right of the drawer
-  await barre(antor).waitFor({ state: 'hidden' });
-  await menu.click();
-  await barre(antor).getByRole('link', { name: rxExact('Lieux') }).click();
+  await arbre(antor).waitFor({ state: 'hidden' });
+  await bouton.click();
+  await arbre(antor).getByRole('link', { name: rxExact('Lieux') }).click();
   await attendre(antor);
   assert.match(antor.url(), /\/lieux/);
-  await barre(antor).waitFor({ state: 'hidden' });
+  await arbre(antor).waitFor({ state: 'hidden' });
 });
 
 test('tiroir : sur un téléphone court (390×526) la dernière entrée « Paramètres » est atteignable et non masquée par le pied', opts, async () => {
   await antor.setViewportSize({ width: 390, height: 526 });
   await sur(antor, urlFiche);
-  await antor.getByRole('button', { name: 'Menu', exact: true }).click();
-  await barre(antor).waitFor({ state: 'visible' });
-  const dernier = barre(antor).getByRole('link', { name: rxExact('Paramètres') });
+  const menu = await ouvrirMenuUnivers(antor);
+  const dernier = menu.getByRole('link', { name: /^Paramètres/ });
   await dernier.scrollIntoViewIfNeeded();
-  // after scrolling, the entry is inside the viewport and is the topmost element at its centre (not under the foot)
   const etat = await dernier.evaluate((el: Any) => {
     const r = el.getBoundingClientRect();
     const haut = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -236,21 +242,20 @@ test('tiroir : sur un téléphone court (390×526) la dernière entrée « Param
   });
   assert.ok(etat.haut >= 0 && etat.bas <= etat.vh, `Paramètres hors de l’écran : ${JSON.stringify(etat)}`);
   assert.equal(etat.visible, true, `Paramètres masqué par un autre élément : ${JSON.stringify(etat)}`);
-  // the nav scrolls alone, above the foot, which is not part of the scrolling (heights matrix: cadre-tiroir-court)
-  const bas = await barre(antor).evaluate((b: Any) => ({ barre: b.scrollHeight - b.clientHeight, nav: b.querySelector('nav').getBoundingClientRect().bottom, pied: b.querySelector('.pied').getBoundingClientRect().top }));
-  assert.ok(bas.barre <= 1, `la barre entière défile : ${JSON.stringify(bas)}`);
-  assert.ok(bas.nav <= bas.pied + 1, `la nav passe sous le pied : ${JSON.stringify(bas)}`);
-  // the account button of the foot stays reachable too
-  const compte = barre(antor).getByRole('button', { name: /antor/i });
+  const compte = menu.getByRole('button', { name: 'Se déconnecter' });
   await compte.scrollIntoViewIfNeeded();
   assert.equal(await compte.isVisible(), true);
+  const larg = await menu.evaluate((m: Any) => m.getBoundingClientRect().width);
+  assert.ok(larg >= 389, `menu plein écran (${larg})`);
+  await antor.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
 });
 
 test('tiroir : au bureau, pas de bouton « Menu » et la barre est affichée', opts, async () => {
   await antor.setViewportSize({ width: 1440, height: 900 });
   await sur(antor, urlFiche);
-  assert.equal(await antor.getByRole('button', { name: 'Menu', exact: true }).isVisible(), false);
-  assert.equal(await barre(antor).isVisible(), true);
+  assert.equal(await boutonArbre(antor).isVisible(), false);
+  assert.equal(await arbre(antor).isVisible(), true);
 });
 
 test('hors univers : barre réduite, sans sélecteur ni items de l’univers', opts, async () => {
@@ -258,13 +263,39 @@ test('hors univers : barre réduite, sans sélecteur ni items de l’univers', o
   await sur(antor, '/');
   const b = barre(antor);
   await b.getByRole('link', { name: /Mes univers/ }).first().waitFor();
-  await b.getByRole('button', { name: /antor|lea|léa/i }).waitFor();
+  await antor.locator('header.haute').getByRole('button', { name: /antor|lea|léa/i }).waitFor();
+  assert.equal(await b.getByRole('button', { name: /antor|lea|léa/i }).count(), 0, 'le compte n’est plus dans la barre latérale');
   for (const mot of ['Personnages', 'Membres', 'Vue d’ensemble']) {
     assert.equal(await b.getByRole('link', { name: rxExact(mot) }).count(), 0, mot);
   }
   assert.equal(await b.getByRole('button', { name: /changer d’univers|Univers/ }).count(), 0);
   assert.equal(await antor.getByRole('radiogroup').count(), 0);
   assert.match(await texte(antor), /Mes univers/);
+  // The account is at the right of the top bar: its menu carries « Mes jetons d’API » and « Se déconnecter »; the bar has no foot.
+  assert.equal(await b.locator('.pied').count(), 0, 'le pied de la barre ne porte plus le compte');
+  const compte = antor.locator('header.haute .compte-haut .menu-declencheur');
+  assert.match(await compte.innerText(), /antor/);
+  await compte.click();
+  const menu = antor.getByRole('menu', { name: 'Compte' });
+  await menu.getByRole('menuitem', { name: /Mes jetons d’API/ }).waitFor();
+  await menu.getByRole('menuitem', { name: 'Se déconnecter' }).waitFor();
+  const [mb, cb] = [await menu.boundingBox(), await compte.boundingBox()];
+  assert.ok(mb.y >= cb.y + cb.height - 1, 'le menu s’ouvre sous le bouton');
+  assert.ok(mb.x + mb.width <= 1440 && cb.x + cb.width > 1440 - 120, 'le bouton est en haut à droite');
+  await antor.keyboard.press('Escape');
+  // At 390 px only the initial is shown, the accessible name still says whose account it is.
+  await antor.setViewportSize({ width: 390, height: 844 });
+  await sur(antor, '/systemes');
+  const tel = antor.locator('header.haute .compte-haut .menu-declencheur');
+  assert.equal(await tel.getAttribute('aria-label'), 'Compte antor');
+  assert.doesNotMatch(await tel.innerText(), /antor/i, 'le nom n’est pas affiché sous 760 px');
+  assert.match(await tel.innerText(), /^\s*A/i, 'l’initiale reste');
+  const tb = await tel.boundingBox();
+  assert.ok(tb.width >= 44 && tb.height >= 44, `cible ${tb.width}×${tb.height}`);
+  await tel.click();
+  await antor.getByRole('menuitem', { name: /Mes jetons d’API/ }).waitFor();
+  await antor.keyboard.press('Escape');
+  await antor.setViewportSize({ width: 1440, height: 900 });
 });
 
 test('hors univers : la marque est l’image /favicon.svg de 30 px, sans sceau « K », le lien garde son nom', opts, async () => {
@@ -295,11 +326,10 @@ test('hors univers : la marque est l’image /favicon.svg de 30 px, sans sceau �
 test('dans un univers : le sélecteur garde son sceau et la marque n’est plus là', opts, async () => {
   await antor.setViewportSize({ width: 1440, height: 900 });
   await sur(antor, urlUnivers);
-  const b = barre(antor);
-  await b.locator('.selecteur .sceau').first().waitFor();
-  assert.equal(await b.locator('.selecteur .sceau').first().innerText(), 'L');
-  assert.equal(await b.locator('a.marque').count(), 0);
-  assert.equal(await b.locator('img[src="/favicon.svg"]').count(), 0);
+  await antor.locator('.bouton-univers .sceau').first().waitFor();
+  assert.equal(await antor.locator('.bouton-univers .sceau').first().innerText(), 'L');
+  assert.equal(await antor.locator('a.marque').count(), 0);
+  assert.equal(await antor.locator('img[src="/favicon.svg"]').count(), 0);
 });
 
 test('refus : une page d’univers inconnu a la barre réduite, sans nom d’univers', opts, async () => {
@@ -312,16 +342,16 @@ test('refus : une page d’univers inconnu a la barre réduite, sans nom d’uni
 
 test('Joueur : la barre n’a ni Membres ni Paramètres, le compte reste', opts, async () => {
   await sur(lea, urlUnivers);
-  const b = barre(lea);
-  assert.equal(await b.getByRole('link', { name: rxExact('Membres') }).count(), 0);
-  assert.equal(await b.getByRole('link', { name: rxExact('Paramètres') }).count(), 0);
-  await b.getByRole('button', { name: /antor|lea|léa/i }).click();
-  await lea.getByRole('menuitem', { name: 'Se déconnecter' }).waitFor();
+  const m = await ouvrirMenuUnivers(lea);
+  assert.equal(await m.getByRole('link', { name: /^Membres/ }).count(), 0);
+  assert.equal(await m.getByRole('link', { name: /^Paramètres/ }).count(), 0);
+  await m.getByRole('button', { name: 'Se déconnecter' }).waitFor();
 });
 
 test('barre latérale : sur une fiche, le type de la fiche est l’item courant et lui seul', opts, async () => {
+  await antor.setViewportSize({ width: 1440, height: 900 });
   await sur(antor, urlFiche);
-  const courants = barre(antor).locator('[aria-current="page"]');
+  const courants = arbre(antor).locator('[aria-current="page"]');
   await courants.first().waitFor();
   assert.equal(await courants.count(), 1);
   assert.match(await courants.innerText(), /^\s*Personnages\s*$/);
@@ -334,9 +364,10 @@ test('thème : sans choix mémorisé, Système suit la préférence du navigateu
     await page.evaluate(() => localStorage.clear());
     await sur(page, urlFiche);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), attendu);
-    await ouvrirCompte(page);
-    assert.equal(await page.getByRole('menuitemradio', { name: 'Système' }).getAttribute('aria-checked'), 'true');
+    const menu = await ouvrirCompte(page);
+    assert.equal(await theme(menu, 'Système').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
   }
   await ctx.close();
 });
@@ -346,7 +377,7 @@ test('cadre : la colonne de lecture est centrée dans l’aire à droite de la b
   await sur(antor, urlFiche);
   const m = await antor.evaluate(() => {
     const r = (document.querySelector('main.principal') as HTMLElement).getBoundingClientRect();
-    const b = (document.querySelector('aside') as HTMLElement).getBoundingClientRect();
+    const b = (document.querySelector('aside.arbre') as HTMLElement).getBoundingClientRect();
     return { gauche: r.left - b.right, droite: window.innerWidth - r.right, largeur: r.width };
   });
   assert.ok(m.largeur <= 1001, `column capped (${m.largeur})`);
@@ -358,21 +389,26 @@ test('barre haute : la Vue d’ensemble (E-3) a le fil « univers › Vue d’en
   await antor.setViewportSize({ width: 1440, height: 900 });
   await sur(antor, urlUnivers);
   const fil = antor.getByRole('navigation', { name: /Ariane/ });
-  assert.equal((await fil.innerText()).replace(/\s+/g, ' ').trim(), 'L Lame d’Ébène Vue d’ensemble');
+  // The universe is the bar's button, no crumb for it: the trail is the page alone.
+  assert.equal((await fil.innerText()).replace(/\s+/g, ' ').trim(), 'Vue d’ensemble');
   assert.equal(await fil.locator('[aria-current="page"]').innerText(), 'Vue d’ensemble');
-  assert.equal(await fil.getByRole('link', { name: /Vue d’ensemble/ }).count(), 0);
-  await fil.getByRole('link', { name: /Lame d’Ébène/ }).waitFor();
+  assert.equal(await fil.getByRole('link').count(), 0);
+  await antor.locator('.bouton-univers').getByText('Lame d’Ébène').waitFor();
 });
 
 test('barre haute : les autres fils ne gagnent pas de « Vue d’ensemble » (liste d’un type, membres, fiche)', opts, async () => {
   await antor.setViewportSize({ width: 1440, height: 900 });
   for (const [url, attendu] of [
-    [`${urlUnivers}/fiches/personnages`, 'L Lame d’Ébène Personnages'],
-    [`${urlUnivers}/membres`, 'L Lame d’Ébène Membres'],
-    [urlFiche, 'L Lame d’Ébène Personnages Maître Aldric'],
+    [`${urlUnivers}/fiches/personnages`, 'Personnages'],
+    [`${urlUnivers}/membres`, null],
+    [urlFiche, 'Personnages Maître Aldric'],
   ] as const) {
     await sur(antor, url);
-    const t = (await antor.getByRole('navigation', { name: /Ariane/ }).innerText()).replace(/\s+/g, ' ').trim();
-    assert.equal(t, attendu, url);
+    const fil = antor.getByRole('navigation', { name: /Ariane/ });
+    if (attendu === null) {
+      assert.equal(await fil.count(), 0, url);
+      continue;
+    }
+    assert.equal((await fil.innerText()).replace(/\s+/g, ' ').trim(), attendu, url);
   }
 });

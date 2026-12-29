@@ -3,7 +3,7 @@
 // The effects (rights, 413, 409, ranges) are proved by src/routes/sons-bibliotheque-ensemble.test.ts; here only what the user sees.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, ajouterMembre, allerListe, allerMembres, connecte, creerFiche, creerUnivers, launch, rx, rxExact, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, ajouterMembre, allerListe, allerMenu, allerMembres, connecte, creerFiche, creerUnivers, launch, rx, rxExact, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 180000 };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -58,7 +58,7 @@ test('E-31 + E-34 : le MJ joue un son d’un clic, ouvre une fiche puis la carte
   await antor.getByRole('button', { name: rx('Arrêter Taverne animée') }).first().waitFor();
   await antor.screenshot({ path: '/tmp/e34-barre-fiche.png' });
 
-  await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Cartes') }).click();
+  await allerMenu(antor, 'Cartes');
   await antor.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
   await antor.getByRole('button', { name: rx('Arrêter Taverne animée') }).first().waitFor();
   await antor.screenshot({ path: '/tmp/e34-barre-carte.png' });
@@ -93,6 +93,62 @@ test('E-34 : le joueur entend un son ouvert depuis E-31, la barre le suit d’un
   await lea.screenshot({ path: '/tmp/e34-barre-joueur.png' });
   await lea.getByRole('button', { name: rx('Arrêter Taverne animée') }).first().click();
   await lea.getByRole('button', { name: rx('Arrêter Taverne animée') }).first().waitFor({ state: 'detached' });
+});
+
+test('E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbre, et suit jusqu’à la Sonothèque', opts, async () => {
+  const page = (await connecte(browser, srv.base, 'Antor')).page;
+  await page.goto(`/univers/${uid}/sons`);
+  await page.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
+  const deposee = page.waitForResponse((r: Any) => /\/sons(\?|$)/.test(r.url()) && r.request().method() === 'POST');
+  await page.locator('input[type=file]').setInputFiles(fichier('Pied de fenêtre.ogg', audio(12 * 1024, 7)));
+  await deposee;
+  const ligne = page.locator('li').filter({ has: page.getByRole('link', { name: rxExact('Pied de fenêtre') }) });
+  await ligne.waitFor();
+  await ligne.getByRole('button', { name: rx('Écouter Pied de fenêtre') }).click();
+  const arreter = page.getByRole('button', { name: rx('Arrêter Pied de fenêtre') }).first();
+  await arreter.waitFor();
+
+  // In-app move (no reload: a reload would stop the sound).
+  const aller = (chemin: string) =>
+    page.evaluate((c: string) => {
+      history.pushState({}, '', c);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, chemin);
+  const auPied = async (etiquette: string) => {
+    const f = page.viewportSize();
+    const b = await page.getByRole('region', { name: 'Lecteur de sons' }).boundingBox();
+    assert.ok(b, `${etiquette} : la barre est là`);
+    assert.ok(Math.abs(b.x) <= 1 && Math.abs(b.width - f.width) <= 1, `${etiquette} : largeur de la fenêtre (${b.width} pour ${f.width})`);
+    assert.ok(Math.abs(b.y + b.height - f.height) <= 1, `${etiquette} : bas de la fenêtre (${b.y + b.height} pour ${f.height})`);
+  };
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await allerListe(page, 'lieu');
+  const liste = new URL(page.url()).pathname + new URL(page.url()).search; // a page with a tree, reached in-app at any width
+  for (const [largeur, hauteur] of [[1280, 800], [390, 800]]) {
+    await page.setViewportSize({ width: largeur, height: hauteur });
+    await aller(liste);
+    await arreter.waitFor();
+    await auPied(`${largeur} px, avec arbre`);
+    await page.screenshot({ path: `/tmp/e34-pied-arbre-${largeur}.png` });
+    await aller(`/univers/${uid}/sons`);
+    await page.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
+    await arreter.waitFor();
+    await auPied(`${largeur} px, sans arbre`);
+    await page.screenshot({ path: `/tmp/e34-pied-sans-arbre-${largeur}.png` });
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await aller(liste);
+  await arreter.click({ timeout: 5000 });
+  await arreter.waitFor({ state: 'detached' });
+
+  // Rejouer, puis passer à la Sonothèque (cadre du dehors) : la barre n'est pas démontée.
+  await page.goto(`/univers/${uid}/sons`);
+  await ligne.getByRole('button', { name: rx('Écouter Pied de fenêtre') }).click();
+  await arreter.waitFor();
+  await aller('/sons');
+  await page.getByRole('heading', { name: 'Sonothèque', level: 1 }).waitFor();
+  await page.getByRole('region', { name: 'Lecteur de sons' }).waitFor();
+  await arreter.waitFor();
 });
 
 test('E-5 « Limites » : la note dit « S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent. »', opts, async () => {

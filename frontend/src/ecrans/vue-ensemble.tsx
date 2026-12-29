@@ -55,4 +55,4 @@ function VueEnsemble() {
   );
 }
 
-export default { chemin: '/univers/:id', composant: VueEnsemble } satisfies Ecran;
+export default { chemin: '/univers/:id', composant: VueEnsemble, arbre: true, outil: 'base' } satisfies Ecran;

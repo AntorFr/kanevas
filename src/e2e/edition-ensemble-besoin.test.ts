@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, rx, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme, ouvrirCommandes, revenirAuContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-edition-ensemble';
 
@@ -29,7 +30,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
     const ecritures: Any[] = [];
     c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url() }); });
     await c.page.goto(adr(q, r));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return { ...c, ecritures };
   };
   const lireApi = async (page: Any, q: number, r: number) => (await (await page.request.get(`${base()}/${q}/${r}`)).json()) as Any;
@@ -82,11 +83,12 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
     const reponse = page.waitForResponse((x: Any) => x.request().method() !== 'GET' && x.url().includes('/interieur/'));
     await dialogue(page).getByRole('button', { name: 'Ancrer', exact: true }).click();
     assert.equal((await reponse).status(), 200);
-    await page.getByText('Défini', { exact: true }).waitFor();
     await page.getByText(/déplacé\./).first().waitFor();
+    await revenirAuContenu(page); // the mark heads the contents panel
+    await page.getByText('Défini', { exact: true }).waitFor();
     await page.screenshot({ path: `${SHOTS}/apres-ancrage.png` });
     await page.reload();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await page.getByText('Défini', { exact: true }).waitFor();
     assert.equal((await lireApi(page, A.q, A.r)).astres.find((a: Any) => a.cle === p.cle).heure, 7.5);
     await page.getByRole('button', { name: new RegExp(`Orbite ${fr(p.orbite)} · 7,5 h`) }).last().waitFor();
@@ -104,6 +106,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
     await dialogue(page).getByRole('button', { name: 'Annuler' }).click();
     await dialogue(page).waitFor({ state: 'hidden' });
     assert.equal(ecritures.length, 0);
+    await revenirAuContenu(page);
     await page.getByText('Tiré', { exact: true }).waitFor();
     assert.equal((await lireApi(page, B.q, B.r)).etat, 'tire');
     await ctx.close();
@@ -174,18 +177,18 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
   it('menu « Système › Ancrer ce système » : « Annuler » laisse « Tiré » ; « Ancrer » lit « Défini », annonce « Système ancré. » et retire l\'entrée du menu', async () => {
     const D = tires[3] ?? tires[2]!;
     const { page, ctx, ecritures } = await ouvrir('Antor', D.q, D.r);
-    await page.getByRole('button', { name: 'Système', exact: true }).click();
+    await ouvrirCommandes(page);
     await page.getByRole('menuitem', { name: 'Ancrer ce système' }).click();
     await dialogue(page).getByRole('button', { name: 'Annuler' }).click();
     await dialogue(page).waitFor({ state: 'hidden' });
     assert.equal(ecritures.length, 0);
     await page.getByText('Tiré', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Système', exact: true }).click();
+    await ouvrirCommandes(page);
     await page.getByRole('menuitem', { name: 'Ancrer ce système' }).click();
     await dialogue(page).getByRole('button', { name: 'Ancrer', exact: true }).click();
     await page.getByText('Défini', { exact: true }).waitFor();
     await page.getByText('Système ancré.').waitFor();
-    await page.getByRole('button', { name: 'Système', exact: true }).click();
+    await ouvrirCommandes(page);
     assert.equal(await page.getByRole('menuitem', { name: 'Ancrer ce système' }).count(), 0);
     assert.equal((await lireApi(page, D.q, D.r)).etat, 'defini');
     await ctx.close();
@@ -197,7 +200,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
       const { page, ctx } = await ouvrir(compte, E.q, E.r);
       if (modeJoueur) {
         await page.getByText('Mode Joueur', { exact: true }).click();
-        await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+        await attendreSysteme(page);
       }
       const p = (await lireApi(page, E.q, E.r)).astres.find((a: Any) => a.genre === 'planete');
       await page.getByRole('button', { name: new RegExp(`Orbite ${fr(p.orbite)} · ${fr(p.heure)} h`) }).last().click();

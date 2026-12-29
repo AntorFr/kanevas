@@ -32,7 +32,9 @@ async function monde() {
   assert.equal((await appel(admin, 'POST', `/api/instance/systemes/${zeta.id}/membres`, { username: 'antor' })).statusCode, 201);
   // Alpha: antor's universe is attached to it but he is no GM of the system; Prive: he has no right at all.
   const alpha = (await appel(antor, 'POST', '/api/systemes', { nom: 'Alpha' })).json();
-  const autre = (await appel(antor, 'POST', '/api/systemes', { nom: 'Prive' })).json();
+  // created by another GM: a system antor made himself and no universe has would be read by him (AD-sans-systeme-3)
+  await appel(admin, 'POST', '/api/univers', { nom: 'UAdmin' });
+  const autre = (await appel(admin, 'POST', '/api/systemes', { nom: 'Prive' })).json();
   const ualpha = (await appel(antor, 'POST', '/api/univers', { nom: 'UAlpha' })).json();
   assert.equal((await appel(antor, 'PUT', `/api/univers/${ualpha.id}/systeme`, { systemeId: alpha.id })).statusCode, 204);
   const tous = { tous: true, niveauTous: 'lecture' };
@@ -176,7 +178,7 @@ test('niveauSysteme : lecteur tant que le compte garde un univers rattaché, nul
   await a.app.close();
   // base 2: a system with no universe
   const b = await monde();
-  const seul = (await b.appel(b.antor, 'POST', '/api/systemes', { nom: 'Seul' })).json();
+  const seul = (await b.appel(b.admin, 'POST', '/api/systemes', { nom: 'Seul' })).json(); // not antor's: he loses it
   assert.equal((await b.appel(b.admin, 'POST', `/api/instance/systemes/${seul.id}/membres`, { username: 'antor' })).statusCode, 201);
   const j2 = (await b.creer(b.antor, { systemes: [{ id: seul.id, niveau: 'ecriture' }] })).json().jeton;
   assert.equal((await b.appel(b.admin, 'DELETE', `/api/instance/systemes/${seul.id}/membres/${b.compte('antor')}`)).statusCode, 204);

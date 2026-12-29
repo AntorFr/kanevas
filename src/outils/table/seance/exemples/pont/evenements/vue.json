@@ -1,0 +1,98 @@
+{
+  "v": 1,
+  "type": "vue",
+  "vue": {
+    "v": 1,
+    "vue": {
+      "genre": "image",
+      "media": "jlm3tvui0",
+      "titre": null
+    },
+    "calques": {
+      "alerte": {
+        "genre": "alerte",
+        "teinte": "rouge",
+        "clignote": true
+      },
+      "mefiance": {
+        "genre": "compteur",
+        "nom": "Méfiance du quai",
+        "presentation": "jauge",
+        "valeur": 3
+      },
+      "air": {
+        "genre": "compteur",
+        "nom": "Réserve d’air",
+        "presentation": "compteur",
+        "valeur": 0,
+        "par": {
+          "0iiy51l0": 6,
+          "0k2izgpr": 5,
+          "0lm3tvui": 6,
+          "0n5ooaz9": 6
+        }
+      },
+      "ordre": {
+        "genre": "episode",
+        "module": "swn/sol",
+        "donnees": {
+          "phase": "cours",
+          "round": 1,
+          "tour": 2,
+          "liste": [
+            {
+              "qui": "0k2izgpr",
+              "a_nous": true
+            },
+            {
+              "qui": "1dej1g80"
+            },
+            {
+              "qui": "0iiy51l0",
+              "a_nous": true
+            },
+            {
+              "qui": "0rsf7kdi"
+            },
+            {
+              "qui": "0lm3tvui",
+              "a_nous": true
+            },
+            {
+              "qui": "0n5ooaz9",
+              "a_nous": true
+            }
+          ]
+        }
+      }
+    },
+    "annuaire": {
+      "0iiy51l0": {
+        "nom": "Ilse Varn",
+        "media": "jmdw93evi"
+      },
+      "0k2izgpr": {
+        "nom": "Dorian Hale",
+        "media": "jmfftxu09"
+      },
+      "0lm3tvui": {
+        "nom": "Mina Ostrow",
+        "media": "jmgzes950"
+      },
+      "0n5ooaz9": {
+        "nom": "Teo Brandt",
+        "media": "jmiizmo9r"
+      },
+      "1dej1g80": {
+        "nom": null,
+        "media": null
+      },
+      "0rsf7kdi": {
+        "nom": null,
+        "media": "jmk2kh3ei"
+      }
+    },
+    "efface": [],
+    "calme": false
+  }
+}

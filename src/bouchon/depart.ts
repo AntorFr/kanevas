@@ -15,6 +15,7 @@ import { semerFiches, semerNotesDeTable } from './semis/fiches.js';
 import { semerFicheEssai } from './semis/fiches-essai.js';
 import { semerMediatheque, semerPortraits } from './semis/mediatheque.js';
 import { semerRelations } from './semis/relations.js';
+import { semerSeance } from './semis/seance.js';
 import { semerSwn } from './semis/swn.js';
 
 export { JETON_BOUCHON } from './semis/comptes.js';
@@ -65,4 +66,5 @@ export async function semerIllustrations(db: Db, racine: string = attachmentsDir
   await semerCarteDeLaCote(db);
   semerNotesDeTable(db);
   if (!env.KANEVAS_SANS_SEMIS_BATTLEMAP && modulesActifs().some((m) => m.nom === 'battlemap')) await semerBattlemap(db, racine);
+  await semerSeance(db, racine); // last: a universe of its own, so that no id above moves
 }

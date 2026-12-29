@@ -1,6 +1,9 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PointerReact, type ReactNode } from 'react';
+import { Maximize, Minimize } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent as PointerReact, type ReactNode } from 'react';
 
 import { lire, useConnexionPerdue } from '../../../api';
+import { vueInitiale as rectDeLEntree, type RectVue } from '../../../cadre/etat-de-vue';
+import { BandeauSurface, useDernierSurface, useSurface, useVueSurface } from '../../../cadre/surface';
 import { chargerModule } from '../../../wasm/charger';
 import { Alerte, BandeauAnnulable, Bouton, useToasts } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
@@ -11,6 +14,7 @@ import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser'
 import { centreDe, centresDesRangs, reperesReference, coteDemande, libelleDistance, pointsDeSaut, disposer, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, orbiteDepuisRayon, PORTEE_COURONNE, RAYON_MIN_PX, rayonOrbite, sensDeTraine, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
 import { ajusteReference, ANNEAU_COMETE, aspectDessus, cleDessus, DECALAGE_CENTRE_PX, retourneVignette, TETE_COMETE, vignetteComete, ZOOM_CIBLE_REF, dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, echelleComete, haloEtoile, obstaclesDeTrace, traceComete, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, U_REF, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, ZOOM_REF_MAX, ZOOM_REF_MIN, type Roc } from './ciel-systeme';
+import { useSourceCarte } from './source-carte';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -46,7 +50,7 @@ interface CroquisCarte {
 declare global { interface Window { __carteSysteme?: () => CroquisCarte } }
 
 /** A jump point as drawn: its whirl at (x, y) just past the transition, `n` the outward direction of its arrow. */
-interface SortieDessinee { q: number; r: number; x: number; y: number; cap: number; nx: number; ny: number; distance: number; nom: string; type: string; famille: FamilleRoute }
+interface SortieDessinee { q: number; r: number; x: number; y: number; cap: number; nx: number; ny: number; distance: number; nom: string; type: string; famille: FamilleRoute; secret?: true }
 
 type Etat = 'chargement' | 'pret' | 'indisponible';
 
@@ -58,6 +62,8 @@ interface Props {
   adresseVoisin: string;
   /** `?mode=joueur` or empty. */
   suffixe: string;
+  /** Id of the list of bodies describing the map, when it is on screen. */
+  decritPar?: string;
   selection: string | null;
   onSelection: (cle: string | null) => void;
   /** The selected element (a key of `interieur.elements`) and its setter: the marks are buttons of the sky. */
@@ -77,10 +83,22 @@ interface Props {
   /** « Voyage » (AD-modes-3): the travel bar at the foot of the map, and the pick of a jump point's neighbour as the arrival. */
   barreVoyage?: ReactNode;
   surArrivee?: (saut: SautOuvert) => void;
+  /** A jump point touched: the caller says what is there, in place of the map's own card (which links to the page of the neighbour). */
+  onSaut?: (saut: SautOuvert) => void;
   /** The display choices (AD-modes-2), held by the screen with the mode: names, orbits, hours, jump routes. */
   affichage?: { noms: boolean; orbites: boolean; heures: boolean; routes: boolean };
   /** The controls of the mode, top left (AD-modes-2). */
   commandes?: ReactNode;
+  /** What follows, on the map, the name of what the players do not read. Absent, nothing says it there. */
+  marqueSecret?: string;
+  /** Whether the system a jump leads to is one the players do not read: its name then carries the mark too. */
+  voisinSecret?: (q: number, r: number) => boolean;
+  /** The rectangle of the plan shown, at each change, once the map is laid out and measured. */
+  onVue?: (rect: RectVue) => void;
+  /** The map as someone else drives it (the players' screen of a session): this rectangle whole. `null`: the system at its own framing. */
+  montree?: RectVue | null;
+  /** Pixels of the screen for one of the layout, when the map is drawn at another scale; the screen's own by default. */
+  finesse?: number;
   /** The mode is « Créer / modifier » (AD-modes-4): the drag, the arrow keys and the undo of a move exist only then, besides the GM's right. */
   modeEdition?: boolean;
 }
@@ -103,11 +121,14 @@ type Provisoire = Record<string, { orbite: number | null; heure: number }>;
 const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== undefined && !(a.genre === 'etoile' && a.etoile_rang === 0);
 
 /** The corner the jump card takes: the one that covers the least of the arrows and their labels (E-23, nothing hides another element). */
-function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[]): 'bd' | 'bg' | 'hd' | 'hg' {
+function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[], etiquettes: { x0: number; x1: number; y0: number; y1: number }[] = [], retrait = { haut: 8, pied: 0 }): 'bd' | 'bg' | 'hd' | 'hg' {
   const etroit = taille.w <= 760;
   const l = etroit ? taille.w - 16 : Math.min(240, taille.w - 16);
-  const h = Math.min(310, taille.h - 128);
-  const coins = { bd: [taille.w - 8 - l, taille.h - 112 - h], bg: [8, taille.h - 112 - h], hd: [taille.w - 8 - l, 8], hg: [8, 8] } as const;
+  // About the card's height: a thumbnail 2:1 in 240 px, the route line and the actions.
+  const { haut, pied } = retrait;
+  const h = Math.min(230, taille.h - 112 - pied - Math.max(16, haut));
+  const bas = taille.h - 112 - pied - h;
+  const coins = { bd: [taille.w - 8 - l, bas], bg: [8, bas], hd: [taille.w - 8 - l, haut], hg: [8, haut] } as const;
   let meilleur: 'bd' | 'bg' | 'hd' | 'hg' = 'bd';
   let mini = Infinity;
   for (const c of ['bd', 'bg', 'hd', 'hg'] as const) {
@@ -115,7 +136,7 @@ function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: n
     let gene = 0;
     // The zoom controls' column, top right, is never covered either.
     const cx = Math.min(x + l, taille.w) - Math.max(x, taille.w - 60);
-    const cy = Math.min(y + h, 205) - Math.max(y, 0);
+    const cy = Math.min(y + h, haut + 197) - Math.max(y, haut - 8);
     if (cx > 0 && cy > 0) gene += 100 * cx * cy;
     for (const s of sorties) {
       // The arrow itself (its hit area) weighs far more than its label, whose side is not known here.
@@ -126,9 +147,23 @@ function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: n
       const dy = Math.min(y + h, s.y + 14) - Math.max(y, s.y - 14);
       if (dx > 0 && dy > 0) gene += dx * dy;
     }
+    // The written label (name and distance, past the arrow's tip): its real box, as heavy as the arrow.
+    for (const e of etiquettes) {
+      const ex = Math.min(x + l, e.x1) - Math.max(x, e.x0);
+      const ey = Math.min(y + h, e.y1) - Math.max(y, e.y0);
+      if (ex > 0 && ey > 0) gene += 100 * ex * ey;
+    }
     if (gene < mini) { mini = gene; meilleur = c; }
   }
   return meilleur;
+}
+
+/** In the surface frame the card's corners start under the frame's row and end above its foot slot (galaxie.css). */
+function retraitDuCadre(carte: HTMLElement | null) {
+  return {
+    haut: carte?.querySelector<HTMLElement>('.cc-haut-droite')?.offsetTop ?? 8,
+    pied: carte ? parseFloat(getComputedStyle(carte).getPropertyValue('--h-pied')) || 0 : 0,
+  };
 }
 
 /** The map of a system, or with `portrait` its painted thumbnail (AD-rendu-4): no gesture, no control, no label, from the interior already read. */
@@ -136,10 +171,13 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes, modeEdition = true }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritPar, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, onSaut, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes, modeEdition = true, onVue, montree, finesse, marqueSecret = '', voisinSecret }: Props) {
+  const halo = useId();
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
+  const surface = useSurface();
+  const source = useSourceCarte();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const [relance, setRelance] = useState(0);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -148,11 +186,17 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   // Belts and clouds have their own layer, under the orbits (as the reference draws its orbits over its zones), over the starfield.
   const zonesRef = useRef<HTMLCanvasElement>(null);
   const [etat, setEtat] = useState<Etat>('chargement');
+  // In the surface frame « Plein écran » is the row's last command and takes the frame's whole root (AD-cartes-rendu-5); absent where the
+  // browser has no full-screen API and in the map's error state. Outside a frame the column keeps its own button.
+  const pleinDuCadre = plein.etat !== 'page';
+  const commandePlein = surface && !(typeof document !== 'undefined' && document.fullscreenEnabled === false) && !(etat === 'indisponible' && !pleinDuCadre)
+    ? { libelle: pleinDuCadre ? 'Quitter le plein écran' : 'Plein écran', icone: pleinDuCadre ? Minimize : Maximize, appuye: pleinDuCadre,
+        onChoisir: () => plein.basculer(surface.racine?.current ?? cadre.current ?? undefined) }
+    : null;
+  useDernierSurface(commandePlein);
   const planRef = useRef<Plan | null>(null);
   const [taille, setTaille] = useState({ w: 0, h: 0 });
-  const [vue, setVue] = useState({ zoom: 1, dx: 0, dy: 0 });
-  const vueRef = useRef(vue);
-  vueRef.current = vue;
+  const [vueTenue, setVue] = useState({ zoom: 1, dx: 0, dy: 0 });
   const { orbites, heures } = affichage;
   const [sorties, setSorties] = useState<SortieSysteme[]>([]);
   const [, retracer] = useState(0);
@@ -168,8 +212,10 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   /** Opens (or, when open, closes) the card of a jump point; its arrow's button gets the focus back. */
   const ouvrirSaut = (s: SortieDessinee, bouton: HTMLElement | null) => {
     if (saut?.q === s.q && saut.r === s.r) { fermerSaut(true); return; }
+    const ouvert = { q: s.q, r: s.r, nom: s.nom, distance: s.distance, type: s.type === '' ? null : s.type };
+    if (onSaut) { onSaut(ouvert); return; }
     fleche.current = bouton;
-    setSaut({ q: s.q, r: s.r, nom: s.nom, distance: s.distance, type: s.type === '' ? null : s.type });
+    setSaut(ouvert);
   };
   /** The jump point under the pointer: its name turns gold and underlined, as in the reference. */
   const [survolSaut, setSurvolSaut] = useState<string | null>(null);
@@ -188,7 +234,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const [echecGeste, setEchecGeste] = useState<EchecEdition>();
   const poser = (p: Provisoire) => { provRef.current = p; setProvisoire(p); };
   const changerEnvoi = (f: (s: Set<string>) => Set<string>) => { const n = f(enEnvoiRef.current); enEnvoiRef.current = n; setEnEnvoi(n); };
-  const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  const dpr = finesse ?? (typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1));
   const reduit = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
 
   // The core loads once per page (the socle's loader caches it); a failure puts the lists in its place.
@@ -211,12 +257,13 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   // The exits: a second read of the tool, under the same guards; a failure draws none (the map is not blocked by it).
   useEffect(() => {
     let vivant = true;
-    lire<SortieSysteme[]>(`${base}/interieur/${interieur.q}/${interieur.r}/sorties${suffixe}`).then(
+    const lues = source ? source.sorties(interieur.q, interieur.r) : lire<SortieSysteme[]>(`${base}/interieur/${interieur.q}/${interieur.r}/sorties${suffixe}`);
+    lues.then(
       (l) => { if (vivant && Array.isArray(l)) setSorties(l); },
       () => { if (vivant) setSorties([]); },
     );
     return () => { vivant = false; };
-  }, [base, interieur.q, interieur.r, suffixe]);
+  }, [base, interieur.q, interieur.r, suffixe, source]);
 
   // The interior as shown: the places set by hand over the one the answer gave (a moon follows its planet in `disposer`).
   const affiche = useMemo<InterieurSysteme>(() => (
@@ -256,6 +303,13 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   // The fit and the zoom bounds of the reference (carte-allure, AD-pleinecran-1 amended): the transition framed, its camera between
   // 0.12 and 6 (`zoomReference`), so one zooms out below the fit as there.
   const ajuste = dispoBrut && taille.w > 0 ? ajusteReference(transitionU, taille.w, taille.h) : 1;
+  // Driven by someone else, the rectangle is shown whole and nothing bounds it; else the view is the reader's own.
+  const vue = montree && taille.w > 0 && taille.h > 0 ? (() => {
+    const e = Math.min(taille.w / montree.largeur, taille.h / montree.hauteur);
+    return { zoom: e / ajuste, dx: -(montree.x + montree.largeur / 2) * e, dy: -DECALAGE_CENTRE_PX - (montree.y + montree.hauteur / 2) * e };
+  })() : vueTenue;
+  const vueRef = useRef(vue);
+  vueRef.current = vue;
   const echelle = ajuste * vue.zoom;
   const zoomMin = Math.min(1, (ZOOM_REF_MIN * U_REF) / U / ajuste);
   const zoomMax = Math.max(1, (ZOOM_REF_MAX * U_REF) / U / ajuste);
@@ -263,7 +317,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
 
   // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
   useEffect(() => {
-    if (plein.etat !== 'page') return;
+    if (plein.etat !== 'page' || surface) return;
     const mesurer = () => {
       const el = cadre.current;
       if (!el) return;
@@ -274,13 +328,33 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     window.addEventListener('resize', mesurer);
     return () => window.removeEventListener('resize', mesurer);
   });
-  // Leaving full screen puts the focus back on its button.
+  // Leaving full screen puts the focus back on its button; the frame redraws the command (its label changes) after this render, so the
+  // button is awaited in the DOM and focused the moment it is there (a mutation callback runs before the next paint).
   const etatPrecedent = useRef(plein.etat);
   useEffect(() => {
+    let fin = () => {};
     if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
-      cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]')?.focus();
+      const chercher = () => (cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]'));
+      const b = chercher();
+      if (b) b.focus();
+      else {
+        const o = new MutationObserver(() => {
+          const x = chercher();
+          if (x) {
+            x.focus();
+            fin();
+          }
+        });
+        o.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+        const t = window.setTimeout(() => fin(), 2000);
+        fin = () => {
+          o.disconnect();
+          window.clearTimeout(t);
+        };
+      }
     }
     etatPrecedent.current = plein.etat;
+    return () => fin();
   }, [plein.etat]);
   // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
   // Stars, planets and moons sized as the reference map sizes them: they grow with the zoom, slower than it.
@@ -345,6 +419,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     [dispo, plan, affiche, ecran, echelle, dims],
   );
 
+  // As text, so that a function made again at each drawing does not compute the plan again.
+  const voisinsSecrets = sorties.filter((s) => voisinSecret?.(s.q, s.r)).map((s) => `${s.q},${s.r}`).join(' ');
   const cibles = useMemo(() => {
     if (!dispo) return { liste: [] as CorpsEtiquette[], sorties: [] as SortieDessinee[] };
     const liste: CorpsEtiquette[] = dispo.corps.map((c) => {
@@ -364,16 +440,18 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     for (const m of marques) {
       const visible = !sobre || m.cle === selectionElement;
       // One round a body is named as a moon is, from the reference's zoom 0.7.
-      liste.push({ cle: `element:${m.cle}`, genre: m.autour ? 'lune' : 'element', nom: visible ? nomElement(m.element) : '', x: m.x, y: m.y, rayon: COTE_MARQUE / 2 });
+      liste.push({ cle: `element:${m.cle}`, genre: m.autour ? 'lune' : 'element', nom: !visible ? '' : m.element.reserve ? nomElement(m.element) + marqueSecret : nomElement(m.element), x: m.x, y: m.y, rayon: COTE_MARQUE / 2 });
     }
     const [hx, hy] = ecran(0, 0);
+    const secrets = new Set(voisinsSecrets.split(' '));
     // The whirls sit a quarter of an orbit past the transition circle, on the bearing of each neighbour.
     const rT = dispo.transition * echelle, f = rT > 0 ? (rT + 0.27 * U * echelle) / rT : 1;
     const ex: SortieDessinee[] = dispo.transition > 0
       // As the reference: each whirl at its neighbour's exact hour, never pushed apart.
       ? pointsDeSaut(sorties, rT, 0).map((p) => ({
         q: p.q, r: p.r, x: hx + p.x * f, y: hy + p.y * f, cap: p.cap, nx: p.x / (Math.hypot(p.x, p.y) || 1), ny: p.y / (Math.hypot(p.x, p.y) || 1), distance: p.distance,
-        nom: p.nom && p.nom !== '' ? p.nom : `Système sans nom (${p.q}, ${p.r})`,
+        nom: (p.nom && p.nom !== '' ? p.nom : `Système sans nom (${p.q}, ${p.r})`) + (secrets.has(`${p.q},${p.r}`) ? marqueSecret : ''),
+        ...(secrets.has(`${p.q},${p.r}`) ? { secret: true as const } : {}),
         type: (p.type_lien ?? '').trim(), famille: typeDeRoute(p.type_lien),
       }))
       : [];
@@ -399,7 +477,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       liste.push({ cle: 'zone:transition', genre: 'zone', nom: 'zone de transition (sauts)', x: hx + Math.sin(a) * rl, y: hy - Math.cos(a) * rl + 7, rayon: 0, centre: true });
     }
     return { liste, sorties: ex };
-  }, [dispo, ecran, echelle, sorties, marques, taille.w, taille.h, selectionElement, reserves]);
+  }, [dispo, ecran, echelle, sorties, marques, taille.w, taille.h, selectionElement, reserves, marqueSecret, voisinsSecrets]);
 
   // A comet as the reference map traces it (carte-allure, systeme.html `comete`): its tails away from the star it turns round, its dust
   // lagging on the side of the orbit already run, at the size the reference gives its comet's picture.
@@ -528,7 +606,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       }
       t.setAttribute('data-trajet-comete', JSON.stringify(trajets));
       // `image`: drawn from the core's top view (false while it is traced).
-      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number; image: boolean }[] = [];
+      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number; image: boolean; nette: boolean }[] = [];
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       // Every star's halo first, under the sprites, as the reference draws it (a vanished star has none).
       for (const c of dispo.corps) {
@@ -572,7 +650,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         const L = Math.max(trace.longueur * 1.3, v.largeur, v.hauteur);
         if (x + L < 0 || y + L < 0 || x - L > taille.w || y - L > taille.h) continue;
         const envoi = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
-        const couches = sprites.current?.couches(cleDessus(c.cle), coteDemande(Math.max(v.hauteur, v.largeur), dpr), maintenant) ?? [];
+        const coteDessus = coteDemande(Math.max(v.hauteur, v.largeur), dpr);
+        const couches = sprites.current?.couches(cleDessus(c.cle), coteDessus, maintenant) ?? [];
         if (couches.length > 0) {
           g.save();
           g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.globalCompositeOperation = 'lighter';
@@ -587,7 +666,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             g.beginPath(); g.arc(x, y, ANNEAU_COMETE, 0, 7); g.stroke();
           }
           const [gx, gy] = trace.gaz.bout;
-          queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: trace.tete.rayon, image: true });
+          queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: trace.tete.rayon, image: true, nette: sprites.current?.nette(cleDessus(c.cle), coteDessus, maintenant) ?? false });
           continue;
         }
         g.globalAlpha = envoi;
@@ -610,7 +689,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         }
         // For the browser tests: the tails' axis (the straight gas tail, star → comet), its length, both ends and the head's radius.
         const [gx, gy] = trace.gaz.bout;
-        queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: R, image: false });
+        queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: R, image: false, nette: false });
       }
       t.setAttribute('data-queue-comete', JSON.stringify(queues));
       const zoneRing = selectionZone === null ? undefined : dispo.zones.find((z) => z.cle === selectionZone);
@@ -636,6 +715,18 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     });
   }, [taille.w, taille.h, zoomMin, zoomMax]);
   const recentrer = useCallback(() => setVue({ zoom: 1, dx: 0, dy: 0 }), []);
+  // « Retour à la carte du système » (AD-cartes-rendu-6): the rectangle of the plan left, framed once the map is laid out and measured.
+  const [rectEntree] = useState(rectDeLEntree);
+  const aCadrer = useRef<RectVue | null>(rectEntree);
+  useVueSurface(() => (dispo && taille.w > 0 && !aCadrer.current ? { x: -cx / echelle, y: -cy / echelle, largeur: taille.w / echelle, hauteur: taille.h / echelle } : null));
+
+  const onVueRef = useRef(onVue);
+  onVueRef.current = onVue;
+  const pose = dispo !== null && taille.w > 0 && taille.h > 0;
+  useEffect(() => {
+    if (pose && !aCadrer.current) onVueRef.current?.({ x: -cx / echelle, y: -cy / echelle, largeur: taille.w / echelle, hauteur: taille.h / echelle });
+  }, [pose, cx, cy, echelle, taille]);
+
   // An address that names a body (`?astre=`) opens centred on it at the reference's zoom 2.6, as the reference opens its targets.
   const cibleAdresse = useRef(selection);
   useEffect(() => {
@@ -643,10 +734,17 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     if (!cle || !dispo || taille.w === 0) return;
     const c = dispo.corps.find((k) => k.cle === cle);
     cibleAdresse.current = null;
-    if (!c) return;
+    if (!c || rectEntree) return;
     const zoom = Math.min(zoomMax, Math.max(zoomMin, (ZOOM_CIBLE_REF * U_REF) / U / ajuste)), e = ajuste * zoom;
     setVue({ zoom, dx: -c.x * e, dy: -DECALAGE_CENTRE_PX - c.y * e });
   }, [dispo, taille.w, ajuste, zoomMin, zoomMax]);
+  useEffect(() => {
+    const rect = aCadrer.current;
+    if (!rect || !dispo || taille.w === 0 || taille.h === 0) return;
+    aCadrer.current = null;
+    const zoom = Math.min(zoomMax, Math.max(zoomMin, Math.min(taille.w / rect.largeur, taille.h / rect.hauteur) / ajuste)), e = ajuste * zoom;
+    setVue({ zoom, dx: -(rect.x + rect.largeur / 2) * e, dy: -DECALAGE_CENTRE_PX - (rect.y + rect.hauteur / 2) * e });
+  }, [dispo, taille.w, taille.h, ajuste, zoomMin, zoomMax]);
 
   useEffect(() => {
     const el = racine.current;
@@ -907,8 +1005,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const conteneur = (contenu: ReactNode) => (
     <div
       ref={cadre}
-      className="cs-carte conteneur-carte"
-      style={!enPlein && hauteur !== undefined ? { height: hauteur } : undefined}
+      className={`cs-carte conteneur-carte${surface ? ' en-surface' : ''}`}
+      style={!enPlein && !surface && hauteur !== undefined ? { height: hauteur } : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && saut && !document.querySelector('[role="dialog"], [role="alertdialog"]')) { fermerSaut(true); e.preventDefault(); e.stopPropagation(); return; }
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
@@ -925,7 +1023,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           <Alerte action={<Bouton petit onClick={() => { setEtat('chargement'); setRelance((n) => n + 1); }}>Réessayer</Bouton>}>La carte ne peut pas s’afficher ici.</Alerte>
         </div>
         <CommandesCarte
-          hautDroite={enPlein ? (
+          hautDroite={enPlein && !surface ? (
             <ColonneZoom zoom={vue.zoom} zoomMin={zoomMin} zoomMax={zoomMax} pleinEcran sansZoom
               onZoomAvant={() => undefined} onZoomArriere={() => undefined} onRecentrer={() => undefined} onPleinEcran={() => plein.basculer(cadre.current ?? undefined)} />
           ) : undefined}
@@ -942,7 +1040,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         className="cs-ciel"
         role="application"
         aria-label={cometeChoisie ? `Carte du système. Trajectoire de ${nomAstre(cometeChoisie.astre)} affichée` : 'Carte du système'}
-        aria-describedby="gx-liste-corps"
+        aria-describedby={decritPar}
         data-zoom={vue.zoom.toFixed(3)}
         data-pret={etat === 'pret' && taille.w > 0 ? 'oui' : 'non'}
         onPointerDown={abaisse}
@@ -966,14 +1064,14 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 return (
                   <>
                     <defs>
-                      <radialGradient id="cs-halo-degrade" gradientUnits="userSpaceOnUse" cx={ccx} cy={ccy} r={rT2}>
+                      <radialGradient id={halo} gradientUnits="userSpaceOnUse" cx={ccx} cy={ccy} r={rT2}>
                         <stop offset={0} stopColor="rgb(140,100,255)" stopOpacity={0} />
                         <stop offset={o} stopColor="rgb(140,100,255)" stopOpacity={0} />
                         <stop offset={o} stopColor="rgb(140,100,255)" stopOpacity={0.16} />
                         <stop offset={1} stopColor="rgb(140,100,255)" stopOpacity={0} />
                       </radialGradient>
                     </defs>
-                    <circle className="cs-halo" cx={ccx} cy={ccy} r={rT2} fill="url(#cs-halo-degrade)" />
+                    <circle className="cs-halo" cx={ccx} cy={ccy} r={rT2} fill={`url(#${halo})`} />
                     <circle className="cs-transition" cx={ccx} cy={ccy} r={rT} />
                   </>
                 );
@@ -1071,13 +1169,13 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             ))}
             {affichage.noms && etiquettes.filter((e) => e.visible && (affichage.routes || !e.cle.startsWith('sortie:'))).map((e) => (
               <span key={e.cle} className={`cs-etiquette${e.cle.startsWith('zone:') ? ' zone' : e.cle.startsWith('sortie:') ? ' sortie' : e.cle.startsWith('element:') ? ' element' : petits.has(e.cle) ? ' petit' : ''}`}
-                data-cle={e.cle} style={{ left: Math.round(e.x), top: Math.round(e.y) }}>{e.texte}</span>
+                data-cle={e.cle} data-secret={marqueSecret !== '' && e.texte.endsWith(marqueSecret) ? '' : undefined} style={{ left: Math.round(e.x), top: Math.round(e.y) }}>{e.texte}</span>
             ))}
           </>
         )}
       </div>
       <CommandesCarte
-        hautGauche={perdue && enPlein ? (
+        hautGauche={perdue && enPlein && !surface ? (
           <div className="cc-pile"><p className="gx-perdue echec" role="status">Connexion perdue.</p>{commandes}</div>
         ) : commandes}
         hautDroite={(
@@ -1086,6 +1184,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             zoomMin={zoomMin}
             zoomMax={zoomMax}
             pleinEcran={enPlein}
+            sansPleinEcran={surface !== null}
             sansZoom={etat !== 'pret' || taille.w === 0 || !aVoir}
             onZoomAvant={() => zoomer(PAS)}
             onZoomArriere={() => zoomer(1 / PAS)}
@@ -1108,14 +1207,16 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             {barreVoyage}
           </div>
         )}
-        bas={echecGeste ? (
+      />
+      {echecGeste && (
+        <BandeauSurface>
           <div className="ed-echec cs-echec-geste">
             <p className="echec" role="alert">{echecGeste.message}</p>
             {echecGeste.recharger && <Bouton petit onClick={() => { void edition.recharger().then(() => setEchecGeste(undefined), () => undefined); }}>Recharger</Bouton>}
           </div>
-        ) : undefined}
-      />
-      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
+        </BandeauSurface>
+      )}
+      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties, etiquettesDesSauts(cibles.sorties, echelle), surface ? retraitDuCadre(cadre.current) : undefined)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
       {children}
     </>,
   );
@@ -1156,6 +1257,15 @@ function geometrieSaut(s: SortieDessinee, echelle: number) {
   const tx = x1 + s.nx * 18, ty = y1 + s.ny * 18 + (Math.abs(s.nx) < 0.3 ? s.ny * 6 : 0);
   return { R, x0, y0, x1, y1, ancre, tx, ty };
 }
+/** The box of each jump label as drawn (`Sauts`): the longer of the name and the distance line, 7.5 px a letter, two lines high. */
+function etiquettesDesSauts(sorties: SortieDessinee[], echelle: number) {
+  return sorties.map((s) => {
+    const { ancre, tx, ty } = geometrieSaut(s, echelle);
+    const w = Math.max(s.nom.length, sousSaut(s).length) * 7.5 + 6;
+    const x0 = ancre === 'end' ? tx - w : ancre === 'middle' ? tx - w / 2 : tx;
+    return { x0, x1: x0 + w, y0: ty - 10, y1: ty + 24 };
+  });
+}
 const sousSaut = (s: SortieDessinee) => `${libelleDistance(s.distance)}${s.famille === 'public' ? '' : ` · ${(s.type || 'autre').toLowerCase()}`}`;
 
 function Sauts({ sorties, echelle, graine, ouverte, noms, survol }: { sorties: readonly SortieDessinee[]; echelle: number; graine: string; ouverte: SautOuvert | null; noms: boolean; survol: string | null }) {
@@ -1182,7 +1292,7 @@ function Sauts({ sorties, echelle, graine, ouverte, noms, survol }: { sorties: r
         const { x0, y0, x1, y1, ancre, tx, ty } = geometrieSaut(s, echelle);
         const sous = sousSaut(s);
         return (
-          <g key={`${s.q},${s.r}`} className={`cs-saut-dessin ${s.famille}${survol === `${s.q},${s.r}` ? ' survol' : ''}`} data-saut={`${s.q},${s.r}`}>
+          <g key={`${s.q},${s.r}`} className={`cs-saut-dessin ${s.famille}${survol === `${s.q},${s.r}` ? ' survol' : ''}`} data-saut={`${s.q},${s.r}`} data-secret={s.secret ? '' : undefined}>
             <circle cx={s.x} cy={s.y} r={R * 1.7} fill="url(#cs-tourbillon)" />
             <g style={{ mixBlendMode: 'plus-lighter' }}>
               {bras.map((b, i) => <polyline key={i} points={b.pts} fill="none" stroke={`rgba(190,150,255,${b.alpha})`} strokeWidth={b.largeur} />)}

@@ -142,17 +142,17 @@ describe('E-39 sur le monde du bouchon : les skills ajoutées', { skip: raisonSa
       await capture(page, 'e39-bouchon-ajoutes');
       // AD-sourcesys-4 / B-146: the seed's system import reads as a chip, with its universe count, and no gesture imports.
       const rappel = lignes.filter({ hasText: 'Rappel du système' });
-      await rappel.getByText("Système d'essai — 2 univers · pour tous").waitFor();
+      await rappel.getByText("Système d'essai — 3 univers · pour tous").waitFor();
       await rappel.getByRole('button', { name: /Rappel du système/ }).click();
       await page.getByRole('heading', { name: 'Actif dans' }).waitFor();
-      assert.equal(await page.getByText("Système d'essai — 2 univers · pour tous").count(), 2);
+      assert.equal(await page.getByText("Système d'essai — 3 univers · pour tous").count(), 2);
       assert.equal(await page.getByRole('button', { name: /import/i }).count(), 0);
       await capture(page, 'e39-bouchon-chip-systeme');
       // E-39 (maquette): the panel sits beside the table, never over it, and the chip reads whole at 1440 px.
       await page.setViewportSize({ width: 1440, height: 900 });
       const liste = await page.locator('.biblio-liste').boundingBox();
       const lateral = await page.locator('aside.panneau-lateral').boundingBox();
-      const chip = await rappel.getByText("Système d'essai — 2 univers · pour tous").boundingBox();
+      const chip = await rappel.getByText("Système d'essai — 3 univers · pour tous").boundingBox();
       assert.ok(liste && lateral && chip, 'list, panel and chip are laid out');
       assert.ok(lateral.x >= liste.x + liste.width - 1, `the panel (x=${lateral.x}) starts after the list (right=${liste.x + liste.width})`);
       assert.ok(chip.x + chip.width <= liste.x + liste.width + 1, 'the chip stays inside the list, not under the panel');
@@ -162,7 +162,7 @@ describe('E-39 sur le monde du bouchon : les skills ajoutées', { skip: raisonSa
       const hauteurs = await page.getByRole('table', { name: 'Éléments agentiques' }).locator('tbody tr').evaluateAll((trs) => trs.map((t) => Math.round(t.getBoundingClientRect().height)));
       assert.ok(hauteurs.length >= 4, 'several rows');
       assert.ok(Math.max(...hauteurs) - Math.min(...hauteurs) <= 4, `rows of regular height with the panel open (${hauteurs.join(', ')})`);
-      const hChip = await rappel.getByText("Système d'essai — 2 univers · pour tous").evaluate((e) => e.getBoundingClientRect().height);
+      const hChip = await rappel.getByText("Système d'essai — 3 univers · pour tous").evaluate((e) => e.getBoundingClientRect().height);
       assert.ok(hChip <= 30, `the system chip is on one line (${hChip})`);
       await capture(page, 'e39-bouchon-chip-systeme-1440');
       // The system's row goes (a bare one, universes detached first): the chip is gone after a reload, the element stays.
@@ -179,7 +179,7 @@ describe('E-39 sur le monde du bouchon : les skills ajoutées', { skip: raisonSa
         base.prepare('DELETE FROM systemes_jeu WHERE id = ?').run(sid);
         await page.reload();
         const apres = page.getByRole('table', { name: 'Éléments agentiques' }).locator('tbody tr').filter({ hasText: 'Rappel du système' });
-        await apres.getByText("Système d'essai — 2 univers · pour tous").waitFor();
+        await apres.getByText("Système d'essai — 3 univers · pour tous").waitFor();
         assert.equal(await page.getByText('Système nu').count(), 0);
       } finally {
         base.close();

@@ -27,6 +27,7 @@ import {
 } from './markdown.js';
 import type { RenduFichier, ResolveurFichiers, ResolveurFichiersEnAttente } from './markdown.js';
 import { poserContenu } from './sections.js';
+import { personnagesDuCoeur } from './crochets-personnages.js';
 import { TYPES_IMAGE, compterReferences, estImage, lisiblePar } from './fichiers-lecture.js';
 export { lisiblePar, resolveurFichiers, resolveurFichiersEnAttente } from './fichiers-lecture.js';
 import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
@@ -42,6 +43,13 @@ import { empreinteFichier } from './empreintes.js';
 import { lirePrecondition, RAISON_EMPREINTE_PERIMEE, verifierPrecondition } from './precondition.js';
 import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import type { Acteur, PieceJointeVue, Role, SectionRow } from './types.js';
+
+/** The character tool, or the 404 of an unknown target when it is not loaded. */
+function exigerPersonnages() {
+  const c = personnagesDuCoeur();
+  if (!c) throw introuvable();
+  return c;
+}
 
 /**
  * The media library of a universe (AD-111, AD-117): the one place that writes `fichiers`,
@@ -92,6 +100,7 @@ export type CibleFichier =
   | { ou: 'mediatheque' }
   | { ou: 'section'; sectionId: number; maniere: 'joint' | 'texte'; dansBlocMj?: boolean }
   | { ou: 'illustration'; ficheId: number }
+  | { ou: 'portrait'; personnageId: number; version: number }
   | { ou: 'bibliotheque' }
   | { ou: 'direction' }
   | { ou: 'brouillon' };
@@ -390,6 +399,10 @@ function autoriser(db: Db, acteur: Acteur, universId: number, cible: CibleFichie
         .get(cible.ficheId);
       return { visibilite: lue ? 'joueurs' : 'mj' };
     }
+    case 'portrait':
+      // The linked player or the GM (outside Player mode); the file is a library file the players read, named by nothing (AD-personnages-gerer-2).
+      exigerPersonnages().exigerIdentite(db, acteur, universId, cible.personnageId);
+      return { visibilite: 'joueurs' };
     case 'section': {
       const { s } = contexteSection(db, acteur, universId, null, cible.sectionId);
       exigerEcritureSection(role, s, acteur);
@@ -447,7 +460,7 @@ export async function ajouterFichier(
       throw new ErreurService('invalide', 'Le fichier est vide.', 'fichier_vide');
     }
     const type = typeParSignature(ecrit.debut);
-    if ((cible.ou === 'illustration' || cible.ou === 'bibliotheque' || cible.ou === 'direction' || cible.ou === 'brouillon') && !estImage(type)) {
+    if ((cible.ou === 'illustration' || cible.ou === 'portrait' || cible.ou === 'bibliotheque' || cible.ou === 'direction' || cible.ou === 'brouillon') && !estImage(type)) {
       throw new ErreurService(
         'invalide',
         'Ce fichier n’est pas une image (PNG, JPEG, GIF ou WebP).',
@@ -467,6 +480,9 @@ export async function ajouterFichier(
       if (cible.ou === 'section' && cible.maniere === 'joint') poserJointure(db, fichierId, cible.sectionId);
       if (cible.ou === 'illustration') {
         db.prepare('UPDATE fiches SET illustration_fichier_id = ?, illustration_outil = NULL, illustration_ref = NULL WHERE id = ?').run(fichierId, cible.ficheId);
+      }
+      if (cible.ou === 'portrait') {
+        exigerPersonnages().changerIdentite(db, acteur, universId, cible.personnageId, { portrait: fichierId, version: cible.version });
       }
       return fichierId;
     });

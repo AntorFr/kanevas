@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useConnexionPerdue } from '../api';
 import { useCharge, useMoi } from '../cadre-contexte';
-import { GROUPE_ADMIN } from '../items';
+import { GROUPE_ADMIN } from '../menu';
 import type { Ecran } from '../registre';
 import {
   Bandeau, Bouton, ChoixSegmente, Chargement, ErreurChargement, EtatVide, Markdown, PageIntrouvable, PanneauLateral, Pastille, TableauDonnees,

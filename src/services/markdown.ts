@@ -2,8 +2,12 @@ import MarkdownIt from 'markdown-it';
 import container from 'markdown-it-container';
 import type Token from 'markdown-it/lib/token.mjs';
 
+import { lireLien, verifierLien } from '../outils/table/seance/liens.js';
+
 // Pure Markdown rendering (AD-113): no database, no side effect. Raw HTML is escaped
 // (`html: false`); only `http`, `https` and `mailto` links are links, anything else stays text.
+// The two links of a session (`jet:<key>:<number>`, `action:<key>`, session model § 7.4, § 7.6) are admitted and never
+// become an `<a>`: they are rendered INERT and MARKED (`marqueLienSeance`), and the page of the session makes keys of them.
 const PROTOCOLES_LIEN = /^(https?|mailto):/i;
 /** The reference of a file of the media library in an image or a link (AD-117): `fichier:<id>`. */
 const REFERENCE_FICHIER = /^fichier:([1-9]\d{0,14})$/;
@@ -71,7 +75,7 @@ function creerMoteur(avecBlocMJ: boolean, avecLiens: boolean): InstanceType<type
 
   const validerParDefaut = md.validateLink.bind(md);
   md.validateLink = (url: string): boolean =>
-    REFERENCE_FICHIER.test(url.trim()) || REFERENCE_CLE_FICHIER.test(url.trim()) || (validerParDefaut(url) && PROTOCOLES_LIEN.test(url.trim()));
+    REFERENCE_FICHIER.test(url.trim()) || REFERENCE_CLE_FICHIER.test(url.trim()) || lireLien(url) !== null || (validerParDefaut(url) && PROTOCOLES_LIEN.test(url.trim()));
 
   // Headings never go above the section title: `#` and `##` become h3, then h4, h5, h6 at most.
   md.renderer.rules.heading_open = (tokens, idx, options, _env, self) => {
@@ -87,11 +91,20 @@ function creerMoteur(avecBlocMJ: boolean, avecLiens: boolean): InstanceType<type
     return self.renderToken(tokens, idx, options);
   };
 
-  md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
+  md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
     const token = tokens[idx]!;
+    const adresse = String(token.attrGet('href') ?? '');
+    if (lireLien(adresse) !== null) return (env as EnvRendu | undefined)?.formeLiens === 'markdown' ? '[' : marqueLienSeance(adresse, md.utils.escapeHtml);
     token.attrSet('target', '_blank');
     token.attrSet('rel', 'noopener noreferrer');
     return self.renderToken(tokens, idx, options);
+  };
+  md.renderer.rules.link_close = (tokens, idx, options, env, self) => {
+    let i = idx - 1;
+    while (i >= 0 && !(tokens[i]!.type === 'link_open' && tokens[i]!.level === tokens[idx]!.level)) i--;
+    const adresse = i < 0 ? '' : String(tokens[i]!.attrGet('href') ?? '');
+    if (lireLien(adresse) === null) return self.renderToken(tokens, idx, options);
+    return (env as EnvRendu | undefined)?.formeLiens === 'markdown' ? md.utils.escapeHtml(`](${adresse})`) : '</span>';
   };
 
   // An image is its alternative text; a `fichier:<id>` one is decided by the `fichiers` core rule below.
@@ -166,6 +179,17 @@ function creerMoteur(avecBlocMJ: boolean, avecLiens: boolean): InstanceType<type
     md.renderer.rules.lien_fiche = (tokens, idx, _options, env) => rendreLien(tokens[idx]!, (env ?? {}) as EnvRendu);
   }
   return md;
+}
+
+/**
+ * The opening mark of a link of the session, closed by `</span>`. A roll: `<span class="lien-seance" data-lien="jet"
+ * data-cle="…" data-seuil="…">`; an action: `<span class="lien-seance" data-lien="action" data-cle="…">`. An address that
+ * is almost one of them is a broken link that says why, never a guess.
+ */
+function marqueLienSeance(adresse: string, echapper: (texte: string) => string): string {
+  const lu = lireLien(adresse);
+  if (lu === null || 'faute' in lu) return `<span class="lien-casse" tabindex="0" title="${echapper(verifierLien(adresse)?.raison ?? '')}">`;
+  return `<span class="lien-seance" data-lien="${lu.genre}" data-cle="${echapper(lu.cle)}"${lu.genre === 'jet' ? ` data-seuil="${lu.seuil}"` : ''}>`;
 }
 
 /** A `son:cle:K` in a text run (AD-sons-7): read from the text tokens of the engine, never from the source. */
@@ -538,6 +562,24 @@ export function extraireReferencesFichier(source: string): number[] {
   };
   voir(mdSection.parse(source, { lectureSeule: true } satisfies EnvRendu));
   return ids;
+}
+
+/**
+ * The addresses of the links of a session a text carries (`[…](jet:…)`, `[…](action:…)`), in order, one entry per
+ * occurrence, the almost right ones included: `verifierLien` judges each. Pure; read from the tokens like
+ * `extraireReferencesFichier`, so that a form in a code block is not a link.
+ */
+export function extraireLiensSeance(source: string): string[] {
+  const adresses: string[] = [];
+  const voir = (tokens: ReturnType<typeof mdSection.parse>) => {
+    for (const t of tokens) {
+      const adresse = t.type === 'link_open' ? String(t.attrGet('href') ?? '') : '';
+      if (lireLien(adresse) !== null) adresses.push(adresse);
+      if (t.children) voir(t.children);
+    }
+  };
+  voir(mdSection.parse(source, { lectureSeule: true } satisfies EnvRendu));
+  return adresses;
 }
 
 /**

@@ -7,7 +7,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+import { ouvrirMenuUnivers, attendreServeurPret, withStartupLock } from './harnais.test.js';
 
 // Black-box tests of B-6, P-2 step 3, E-5, B-29 (kanevas-recours-admin), written from
 // docs/parcours.md and docs/ecrans.md only: the real server in stub mode (KANEVAS_STUB=1),
@@ -218,7 +218,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await capture(page, 'admin-devenu-membre-vue-ensemble');
       // Antor, on E-4, sees admin in the member list
       await w.antor.page.goto(`/univers/${w.lame}`);
-      await w.antor.page.getByRole('link', { name: 'Membres' }).click();
+      await (await ouvrirMenuUnivers(w.antor.page)).getByRole('link', { name: /^Membres/ }).click();
       await w.antor.page.getByText('admin', { exact: true }).waitFor();
       await capture(w.antor.page, 'antor-voit-admin-membre');
     } finally {
@@ -418,7 +418,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       assert.equal(await page.getByRole('combobox', { name: 'Rôle de lea' }).inputValue(), 'mj');
       // lea is now MJ: she sees the Membres item
       await w.lea.page.goto(`/univers/${w.lame}`);
-      await w.lea.page.getByRole('link', { name: 'Membres' }).waitFor();
+      await (await ouvrirMenuUnivers(w.lea.page)).getByRole('link', { name: /^Membres/ }).waitFor();
       // demote both MJs back: the last one is refused
       await page.getByRole('combobox', { name: 'Rôle de lea' }).selectOption({ label: 'Joueur' });
       // wait for the proof that the first demotion landed (lea's role read back as joueur),

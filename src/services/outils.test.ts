@@ -221,12 +221,13 @@ test('résolution : réglages communs à part, mêmes règles', () => {
   assert.deepEqual(r.versionReglages, { systeme: 0, univers: 0 });
 });
 
-test('résolution : outil inconnu ou univers sans système → introuvable', () => {
+test('résolution : outil inconnu, ou demandant un système dans un univers qui n\'en a pas → introuvable', () => {
   const { db, antor, u1 } = monde();
   assert.equal(err(() => o.resoudreOutil(db, u1, 'essai/zzz')).code, 'introuvable');
   assert.equal(err(() => o.resoudreOutil(db, u1, 'ailleurs/a')).code, 'introuvable');
   const nu = creerUnivers(db, antor, { nom: 'Nu' }).id;
-  assert.equal(err(() => o.resoudreOutil(db, nu, 'essai/a')).code, 'introuvable');
+  assert.equal(o.resoudreOutil(db, nu, 'essai/a').active, false); // valid for every game: resolves (AD-sans-systeme-1)
+  assert.equal(err(() => o.resoudreOutil(db, nu, 'swn/galaxie')).code, 'introuvable');
   assert.equal(err(() => o.resoudreOutil(db, 9999, 'essai/a')).code, 'introuvable');
 });
 
@@ -349,7 +350,10 @@ test('écritures : droits au niveau système (responsable) et univers (MJ), mode
   // MJ d'un autre univers : introuvable
   const u3 = creerUnivers(db, etranger, { nom: 'U3' }).id;
   assert.equal(err(ecrire(etranger, U(u1))).code, 'introuvable');
-  assert.equal(err(ecrire(etranger, U(u3))).code, 'introuvable'); // univers sans système
+  // univers sans système : son MJ y active un outil valable pour tous les jeux, les autres non (AD-sans-systeme-1)
+  ecrire(etranger, U(u3))();
+  assert.equal(o.resoudreOutil(db, u3, 'essai/a').active, true);
+  assert.equal(err(ecrire(mira, U(u3))).code, 'introuvable');
   assert.equal(ligne(db, 'outils_systeme', 'systeme_id', sys, 'essai/a'), undefined);
 });
 
@@ -402,7 +406,7 @@ test('dépendances : activer A puis B, désactiver dans l\'ordre inverse', () =>
 
 // ----- semis -----
 
-test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/galaxie et swn/vaisseaux activés', async () => {
+test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/galaxie, swn/personnages et swn/vaisseaux activés', async () => {
   const { semerMonde } = await import('../routes/monde-semis.js');
   const { SEMIS_CARTE_SPATIALE } = await import('../outils/swn/monde-carte-spatiale.js');
   const db = openDb(':memory:');
@@ -419,9 +423,9 @@ test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/gal
     FROM systemes_jeu s LEFT JOIN comptes c ON c.id = s.responsable_id WHERE s.nom = ?`, nom)[0];
   assert.deepEqual(sys("Système d'essai"), { nom: "Système d'essai", resp: 'antor', us: "Univers voisin|Éneria d'essai" });
   assert.deepEqual(sys('Système ancien'), { nom: 'Système ancien', resp: null, us: 'Univers ancien' });
-  // B-71, V-11 : les seuls outils activés sont la galaxie et le concepteur de vaisseaux, au système ; les lignes d'univers : le catalogue d'essai d'Éneria (suit) et le concepteur forcé « Activé » d'Univers voisin
-  assert.deepEqual(q('SELECT outil FROM outils_systeme ORDER BY outil').map((x) => x.outil), ['swn/galaxie', 'swn/vaisseaux']);
-  assert.deepEqual(q('SELECT outil, active FROM outils_univers').map((x) => `${x.outil}:${x.active}`), ['swn/vaisseaux:null', 'swn/vaisseaux:1']);
+  // B-71, V-11 : les seuls outils activés sont la galaxie, les personnages et le concepteur de vaisseaux, au système ; les lignes d'univers : le catalogue d'essai d'Éneria (suit) et le concepteur forcé « Activé » d'Univers voisin
+  assert.deepEqual(q('SELECT outil FROM outils_systeme ORDER BY outil').map((x) => x.outil), ['swn/galaxie', 'swn/personnages', 'swn/vaisseaux']);
+  assert.deepEqual(q('SELECT outil, active FROM outils_univers').map((x) => `${x.outil}:${x.active}`), ['swn/vaisseaux:null', 'swn/personnages:null', 'swn/vaisseaux:1']);
   // comportement : responsable effectif / repli
   const id = (u: string) => q('SELECT id FROM comptes WHERE username = ?', u)[0].id as number;
   const sid = (n: string) => q('SELECT id FROM systemes_jeu WHERE nom = ?', n)[0].id as number;

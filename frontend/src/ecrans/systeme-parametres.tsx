@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useMoi, useTitreAriane } from '../cadre-contexte';
-import { GROUPE_ADMIN, rolesDeSysteme } from '../items';
+import { GROUPE_ADMIN, rolesDeSysteme } from '../menu';
 import type { Ecran } from '../registre';
 import { useSysteme } from '../systeme-contexte';
 import type { SystemeComplet } from '../types';

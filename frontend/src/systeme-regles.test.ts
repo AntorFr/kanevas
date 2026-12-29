@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ configFile: false, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const regles = (await vite.ssrLoadModule('./systeme-regles.ts')) as typeof import('./systeme-regles');
-const items = (await vite.ssrLoadModule('./items.ts')) as typeof import('./items');
+const items = (await vite.ssrLoadModule('./menu.ts')) as typeof import('./menu');
 const contexte = (await vite.ssrLoadModule('./systeme-contexte.tsx')) as typeof import('./systeme-contexte');
 const registre = (await vite.ssrLoadModule('./registre.ts')) as typeof import('./registre');
 const cadre = (await vite.ssrLoadModule('./Cadre.tsx')) as typeof import('./Cadre');

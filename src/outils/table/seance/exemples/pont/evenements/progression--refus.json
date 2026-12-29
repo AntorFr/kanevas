@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "progression",
+  "suivi": "czsg1cz9",
+  "geste": "emporter",
+  "etape": "bail",
+  "fait": 0,
+  "total": 0,
+  "fini": true,
+  "refus": "seance_emportee",
+  "reponse": null,
+  "empreinte": "5eac0de5eac0de5eac0de5eac0de5eac"
+}

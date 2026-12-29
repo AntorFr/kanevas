@@ -9,10 +9,11 @@ import { afficher, origine, type Niveau, type Reglage, type Resolue, type Valeur
 const EN_INTERRUPTEUR = new Set(['jeu_a_distance']);
 
 /** Keep the opening version, even when another card refreshes: stale edits must be refused. */
-export function LigneReglage({ reglage, valeur, niveau, version, ecriture, occupe, enregistrer, recharger }: {
+export function LigneReglage({ reglage, valeur, niveau, version, ecriture, occupe, enregistrer, recharger, sansSysteme = false }: {
   reglage: Reglage; valeur: Resolue; niveau: Niveau; version: number; ecriture: boolean; occupe: boolean;
   enregistrer: (valeurs: Record<string, Valeur | null>, version: number) => Promise<void>;
   recharger: () => Promise<void>;
+  sansSysteme?: boolean;
 }) {
   const perdue = useConnexionPerdue();
   const [edition, setEdition] = useState<{ valeur: Valeur; version: number }>();
@@ -82,7 +83,7 @@ export function LigneReglage({ reglage, valeur, niveau, version, ecriture, occup
         <Bouton icone={X} disabled={attente} onClick={() => { setEdition(undefined); setErreur(undefined); setPerime(false); setReprise(undefined); }}>Annuler</Bouton></div>
     </form>}
     {ecriture && niveau === 'univers' && valeur.origine === 'univers' && !reglage.protege && <Bouton petit ecrit icone={RotateCcw} disabled={disabled}
-      onClick={() => void sauver(null, edition?.version ?? version)}>Revenir à la valeur du système</Bouton>}
+      onClick={() => void sauver(null, edition?.version ?? version)}>Revenir à la valeur {sansSysteme ? 'par défaut' : 'du système'}</Bouton>}
     {attente && <p role="status">Enregistrement… {edition ? afficher(edition.valeur) : ''}</p>}
     {erreur && !invalide && <div className="echec" role="alert">{erreur} {perime && <Bouton petit icone={RotateCcw} onClick={async () => {
       await recharger(); setEdition(undefined); setErreur(undefined); setPerime(false);

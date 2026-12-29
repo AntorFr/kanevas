@@ -50,7 +50,7 @@ function fonctionsSql(db: Db): void {
   db.function('plier', { deterministic: true }, (t: unknown) =>
     typeof t === 'string' ? t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() : t,
   );
-  // Folded account name (AD-connexion-9), for migration 0069 only: an index or a column calling it would make the file
+  // Folded account name (AD-connexion-9), for migration 0072 only: an index or a column calling it would make the file
   // unreadable to any other SQLite tool.
   db.function('nom_plie', { deterministic: true }, (t: unknown) => (typeof t === 'string' ? plierNom(t) : t));
   // Key derivation of migration 0037 (AD-146): slug, and per-scope reservation so that collisions are suffixed in id order.

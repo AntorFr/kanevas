@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `outils-`, `systemes-`, `reglages-`, `pieces-`, `tenir-`, `types-`, `natures-`, `sous-`, `sections-`, `markdown-`, `alias-` or `recherche-` (58 files at the start of the lot). Form and classes: [README](README.md).
 The doors written by this lot are `src/routes/*-lot-outils.test.ts` and `src/services/outils-assistant-lot-outils.test.ts`; the others were already there (`src/routes/outils.test.ts`, `outils-suppression.test.ts`, `sections-gerees-api.test.ts`, `natures-relations.test.ts`, `fichiers*.test.ts`, `systemes.test.ts`, `tenir-*.test.ts`, …).
 
-**State of the lot: complete.** 516 tests listed: 376 `affichage`, 93 `effet`, 47 `les deux`.
+**State of the lot: complete.** 524 tests listed: 384 `affichage`, 93 `effet`, 47 `les deux`.
 - Decision `retiré` (93): the screen test is gone from `src/e2e/`, its door is green. Several never opened a browser (a real server and fetch, an in-memory database: the catalogue ensemble, the tool-frame assistant, the types migration and import API, the alias import cases): they were moved to `src/routes/` or `src/services/` as they were.
 - Decision `allégé` (46): the effect expectations (status codes, rows, what another account reads through the API, the database) went to the door; the display stays. An API call kept in a screen test only seeds the page (a setting, a catalogue, a proposal) and is no more asserted.
 - Decision `gardé`: 385 `affichage` lines, and one `les deux` line kept expressly: the counts « Port (2) » / « Port (3) » of the sub-type filter of `types-besoin-verification` are what the user sees, the server rule being its door (`types-besoin-ensemble.test.ts`).
@@ -115,7 +115,7 @@ The doors written by this lot are `src/routes/*-lot-outils.test.ts` and `src/ser
 | `src/e2e/outils-cadre-besoin.test.ts` | `etats : hors ligne, « Connexion perdue. » et toute commande d’écriture désactivée` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `etats : un enregistrement qui échoue rend la valeur d’avant, « Enregistrement impossible. » et « Réessayer »` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `etats : le chargement échoué du panneau dit « Impossible de charger les outils. » avec « Réessayer »` | affichage | — | gardé |
-| `src/e2e/outils-cadre-besoin.test.ts` | `etats : univers sans système de jeu → onglet Outils « Cet univers n’a pas de système de jeu. »` | affichage | — | gardé |
+| `src/e2e/outils-cadre-besoin.test.ts` | `etats : univers sans système de jeu → onglet Outils avec sa note et les outils valables pour tous les jeux` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `telephone : à 390 px une carte tient en une colonne sans défilement horizontal, cibles de 44 px` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `chargement : le code d’Essai A n’est demandé par personne avant l’écran de l’outil, jamais par Léa quand il est « MJ seul »` | affichage | — | gardé |
 | `src/e2e/outils-cadre-besoin.test.ts` | `garde : Léa (Joueuse) n’a pas l’onglet, ni son adresse, ni son API, aux deux niveaux` | affichage | — | gardé |

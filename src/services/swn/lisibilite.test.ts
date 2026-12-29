@@ -37,3 +37,16 @@ test('AD-masquer-1 : lireInterieur et lecture-carte passent par le prédicat com
   assert.match(interieur, /systemeLisible\(db, acteur, ligne\.id\)/);
   assert.doesNotMatch(interieur, /\.secret/);
 });
+
+test('AD-masquer-1 : dans src/outils/swn/carte/, seul le filtre décide d\'une lecture sur « secret » ou « publique »', () => {
+  const carte = fileURLToPath(new URL('../../outils/swn/carte', import.meta.url));
+  const trouves: string[] = [];
+  for (const f of fichiers(carte)) {
+    if (!f.endsWith('.ts') || f.endsWith('.test.ts') || f === 'filtre.ts') continue;
+    readFileSync(`${carte}/${f}`, 'utf8').split('\n').forEach((l, i) => { if (/\.secret\b(?!\s*=[^=])/.test(l)) trouves.push(`${f}:${i + 1}: ${l.trim()}`); });
+  }
+  // The column is copied from a stored zone to a zone read, never compared.
+  assert.deepEqual(trouves.filter((l) => !/secret: z\.secret,/.test(l)), []);
+  const lecteur = readFileSync(`${carte}/lecteur.ts`, 'utf8');
+  for (const regle of ['lisibleAuNiveau', 'routeLisibleAuNiveau', 'zoneLisibleAuNiveau', 'elementLisibleAuNiveau', 'galaxieLisibleAuNiveau']) assert.match(lecteur, new RegExp(`\\b${regle}\\(`));
+});

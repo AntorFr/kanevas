@@ -199,4 +199,4 @@ function AccesApi() {
   );
 }
 
-export default { chemin: '/univers/:id/acces-api', composant: AccesApi } satisfies Ecran;
+export default { chemin: '/univers/:id/acces-api', composant: AccesApi, outil: 'acces-api' } satisfies Ecran;

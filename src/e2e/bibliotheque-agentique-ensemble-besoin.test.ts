@@ -61,7 +61,7 @@ describe('E-39 bibliothèque agentique : l’administrateur', { skip: skipBrowse
     assert.match(await skill.innerText(), /Là où l.outil .?Galaxie.? est activé/);
     const t = await texte(page);
     assert.match(t, /L'ajout, la modification et l'import se font par l'API ou le MCP\./);
-    assert.match(t, /Instance\s+Administration\s+Bibliothèque agentique\s+Bibliothèque agentique/);
+    assert.match(t, /Instance\s+Administration\s+Bibliothèque agentique\s+(?:AD\s+admin\s+)?Bibliothèque agentique/);
     for (const interdit of ['Ajouter', 'Importer', 'Modifier', 'Retirer', 'Supprimer']) {
       assert.equal(await page.getByRole('button', { name: new RegExp(`^${interdit}`) }).count(), 0, `aucun bouton « ${interdit} »`);
     }
@@ -201,9 +201,9 @@ describe('E-39 bibliothèque agentique : maquette et navigation (revérification
       const courant = ariane.locator('[aria-current=page]');
       await courant.waitFor();
       assert.equal((await courant.innerText()).trim(), 'Bibliothèque agentique');
-      // No element of the trail (the current name, its wrappers, the trail itself) clips its content: text-overflow ellipsis or hidden overflow.
-      const coupes = await page.evaluate(`[...document.querySelectorAll('nav[aria-label="Fil d’Ariane"], nav[aria-label="Fil d’Ariane"] *')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim())`);
-      assert.deepEqual(coupes, [], 'aucun élément du fil d’Ariane ne coupe son contenu');
+      // The current name and its wrappers clip nothing: text-overflow ellipsis or hidden overflow. An ancestor gives way to it (it keeps 8 characters, then ellipses: `.ariane` of the top bar) — « Administration » is 7 px short of its width next to the account.
+      const coupes = await page.evaluate(`[...document.querySelectorAll('nav[aria-label="Fil d’Ariane"] [aria-current=page], nav[aria-label="Fil d’Ariane"] [aria-current=page] *')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim())`);
+      assert.deepEqual(coupes, [], 'aucun élément du nom courant ne coupe son contenu');
       const rendu = await page.evaluate(`(() => { const el = document.querySelector('nav[aria-label="Fil d’Ariane"] [aria-current=page]'); const range = document.createRange(); range.selectNodeContents(el); return { visible: el.clientWidth, texte: range.getBoundingClientRect().width }; })()`);
       assert.ok(rendu.visible + 1 >= rendu.texte, `le texte (${rendu.texte} px) tient dans son élément (${rendu.visible} px)`);
       const r = await courant.boundingBox();

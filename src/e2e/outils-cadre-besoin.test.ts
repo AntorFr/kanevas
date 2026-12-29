@@ -1,4 +1,4 @@
-// ecrans: outil, parametres, systeme, vue-ensemble, systeme-parametres
+// ecrans: outil, parametres, systeme, vue-ensemble, systeme-parametres, cartes
 // Black-box tests of kanevas-outils-cadre, written from the need (the feature sheet's « Livre » and
 // exit criterion, docs/parcours.md B-57 to B-60 and P-17, docs/ecrans.md E-20 and « What
 // `kanevas-outils-cadre` builds of E-20 »), never from the code. The stub server runs WITH its starting
@@ -32,6 +32,8 @@ import { after, before, test } from 'node:test';
 import {
   type Any,
   attendre,
+  allerMenu,
+  ouvrirMenuUnivers,
   connecte,
   launch,
   rx,
@@ -74,7 +76,8 @@ const ENERIA = 5;
 const VOISIN = 6;
 const ANCIEN = 4;
 const carte = (p: Any, titre: string) => p.getByRole('region', { name: titre, exact: true });
-const barre = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' });
+/** The tools' entries live in the universe menu (E-42), opened from the bar's universe button. */
+const menu = (p: Any) => ouvrirMenuUnivers(p);
 const PAS_TROUVE = 'Page introuvable.';
 
 async function photo(p: Any, nom: string): Promise<void> {
@@ -117,20 +120,39 @@ async function ouvrirUnivers(p: Any, id = ENERIA): Promise<void> {
   await p.getByRole('heading', { name: 'Essai A', level: 2 }).waitFor();
 }
 
-/** What the bar of a universe offers under « Outils », once the entries answered. */
+/** What the universe menu offers as tool lines, once the entries answered. */
 async function entreesBarre(p: Any, id = ENERIA): Promise<string[]> {
   const reponse = p.waitForResponse((r: Any) => new URL(r.url()).pathname === `/api/univers/${id}/outils/entrees` || /^\/api\/univers\/[^/]+\/outils\/entrees$/.test(new URL(r.url()).pathname));
   await p.goto(`/univers/${id}`);
   await reponse;
   await attendre(p);
-  await barre(p).getByRole('link', { name: 'Vue d’ensemble' }).waitFor();
-  return barre(p).getByRole('link').evaluateAll((l: Any[]) =>
-    l.filter((a) => /\/outils\//.test(a.getAttribute('href') ?? '')).map((a) => (a.textContent ?? '').trim()),
+  const m = await menu(p);
+  await m.getByRole('link', { name: /^Base de connaissance/ }).waitFor();
+  const lignes = await m.getByRole('link').evaluateAll((l: Any[]) =>
+    l.filter((a) => /\/outils\//.test(a.getAttribute('href') ?? '')).map((a) => (a.querySelector('.libelle')?.textContent ?? '').trim()),
   );
+  await p.keyboard.press('Escape');
+  // « Personnages » (swn/personnages, E-45) is a real tool of the module, on by default where the system is on: it is not one of the essai tools this file is about.
+  return lignes.filter((l) => l !== 'Personnages');
 }
 
 const sysActivation = (p: Any, outil: 'a' | 'b' | 'g', active: boolean, id = SYS) =>
   api(p, 'PUT', `/api/systemes/${id}/outils/essai/${outil}/activation`, { active });
+
+/**
+ * The state a test supposes, laid through the API by Antor (responsible of the system), every status checked:
+ * Essai B off then Essai A on at the system, A's visibility to players, both universes following the system.
+ */
+async function etatDepart(joueur: boolean): Promise<void> {
+  const pose = async (methode: string, url: string, corps: unknown) => {
+    const r = await api(antor, methode, url, corps);
+    assert.equal(r.status, 204, `${methode} ${url} → ${r.texte}`);
+  };
+  await pose('PUT', `/api/systemes/${SYS}/outils/essai/b/activation`, { active: false });
+  await pose('PUT', `/api/systemes/${SYS}/outils/essai/a/activation`, { active: true });
+  await pose('PUT', `/api/systemes/${SYS}/outils/essai/a/visibilite`, { joueur });
+  for (const u of [ENERIA, VOISIN]) await pose('PUT', `/api/univers/${u}/outils/essai/a/activation`, { active: null });
+}
 
 // --- dependances ------------------------------------------------------------------------------------
 
@@ -182,6 +204,7 @@ test('dependance : A activé au système puis B ; A refuse de s’éteindre sous
 // --- visibilite ---------------------------------------------------------------------------------------
 
 test('visibilite : A « MJ seul » → Léa sans entrée, même réponse qu’une adresse inconnue, écran « Page introuvable. »', opts, async () => {
+  await etatDepart(true);
   // Fails if the visibility filter of the bar, the description route or the screen is dropped.
   await ouvrirSysteme(antor);
   const A = carte(antor, 'Essai A');
@@ -191,7 +214,8 @@ test('visibilite : A « MJ seul » → Léa sans entrée, même réponse qu’un
   assert.equal(await carte(antor, 'Essai A').getByRole('checkbox', { name: 'MJ', exact: true }).isChecked(), true);
 
   assert.deepEqual(await entreesBarre(lea), []);
-  assert.equal(await barre(lea).getByText('Outils', { exact: true }).count(), 0);
+  assert.equal(await (await menu(lea)).getByRole('link', { name: /Essai A/ }).count(), 0);
+  await lea.keyboard.press('Escape');
   await photo(lea, 'lea-barre-mj-seul');
 
   const cachee = await api(lea, 'GET', `/api/univers/${ENERIA}/outils/essai/a/description`);
@@ -212,13 +236,13 @@ test('visibilite : A « MJ seul » → Léa sans entrée, même réponse qu’un
 });
 
 test('visibilite : « MJ et joueurs » → Léa a l’entrée et l’écran de l’outil', opts, async () => {
+  await etatDepart(false);
   await ouvrirSysteme(antor);
   await ecrire(antor, /\/essai\/a\/visibilite$/, () =>
     carte(antor, 'Essai A').getByRole('checkbox', { name: 'Joueurs', exact: true }).click(),
   );
   assert.deepEqual(await entreesBarre(lea), ['Essai A']);
-  await barre(lea).getByText('Outils', { exact: true }).waitFor();
-  await barre(lea).getByRole('link', { name: 'Essai A' }).click();
+  await (await menu(lea)).getByRole('link', { name: /^Essai A/ }).click();
   await lea.getByRole('heading', { name: 'Essai A' }).waitFor();
   await lea.getByText('Une carte pour éprouver le cadre des outils.').waitFor();
   assert.match(await lea.locator('main').innerText(), /Pas de charges de carburant[\s:]*Non/);
@@ -227,14 +251,17 @@ test('visibilite : « MJ et joueurs » → Léa a l’entrée et l’écran de l
 });
 
 test('visibilite : la barre d’Antor se rafraîchit sans recharger quand il désactive l’outil dans l’univers, Léa perd l’entrée', opts, async () => {
+  await etatDepart(true);
   await ouvrirUnivers(antor);
-  const barreAvant = await barre(antor).getByRole('link', { name: 'Essai A' }).count();
+  const barreAvant = await (await menu(antor)).getByRole('link', { name: /^Essai A/ }).count();
   assert.equal(barreAvant, 1);
+  await antor.keyboard.press('Escape');
   const A = carte(antor, 'Essai A');
   await ecrire(antor, /\/univers\/[^/]+\/outils\/essai\/a\/activation$/, () => A.getByRole('radio', { name: 'Désactivé', exact: true }).click());
   try {
-    await barre(antor).getByRole('link', { name: 'Essai A' }).waitFor({ state: 'detached' });
+    await (await menu(antor)).getByRole('link', { name: /^Essai A/ }).waitFor({ state: 'detached' });
     await photo(antor, 'univers-desactive');
+    await antor.keyboard.press('Escape');
     assert.deepEqual(await entreesBarre(lea), [], 'Léa loses the entry when the universe turns it off');
   } finally {
     await api(antor, 'PUT', `/api/univers/${ENERIA}/outils/essai/a/activation`, { active: null });
@@ -291,6 +318,7 @@ test('reglage : l’écran d’Essai A dit « Pas de charges de carburant : Non 
 // --- forcer ---------------------------------------------------------------------------------------------
 
 test('forcer : « Activé » pour Univers voisin puis éteint au système : Éneria perd entrée et adresse, Univers voisin les garde', opts, async () => {
+  await etatDepart(true);
   await ouvrirUnivers(antor, VOISIN);
   await ecrire(antor, /\/univers\/[^/]+\/outils\/essai\/a\/activation$/, () =>
     carte(antor, 'Essai A').getByRole('radio', { name: 'Activé', exact: true }).click(),
@@ -451,8 +479,8 @@ test('mira : sur « Système ancien » (sans responsable stocké) elle a l’int
   const A = carte(mira, 'Essai A');
   await attendreCartesSysteme(mira);
   assert.equal(await A.getByRole('switch').count(), 1);
-  // 8 interrupteurs : les trois outils d'essai, swn/galaxie et swn/vaisseaux (module swn), battlemap/generation, battlemap/assets et battlemap/cartes (module battlemap), portée « tous »
-  assert.equal(await mira.locator('section').getByRole('switch').count(), 8);
+  // 11 interrupteurs : les trois outils d'essai, swn/galaxie, swn/vaisseaux, swn/personnages et swn/seance (module swn), battlemap/generation, battlemap/assets et battlemap/cartes (module battlemap), table/seance (module table), portée « tous »
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 11);
   await ecrire(mira, /\/systemes\/4\/outils\/essai\/a\/activation$/, () => A.getByRole('switch').click());
   await A.getByText(rx('Système · Activé')).waitFor();
   await photo(mira, 'systeme-ancien-mira');
@@ -511,11 +539,144 @@ test('etats : le chargement échoué du panneau dit « Impossible de charger les
   await antor.getByRole('heading', { name: 'Essai A', level: 2 }).waitFor();
 });
 
-test('etats : univers sans système de jeu → onglet Outils « Cet univers n’a pas de système de jeu. »', opts, async () => {
-  await antor.goto('/univers/4/parametres');
-  await antor.getByRole('tab', { name: 'Outils' }).click();
-  await antor.getByText(rx('Cet univers n’a pas de système de jeu.')).waitFor();
-  assert.equal(await antor.getByRole('switch').count(), 0);
+test('etats : univers sans système de jeu → onglet Outils avec sa note et les outils valables pour tous les jeux', { ...opts, timeout: 240000 }, async () => {
+  // B-sans-systeme-1, E-20 « Universe without a game system », at the screen. Its own server, without starting data: a fresh
+  // universe « Brume » and a system to attach. Fails if the tab speaks of a system, keeps the third choice, loses the refusal
+  // of a dependency or the way back to the default, or if an activated tool cannot be used from the universe menu.
+  const vierge = await startServer();
+  const { ctx, page: p } = await connecte(browser, vierge.base, 'Antor');
+  const NOTE = 'Cet univers n’a pas de système de jeu : seuls les outils valables pour tous les jeux sont proposés.';
+  const A_UN_SYSTEME = /Suit le système|Catalogue du système|valeur du système|Stars Without Number|Galaxie|Vaisseaux/i;
+  try {
+    const cree = await p.request.post('/api/univers', { data: { nom: 'Brume' } });
+    assert.equal(cree.status(), 201);
+    const U = (await cree.json()).id as number;
+    assert.equal((await p.request.post('/api/systemes', { data: { nom: 'Grimoire' } })).status(), 201);
+    const panneau = p.locator('.panneau-outils');
+    const choix = (nom: string, v: string) => carte(p, nom).getByRole('radio', { name: v, exact: true });
+    const geste = (suffixe: string, g: () => Promise<void>) => ecrire(p, new RegExp(`/outils/${suffixe}$`), g);
+    const sansSysteme = async (ou: string) => assert.doesNotMatch(await panneau.innerText(), A_UN_SYSTEME, ou);
+    const ouvrirOutils = async () => {
+      await p.goto(`/univers/${U}/parametres?onglet=outils`);
+      await carte(p, 'Bibliothèque').waitFor();
+    };
+
+    // the note, a card per tool valid for every game, two choices reading « Désactivé », two-state boxes
+    await ouvrirOutils();
+    await p.getByText(NOTE, { exact: true }).waitFor();
+    for (const nom of ['Bibliothèque', 'Génération', 'Cartes', 'Essai A', 'Essai B', 'Essai G']) {
+      assert.equal(await carte(p, nom).getByRole('radio').count(), 2, `${nom}: two choices`);
+      assert.equal(await choix(nom, 'Désactivé').isChecked(), true, `${nom}: « Désactivé » while nothing is chosen`);
+    }
+    const joueurs = carte(p, 'Bibliothèque').getByRole('checkbox', { name: 'Joueurs', exact: true });
+    assert.equal(await joueurs.isChecked(), true);
+    assert.equal(await joueurs.getAttribute('aria-checked'), 'true', 'no third state');
+    assert.equal(await carte(p, 'Bibliothèque').locator('.outil-role small').allInnerTexts().then((t) => t.join()), 'Par défaut,Par défaut');
+    assert.equal(await carte(p, 'Essai G').locator('.catalogue-version').count(), 1, 'the universe line alone');
+    await carte(p, 'Essai G').getByText(rx('Catalogue de l’univers · aucun catalogue importé')).waitFor();
+    await sansSysteme('nothing chosen');
+    await photo(p, 'univers-sans-systeme-outils');
+
+    // the catalogue's elements and import window do not speak of a system either
+    await carte(p, 'Essai G').getByRole('button', { name: 'Voir les éléments' }).click();
+    await carte(p, 'Essai G').getByText('Aucun élément dans ce catalogue.').waitFor();
+    await carte(p, 'Essai G').getByRole('button', { name: 'Importer un catalogue…' }).click();
+    const fenetre = p.getByRole('dialog');
+    await fenetre.waitFor();
+    assert.doesNotMatch(await fenetre.innerText(), /système/i);
+    await p.keyboard.press('Escape');
+    await fenetre.waitFor({ state: 'detached' });
+
+    // Génération before Bibliothèque: the refusal under the choice, which stays where it was
+    const refus = await geste('battlemap/generation/activation', () => choix('Génération', 'Activé').click());
+    assert.equal(refus.status(), 409);
+    const alerte = carte(p, 'Génération').getByRole('alert');
+    await alerte.getByText(rx('Génération demande Bibliothèque : activez-le d’abord.')).waitFor();
+    assert.equal(await choix('Génération', 'Désactivé').isChecked(), true);
+    assert.equal(await choix('Génération', 'Activé').isChecked(), false);
+    const [hautChoix, hautAlerte] = [await carte(p, 'Génération').locator('fieldset').boundingBox(), await alerte.boundingBox()];
+    assert.ok(hautChoix && hautAlerte && hautAlerte.y >= hautChoix.y + hautChoix.height, 'the refusal is under the choice');
+    await photo(p, 'univers-sans-systeme-refus');
+
+    // a failed save returns to « Désactivé » and offers to retry
+    await p.route('**/outils/battlemap/assets/activation', (r: Any) => r.abort());
+    await choix('Bibliothèque', 'Activé').click();
+    await carte(p, 'Bibliothèque').getByText(rx('Enregistrement impossible.')).waitFor();
+    assert.equal(await choix('Bibliothèque', 'Désactivé').isChecked(), true);
+    await p.unroute('**/outils/battlemap/assets/activation');
+    await geste('battlemap/assets/activation', () => carte(p, 'Bibliothèque').getByRole('button', { name: 'Réessayer' }).click());
+    await p.waitForFunction(() => !document.querySelector('.outil-activation:disabled'));
+    assert.equal(await choix('Bibliothèque', 'Activé').isChecked(), true);
+
+    // Cartes, then a map from the bar
+    await geste('battlemap/cartes/activation', () => choix('Cartes', 'Activé').click());
+    await p.waitForFunction(() => !document.querySelector('.outil-activation:disabled'));
+    assert.equal(await choix('Cartes', 'Activé').isChecked(), true);
+    await sansSysteme('after the activations');
+
+    // an overridden setting is undone by « Revenir à la valeur par défaut »
+    const cartes = carte(p, 'Cartes');
+    await cartes.getByRole('button', { name: 'Remplacer pour l’univers' }).click();
+    await cartes.getByLabel(rx('Taille de case par défaut')).fill('50');
+    await geste('battlemap/cartes/reglages', () => cartes.getByRole('button', { name: 'Enregistrer' }).click());
+    await cartes.getByText('Univers · 50', { exact: true }).waitFor();
+    await sansSysteme('overridden setting');
+    await photo(p, 'univers-sans-systeme-reglage-remplace');
+    await geste('battlemap/cartes/reglages', () => cartes.getByRole('button', { name: 'Revenir à la valeur par défaut' }).click());
+    await cartes.getByText('Par défaut · 70', { exact: true }).waitFor();
+    assert.equal(await cartes.getByRole('button', { name: 'Revenir à la valeur par défaut' }).count(), 0);
+
+    // « MJ » and « Joueurs »: two states, origin « Univers » once chosen, whichever way
+    const jc = cartes.getByRole('checkbox', { name: 'Joueurs', exact: true });
+    for (const attendu of [false, true]) {
+      await geste('battlemap/cartes/visibilite', () => jc.click());
+      await p.waitForFunction(() => !document.querySelector('.outil-activation:disabled'));
+      assert.equal(await jc.isChecked(), attendu);
+      assert.equal(await jc.getAttribute('aria-checked'), String(attendu));
+      assert.equal((await cartes.locator('.outil-role small').allInnerTexts()).join(), 'Par défaut,Univers');
+    }
+
+    // 390 px: no horizontal scroll, 44 px targets
+    await p.setViewportSize({ width: 390, height: 844 });
+    await ouvrirOutils();
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 0);
+    for (const cible of await carte(p, 'Bibliothèque').locator('.outil-activation label, .outil-role label').all()) {
+      const boite = await cible.boundingBox();
+      assert.ok(boite && boite.height >= 44, `target height ${boite?.height}`);
+    }
+    await photo(p, 'univers-sans-systeme-390');
+    await p.setViewportSize({ width: 1280, height: 800 });
+
+    // from the universe menu: « Cartes », create a map, find it again
+    await p.goto(`/univers/${U}`);
+    await allerMenu(p, 'Cartes');
+    await p.getByRole('button', { name: /Nouvelle carte/ }).click();
+    await p.getByRole('menuitem', { name: 'Carte composée' }).click();
+    await p.getByRole('dialog').getByLabel('Nom', { exact: true }).fill('La crypte');
+    await p.getByRole('dialog').getByRole('button', { name: 'Créer' }).click();
+    await p.waitForURL(/\/outils\/battlemap\/cartes\/\d+$/);
+    await allerMenu(p, 'Cartes');
+    await p.getByRole('main').getByText('La crypte').first().waitFor();
+    await photo(p, 'univers-sans-systeme-carte');
+
+    // a system attached from the panel « Système de jeu »: three choices again, the universe's choices kept
+    await p.goto(`/univers/${U}/parametres`);
+    await p.getByLabel('Système du catalogue').selectOption({ label: 'Grimoire' });
+    await ecrire(p, /\/api\/univers\/[^/]+\/systeme$/, () => p.getByRole('button', { name: 'Rattacher', exact: true }).click());
+    await p.getByText('Utilisé par 1 univers').waitFor();
+    await p.getByRole('tab', { name: 'Outils' }).click();
+    await carte(p, 'Galaxie').waitFor();
+    assert.equal(await carte(p, 'Bibliothèque').getByRole('radio').count(), 3);
+    assert.equal(await choix('Bibliothèque', 'Activé').isChecked(), true);
+    assert.equal(await choix('Essai A', 'Suit le système (Désactivé)').isChecked(), true);
+    assert.equal(await p.getByText(NOTE, { exact: true }).count(), 0);
+    assert.equal(await carte(p, 'Essai G').locator('.catalogue-version').count(), 2);
+    await carte(p, 'Essai A').getByText('Suit le système (Oui)').first().waitFor();
+    await photo(p, 'univers-rattache-outils');
+  } finally {
+    await ctx.close();
+    vierge.stop();
+  }
 });
 
 // --- téléphone ---------------------------------------------------------------------------------------------
@@ -574,7 +735,7 @@ test('chargement : le code d’Essai A n’est demandé par personne avant l’�
     assert.equal(s.vus.filter((u) => CODE_A.test(u)).length, 0, 'not requested by E-20 either');
     await p.goto(`/univers/${ENERIA}`);
     await attendre(p);
-    await barre(p).getByRole('link', { name: 'Essai A' }).click();
+    await (await menu(p)).getByRole('link', { name: /^Essai A/ }).click();
     await p.getByRole('heading', { name: 'Essai A' }).waitFor();
     await p.getByText(rx('Pas de charges de carburant')).waitFor();
     assert.equal(s.vus.filter((u) => CODE_A.test(u)).length, 1, 'the chunk arrives when the screen opens');
@@ -669,7 +830,7 @@ test('transfert : Antor transfère à Mira ; elle a l’interrupteur au système
   await ouvrirSysteme(mira);
   await mira.getByText(/Responsable : vous/).waitFor();
   await attendreCartesSysteme(mira);
-  assert.equal(await mira.locator('section').getByRole('switch').count(), 8);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 11);
   await photo(mira, 'apres-transfert-mira');
   // Mira really writes at the system now; Antor's write is refused
   const avantG = await carte(mira, 'Essai G').getByRole('switch').getAttribute('aria-checked');

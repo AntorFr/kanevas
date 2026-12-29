@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { renameSync, rmSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -99,6 +99,36 @@ export async function lireFichier(
     return { flux: createReadStream(chemin, plage ? { start: plage.debut, end: plage.fin } : undefined), taille: s.size };
   } catch {
     return null;
+  }
+}
+
+/**
+ * Reads a stored file at any position while `faire` runs, then closes it: how one file is taken out of an archive without
+ * loading it. Null if it is missing on the disk.
+ */
+export function parcourirFichier<T>(
+  fichier: string,
+  faire: (octets: { taille: number; lire(position: number, longueur: number): Buffer }) => T,
+  racine: string = attachmentsDir,
+): T | null {
+  if (!NOM_FICHIER.test(fichier)) return null;
+  let fd: number;
+  try {
+    fd = openSync(join(racine, fichier), 'r');
+  } catch {
+    return null;
+  }
+  try {
+    const taille = fstatSync(fd).size;
+    return faire({
+      taille,
+      lire: (position, longueur) => {
+        const b = Buffer.alloc(Math.max(0, Math.min(longueur, taille - position)));
+        return b.subarray(0, b.length === 0 ? 0 : readSync(fd, b, 0, b.length, position));
+      },
+    });
+  } finally {
+    closeSync(fd);
   }
 }
 

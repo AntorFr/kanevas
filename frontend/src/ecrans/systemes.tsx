@@ -6,6 +6,7 @@ import type { SystemeCompte } from '../types';
 import { ErreurChargement, Pastille } from '../ui';
 import { VisuelSysteme } from '../ui/dessins';
 import type { Ecran } from '../registre';
+import { CreerSysteme } from './systeme/creer';
 import { PucesUnivers, utilisePar } from './systeme/puces';
 import './ecrans.css';
 import './cartes.css';
@@ -47,6 +48,7 @@ function Systemes() {
           <h1>Systèmes de jeu</h1>
           <p className="sous-titre">Les référentiels de vos univers.</p>
         </div>
+        {mj && <CreerSysteme onCree={recharger} />}
       </header>
       {systemes.etat === 'chargement' && <SqueletteCartes />}
       {systemes.etat === 'erreur' && <ErreurChargement texte="Impossible de charger les systèmes de jeu." onReessayer={recharger} />}
@@ -58,7 +60,7 @@ function Systemes() {
           <h2 id="titre-vide-sys">Aucun système de jeu pour l’instant.</h2>
           <p>
             {mj
-              ? 'Un système se rattache depuis les paramètres d’un univers que vous menez.'
+              ? 'Créez-en un, puis rattachez-le depuis les paramètres d’un univers que vous menez.'
               : 'Les systèmes de vos univers apparaîtront ici quand leur MJ en rattachera un.'}
           </p>
           {mj && (

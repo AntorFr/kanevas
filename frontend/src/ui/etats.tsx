@@ -2,6 +2,7 @@ import { CircleAlert, Dices, Info, FileQuestion, Library, RotateCcw, type Lucide
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useSignalerRefus } from '../cadre/refus';
 import { Bouton } from './composants';
 
 /** Screen states of B-29 (texts of docs/ecrans.md, « Textes communs »). */
@@ -14,7 +15,7 @@ export function Chargement({ texte = 'Chargement…' }: { texte?: string }) {
 }
 
 /** Inline alert (icon, text, optional action): a failure that stays on the page. `avertissement` is a neutral notice (amber means « GM only »). */
-export function Alerte({ children, action, sens = 'danger' }: { children: ReactNode; action?: ReactNode; sens?: 'danger' | 'avertissement' }) {
+export function Alerte({ children, action, sens = 'danger', statut }: { children: ReactNode; action?: ReactNode; sens?: 'danger' | 'avertissement'; /** A constant state, not an announcement: `role="status"` whatever the sense (the « 0 PV » line). */ statut?: boolean }) {
   const avertissement = sens === 'avertissement';
   return (
     <div className={`etat alerte${avertissement ? ' avertissement' : ''}`}>
@@ -22,7 +23,7 @@ export function Alerte({ children, action, sens = 'danger' }: { children: ReactN
         ? <Info size={16} strokeWidth={1.75} aria-hidden="true" className="alerte-icone" />
         : <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" className="alerte-icone" />}
       <div className="corps-alerte">
-        <p role={avertissement ? 'status' : 'alert'}>{children}</p>
+        <p role={avertissement || statut ? 'status' : 'alert'}>{children}</p>
         {action}
       </div>
     </div>
@@ -35,11 +36,14 @@ export function Alerte({ children, action, sens = 'danger' }: { children: ReactN
  */
 export function ErreurChargement({
   texte = 'Impossible de charger cette page.',
+  detail,
   onReessayer,
   page,
   desactive,
 }: {
   texte?: string;
+  /** The cause and the way out of it, under the title; read in the full-page form only. */
+  detail?: ReactNode;
   onReessayer: () => void;
   page?: boolean;
   /** « Réessayer » stays shown but does nothing (connection lost). */
@@ -52,6 +56,7 @@ export function ErreurChargement({
           <CircleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
         </div>
         <h1>{texte}</h1>
+        {detail !== undefined && <p>{detail}</p>}
         <div className="actions">
           <Bouton icone={RotateCcw} onClick={onReessayer}>
             Réessayer
@@ -87,6 +92,7 @@ export function EtatVide({ titre, children }: { titre: string; children?: ReactN
  * The bar needs no hint: it shows a selector only for a universe the account has.
  */
 export function PageIntrouvable({ retour = 'univers' }: { retour?: 'univers' | 'systemes' } = {}) {
+  useSignalerRefus('introuvable');
   return (
     <div className="page-message" role="alert">
       <div className="ic-message">
