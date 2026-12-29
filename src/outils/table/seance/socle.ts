@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { REFUS_CLE_TROP_LONGUE, schemaResultatReport, type Commande, type Decision, type Lecture, type Refus } from './contrat.js';
-import { de, poser, type OutilFil } from './effets.js';
+import { de, poser, retirerOrdreDe, type OutilFil } from './effets.js';
 import { lireChemin, schemaEcart, type Ecart } from './ecarts.js';
 import { ANNULABLES_IMPOSES, CLE_PARTICIPANT_MAX, MODULE_SOCLE, schemaCleParticipant, type Annulable } from './entree.js';
 import type { DecideurSocle, LectureSocle } from './frontiere.js';
@@ -157,7 +157,7 @@ export const decideurSocle: DecideurSocle = {
         const cle = c.donnees.cle as string;
         const episode = fil.episodes[cle]!;
         if (episode.statut === 'fini') return refus('episode_fini', 'Cet épisode est déjà fini.', 'cle');
-        return ecrire({ ecarts: [poser(`/episodes/${cle}/statut`, 'fini')], donnees: { cle, titre: episode.titre } });
+        return ecrire({ ecarts: [poser(`/episodes/${cle}/statut`, 'fini'), ...retirerOrdreDe(fil, cle)], donnees: { cle, titre: episode.titre } });
       }
       case 'rafraichir': {
         const ecarts = lireApport(schemaApportRafraichir, 'rafraichir', l.apport);

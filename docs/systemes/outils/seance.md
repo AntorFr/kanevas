@@ -88,6 +88,8 @@ Four things a tool or a caller relies on:
 - **A sheet read again.** `table/socle:rafraichir` receives deltas in `apport`. The caller reads the sheet of each participant named (`amorcer`), and the tool turns it into deltas (`rafraichir(participant, contexte)`); `ecartsRafraichir` in `socle.ts` calls it and leaves out what changes nothing. On the server `apportRafraichir` (`src/services/table/jouer.ts`) does the reading; a sheet that no longer reads refuses with `fiche_illisible`.
 - **An entry followed by a drawn name.** A command may follow an entry it names by a drawn name instead of an entry id (`DefCommande.suit`): the core finds the last entry of the kinds given whose names hold it, and hands its id as `cause`. `table/fil:jet_completer` completes a roll that way.
 
+The end of an episode (`table/socle:episode_clore`) takes its order off the players' screen, and off the screen kept, in the same entry: undoing it gives both back. An episode shown as the whole view stays, it is its result.
+
 A choice of the report says the version of its shape (`v: 1`, `VERSION_CHOIX_REPORT`).
 
 Counters, marks and displays exist from the opening (a counter starts at 0): undoing a gesture, in any order, takes away nothing of what the others wrote. What is added to the preparation afterwards is created by its first gesture, undone only as the last one. Sounds are ASKED in the state (music, backgrounds) or leave as an order (one-shot): nothing plays here.

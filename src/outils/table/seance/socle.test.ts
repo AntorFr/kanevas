@@ -84,6 +84,29 @@ test('garder : un participant d\'épisode passe à la séance, un membre d\'esco
   assert.deepEqual([etat(p).participants[VIGILES]!.portee, etat(p).participants[VIGILES]!.episode], ['seance', null]);
 });
 
+test('clore un épisode retire son ordre de l’écran des joueurs, et de l’écran gardé ; l’annuler le remet', () => {
+  const p = duel(partieFil());
+  p.jouer(fil('calque', { calque: 'ordre', pose: { genre: 'episode', episode: EMBUSCADE } }));
+  p.jouer(fil('calque', { calque: 'alerte', pose: { genre: 'alerte', teinte: 'rouge' } }));
+  p.jouer(fil('montrer', { vue: { genre: 'portrait', participant: DORIAN } }));
+  const avant = structuredClone(etat(p).ecran);
+  assert.deepEqual([Object.keys(avant.calques), Object.keys(avant.garde!.calques)], [['ordre', 'alerte'], ['ordre', 'alerte']]);
+  const e = joue(p, 'episode_clore', { cle: EMBUSCADE });
+  assert.deepEqual([Object.keys(etat(p).ecran.calques), Object.keys(etat(p).ecran.garde!.calques)], [['alerte'], ['alerte']]);
+  p.annuler(e.id);
+  assert.deepEqual(etat(p).ecran, avant);
+  // The screen has moved on since the end: opening the fight again still works.
+  const encore = joue(p, 'episode_clore', { cle: EMBUSCADE });
+  p.jouer(fil('montrer', { vue: { genre: 'titre', texte: 'Plus tard' } }));
+  assert.equal(etat(p).ecran.garde, null);
+  p.annuler(encore.id);
+  assert.equal(etat(p).episodes[EMBUSCADE]!.statut, 'en_cours');
+  // Shown as the whole view, it stays: it is the result.
+  p.jouer(fil('montrer', { vue: { genre: 'episode', episode: EMBUSCADE } }));
+  joue(p, 'episode_clore', { cle: EMBUSCADE });
+  assert.deepEqual(etat(p).ecran.vue, { genre: 'episode', episode: EMBUSCADE });
+});
+
 test('clore un épisode, puis annuler sa clôture le reprend', () => {
   const p = duel(partieFil());
   const e = joue(p, 'episode_clore', { cle: EMBUSCADE });

@@ -128,15 +128,20 @@ export function ecartPermis(f: Frontiere, e: Ecart): boolean {
 
 /** The parts of the thread the core writes (§ 3.7). */
 const FIL_DU_SOCLE = ['soirees', 'participants', 'episodes'];
+/** What ending an episode takes off the players' screen: a layer, on the screen or on the one kept. It never lays one. */
+const CALQUE_ECRAN = /^\/ecran\/(garde\/)?calques\/[^/]+$/;
 
 /**
- * Whether the core may write this delta for one of its own kinds: its share of the thread; a document that is born; a path
+ * Whether the core may write this delta for one of its own kinds: its share of the thread; for the end of an episode, a layer
+ * taken off the players' screen; a document that is born; a path
  * its owner opened to the GM; for a refresh and a report, the entity of a participant the command names (§ 4.3, § 4.5).
  */
 export function ecartPermisAuSocle(f: Frontiere, commande: string, vises: readonly string[], e: Ecart): boolean {
   const doc = documentDe(f.etats, e.espace);
   if (e.chemin === '') return !doc && e.g === 'valeur' && e.apres !== undefined;
-  if (e.espace === 'fil') return FIL_DU_SOCLE.includes(e.chemin.split('/')[1]!);
+  if (e.espace === 'fil') {
+    return FIL_DU_SOCLE.includes(e.chemin.split('/')[1]!) || (commande === 'episode_clore' && e.g === 'valeur' && e.apres === undefined && CALQUE_ECRAN.test(e.chemin));
+  }
   if (!doc) return false;
   if (commande === 'rafraichir' || commande === 'reporter') return vises.some((cle) => e.espace === `entite:${cle}`);
   return f.regles.modules.get(doc.module)?.chemins.some((c) => c.mj === true && c.g === e.g && cheminCorrespond(c.chemin, e.chemin)) ?? false;

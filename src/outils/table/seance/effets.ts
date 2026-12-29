@@ -275,6 +275,14 @@ function episodeDe(p: PreparationFil, etat: EtatFil, cle: string, depuis?: strin
     .find((k) => de(etat.episodes, k) !== undefined || p.elements.some((e) => e.cle === k));
 }
 
+/**
+ * Takes off the layers that show the episode that ends, on the screen and on the one kept: nobody waits for a turn in a fight
+ * that is over. An episode shown as the WHOLE view stays: it is its result, and the GM chooses what comes next.
+ */
+export const retirerOrdreDe = (etat: EtatFil, episode: string): Ecart[] =>
+  ([['/ecran', etat.ecran], ['/ecran/garde', etat.ecran.garde]] as const).flatMap(([ou, ecran]) =>
+    Object.entries(ecran?.calques ?? {}).filter(([, c]) => c.genre === 'episode' && c.episode === episode).map(([cle]) => poser(`${ou}/calques/${segment(cle)}`)));
+
 /** Takes off the layers that show an episode, all but the one at `sauf`. */
 const retirerOrdres = (chemin: string, calques: Readonly<Record<string, Calque>>, sauf?: string): Ecart[] =>
   Object.entries(calques).filter(([cle, c]) => c.genre === 'episode' && cle !== sauf).map(([cle]) => poser(`${chemin}/${segment(cle)}`));
