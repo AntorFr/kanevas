@@ -55,11 +55,11 @@ test('MJ en Mode Joueur : pas d’Historique, garde Membres, Paramètres, Accès
   for (const k of ['Membres', 'Paramètres', 'Accès par API']) assert.ok(tout.includes(k), k);
 });
 
-test('administrateur membre : « Pour l’instance » avec Systèmes de jeu puis Administration ; sans le groupe, « Systèmes »', () => {
+test('administrateur membre : « Pour l’instance » avec Systèmes de jeu, Administration, Bibliothèque agentique ; sans le groupe, « Systèmes »', () => {
   const m = libelles({ groupes: ['parents'] });
-  assert.deepEqual(m.droite[1], ['Pour l’instance', ['Systèmes de jeu', 'Administration']]);
+  assert.deepEqual(m.droite[1], ['Pour l’instance', ['Systèmes de jeu', 'Administration', 'Bibliothèque agentique']]);
   assert.deepEqual(libelles({ groupes: ['autre'] }).droite[1], ['Systèmes', ['Systèmes de jeu']]);
-  assert.deepEqual(libelles({ role: 'joueur', groupes: ['parents'] }).droite[1], ['Pour l’instance', ['Systèmes de jeu', 'Administration']]);
+  assert.deepEqual(libelles({ role: 'joueur', groupes: ['parents'] }).droite[1], ['Pour l’instance', ['Systèmes de jeu', 'Administration', 'Bibliothèque agentique']]);
 });
 
 test('une entrée inconnue du client, ou dont le client déclare `ligne`, est absente', () => {
@@ -72,7 +72,7 @@ test('une ligne sans écran enregistré est absente, avec son bloc vide', () => 
   const sans = (motif: RegExp) => (u: string) => !motif.test(u);
   const tout = plat({ enregistre: sans(/\/mediatheque$|\/outils\/battlemap/) }).map((x) => x.libelle);
   assert.ok(!tout.includes('Médiathèque') && !tout.includes("Bibliothèque d'images"));
-  const m = menu.lignesMenu(base({ enregistre: sans(/^\/systemes$|^\/administration$/), groupes: ['parents'] }));
+  const m = menu.lignesMenu(base({ enregistre: sans(/^\/systemes$|^\/administration(\/bibliotheque)?$/), groupes: ['parents'] }));
   assert.ok(!m.droite.some((b) => b.bloc === 'instance'));
   assert.deepEqual(menu.lignesMenu(base({ enregistre: () => false })), { gauche: [], droite: [] });
 });
