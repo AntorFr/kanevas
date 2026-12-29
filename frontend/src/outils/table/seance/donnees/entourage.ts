@@ -16,6 +16,8 @@ export type { JournalAnnexe };
 export interface Aventure { id: number; cle: string; titre: string }
 /** A section of an adventure, which a session may cite as a scene. */
 export interface SectionAventure { cle: string; titre: string }
+/** A `.zip` of the media library, which a display may be declared from. `cle` is its id: a file dropped on a screen has no other key. */
+export interface Archive { cle: string; nom: string }
 /** A member of the universe, to whom a participant may be handed. */
 export interface Membre { compteId: number; nom: string; mj: boolean }
 
@@ -25,6 +27,8 @@ export interface Entourage {
   listerAventures(): Promise<Aventure[]>;
   /** The sections of one adventure that have a key, in order. */
   lireSections(aventure: Aventure): Promise<SectionAventure[]>;
+  /** The archives of the media library, newest first. */
+  listerArchives(): Promise<Archive[]>;
   /** The members of the universe. */
   listerMembres(): Promise<Membre[]>;
   /** What was played apart from this session: branches and orphans, oldest first. */
@@ -38,6 +42,7 @@ export interface Entourage {
 }
 
 interface PageFiches { fiches: { id: number; cle?: string; titre: string }[]; suivant?: string | null }
+interface PageFichiers { fichiers: { id: number; nom: string }[]; suite: number | string | null }
 interface FicheLue { sections: { cle?: string | null; titre: string }[] }
 
 export function entourageHttp(univers: number, reseau: Reseau = {}): Entourage {
@@ -62,6 +67,16 @@ export function entourageHttp(univers: number, reseau: Reseau = {}): Entourage {
     async lireSections(aventure) {
       const { sections } = await api<FicheLue>('GET', `${racine}/fiches/${aventure.id}`);
       return sections.flatMap((s) => (s.cle ? [{ cle: s.cle, titre: s.titre }] : []));
+    },
+    async listerArchives() {
+      const toutes: Archive[] = [];
+      let suite: PageFichiers['suite'] = null;
+      do {
+        const page: PageFichiers = await api('GET', `${racine}/fichiers?nature=documents&q=.zip${suite === null ? '' : `&apres=${encodeURIComponent(suite)}`}`);
+        toutes.push(...page.fichiers.filter((f) => /\.zip$/i.test(f.nom)).map((f) => ({ cle: String(f.id), nom: f.nom })));
+        suite = page.suite;
+      } while (suite !== null);
+      return toutes;
     },
     async listerMembres() {
       const membres = await api<{ compteId: number; username: string; role: string }[]>('GET', `${racine}/membres`);

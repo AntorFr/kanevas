@@ -3,7 +3,7 @@
 // Never imported by a screen. This file names no game system.
 import type { Paquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { SeanceLue } from '../../../../../../src/outils/table/seance/portes';
-import type { Aventure, Entourage, SectionAventure } from '../donnees/entourage';
+import type { Archive, Aventure, Entourage, SectionAventure } from '../donnees/entourage';
 import { ErreurAcces, type AccesPreparation } from '../donnees/port';
 
 /** What the caller may set over the package. */
@@ -11,6 +11,8 @@ export interface EssaiPreparation {
   seance?: Partial<SeanceLue>;
   /** The adventures of the universe, each with its sections. */
   aventures?: (Aventure & { sections: SectionAventure[] })[];
+  /** The archives of the media library. */
+  archives?: Archive[];
   /** Keys of the elements the session carries itself. */
   propres?: readonly string[];
 }
@@ -64,6 +66,7 @@ export function preparationDuPaquet(paquet: Paquet, essai: EssaiPreparation = {}
   const entourage: Entourage = {
     listerAventures: () => noter('listerAventures', [], () => (essai.aventures ?? []).map(({ sections: _s, ...a }) => a)),
     lireSections: (a) => noter('lireSections', [a.cle], () => essai.aventures?.find((x) => x.cle === a.cle)?.sections ?? []),
+    listerArchives: () => noter('listerArchives', [], () => essai.archives ?? []),
     listerMembres: () => noter('listerMembres', [], () => [{ compteId: 1, nom: 'antor', mj: true }, { compteId: 2, nom: 'lea', mj: false }]),
     listerAPart: (cle) => noter('listerAPart', [cle], () => []),
     lireAPart: (cle, id, apres) => noter('lireAPart', [cle, id, apres], () => ({ lignes: [], suite: null })),

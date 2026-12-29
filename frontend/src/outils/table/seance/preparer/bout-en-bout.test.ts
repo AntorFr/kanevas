@@ -26,6 +26,7 @@ const { lireManques } = await import('../../../../../../src/services/table/manqu
 const { lirePreparation } = await import('../../../../../../src/services/table/preparation');
 const S = await import('../../../../../../src/services/table/seances');
 const { lireFiche, listerFiches } = await import('../../../../../../src/services/fiches');
+const { listerFichiers } = await import('../../../../../../src/services/fichiers');
 const { listerMembres } = await import('../../../../../../src/services/membres');
 type Monde = ReturnType<typeof monde>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -45,6 +46,7 @@ function servir(m: Monde, appels: string[]) {
     const routes: [string, RegExp, (...p: string[]) => unknown][] = [
       ['GET', /^\/fiches$/, () => listerFiches(db, mj, u, { type: url.searchParams.get('type')! } as Any)],
       ['GET', /^\/fiches\/(\d+)$/, (id) => lireFiche(db, mj, u, Number(id))],
+      ['GET', /^\/fichiers$/, () => listerFichiers(db, mj, u, Object.fromEntries(url.searchParams) as Any)],
       ['GET', /^\/membres$/, () => listerMembres(db, mj.compteId, u)],
       ['GET', /^\/outils\/table\/seance\/seances$/, () => S.listerSeances(db, mj, u, url.searchParams.get('curseur') ?? undefined)],
       ['PUT', /^\/outils\/table\/seance\/seances\/([^/]+)$/, (cle) => S.poserSeance(db, mj, u, cle!, corps)],
@@ -114,6 +116,18 @@ test('ce que la page relit puis réécrit tel quel ne change rien à la séance,
   const lus = C.participantsAPoser(preparation.participants);
   assert.ok('participants' in lus);
   assert.equal((await prep.poserParticipants('soir', { version_lue: 4, participants: lus.participants })).version, 4);
+});
+
+test('déclarer un affichage propose les archives de la médiathèque par leur nom, toutes, la plus récente d’abord', async () => {
+  const { autour, m } = await soir();
+  const poser = m.db.prepare("INSERT INTO fichiers (univers_id, nom, type, taille, disque, visibilite, ajoute_par, ajoute_le) VALUES (?, ?, ?, 1, ?, 'mj', ?, '2031-01-01T00:00:00.000Z')");
+  for (let i = 1; i <= 120; i += 1) poser.run(m.u, `tableau-${i}.ZIP`, 'application/octet-stream', `d${i}`, m.mj.compteId);
+  poser.run(m.u, 'plan.zip.png', 'image/png', 'image', m.mj.compteId);
+  poser.run(m.u, 'notes.zip.txt', 'text/plain', 'texte', m.mj.compteId);
+  const archives = await autour.listerArchives();
+  assert.equal(archives.length, 120, 'au-delà d’une page, et rien d’autre que des archives');
+  assert.deepEqual(archives[0]!.nom, 'tableau-120.ZIP');
+  assert.match(archives[0]!.cle, /^\d+$/);
 });
 
 test('retirer quelqu’un garde aux autres leur clé, leur identité et qui les tient', async () => {
@@ -238,6 +252,18 @@ describe('La page de préparation sur les vrais services (DOM réel)', { skip: p
   const bouton = (p: Any, name: string | RegExp) => p.getByRole('button', { name, exact: typeof name === 'string' });
   const dans = (p: Any) => p.getByRole('dialog');
   const dit = (p: Any, texte: string) => p.getByText(texte, { exact: true }).first().waitFor();
+
+  test('déclarer un affichage : l’archive se choisit par son nom, et donne sa clé', async () => {
+    const { m } = await soir();
+    const poser = m.db.prepare("INSERT INTO fichiers (univers_id, nom, type, taille, disque, visibilite, ajoute_par, ajoute_le) VALUES (?, ?, 'application/octet-stream', 1, ?, 'mj', ?, '2031-01-01T00:00:00.000Z')");
+    poser.run(m.u, 'Tableau de course.zip', 'a', m.mj.compteId);
+    const { p } = await ouvrir(m, '/soir?onglet=affichages');
+    await bouton(p, 'Déclarer un affichage').click();
+    assert.equal(await dans(p).getByRole('button', { name: 'Déclarer l’affichage' }).isDisabled(), true);
+    await dans(p).getByLabel('Archive', { exact: true }).selectOption({ label: 'Tableau de course.zip' });
+    assert.equal(await dans(p).getByLabel('Clé de l’affichage').inputValue(), 'tableau-de-course');
+    assert.equal(await dans(p).getByRole('button', { name: 'Déclarer l’affichage' }).isDisabled(), false);
+  });
 
   test('de la liste vide à une séance composée : créer, scénarios, scènes, participants, éléments, manques, supprimer', async () => {
     const m = monde();

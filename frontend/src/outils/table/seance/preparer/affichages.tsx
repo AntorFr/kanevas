@@ -2,12 +2,14 @@ import { MonitorPlay, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Alerte, BoiteDialogue, Bouton, BoutonIcone, Champ, Chargement, ErreurChargement } from '../../../../ui';
+import type { Archive } from '../donnees/entourage';
 import type { ArtefactLu } from '../donnees/port';
 import { cleDepuis } from './composition';
 import { useGeste, usePage } from './contexte';
 import { direErreur } from './textes';
 
 type Saisie = React.ChangeEvent<HTMLInputElement>;
+type Choix = React.ChangeEvent<HTMLSelectElement>;
 const nomDe = (a: ArtefactLu): string => (typeof a.manifeste.nom === 'string' ? a.manifeste.nom : a.cle);
 
 /** The animated displays of the universe: declare one from an archive of the media library, change its archive, take it away. */
@@ -59,15 +61,29 @@ export function Affichages() {
   );
 }
 
+/** Which archive: chosen by its name among those of the media library, never typed. */
 function DialogueAffichage({ artefact, prises, enCours, erreur, onEcrire, onFermer }: { artefact: ArtefactLu | null; prises: ReadonlySet<string>; enCours: boolean; erreur: string | null; onEcrire: (cle: string, fichier: string) => void; onFermer: () => void }) {
-  const [fichier, setFichier] = useState(artefact?.fichier ?? '');
+  const { entourage } = usePage();
+  const [archives, setArchives] = useState<Archive[] | null>(null);
+  const [echec, setEchec] = useState<string | null>(null);
+  useEffect(() => {
+    let actif = true;
+    entourage.listerArchives().then((l) => { if (actif) setArchives(l); }, (e: unknown) => { if (actif) setEchec(direErreur(e)); });
+    return () => { actif = false; };
+  }, [entourage]);
+  const [fichier, setFichier] = useState('');
   const [cleEcrite, setCleEcrite] = useState<string | null>(null);
-  const cle = artefact?.cle ?? cleEcrite ?? cleDepuis(fichier, prises);
+  const cle = artefact?.cle ?? cleEcrite ?? cleDepuis(archives?.find((a) => a.cle === fichier)?.nom.replace(/\.zip$/i, '') ?? '', prises);
   const bonne = /^[a-z0-9][a-z0-9-]{0,63}$/.test(cle) && (artefact !== null || !prises.has(cle));
   return (
     <BoiteDialogue variante="principale" icone={MonitorPlay} formulaire focusChamp titre={artefact ? `Archive de « ${nomDe(artefact)} »` : 'Déclarer un affichage animé'} texte="L’archive se dépose d’abord dans la médiathèque, avec son manifeste."
-      action={artefact ? 'Changer l’archive' : 'Déclarer l’affichage'} enCours={enCours} desactive={fichier.trim() === '' || !bonne} onConfirmer={() => onEcrire(cle, fichier.trim())} onFermer={onFermer}>
-      <Champ etiquette="Clé du fichier de l’archive" value={fichier} maxLength={200} autoComplete="off" onChange={(e: Saisie) => setFichier(e.target.value)} />
+      action={artefact ? 'Changer l’archive' : 'Déclarer l’affichage'} enCours={enCours} desactive={fichier === '' || !bonne} onConfirmer={() => onEcrire(cle, fichier)} onFermer={onFermer}>
+      <Champ etiquette="Archive" liste value={fichier} disabled={!archives?.length} onChange={(e: Choix) => setFichier(e.target.value)}>
+        <option value="">{archives === null && echec === null ? 'Lecture de la médiathèque…' : 'Choisis une archive'}</option>
+        {(archives ?? []).map((a) => <option key={a.cle} value={a.cle}>{a.nom}</option>)}
+      </Champ>
+      {archives?.length === 0 && <p className="sp-aide">Aucune archive .zip dans la médiathèque.</p>}
+      {echec && <Alerte>{echec}</Alerte>}
       {!artefact && <Champ etiquette="Clé de l’affichage" value={cle} maxLength={64} erreur={cle !== '' && !bonne ? (prises.has(cle) ? 'cette clé est déjà prise' : 'lettres minuscules, chiffres et tirets') : undefined} onChange={(e: Saisie) => setCleEcrite(e.target.value)} />}
       {erreur && <Alerte>{erreur}</Alerte>}
     </BoiteDialogue>
