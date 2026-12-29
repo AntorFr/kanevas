@@ -5,7 +5,7 @@ import { ToucheTable } from '../../../table/seance/ui';
 import { NOMS_CLASSES } from '../entites/lecture';
 import { ImageVaisseau, chiffresDe } from './commun';
 import { useCourse, type CourseOuverte } from './contexte';
-import { enPoints, nomDe } from './modele';
+import { enPoints, enPts, nomDe } from './modele';
 
 /** Who the screen shows: the one looked at while the turn does not pass, else the one who plays, else the first of ours. */
 export function vaisseauVu(c: Pick<CourseOuverte, 'etat' | 'e' | 'memoire'>): string | null {
@@ -45,7 +45,7 @@ export function Ordre() {
               <b className="ts-crs-nom">{nom}</b>
               <small>{NOMS_CLASSES[v?.classe ?? 'chasseur']}</small>
               {v
-                ? <span className="ts-crs-chiffres"><span className="ts-crs-pv"><b>{v.pv}</b> PV</span><small>CA {chiffresDe(c, cle).ca} · {pointsDe(v, e)} pts</small></span>
+                ? <span className="ts-crs-chiffres"><span className="ts-crs-pv"><b>{v.pv}</b> PV</span><small>CA {chiffresDe(c, cle).ca} · {enPts(pointsDe(v, e))}</small></span>
                 : <small>{etat.patrouille[cle] && `sur ${nomDe(c, etat.patrouille[cle]!.cible)}`}</small>}
             </ToucheTable>
           </li>

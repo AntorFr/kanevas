@@ -13,7 +13,7 @@ import type { Monde } from '../entites/lecture';
 import { CONTEXTE_ESSAI, COURSE_ESSAI, COURSE_JOUEE, accesCourse } from './essai-course';
 import { lancerPuis, ouvrirPreparee, surCourse } from './gestes';
 import { courseMontree, coursesDe, etapesDuJournal, etatCourse, imageDe, lectureDe, nomDeCourseLibre } from './lecture';
-import { aRegler, ciblesDuTir, classement, conduite, effets, equipiers, etendue, faits, jetDeCourse, phases, postesDe, principal, rappels, recours, visee, type Course, type GesteCourse } from './modele';
+import { aRegler, ciblesDuTir, classement, conduite, effets, enPts, equipiers, etendue, faits, jetDeCourse, phases, postesDe, principal, rappels, recours, visee, type Course, type GesteCourse } from './modele';
 import { aUneCourse } from './presence';
 import { rangsDe } from './vue-joueurs-rangs';
 
@@ -260,4 +260,8 @@ test('l’écran des joueurs : la place, le nom, les points ; aucun PV, aucun je
   assert.deepEqual(rangsDe(vue).rangs.map((r) => r.gain), [6, 4, 3, 2, 1]);
   assert.deepEqual(rangsDe(vue).rangs.map((r) => r.cle), classement(c).map((r) => r.cle));
   s.arreter();
+});
+
+test('les points d’une case s’accordent', () => {
+  assert.deepEqual([0, 1, 5, -1, -2].map(enPts), ['0 pt', '1 pt', '5 pts', '-1 pt', '-2 pts']);
 });

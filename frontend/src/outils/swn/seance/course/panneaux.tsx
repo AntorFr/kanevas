@@ -9,7 +9,7 @@ import { Lecture, useCibles } from './commun';
 import { useCourse } from './contexte';
 import { duSocle } from './gestes';
 import type { PanneauCourse } from './memoire';
-import { carteDe, court, deNom, effets, faits, nomCourt, nomDe } from './modele';
+import { carteDe, court, deNom, effets, enPts, faits, nomCourt, nomDe } from './modele';
 import { QuiEstTouche } from './regler-jets';
 
 /** The panel over the race. */
@@ -65,7 +65,7 @@ function Contre({ p }: { p: Extract<PanneauCourse, { t: 'contre' }> }) {
   const cibles = useCibles();
   return (
     <PanneauTable titre={p.titre} sousTitre="Contre qui ?" largeur={720} onFermer={fermer}>
-      <ChoixCible colonnes={5} nom="Contre qui" cibles={cibles(p.cibles, (k) => (c.etat.v[k] ? `${pointsDe(c.etat.v[k]!, c.e)} pts` : undefined)).map((x) => ({ ...x, impossible: !c.libre }))}
+      <ChoixCible colonnes={5} nom="Contre qui" cibles={cibles(p.cibles, (k) => (c.etat.v[k] ? enPts(pointsDe(c.etat.v[k]!, c.e)) : undefined)).map((x) => ({ ...x, impossible: !c.libre }))}
         onChoisir={(cible) => { fermer(); void c.jouer({ ...p.geste, donnees: { ...p.geste.donnees, [p.champ]: cible } }); }} />
     </PanneauTable>
   );

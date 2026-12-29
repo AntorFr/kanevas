@@ -34,6 +34,8 @@ export { deNom };
 const liste = (l: readonly string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`);
 /** « 0 point », « 1 point », « 13 points ». */
 export const enPoints = (n: number): string => `${n} point${n > 1 ? 's' : ''}`;
+/** Where the room is counted: « 1 pt », « 5 pts ». */
+export const enPts = (n: number): string => `${n} pt${Math.abs(n) > 1 ? 's' : ''}`;
 export const carteDe = (d: ElementCourse | null, cle: string | null): Carte | null => d?.cartes.find((c) => c.cle === cle) ?? null;
 
 // ───────────────────────────────────────────────────────────── the one key of the moment
