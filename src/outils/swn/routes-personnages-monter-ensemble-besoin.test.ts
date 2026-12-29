@@ -503,3 +503,31 @@ test('AD-personnages-monter-9 : la raison d’un talent écarté ne nomme jamais
   await w.refus('lea', w.marta, { geste: 'choisir_talent', id: 'double-vue', competence_bonus: 'precognition' }, /^(?!.*Précognition)/);
   assert.match(JSON.stringify((await w.vue('mira', w.marta)).options.talents), /Précognition/);
 });
+
+test('B-177 : entrée absente du catalogue — aucune option offerte, ni passage ni dés annoncés, la route refuse tout ajout sans rien écrire, et l’annulation reste', async () => {
+  const w = await monde();
+  // level 2 in progress, its talent still to take; the talent « Beau parleur » taken at creation then leaves the catalogue
+  const id = w.poser('Entrée absente', lame());
+  await w.libre(id, true);
+  // nothing bought: 3 points left, so no refusal below can be for want of points
+  let v = await w.ok('lea', id, PASSER);
+  assert.deepEqual(v.gestes_niveau, { passer: true, refus_pv: null });
+  assert.deepEqual(talentsPermis(v), ['coriace', 'sportif']);
+  w.app.db.prepare("DELETE FROM swn_catalogue_talents WHERE univers_id = ? AND cle = 'beau-parleur'").run(w.E);
+  for (const compte of ['lea', 'mira']) {
+    v = await w.vue(compte, id);
+    assert.equal(v.problemes, null, compte);
+    assert.equal(v.gestes_niveau.passer, false, compte);
+    assert.match(v.gestes_niveau.refus_pv, /absente? du catalogue/, compte);
+    assert.deepEqual([...v.options.competences, ...v.options.attributs].filter((o: any) => o.ok), [], compte);
+  }
+  const absente = /absente? du catalogue/;
+  await w.refus('lea', id, PASSER, absente);
+  await w.refus('lea', id, acheter('competence', 'furtivite'), absente);
+  await w.refus('lea', id, acheter('attribut', 'CHA'), absente);
+  await w.refus('lea', id, { geste: 'choisir_talent', id: 'sportif' }, absente);
+  await w.refus('lea', id, des(2, [6, 6]), v.gestes_niveau.refus_pv);
+  await w.refus('lea', id, { geste: 'poser_pv', niveau: 2, pv: 12 }, v.gestes_niveau.refus_pv);
+  v = await w.ok('lea', id, DEFAIRE);
+  assert.equal(v.fiche.niveau, 1);
+});
