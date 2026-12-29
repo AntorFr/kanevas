@@ -92,7 +92,7 @@ Shell rows, by role:
 | toast | several actions | they stack, three at most |
 | connection banner | the connection drops | below the top bar on every screen; disappears on return |
 
-*Criteria.* On any universe screen, opening the avatar menu shows the theme (« Clair », « Sombre », « Système », as icons) and « Se déconnecter », and the sidebar carries neither. A GM who switches to player mode sees the banner and no badge, rule or « ⋯ » menu.
+*Criteria.* On any universe screen, the account block of the universe menu (E-42) shows the theme (« Clair », « Sombre », « Système ») and « Se déconnecter ». A GM who switches to player mode sees the banner and no badge, rule or « ⋯ » menu.
 
 ## Visual identity
 

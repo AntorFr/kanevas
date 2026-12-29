@@ -1,6 +1,6 @@
 # Status — kanevas
 
-Un état, pas un journal. L'historique est dans `git log`, les versions et les Releases ; le plan et le différé dans le magasin.
+Un état, pas un journal : l'historique est dans `git log`, le plan dans le magasin.
 
 ## État
 
@@ -22,8 +22,7 @@ Un état, pas un journal. L'historique est dans `git log`, les versions et les R
   `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
 - **Doc à l'ancienne sur les branches `kanevas-personnages` et `kanevas-factions`** : à ranger au rattrapage de `main`
   (correspondance dans la discussion de `kanevas-docs-regime`).
-- **Suite lente** : le jeu du socle entier a dépassé 120 min (`delai:` de `.sdlc.yaml` : 180 min) ; un jeu coupé par
-  l'échéance n'est pas un rouge, il se relance.
+- **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance.
 - **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`.
 
 ## Reste
