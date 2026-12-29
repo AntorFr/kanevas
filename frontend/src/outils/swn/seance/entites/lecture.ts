@@ -52,6 +52,14 @@ function personneDeFiche(p: PreparationJouee, fiche: string): { nom: string; por
   return { nom: dite?.nom ?? f?.nom ?? nomDeCle(fiche), portrait: dite?.portrait ?? f?.media ?? null };
 }
 /**
+ * The medium of a ship that is not in the session yet: the file its combat sheet names, in the start the reserve holds for it;
+ * `null` for a sheet that is not in reserve, or has no picture.
+ */
+export function vaisseauEnReserve(p: PreparationJouee, source: string): string | null {
+  const cle = (p.reserve.find((r) => r.genre === VAISSEAU && r.source === source)?.amorce as { combat?: { portrait?: string } } | undefined)?.combat?.portrait;
+  return cle === undefined ? null : fichiersDe(p).find((f) => f.cle === cle)?.media ?? null;
+}
+/**
  * The medium of a participant: the file its state names (someone who came in since the preparation was read is only there),
  * else the picture the preparation says, else a file that bears its name.
  */

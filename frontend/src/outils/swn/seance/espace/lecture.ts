@@ -16,7 +16,7 @@ import type { EpisodeFil } from '../../../../../../src/outils/table/seance/types
 import type { SeanceJouee } from '../../../table/seance/donnees/port';
 import type { CampTable } from '../../../table/seance/ui';
 import { sceneDuCombat, type Adversaire, type Combat as CombatListe, type Montrable } from '../sol/lecture';
-import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, ditDegats, ditQualites as qualites, etatDe, portraitDe, signe, type Monde } from '../entites/lecture';
+import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, ditDegats, ditQualites as qualites, etatDe, portraitDe, signe, vaisseauEnReserve, type Monde } from '../entites/lecture';
 
 const possede = (o: object, cle: string): boolean => Object.hasOwn(o, cle);
 
@@ -58,7 +58,7 @@ function prevus(m: Monde, d: ElementEngagement): Adversaire[] {
     const pareil = out.find((x) => x.nom === dit && x.camp === camp);
     if (pareil) { pareil.nombre += 1; continue; }
     const image = m.preparation.fichiers?.find((f) => f.cle === portrait)?.media;
-    out.push({ cle, nom: dit, camp, nombre: 1, media: image ?? (participant === null ? null : portraitDe(m, participant)) });
+    out.push({ cle, nom: dit, camp, nombre: 1, media: image ?? (participant === null ? null : portraitDe(m, participant)) ?? ('combat' in source ? vaisseauEnReserve(m.preparation, source.combat) : null) });
   }
   return [...out, ...d.installations.map((i): Adversaire => ({ cle: i.cle, nom: i.nom, camp: i.camp, nombre: 1, media: null }))];
 }

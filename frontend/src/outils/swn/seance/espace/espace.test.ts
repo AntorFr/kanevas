@@ -115,6 +115,15 @@ test('un combat en vaisseau jamais ouvert se lit sur son élément, avec qui ser
   const { accrochage: _joue, ...episodes } = m.fil.episodes;
   const [r] = L.combatsEspace({ ...m, fil: { ...m.fil, episodes } });
   assert.deepEqual([r!.episode, r!.statut, r!.element, r!.scene?.cle, noms(r!.adversaires)], [null, 'prepare', 'accrochage', 'sillage', ['La Mante']]);
+  // Nobody of it is in the session yet: its picture is the one its combat sheet names, in the reserve.
+  const { 'vaisseau.la-mante': _entree, ...participants } = m.fil.participants;
+  const { 'entite:vaisseau.la-mante': _etat, ...etats } = m.etats;
+  const preparation = {
+    ...m.preparation, participants: [], fichiers: [{ cle: 'image-mante', nom: 'mante.png', media: '/fichiers/9' }],
+    reserve: [{ genre: 'swn/vaisseau', source: 'la-mante', nom: 'La Mante', amorce: { combat: { portrait: 'image-mante' } } }],
+  } as typeof m.preparation;
+  const [neuf] = L.combatsEspace({ ...m, etats, preparation, fil: { ...m.fil, episodes, participants } });
+  assert.deepEqual(neuf!.adversaires.map((x) => x.media), ['/fichiers/9']);
   assert.equal(L.cleAOuvrir({ fil: { ...m.fil, episodes, scene: 'b.sillage' } }, 'accrochage', [{ position: 1, fiche: 'x', prefixe: 'b' }] as never), 'b.accrochage', 'le second scénario garde son préfixe');
 });
 

@@ -6,7 +6,7 @@ import { ficheDeSeance, type EtatPj } from '../../../../../../src/outils/swn/sea
 import type { LigneJournal } from '../../../../../../src/outils/table/seance/portes';
 import { estDite } from '../../../table/seance/journal/lecture';
 import type { CampTable } from '../../../table/seance/ui';
-import { PJ, portraitDe, sceneEnCours, VAISSEAU, type Monde } from '../entites/lecture';
+import { PJ, portraitDe, sceneEnCours, vaisseauEnReserve, type Monde } from '../entites/lecture';
 import { CLE_COURSE } from './presence';
 
 const de = <T>(o: Readonly<Record<string, T>>, cle: string): T | undefined => (Object.hasOwn(o, cle) ? o[cle] : undefined);
@@ -131,9 +131,7 @@ export function imageDe(m: Monde, v: { cle: string; nom: string; participant: st
   const source = d?.concurrents.find((c) => c.cle === v.cle)?.source;
   if (aSonNom !== undefined || !source || !('combat' in source)) return aSonNom ?? null;
   // A sheet already in the session is no longer in the reserve: its ship has the picture.
-  const reserve = m.preparation.reserve.find((r) => r.genre === VAISSEAU && r.source === source.combat);
-  const portrait = (reserve?.amorce as { combat?: { portrait?: string } } | undefined)?.combat?.portrait;
-  return fichiers.find((f) => f.cle === portrait)?.media ?? portraitDe(m, `vaisseau.${source.combat}`);
+  return vaisseauEnReserve(m.preparation, source.combat) ?? portraitDe(m, `vaisseau.${source.combat}`);
 }
 export const campDe = (v: { joueurs: boolean }): CampTable => (v.joueurs ? 'joueurs' : 'ennemi');
 
