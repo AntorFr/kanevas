@@ -1,15 +1,19 @@
-import { RotateCcw } from 'lucide-react';
+import { EyeOff, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
 
 import { CRISES_COURSE, general, pointsDe } from '../../../../../../src/outils/swn/seance/course-regles';
 import type { CHAMPS_REGLABLES } from '../../../../../../src/outils/swn/seance/course';
+import { commandeFil } from '../../../table/seance/gestes';
 import { signe } from '../entites/lecture';
-import { BlocTable, ChoixCible, ClavierNombre, PanneauTable, PastilleTable, Reglage, ToucheTable } from '../../../table/seance/ui';
+import { useMedia } from '../entites/monde';
+import { BlocTable, ChampTable, ChoixCible, ClavierNombre, PanneauTable, PastilleTable, Reglage, ToucheTable } from '../../../table/seance/ui';
 import { Effets } from './actions';
 import { Lecture, useCibles } from './commun';
 import { useCourse } from './contexte';
 import { duSocle } from './gestes';
+import { imageEtape } from './lecture';
 import type { PanneauCourse } from './memoire';
-import { carteDe, court, deNom, effets, enPts, faits, nomCourt, nomDe } from './modele';
+import { annoncesDe, carteDe, court, deNom, effets, enPts, faits, nomCourt, nomDe } from './modele';
 import { QuiEstTouche } from './regler-jets';
 
 /** The panel over the race. */
@@ -21,6 +25,7 @@ export function Panneaux() {
     case 'contre': return <Contre p={panneau} />;
     case 'tir': return <Tir p={panneau} />;
     case 'regler': return <Regler cle={panneau.concurrent} />;
+    case 'annoncer': return <Annoncer />;
   }
 }
 const useFermer = () => { const { memoire: { tenue } } = useCourse(); return () => tenue.changer({ panneau: null }); };
@@ -30,16 +35,23 @@ function Etapes({ montree }: { montree: number }) {
   const c = useCourse();
   const fermer = useFermer();
   const e = c.d?.etapes[montree - 1];
+  const media = useMedia();
+  const image = (x: typeof e): string | null => media(imageEtape(c.monde.preparation, x ?? null));
+  const grande = image(e);
   return (
     <PanneauTable titre="Les étapes" sousTitre={c.d?.titre} largeur={940} onFermer={fermer}>
       <div className="ts-crs-etapes">
         <ol>
           {c.d?.etapes.map((x, i) => (
-            <li key={x.cle}><ToucheTable large marge="serree" choisie={i + 1 === montree} precision={i + 1 < c.etat.etape || (i + 1 === c.etat.etape && c.etat.valide) ? 'courue' : i + 1 === c.etat.etape ? 'en cours' : undefined} onClick={() => c.memoire.tenue.changer({ panneau: { t: 'etapes', etape: i + 1 } })}>{i + 1}. {court(x)}</ToucheTable></li>
+            <li key={x.cle}><ToucheTable forme="libre" className="ts-crs-etape" choisie={i + 1 === montree} onClick={() => c.memoire.tenue.changer({ panneau: { t: 'etapes', etape: i + 1 } })}>
+              {image(x) !== null && <img src={image(x)!} alt="" />}
+              <span><b>{i + 1}. {court(x)}</b>{i + 1 < c.etat.etape || (i + 1 === c.etat.etape && c.etat.valide) ? <small>courue</small> : i + 1 === c.etat.etape && <small>en cours</small>}</span>
+            </ToucheTable></li>
           ))}
         </ol>
         {e && (
           <article className="ts-crs-colonne">
+            {grande !== null && <img className="ts-crs-image-etape" src={grande} alt="" />}
             <h3>{e.titre}</h3>
             <Lecture>{e.lire}</Lecture>
             {e.regles && <BlocTable famille="comp" titre="Règles"><p>{e.regles}</p></BlocTable>}
@@ -54,6 +66,34 @@ function Etapes({ montree }: { montree: number }) {
             )}
           </article>
         )}
+      </div>
+    </PanneauTable>
+  );
+}
+
+/** Written over the players' screen: what the race says by itself, in one touch, or a few words. What is laid is taken off by the same key; nothing leaves alone. */
+function Annoncer() {
+  const c = useCourse();
+  const fermer = useFermer();
+  const [texte, setTexte] = useState('');
+  const posee = Object.entries(c.monde.fil.ecran.calques).flatMap(([cle, x]) => (x.genre === 'annonce' ? [{ cle, texte: x.texte }] : []))[0];
+  const poser = (dit: string | null): void => {
+    void c.journal.tenue.jouer([commandeFil('calque', { calque: posee?.cle ?? 'annonce', pose: dit === null ? null : { genre: 'annonce', texte: dit } })]);
+  };
+  const libre = c.journal.fermee === null && !c.journal.occupe;
+  const propre = texte.trim();
+  const pretes = annoncesDe(c);
+  const toutes = posee && !pretes.includes(posee.texte) ? [posee.texte, ...pretes] : pretes;
+  return (
+    <PanneauTable titre="Annoncer aux joueurs" sousTitre="Reste à l’écran jusqu’à ce que tu la retires" largeur={640} onFermer={fermer}>
+      <div className="ts-crs-colonne">
+        <div className="ts-crs-touches">
+          {toutes.map((t) => <ToucheTable key={t} variante="table" choisie={posee?.texte === t} icone={posee?.texte === t ? EyeOff : undefined} disabled={!libre} nom={posee?.texte === t ? `Retirer l’annonce : ${t}` : undefined} onClick={() => poser(posee?.texte === t ? null : t)}>{t}</ToucheTable>)}
+        </div>
+        <form className="ts-crs-ecrire" onSubmit={(x) => { x.preventDefault(); if (propre && libre) { poser(propre); setTexte(''); } }}>
+          <ChampTable nom="Annonce" exemple="Une autre annonce" valeur={texte} maxLength={500} onChange={setTexte} />
+          <ToucheTable variante="table" disabled={!libre || propre === ''} onClick={(x) => x.currentTarget.form?.requestSubmit()}>Annoncer</ToucheTable>
+        </form>
       </div>
     </PanneauTable>
   );

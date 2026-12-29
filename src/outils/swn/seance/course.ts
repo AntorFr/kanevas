@@ -9,13 +9,13 @@ import { MODULE_FIL, type De, type Dit, type Jet, type PartLue } from '../../tab
 import type { EtatFil } from '../../table/seance/types-fil.js';
 import { analyserDes, lancer } from '../personnages/des.js';
 import {
-  ACTIONS_COURSE, CLES_ACTION, GENERALES_COURSE, MALUS_ERUPTION, MALUS_VISE, PHASES_COURSE, PRIX_TIR,
-  aTrait, armesDispo, armesEnPanne, armureDe, arrivee, baseJet, bonusInitiative, bonusToucher, caCible, caDe, ciblesDe, contreCible, courseDe, crisesDe,
+  ACTIONS_COURSE, CLES_ACTION, GENERALES_COURSE, MALUS_ERUPTION, MALUS_VISE, PHASES_COURSE, PRIX_TIR, VOIR_COURSE,
+  aDesResultats, aTrait, armesDispo, armesEnPanne, armureDe, arrivee, baseJet, bonusInitiative, bonusToucher, caCible, caDe, ciblesDe, contreCible, courseDe, crisesDe,
   degatsNets, derriere, devant, egalites, engagerConcurrent, estBloque, estChasseur, etapeDe, fermeAction, fermePersonne, fermeTenezBon, fermeTir,
-  fileCaisses, gainDe, general, jetsAttendus, joueApres, mancheNeuve, modsDe, nomCrise, ordreDeJeu, pcDepart, planDe, pointsDe, prendrait, repareDe,
+  fileCaisses, gainDe, general, jetsAttendus, joueApres, mancheNeuve, modsDe, montreDe, nomCrise, ordreDeJeu, pcDepart, planDe, pointsDe, prendrait, repareDe,
   routeDe, schemaEtatCourse, seuilChoc, suivantDe, titulaires, valeurAuPoste, valeurLibre,
   type ActionCourse, type Concurrent, type ContexteCourse, type CoupCourse, type EtatCourse, type Fait, type Fermeture, type JetCourse, type LectureCourse,
-  type PhaseCourse, type TirCourse,
+  type PhaseCourse, type TirCourse, type VoirCourse,
 } from './course-regles.js';
 import { deNom } from '../../table/seance/nommer.js';
 import { EXEMPLAIRES, GENRE_COURSE, schemaElementCourse, type Carte, type ElementCourse, type Etape } from './elements-course.js';
@@ -109,6 +109,8 @@ const commandes: Record<string, DefCommande> = {
   partir: def({}, { public: publique }),
   phase: def({ vers: z.enum(PHASES_COURSE) }, { public: publique }),
   valider: def({}, { public: publique }),
+  /** What the players' screen shows of the race, until the next stage. */
+  voir: def({ quoi: z.enum(VOIR_COURSE) }),
   // -- The crates.
   caisses_lancer: def({}),
   caisse: def({ concurrent: cle, de: z.int().min(1).max(6) }, { ...J, public: publique }),
@@ -614,6 +616,7 @@ const gestes: Record<string, Geste> = {
     m.valeur('/valide', false);
     m.valeur('/caisses', e.drapeaux.caisses ?? 0);
     m.valeur('/actif', null);
+    if (s.voir !== undefined) m.retirer('/voir');
     for (const tas of ['joues', 'jets', 'tirs', 'coups', 'patrouille'] as const) m.valeur(`/${tas}`, {});
     for (const id of Object.keys(s.v)) {
       const v = m.v(id);
@@ -685,6 +688,12 @@ const gestes: Record<string, Geste> = {
     const classement = general(m.s, e).map((id) => ({ nom: m.v(id).nom, points: pointsDe(m.v(id), e) }));
     m.dit('classement', { etape: m.s.etape, classement, arrets: arrets.map((id) => m.v(id).nom) });
     m.table('classement', { etape: m.s.etape, classement, arrets });
+  },
+  voir: (m, d) => {
+    const { quoi } = d as unknown as { quoi: VoirCourse };
+    if (quoi === 'resultats' && !aDesResultats(m.s)) non('sans_resultat', 'Pas encore de résultats à cette étape.', 'quoi');
+    m.valeur('/voir', quoi);
+    m.dit('voir', { quoi, fin: m.s.phase === 'fin' });
   },
 
   caisses_lancer: (m) => {
@@ -1228,11 +1237,13 @@ export const schemaVueCourse = z.strictObject({
   /** The number of the stage and how many there are; `titre` is `null` before the start. */
   etape: z.int().min(0), sur: z.int().min(0), titre: z.string().nullable(), court: z.string().nullable(),
   chauffe: z.boolean(), phase: z.enum(PHASES_COURSE), valide: z.boolean(),
+  /** What the GM chose to show of it: the stage or the results; at the end, the podium or the ranking. Absent: it follows the race. */
+  montre: z.enum(VOIR_COURSE).optional(),
   /** The key of the competitor who plays; `null` between turns, or when it is the patrol. */
   tour: z.string().nullable(),
   /** The general ranking, the first first. `points`: those of the warm-up during the warm-up. */
   classement: z.array(z.strictObject({ cle: z.string(), nom: z.string(), a_nous: z.boolean(), points: z.int().min(0) })),
-  /** The order of arrival of the stage and what each place gives; `null` until every race roll is made. */
+  /** The order of arrival of the stage and what each place gives; `null` until every race roll is made, and while the GM shows the stage. */
   arrivee: z.array(z.strictObject({ cle: z.string(), gain: z.int().min(0) })).nullable(),
 });
 /** What the table sees of the race. */
@@ -1243,10 +1254,10 @@ function vue(etat: EtatCourse, l: LectureCourse): VueCourse {
   const e = etapeDe(d, etat.etape);
   return {
     etape: etat.etape, sur: d?.etapes.length ?? 0, titre: e?.titre ?? null, court: e?.court ?? null,
-    chauffe: e?.drapeaux.chauffe === true, phase: etat.phase, valide: etat.valide,
+    chauffe: e?.drapeaux.chauffe === true, phase: etat.phase, valide: etat.valide, ...(etat.voir === undefined ? {} : { montre: montreDe(etat) }),
     tour: etat.actif !== null && possede(etat.v, etat.actif) ? etat.actif : null,
     classement: general(etat, e).map((cleV) => { const v = etat.v[cleV]!; return { cle: cleV, nom: v.nom, a_nous: v.joueurs, points: pointsDe(v, e) }; }),
-    arrivee: d && etat.phase === 'classement' ? arrivee(etat).map((cleV, i) => ({ cle: cleV, gain: gainDe(d, e, i + 1) })) : null,
+    arrivee: d && etat.phase === 'classement' && montreDe(etat) === 'resultats' ? arrivee(etat).map((cleV, i) => ({ cle: cleV, gain: gainDe(d, e, i + 1) })) : null,
   };
 }
 
@@ -1327,7 +1338,7 @@ interface DonneesDit {
   de: number | string | null; carte: string | null; effet: string; n: number | null; sur: string | null; cible: string | null; action: string; prix: number; contre?: string;
   reussi: boolean; mods: number; seuil: number | null; perdu: number | null; reste: number; obstacle: string | null; armes: string[]; vise: boolean; arme: string | null;
   ca: number | null; brut: number; quoi: string; crise: number; a_la_place?: boolean; tenez_bon?: boolean; bloques: string[]; gestes: string[]; champ: string; valeur: number;
-  chasseur: string; etat: string;
+  chasseur: string; etat: string; fin?: boolean;
 }
 
 function dire(dit: Dit, noms: Noms): string {
@@ -1344,6 +1355,7 @@ function dire(dit: Dit, noms: Noms): string {
     case 'departage': return `Égalité à ${d.initiative} : ${liste(d.noms)}.`;
     case 'etape': return `Étape ${d.etape} : ${d.titre}.`;
     case 'phase': return `Place à ceci : ${NOMS_PHASE[d.vers]}.`;
+    case 'voir': return `Aux joueurs : ${d.fin ? (d.quoi === 'etape' ? 'le podium' : 'le classement') : d.quoi === 'etape' ? 'l’étape' : 'les résultats'}.`;
     case 'arrivee': return `Étape ${d.etape}, ordre d’arrivée : ${liste(d.ordre)}.`;
     case 'classement': return `Étape ${d.etape} validée : ${liste(d.classement.map((c) => `${c.nom} ${c.points}`))}.${d.arrets.length > 0 ? ` À l’arrêt pour réparer : ${liste(d.arrets)}.` : ''}`;
     case 'caisses': return `Les caisses, du dernier au premier : ${liste(d.noms)}.`;

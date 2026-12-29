@@ -1,4 +1,4 @@
-import { Eye, LayoutList, MonitorOff } from 'lucide-react';
+import { ChevronsUpDown, LayoutList } from 'lucide-react';
 import { useState } from 'react';
 
 import { commandeFil } from '../../../table/seance/joueurs/gestes';
@@ -8,25 +8,12 @@ import { useCourse, type CourseOuverte } from './contexte';
 import { surCourse } from './gestes';
 import { phases, principal, rappels, type PhaseMontree } from './modele';
 
-/** Whether the players see this race. */
-const estMontree = (vue: { genre: string }, cle: string): boolean => vue.genre === 'episode' && 'episode' in vue && vue.episode === cle;
-
-/** The race on the players' screen, and the screen before given back by the same key. */
-function Montrer() {
-  const { cle, monde: { fil }, journal, libre } = useCourse();
-  const montree = estMontree(fil.ecran.vue, cle);
-  return montree
-    ? <ToucheTable variante="table" choisie icone={MonitorOff} disabled={!libre} nom="Les joueurs voient la course : remettre l’écran d’avant" onClick={() => void journal.tenue.jouer([fil.ecran.garde ? commandeFil('remettre_ecran', {}) : commandeFil('masquer', {})])}>À l’écran</ToucheTable>
-    : <ToucheTable variante="table" choisie={false} icone={Eye} disabled={!libre} nom="Montrer la course aux joueurs" onClick={() => void journal.tenue.jouer([commandeFil('montrer', { vue: { genre: 'episode', episode: cle } })])}>Montrer</ToucheTable>;
-}
-
-/** The scene the next stage launches, when launching it would show the players a picture kept as a surprise. */
-function surpriseAu(c: CourseOuverte): { scene: string; titre: string } | null {
+/** The scene the next stage launches, unless it is already in play, and the picture it would show when that one is kept as a surprise. */
+function sceneSuivante(c: CourseOuverte): { scene: string; surprise: string | null } | null {
   const { monde: { preparation, fil } } = c;
   const cle = c.d?.etapes[c.etat.etape]?.scene;
   const scene = cle === undefined || cle === fil.scene ? undefined : preparation.scenes.find((s) => s.cle === cle);
-  const surprise = scene ? direMiseEnPlace(preparation, fil, scene).surprise : null;
-  return surprise && scene ? { scene: scene.cle, titre: surprise.titre } : null;
+  return scene ? { scene: scene.cle, surprise: direMiseEnPlace(preparation, fil, scene).surprise?.titre ?? null } : null;
 }
 
 /** The one plain key of the screen, or what the table owes before going on. */
@@ -37,16 +24,19 @@ function Principale() {
   if (c.fini) return <span className="ts-crs-attend">Course finie</span>;
   if (!p) return null;
   if (p.t === 'attend') return <span className="ts-crs-attend" role="status">{p.texte}</span>;
+  // The module launches the scene of the stage unless it is already in play: launched first without its picture, it stays so.
+  const sansImage = (scene: string) => void c.journal.tenue.jouer([commandeFil('lancer', { scene, mise_en_place: 'sans_ecran' }), surCourse(c.cle, p.geste!)]);
   const jouer = () => {
-    const surprise = p.quoi === 'partir' ? surpriseAu(c) : null;
-    if (surprise) return setDemande(surprise);
+    const suite = p.quoi === 'partir' ? sceneSuivante(c) : null;
+    if (suite?.surprise) return setDemande({ scene: suite.scene, titre: suite.surprise });
+    // The players are looking at the race: they go on looking at it, the picture of the scene does not take its place.
+    if (suite && c.montree) return sansImage(suite.scene);
     void (p.geste ? c.jouer(p.geste) : c.finir());
   };
   const partir = (ecran: boolean) => {
     const { scene } = demande!;
     setDemande(null);
-    // The module launches the scene of the stage unless it is already in play: launched first without its picture, it stays so.
-    void c.journal.tenue.jouer([...(ecran ? [] : [commandeFil('lancer', { scene, mise_en_place: 'sans_ecran' })]), surCourse(c.cle, p.geste!)]);
+    if (ecran) void c.jouer(p.geste!); else sansImage(scene);
   };
   return (
     <>
@@ -76,9 +66,8 @@ export function Tete({ onListe }: { onListe?: () => void }) {
           <span className="ts-crs-points" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i + 1 < etat.etape ? 'ts-crs-faite' : i + 1 === etat.etape ? 'ts-crs-ici' : undefined} />)}</span>
           {e?.drapeaux.chauffe && <PastilleTable>Tour de chauffe</PastilleTable>}
         </span>
-        <h1><button type="button" disabled={!d} aria-label={`${titre} : voir les étapes`} onClick={() => memoire.tenue.changer({ panneau: { t: 'etapes', etape: Math.max(1, etat.etape) } })}>{titre}</button></h1>
+        <h1><button type="button" disabled={!d} aria-label={`${titre} : voir les étapes`} onClick={() => memoire.tenue.changer({ panneau: { t: 'etapes', etape: Math.max(1, etat.etape) } })}><span>{titre}</span><ChevronsUpDown size={20} strokeWidth={1.75} aria-hidden="true" /></button></h1>
       </div>
-      <Montrer />
       <Principale />
     </header>
   );

@@ -18,6 +18,8 @@ export interface CourseOuverte extends Course {
   memoire: MemoireCourse & { tenue: TenueCourse };
   /** The race is closed: it is only read, and undoing its closing opens it again. */
   fini: boolean;
+  /** The players' screen shows this race now. */
+  montree: boolean;
   /** A gesture can be made now. */
   libre: boolean;
   /** Plays gestures, all or none. */
@@ -55,8 +57,9 @@ export function FournisseurCourse({ episode, children }: { episode: string; chil
   const { tenue } = journal;
   const fini = monde.fil.episodes[episode]?.statut === 'fini';
   const effacer = () => { if (memoire.echec !== null) memoire.tenue.changer({ echec: null }); };
+  const { vue } = monde.fil.ecran;
   const valeur: CourseOuverte = {
-    ...lu, cle: episode, monde, journal, memoire, fini, libre: !fini && journal.fermee === null && !journal.occupe,
+    ...lu, cle: episode, monde, journal, memoire, fini, montree: vue.genre === 'episode' && vue.episode === episode, libre: !fini && journal.fermee === null && !journal.occupe,
     jouer: (gestes, plus) => { effacer(); return tenue.jouer((Array.isArray(gestes) ? gestes as readonly GesteCourse[] : [gestes as GesteCourse]).map((x) => surCourse(episode, x, plus))); },
     lancer: async (formule, suite, suit) => { effacer(); memoire.tenue.changer({ echec: await lancerPuis(acces, tenue, episode, formule, suite, suit) }); },
     finir: () => { effacer(); return tenue.jouer([duSocle('episode_clore', { cle: episode })]); },

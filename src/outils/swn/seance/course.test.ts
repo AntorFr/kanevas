@@ -722,7 +722,7 @@ test('le sort au hasard : jouer n’importe quoi laisse toujours un état valide
       const jet = un([...Object.keys(c.jets), 'absent']);
       const tir = un([...Object.keys(c.tirs), 'absent']);
       const [nom, donnees] = un<[string, object]>([
-        ['partir', {}], ['valider', {}], ['jets_lancer', {}], ['caisses_lancer', {}], ['suivant', { depuis_pas: c.pas }], ['suivant', { depuis_pas: c.pas }],
+        ['partir', {}], ['valider', {}], ['voir', { quoi: un(['etape', 'resultats']) }], ['jets_lancer', {}], ['caisses_lancer', {}], ['suivant', { depuis_pas: c.pas }], ['suivant', { depuis_pas: c.pas }],
         ['phase', { vers: un(['caisses', 'actions', 'jets', 'classement']) }], ['caisse', { concurrent, de: 6 }], ['carte_jouer', { concurrent, cible: autre }], ['carte_jouer', { concurrent }],
         ['agir', { concurrent, action: un(['evasives', 'boost', 'controle', 'reparations', 'fantome', 'capteurs']) }], ['agir', { concurrent, action: un(['surcharge', 'contremesures']), contre: autre }],
         ['depasser', { concurrent }], ['devoir', { concurrent }], ['soutien', { concurrent }], ['conduire', { concurrent }], ['total', { jet, total: 9 }], ['total_contre', { jet, total: 9 }],
@@ -749,6 +749,26 @@ test('le sort au hasard : jouer n’importe quoi laisse toujours un état valide
       joues.push(id);
     }
   }
+});
+
+test('ce que l’écran des joueurs montre : l’étape ou les résultats, au choix du MJ ; le choix tombe à l’étape suivante, et se défait', () => {
+  const s = Soiree.etape(1);
+  const vue = () => schemaVueCourse.parse(course.vue(s.c, s.lecture()));
+  assert.equal(s.non('voir', { quoi: 'resultats' }), 'sans_resultat');
+  if (s.c.phase === 'caisses') s.geste('phase', { vers: 'actions' });
+  s.geste('phase', { vers: 'jets' });
+  for (const [concurrent, total] of Object.entries({ colibri: 16, mante: 15, butor: 14, guepe: 13 })) s.geste('jeter', { concurrent, total });
+  assert.deepEqual([vue().montre, vue().arrivee?.length], [undefined, 4], 'sans choix, l’arrivée se montre');
+  const id = s.geste('voir', { quoi: 'etape' });
+  assert.deepEqual([vue().montre, vue().arrivee], ['etape', null]);
+  s.annuler(id);
+  assert.equal(vue().arrivee?.length, 4);
+  s.geste('voir', { quoi: 'resultats' });
+  assert.deepEqual([vue().montre, vue().arrivee?.length], ['resultats', 4]);
+  s.geste('valider');
+  s.geste('partir');
+  assert.equal(Object.hasOwn(s.c, 'voir'), false);
+  assert.equal(vue().montre, undefined);
 });
 
 test('la séance d’exemple porte une vraie course : son élément, son état et sa vue passent les formes du module', () => {

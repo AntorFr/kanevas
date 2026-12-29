@@ -19,14 +19,14 @@ import { Moments, Tete } from './tete';
 import { ClassementPublic } from './vue-joueurs';
 import './course.css';
 
-/** What the moment of the race shows, beside the journal; before the start and at the end it takes the whole place. */
+/** What the moment of the race shows, beside the journal; before the start and at the end it takes the whole place. The order is there while the turn passes: the other moments have their own list, in the same order. */
 function Corps() {
   const { etat: { phase } } = useCourse();
   if (phase === 'preparation') return <Preparation />;
   if (phase === 'fin') return <Podium />;
   return (
     <>
-      <Ordre />
+      {phase === 'actions' && <Ordre />}
       <div className="ts-crs-corps">
         <div className="ts-crs-moment">{phase === 'caisses' ? <Caisses /> : phase === 'actions' ? <Actions /> : phase === 'jets' ? <Jets /> : <Classement />}</div>
         <JournalDeCourse />

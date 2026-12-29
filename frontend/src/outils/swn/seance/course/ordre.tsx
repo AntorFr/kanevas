@@ -1,11 +1,11 @@
 import { Check } from 'lucide-react';
 
 import { estChasseur, general, ordreDeJeu, pointsDe } from '../../../../../../src/outils/swn/seance/course-regles';
-import { ToucheTable } from '../../../table/seance/ui';
+import { CaseTable, ToucheTable } from '../../../table/seance/ui';
 import { NOMS_CLASSES } from '../entites/lecture';
 import { ImageVaisseau, chiffresDe } from './commun';
 import { useCourse, type CourseOuverte } from './contexte';
-import { enPoints, enPts, nomDe } from './modele';
+import { enPoints, enPts, nomCourt, nomDe } from './modele';
 
 /** Who the screen shows: the one looked at while the turn does not pass, else the one who plays, else the first of ours. */
 export function vaisseauVu(c: Pick<CourseOuverte, 'etat' | 'e' | 'memoire'>): string | null {
@@ -17,37 +17,42 @@ export function vaisseauVu(c: Pick<CourseOuverte, 'etat' | 'e' | 'memoire'>): st
   return ordre.find((k) => etat.v[k]!.joueurs) ?? ordre[0] ?? null;
 }
 
-/** The order of the race, always in sight: the place, the hit points in a box, who has played, whose turn it is. A touch looks at a ship. */
+/**
+ * The order of the race while the turn passes, in one strip: the place, who has played, whose turn it is, and the hit points in a box
+ * that is touched to set them. A touch on a picture looks at a ship.
+ */
 export function Ordre() {
   const c = useCourse();
-  const { etat, e, memoire } = c;
-  const { phase } = etat;
-  const actions = phase === 'actions';
-  const vu = actions ? vaisseauVu(c) : null;
+  const { etat, e, memoire: { tenue } } = c;
+  const vu = vaisseauVu(c);
+  const places = general(etat, e);
   return (
     <ol className="ts-crs-ordre" aria-label="Ordre de la course">
-      {(actions ? ordreDeJeu(etat, e) : general(etat, e)).map((cle, i) => {
+      {ordreDeJeu(etat, e).map((cle) => {
         const v = etat.v[cle];
-        const chasseur = estChasseur(cle);
-        const joue = actions && Object.hasOwn(etat.joues, cle) && cle !== etat.actif;
-        const hors = chasseur ? etat.patrouille[cle]!.etat === 'abattu' || etat.patrouille[cle]!.etat === 'desactive' : v!.pv === 0;
+        const tour = cle === etat.actif;
+        const joue = Object.hasOwn(etat.joues, cle) && !tour;
+        const chasseur = estChasseur(cle) ? etat.patrouille[cle] : undefined;
+        const hors = v ? v.pv === 0 : chasseur?.etat === 'abattu' || chasseur?.etat === 'desactive';
         const nom = nomDe(c, cle);
-        const dit = v ? `${nom}, ${NOMS_CLASSES[v.classe].toLowerCase()}, ${v.pv} PV, ${enPoints(pointsDe(v, e))}${cle === etat.actif ? ', à son tour' : joue ? ', a joué' : ''}` : `${nom}${joue ? ', a joué' : ''}`;
+        const dit = [nom, NOMS_CLASSES[v?.classe ?? 'chasseur'].toLowerCase(), v && enPoints(pointsDe(v, e)), tour ? 'à son tour' : joue && 'a joué'].filter(Boolean).join(', ');
         return (
-          <li key={cle}>
-            <ToucheTable forme="libre" className={`ts-crs-tete-ordre${v?.joueurs ? ' ts-crs-nous' : ''}`} choisie={actions ? vu === cle : undefined} nom={dit} disabled={!actions && !v}
-              onClick={() => memoire.tenue.changer(actions ? { regarde: { cle, pas: etat.pas } } : { panneau: { t: 'regler', concurrent: cle } })}>
+          <li key={cle} className={`ts-crs-tete-ordre${tour ? ' ts-crs-a-son-tour' : ''}`} aria-current={tour ? 'step' : undefined}>
+            <ToucheTable forme="libre" variante="fantome" className="ts-crs-regarder" choisie={vu === cle} nom={dit} onClick={() => tenue.changer({ regarde: { cle, pas: etat.pas } })}>
               <span className="ts-crs-image">
-                <ImageVaisseau cle={cle} tour={cle === etat.actif} eteint={hors} />
-                {!chasseur && <b className="ts-crs-place">{i + 1}</b>}
+                <ImageVaisseau cle={cle} tour={tour} eteint={hors} />
+                {v && <b className="ts-crs-place">{places.indexOf(cle) + 1}</b>}
                 {joue && <span className="ts-crs-joue"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>}
               </span>
-              <b className="ts-crs-nom">{nom}</b>
-              <small>{NOMS_CLASSES[v?.classe ?? 'chasseur']}</small>
-              {v
-                ? <span className="ts-crs-chiffres"><span className="ts-crs-pv"><b>{v.pv}</b> PV</span><small>CA {chiffresDe(c, cle).ca} · {enPts(pointsDe(v, e))}</small></span>
-                : <small>{etat.patrouille[cle] && `sur ${nomDe(c, etat.patrouille[cle]!.cible)}`}</small>}
+              <span className="ts-crs-nom">{v ? nomCourt(nom) : nom}</span>
             </ToucheTable>
+            {v && (
+              <span className="ts-crs-pv">
+                <CaseTable famille="sante" seule nom={`PV ${nom}`} valeur={v.pv} etat={v.pv === 0 ? 'zero' : undefined} onToucher={() => tenue.changer({ panneau: { t: 'regler', concurrent: cle } })} geste="régler" />
+              </span>
+            )}
+            <small>{v ? <>CA <b>{chiffresDe(c, cle).ca}</b> · {enPts(pointsDe(v, e))}</> : chasseur && `sur ${nomCourt(nomDe(c, chasseur.cible))}`}</small>
+            <small>{NOMS_CLASSES[v?.classe ?? 'chasseur']}</small>
           </li>
         );
       })}

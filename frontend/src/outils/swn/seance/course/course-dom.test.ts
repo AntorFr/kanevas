@@ -15,7 +15,7 @@ import { createServer, type ViteDevServer } from 'vite';
 
 import { SEANCE_EXEMPLE } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
 import { CLE_SEANCE_EXEMPLE, UNIVERS_EXEMPLE } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
-import { CONTEXTE_ESSAI, COURSE_ESSAI } from './essai-course';
+import { CONTEXTE_ESSAI, COURSE_ESSAI, COURSE_LONGUE } from './essai-course';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -61,16 +61,29 @@ import { rassemblerCoquille } from '/src/outils/table/seance/coquille/registre.t
 import { FournisseurSeanceTenue, tenirSeance } from '/src/outils/table/seance/donnees/contexte.tsx';
 import { accesCourse } from '/src/outils/swn/seance/course/essai-course.ts';
 import { aUneCourse } from '/src/outils/swn/seance/course/presence.ts';
+import { RegieTable } from '/src/outils/table/seance/ui/index.ts';
+import { ApercuEncadre, BlocEcranJoueurs } from '/src/outils/table/seance/joueurs/index.ts';
+import { BlocSons } from '/src/outils/table/seance/regie/bloc-sons.tsx';
+import { PANNEAU_IMAGES } from '/src/outils/table/seance/regie/registre.ts';
+import { useCoquille } from '/src/outils/table/seance/coquille/etat.ts';
+import BlocDeCourse from '/src/outils/swn/seance/course/bloc-etape.tsx';
+import '/src/outils/table/seance/regie/regie.css';
 
-const { paquet, bail, univers } = window.__essai;
-const acces = accesCourse(paquet, bail, { univers, adresseMedia: (ref) => '/essai-media/' + ref });
+const { paquet, bail, univers, longue } = window.__essai;
+const acces = accesCourse(paquet, bail, { univers, longue, adresseMedia: (ref) => '/essai-media/' + ref });
 await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 'sillage', mise_en_place: 'tout' } }]).catch(() => undefined);
 window.__acces = acces;
 // The two lines of the registry this folder asks for, as the hand that assembles will write them.
 Object.assign(MODULES_SEANCE['swn/course'], { panneau: () => import('/src/outils/swn/seance/course/panneau.tsx'), vueJoueurs: () => import('/src/outils/swn/seance/course/vue-joueurs.tsx') });
+// The column as the assembly makes it: the block of the race takes the place of the moment.
+function Regie({ messages }) {
+  const { montrable, rendreMontrable } = useCoquille();
+  if (montrable) return h(RegieTable, { modeJoueur: true, apercu: h(ApercuEncadre), onRevenir: () => rendreMontrable(false) });
+  return h(RegieTable, { ecran: h(BlocEcranJoueurs, { panneauImages: PANNEAU_IMAGES }), tour: h(BlocDeCourse), journal: h('div', { className: 'ts-geste-place' }, messages), sons: h(BlocSons) });
+}
 const registre = rassemblerCoquille({
   parties: [{ onglet: 'course', charger: () => import('/src/outils/swn/seance/course/course.tsx'), presente: aUneCourse }],
-  regie: () => import('/src/outils/table/seance/coquille/regie.tsx'), messages: () => import('/src/outils/table/seance/journal/bandeau.tsx'),
+  regie: () => Promise.resolve({ default: Regie }), messages: () => import('/src/outils/table/seance/journal/bandeau.tsx'),
 }, []);
 const tenue = tenirSeance(() => acces);
 function Jeu() {
@@ -102,7 +115,7 @@ const erreurs: string[] = [];
 const CONTRE_CHASSEUR = JSON.parse(JSON.stringify(SEANCE_EXEMPLE.paquet), (cle, x: Any) => (x?.cle === 'canon-jumele' && Array.isArray(x.traits) ? { ...x, traits: ['flak', 'peu_maniable'] } : x)) as typeof SEANCE_EXEMPLE.paquet;
 
 /** The race of the example session on the reference tablet: 1366 × 1024, a finger for a pointer. */
-async function page(paquet = SEANCE_EXEMPLE.paquet, catalogue: unknown = CONTEXTE_ESSAI.personnages.catalogue): Promise<Any> {
+async function page(paquet = SEANCE_EXEMPLE.paquet, catalogue: unknown = CONTEXTE_ESSAI.personnages.catalogue, longue = false): Promise<Any> {
   const contexte = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, colorScheme: 'light' });
   const p = await contexte.newPage();
   await p.route('**/api/**', (r: Any) => {
@@ -114,7 +127,7 @@ async function page(paquet = SEANCE_EXEMPLE.paquet, catalogue: unknown = CONTEXT
     });
   });
   await p.route('**/essai-media/*', (r: Any) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(r.request().url().split('/').at(-1)!) }));
-  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
+  await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE, longue });
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
   await p.goto(`${base}${JEU}?onglet=course`);
   await p.waitForSelector('.ts-crs');
@@ -125,13 +138,13 @@ const fermerPage = (p: Any): Promise<void> => p.context().close();
 const touche = (p: Any, nom: string | RegExp) => p.getByRole('button', { name: nom, ...(typeof nom === 'string' ? { exact: true } : {}) });
 const etat = (p: Any, cle = COURSE_ESSAI): Promise<Any> => p.evaluate(`window.__acces.lireEtats(['episode:${cle}']).then((e) => e['episode:${cle}'].etat)`);
 /** The state once it holds what the test waits for, and the screen has it. */
-async function attendre(p: Any, quoi: (e: Any) => boolean): Promise<Any> {
-  await p.waitForFunction(`window.__acces.lireEtats(['episode:${COURSE_ESSAI}']).then((l) => { const x = l['episode:${COURSE_ESSAI}']; return x ? (${quoi.toString()})(x.etat) : false; })`);
+async function attendre(p: Any, quoi: (e: Any) => boolean, cle = COURSE_ESSAI): Promise<Any> {
+  await p.waitForFunction(`window.__acces.lireEtats(['episode:${cle}']).then((l) => { const x = l['episode:${cle}']; return x ? (${quoi.toString()})(x.etat) : false; })`);
   await p.waitForFunction("!document.querySelector('.ts-crs-principal') || !document.querySelector('.ts-crs-principal').disabled");
-  return etat(p);
+  return etat(p, cle);
 }
-const jouer = (p: Any, nom: string, donnees: unknown = {}): Promise<void> =>
-  p.evaluate(`window.__acces.commander([{ sorte: 'swn/course:${nom}', forme: 1, espace: 'episode:${COURSE_ESSAI}', donnees: ${JSON.stringify(donnees)} }]).then(() => undefined)`);
+const jouer = (p: Any, nom: string, donnees: unknown = {}, cle = COURSE_ESSAI): Promise<void> =>
+  p.evaluate(`window.__acces.commander([{ sorte: 'swn/course:${nom}', forme: 1, espace: 'episode:${cle}', donnees: ${JSON.stringify(donnees)} }]).then(() => undefined)`);
 const capturer = async (p: Any, nom: string): Promise<void> => {
   if (!CAPTURES) return;
   mkdirSync(CAPTURES, { recursive: true });
@@ -139,7 +152,7 @@ const capturer = async (p: Any, nom: string): Promise<void> => {
   await p.screenshot({ path: join(CAPTURES, `kanevas-${nom}.png`), animations: 'disabled' });
 };
 /** What a finger may touch: never under 44 px, a zone wider than its drawing included. */
-const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySelectorAll('.ts-centre :is(button, input, [role=radio])')].filter((e) => e.getClientRects().length).map((e) => {
+const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySelectorAll(':is(.ts-centre, .ts-regie-section[aria-label^="La course"]) :is(button, input, [role=radio])')].filter((e) => e.getClientRects().length).map((e) => {
   const r = e.getBoundingClientRect(), z = getComputedStyle(e, '::after');
   const zone = z.content !== 'none' && z.position === 'absolute' ? { l: parseFloat(z.width) || 0, h: parseFloat(z.height) || 0 } : { l: 0, h: 0 };
   const c = e.closest('.ts-champ'), b = c ? c.getBoundingClientRect() : r;
@@ -152,6 +165,8 @@ const tenue = (p: Any): Promise<string[]> => p.evaluate(`[
   ...(document.querySelectorAll('.ts-centre .ts-principal').length > 1 ? ['more than one plain key'] : []),
 ]`);
 const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibles(p), await tenue(p)], [[], []]); };
+/** The race on the players' screen, by the block of the column. */
+const montrerEtape = (p: Any): Promise<void> => p.getByRole('radio', { name: 'L’étape' }).click();
 /** Opens the race of the test from the list. */
 async function ouvrir(p: Any): Promise<void> {
   await touche(p, 'Toutes les courses').click();
@@ -277,8 +292,8 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await capturer(p, 'cible-chasseur');
     await p.getByRole('dialog').getByRole('button', { name: /Butor/ }).click();
     await attendre(p, (e) => e.v.mante.pv === e.v.mante.pv_max && e.v.butor.pv < e.v.butor.pv_max);
-    await p.locator('.ts-crs-tete-ordre').filter({ hasText: 'Le Héron' }).click();
-    await touche(p, 'Régler Le Héron').click();
+    await touche(p, /^Héron|^Le Héron, /).click();
+    await touche(p, 'Fiche : Le Héron').click();
     await p.waitForSelector('[role=dialog]');
     await verifier(p);
     await capturer(p, 'regler');
@@ -321,21 +336,21 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     const p = await page();
     await ouvrir(p);
     await jouer(p, 'initiative', { concurrent: 'colibri', de: 8 });
-    await touche(p, 'Montrer la course aux joueurs').click();
+    await montrerEtape(p);
     await p.waitForSelector('.ts-vue-joueurs .tsj-crs');
     await jouer(p, 'partir');
     await jouer(p, 'jets_lancer');
     await p.waitForSelector('role=group[name="Total du Colibri"]');
     await verifier(p);
     await p.getByRole('group', { name: 'Total du Colibri' }).getByRole('button').first().click();
-    await p.waitForSelector('text=Arrivée de l’étape');
+    await p.waitForSelector('role=list[name="Arrivée de l’étape"]');
     await touche(p, 'Valider les points').click();
     await attendre(p, (e) => e.valide);
     await verifier(p);
     await touche(p, 'Partir : étape 2, Portes').click();
     await attendre(p, (e) => e.etape === 2);
     await jouer(p, 'route', { concurrent: 'colibri', route: 'entre' });
-    await p.locator('.ts-crs-tete-ordre').filter({ hasText: 'Chasseur 1' }).click();
+    await touche(p, /^Chasseur 1, /).click();
     await p.waitForSelector('role=radiogroup[name="État de Chasseur 1"]');
     await verifier(p);
     await capturer(p, 'chasseur');
@@ -344,7 +359,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await verifier(p);
     await capturer(p, 'jets');
     await p.getByRole('group', { name: 'Total du Colibri' }).getByRole('button', { name: /choc/ }).first().click();
-    await p.waitForSelector('text=Arrivée de l’étape');
+    await p.waitForSelector('role=list[name="Arrivée de l’étape"]');
     await verifier(p);
     await capturer(p, 'classement');
     await touche(p, 'Valider les points').click();
@@ -380,11 +395,153 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await fermerPage(p);
   });
 
+  test('une vraie soirée : six vaisseaux dont deux aux joueurs, huit étapes ; chaque moment tient, et chaque geste se défait', async () => {
+    const p = await page(SEANCE_EXEMPLE.paquet, CONTEXTE_ESSAI.personnages.catalogue, true);
+    const faire = (nom: string, donnees: unknown = {}) => jouer(p, nom, donnees, COURSE_LONGUE);
+    const quand = (quoi: (e: Any) => boolean) => attendre(p, quoi, COURSE_LONGUE);
+    await touche(p, 'Toutes les courses').click();
+    await touche(p, 'Ouvrir la course : Le tour de la rade').click();
+    await p.waitForSelector('.ts-crs-preparation');
+    await quand((e) => Object.keys(e.v).length === 6);
+    await verifier(p);
+    await capturer(p, 'longue-depart-sans-initiative');
+    await p.getByRole('group', { name: 'Dé d’initiative du Colibri' }).getByRole('button', { name: '4', exact: true }).click();
+    await p.getByRole('button', { name: /^L’app lance l’initiative du Cormoran/ }).click();
+    await quand((e) => e.v.colibri.initiative !== null && e.v.cormoran.initiative !== null);
+    // Two of the others at the same initiative: the table separates them.
+    for (const [concurrent, valeur] of [['colibri', 6], ['mante', 5], ['cormoran', 4], ['butor', 2], ['heron', 2], ['luciole', 3]]) await faire('regler', { concurrent, champ: 'initiative', valeur });
+    const egalite = p.getByRole('region', { name: 'Égalité à 2, à départager' });
+    await egalite.waitFor();
+    await montrerEtape(p);
+    await p.waitForSelector('.ts-vue-joueurs .tsj-crs');
+    await verifier(p);
+    await capturer(p, 'longue-depart');
+    await egalite.getByRole('button', { name: /passe devant/ }).click();
+    await egalite.waitFor({ state: 'detached' });
+
+    // The players are looking at the race: leaving for a stage with a scene of its own does not take it away from them.
+    await touche(p, 'Partir : Rade').click();
+    await quand((e) => e.etape === 1);
+    assert.equal(await p.evaluate("window.__acces.lireFil().then((l) => l.etat.ecran.vue.genre + ' ' + l.etat.scene)"), 'episode quai');
+    // The warm-up, then the standing start: what is looked at is the third stage.
+    const courir = async (totaux: Record<string, number>): Promise<void> => {
+      if ((await etat(p, COURSE_LONGUE)).phase === 'caisses') await faire('phase', { vers: 'actions' });
+      await faire('phase', { vers: 'jets' });
+      for (const [concurrent, total] of Object.entries(totaux)) await faire('jeter', { concurrent, total });
+    };
+    await courir({ colibri: 15, mante: 17, cormoran: 14, butor: 12, heron: 10, luciole: 13 });
+    await faire('valider');
+    await faire('partir');
+    await courir({ colibri: 19, mante: 16, cormoran: 14, butor: 13, heron: 12, luciole: 15 });
+    await faire('valider');
+    await touche(p, 'Partir : étape 3, Balises').click();
+    await quand((e) => e.phase === 'caisses');
+    assert.equal(await p.locator('.ts-crs-ordre').count(), 0, 'pas de bande d’ordre aux caisses');
+    const places = await p.locator('.ts-crs-ligne-caisse .ts-crs-place-ligne').allInnerTexts();
+    assert.deepEqual(places, ['1', '2', '3', '4', '5', '6']);
+    if (await p.locator('.ts-crs-principal').count()) await p.locator('.ts-crs-principal').click();
+    await p.waitForFunction("document.querySelector('.ts-crs-attendue .ts-nombre:not(:disabled)')");
+    await verifier(p);
+    await capturer(p, 'longue-caisses');
+    await p.locator('.ts-crs-attendue .ts-nombre').filter({ hasText: '6' }).click();
+    await quand((e) => e.v.colibri.carte !== null || e.v.cormoran.carte !== null);
+    await verifier(p);
+    await capturer(p, 'longue-caisse-ramassee');
+
+    await faire('phase', { vers: 'actions' });
+    await quand((e) => e.phase === 'actions');
+    for (let n = 0; n < 7 && !(await etat(p, COURSE_LONGUE)).v[(await etat(p, COURSE_LONGUE)).actif]?.joueurs; n += 1) {
+      const { pas } = await etat(p, COURSE_LONGUE);
+      await faire('suivant', { depuis_pas: pas });
+    }
+    await p.waitForSelector('.ts-crs-actif');
+    assert.equal(await p.locator('.ts-crs-ordre > li').count(), 6);
+    assert.ok((await p.locator('.ts-crs-ordre').boundingBox()).height <= 212, 'la bande reste compacte');
+    const [carte, moment] = [await p.locator('.ts-crs-vaisseau').boundingBox(), await p.locator('.ts-crs-moment').boundingBox()];
+    assert.ok(carte.height >= moment.height - 12, 'la carte prend toute la hauteur');
+    await verifier(p);
+    await capturer(p, 'longue-actions');
+    // The hit points are a key of the strip: they open the sheet.
+    await p.getByRole('button', { name: /^PV Le Héron/ }).click();
+    await p.getByRole('dialog', { name: 'Le Héron' }).waitFor();
+    await touche(p, 'Fermer').click();
+    // A ship of the GM: every post at once.
+    await touche(p, /^La Mante, /).click();
+    await p.waitForSelector('.ts-crs-vaisseau[aria-label="La Mante"]');
+    await verifier(p);
+    await capturer(p, 'longue-actions-du-mj');
+    await touche(p, /^Revenir a/).click();
+    await p.waitForSelector('.ts-crs-actif');
+
+    // An announcement: laid by a touch, taken off by the same one.
+    await touche(p, 'Annoncer…').click();
+    await p.getByRole('dialog', { name: 'Annoncer aux joueurs' }).waitFor();
+    await verifier(p);
+    await p.getByRole('textbox', { name: 'Annonce' }).fill('Une fusée verte au-dessus de la jetée');
+    await p.getByRole('dialog').getByRole('button', { name: 'Annoncer', exact: true }).click();
+    await p.locator('.tsj-annonce').first().waitFor();
+    await capturer(p, 'longue-annoncer');
+    await touche(p, /^Retirer l’annonce/).click();
+    await p.waitForFunction("window.__acces.lireFil().then((l) => Object.values(l.etat.ecran.calques).every((x) => x.genre !== 'annonce'))");
+    await touche(p, 'Fermer').click();
+
+    await faire('route', { concurrent: 'colibri', route: 'dedans' });
+    await faire('jets_lancer');
+    await p.waitForSelector('role=group[name="Total du Cormoran"]');
+    assert.equal(await p.locator('.ts-crs-ordre').count(), 0);
+    const rangee = await p.locator('.ts-crs-douze').first().boundingBox();
+    assert.ok(rangee.height <= 52, 'les onze totaux et le dé sur une rangée');
+    await verifier(p);
+    await capturer(p, 'longue-jets');
+    await p.getByRole('group', { name: 'Total du Colibri' }).getByRole('button').nth(5).click();
+    await quand((e) => e.v.colibri.jet !== null);
+    await verifier(p);
+    await capturer(p, 'longue-jets-un-fait');
+    await p.getByRole('group', { name: 'Total du Cormoran' }).getByRole('button').nth(8).click();
+    await p.waitForSelector('role=list[name="Arrivée de l’étape"]');
+    assert.equal(await p.locator('.ts-crs-ordre').count(), 0, 'pas de bande d’ordre au classement');
+    assert.match(await p.locator('.ts-crs-ligne-arrivee').first().innerText(), /\+12[\s\S]*\d+ →[\s\S]*\d+/, 'les points d’avant et d’après');
+    await verifier(p);
+    await capturer(p, 'longue-classement');
+    // What the players see is the GM's to choose, and to take back.
+    const vus = p.locator('.ts-vue-joueurs').first();
+    await p.getByRole('radio', { name: 'L’étape' }).click();
+    await quand((e) => e.voir === 'etape');
+    await p.waitForFunction("!document.querySelector('.ts-vue-joueurs').innerText.includes('Arrivée')");
+    await p.getByRole('radio', { name: 'Les résultats' }).click();
+    await p.waitForFunction("document.querySelector('.ts-vue-joueurs').innerText.includes('Arrivée')");
+    assert.doesNotMatch(await vus.innerText(), /PV|Jet /);
+
+    await faire('valider');
+    for (let n = 4; n <= 7; n += 1) {
+      await faire('partir');
+      await courir({ colibri: 18 - (n % 3), mante: 17, cormoran: 12 + n, butor: 13, heron: 11, luciole: 14 });
+      await faire('valider');
+    }
+    await faire('partir');
+    await p.waitForSelector('.ts-crs-podium');
+    const [podium, centre] = [await p.locator('.ts-crs-marches').boundingBox(), await p.locator('.ts-crs').boundingBox()];
+    assert.ok(podium.y - centre.y < 110, 'le podium est en haut');
+    assert.equal(await p.locator('.ts-crs-suivants > li').count(), 3);
+    assert.equal(await p.getByText('La coupe de la rade, au premier.').count(), 1);
+    await verifier(p);
+    await capturer(p, 'longue-podium');
+    await p.getByRole('radio', { name: 'Le classement' }).click();
+    await quand((e) => e.voir === 'resultats');
+    await p.getByRole('radio', { name: 'Le podium' }).click();
+    await quand((e) => e.voir === 'etape');
+    await touche(p, /^La jetée : voir les étapes/).click();
+    await p.waitForSelector('[role=dialog]');
+    await verifier(p);
+    await capturer(p, 'longue-etapes');
+    await fermerPage(p);
+  });
+
   test('l’écran des joueurs, en grand : aucun PV, aucun jet, aucune touche ; la tablette montrable non plus', async () => {
     const p = await page();
     await ouvrir(p);
     await jouer(p, 'initiative', { concurrent: 'colibri', de: 8 });
-    await touche(p, 'Montrer la course aux joueurs').click();
+    await montrerEtape(p);
     await jouer(p, 'partir');
     const grand = async (nom: string): Promise<void> => {
       await p.addStyleTag({ content: '.essai-grand .ts-vue-joueurs { position: fixed !important; inset: 0; z-index: 9999; width: 1366px !important; height: 768px; } body:has(.essai-grand) * { visibility: hidden; } .essai-grand .ts-vue-joueurs, .essai-grand .ts-vue-joueurs * { visibility: visible !important; }' });
