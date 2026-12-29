@@ -433,14 +433,16 @@ test('barre haute à 390 px, fiche rangée au titre long : la page ne déborde p
 // Réouverture de la vérification : l'univers et l'outil restent lisibles, les ancêtres du fil cèdent d'abord, puis le titre courant.
 // Panne visée : un plancher du fil plus large que son contenu, ou un ancêtre qui garde sa largeur, et c'est un nom ou le titre qui cède.
 // Le maillon de type (`.milieu`) n'est pas compté : court, il est à son plancher de 44 px.
-test('barre haute au doigt, de 768 à 1280 px : univers et outil entiers, le titre courant ne cède qu’après les ancêtres', opts, async () => {
+test('barre haute au doigt, de 760 à 1440 px : univers et outil entiers, le titre courant ne cède qu’après les ancêtres', opts, async () => {
   const cas = [
     ['sans ancêtre', await ranger(['Bran Corvalis'])],
     ['un ancêtre', await ranger(['Les Sphères', 'Bran Corvalis'])],
+    ['deux ancêtres', await ranger(['Les Sphères', 'Port-Sel', 'Bran Corvalis'])],
     ['trois ancêtres', await ranger(['Les Sphères', 'Port-Sel', 'Les Docks', 'Bran Corvalis'])],
   ] as const;
   const fautes: string[] = [];
-  for (const [w, h] of [[768, 1024], [834, 1112], [1100, 800], [1280, 800]] as const) {
+  // Les deux côtés de chaque seuil de repli ou de resserrement, et les largeurs d'iPad.
+  for (const [w, h] of [[760, 1024], [768, 1024], [834, 1112], [899, 800], [900, 800], [1024, 768], [1100, 800], [1199, 800], [1200, 800], [1239, 800], [1240, 800], [1280, 800], [1365, 900], [1366, 900], [1440, 900]] as const) {
     const { ctx, page } = await auDoigt(w, h);
     for (const [nom, adresse] of cas) {
       await page.goto(adresse);
@@ -456,11 +458,17 @@ test('barre haute au doigt, de 768 à 1280 px : univers et outil entiers, le tit
           outil: coupe(q('.nom-outil .tronque')),
           titre: coupe(q('.ariane .maillon.dernier .tronque')),
           ancetresEntiers: Array.from(document.querySelectorAll('.haute-doc .ariane .maillon:not(.dernier):not(.plie):not(.milieu) .tronque'))
-            .filter((e) => e.clientWidth > 0 && !coupe(e))
+            .filter((e) => {
+              const m = e.closest('.maillon')!;
+              // Un ancêtre court, déjà à son plancher, n'a plus rien à céder : le titre peut alors être coupé.
+              return e.clientWidth > 0 && !coupe(e) && m.getBoundingClientRect().width > (parseFloat(getComputedStyle(m).minWidth) || 0) + 1;
+            })
             .map((e) => e.textContent),
         };
       });
       const ou = `${w} px, ${nom}`;
+      // Rien ne se dessine sous un bouton, et chaque cible de la barre garde ses 44 px.
+      await exiger44(page, '.entete-documents', ou, ['Rechercher', 'Mode MJ']).catch((e: Error) => fautes.push(e.message));
       if (vu.univers) fautes.push(`${ou} : nom de l’univers coupé`);
       if (vu.outil) fautes.push(`${ou} : nom de l’outil coupé`);
       if (vu.titre && vu.ancetresEntiers.length) fautes.push(`${ou} : titre courant coupé, ancêtres entiers : ${vu.ancetresEntiers.join(', ')}`);
