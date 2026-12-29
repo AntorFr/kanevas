@@ -58,7 +58,7 @@ describe('migration 0069 : montée d’une base au schéma précédent, historiq
       const avant = tout(db, 'SELECT * FROM historique ORDER BY id');
       assert.ok(avant.length >= 2, 'la base d’exemple a des lignes (avec et sans contexte)');
       assert.ok(avant.some((l: Any) => l.origine === 'ecran') && avant.some((l: Any) => l.origine === 'inconnu'), 'avec et sans contexte');
-      assert.deepEqual(migrate(db), [69]);
+      assert.deepEqual(migrate(db), [69, 70, 71]);
       const apres = tout(db, 'SELECT * FROM historique ORDER BY id');
       assert.equal(apres.length, avant.length);
       apres.forEach((l: Any, i: number) => {

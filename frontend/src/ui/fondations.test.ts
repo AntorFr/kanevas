@@ -83,11 +83,13 @@ function fichiers(dir: string, ext: RegExp, out: string[] = []): string[] {
   return out;
 }
 
-// The night map's palette lives with the map (carte-allure, Monsieur 2026-12-16): the one other file allowed to write a colour.
+// The night map's palette lives with the map (carte-allure, Monsieur 2026-12-16), the session table's with its components (dark
+// only, validated on its mockup, 2026-12-27): the two other files allowed to write a colour.
 const PALETTE_CARTE = 'outils/swn/galaxie/carte-palette.css';
+const PALETTE_TABLE = 'outils/table/seance/ui/palette.css';
 
-test('aucun fichier CSS hors tokens.css et la palette de la carte n’écrit une couleur en dur', () => {
-  const css = fichiers(join(racine, 'frontend'), /\.css$/).filter((p) => !p.includes('node_modules') && !p.endsWith('ui/tokens.css') && !p.endsWith(PALETTE_CARTE));
+test('aucun fichier CSS hors tokens.css, la palette de la carte et celle de la table n’écrit une couleur en dur', () => {
+  const css = fichiers(join(racine, 'frontend'), /\.css$/).filter((p) => !p.includes('node_modules') && ![join('ui', 'tokens.css'), PALETTE_CARTE, PALETTE_TABLE].some((f) => p === join(racine, 'frontend/src', f)));
   assert.ok(css.length >= 1);
   for (const p of css) {
     const txt = readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -104,6 +106,18 @@ test('la palette de la carte ne déclare que des propriétés personnalisées, e
   for (const d of declarations) assert.match(d, /^--[a-z0-9-]+\s*:/, d);
   assert.match(lire('frontend/src/outils/swn/galaxie/galaxie.css'), /^@import '\.\/carte-palette\.css';/);
   assert.doesNotMatch(tokens, /--nuit-/, 'la palette de nuit a quitté tokens.css');
+});
+
+test('la palette de la table ne déclare que des propriétés personnalisées, sous ses classes seulement, et ui.css l’importe', () => {
+  const txt = lire('frontend/src/' + PALETTE_TABLE).replace(/\/\*[\s\S]*?\*\//g, '');
+  const regles = [...txt.matchAll(/([^{}]+)\{([^}]*)\}/g)];
+  assert.ok(regles.length >= 9);
+  for (const [, selecteur, corps] of regles) {
+    // Never `:root`: the names of tokens.css are redeclared here, they would repaint the whole application.
+    assert.match(selecteur!.trim(), /^(:is\()?\.ts-[a-z-]+(, \.ts-[a-z-]+)*\)?$/, selecteur!.trim());
+    for (const d of corps!.split(';').map((x) => x.trim()).filter(Boolean)) assert.match(d, /^--[a-z0-9-]+\s*:/, d);
+  }
+  assert.match(lire('frontend/src/outils/table/seance/ui/ui.css'), /^@import '\.\/palette\.css';/);
 });
 
 test('polices : les trois familles et lucide-react sont des dépendances aux versions épinglées', () => {

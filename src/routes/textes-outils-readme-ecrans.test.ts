@@ -7,12 +7,16 @@ import { test } from 'node:test';
 // Expectations are hard-coded literals; the test reads two files by path, never the tracked tree, so it cannot match itself.
 const readme = readFileSync('README.md', 'utf8');
 const catalogue = readFileSync('docs/systemes/vaisseaux/format-catalogue.md', 'utf8');
-const LARGE = '« Modifier la carte » group (« Placer un système », « Tracer une route », « Dessiner une zone » and the « Galaxie ▾ » menu';
+const LARGE = '« Modifier la carte » group (« Placer un système », « Tracer une route », « Dessiner une zone »; under 760 px';
+// kanevas-navigation-univers-cartes-rendu-modes (E-21 as a surface): the « Galaxie ▾ » menu is gone, its entries are in « Commandes ».
+const GESTES = 'the galaxy\'s own gestures are in « Commandes »';
 const ETROIT = 'under 760 px they fold into the « Modifier la carte ▾ » button';
 const OLD = 'use « Modifier la carte »';
 
 test('README : en large, « Modifier la carte » est le groupe de commandes ; sous 760 px, le bouton « Modifier la carte ▾ »', () => {
-  assert.ok(readme.includes(LARGE), 'le groupe « Modifier la carte » et ses quatre commandes');
+  assert.ok(readme.includes(LARGE), 'le groupe « Modifier la carte » et ses trois commandes');
+  assert.ok(readme.includes(GESTES), 'les gestes de la galaxie dans « Commandes »');
+  assert.equal(readme.includes('« Galaxie ▾ »'), false, 'le menu « Galaxie ▾ » n’existe plus');
   assert.ok(readme.includes(ETROIT), 'le bouton « Modifier la carte ▾ » sous 760 px');
 });
 

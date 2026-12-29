@@ -68,14 +68,14 @@ Out of scope: the players' screen (scene images on a second screen); producing a
 |---|---|---|---|
 | **E-31 Sound library** | `/univers/:id/sons`, `/systemes/:sid/sons` | sidebar « Sons » (GM and players; on a system, its GM only) | list and search the library (own and system's, marked), hear in one click, « Ajouter un son » (GM) |
 | **E-32 Sound** | `/univers/:id/sons/:cle`, `/systemes/:sid/sons/:cle`, `/sons/:cle` | a row of E-31, of E-33, an entry of E-36 | common part, library part, measures, « Utilisé dans », import and removal |
-| **E-33 Global sound library** | `/sons` | « Sonothèque » in the home bar and in the universe and system selector menu (GM only; others get « Page introuvable. ») | search by generic tags, hear, « Importer dans… » |
+| **E-33 Global sound library** | `/sons` | « Sonothèque » in the home bar and, inside a universe, in the instance block of the universe menu (E-42, line `sonotheque`) (GM only; others get « Page introuvable. ») | search by generic tags, hear, « Importer dans… » |
 | **E-34 Player bar** | `Cadre.tsx`, on every page once something plays | any page | what plays, stop each, volumes, « Tout couper » |
 | **E-35 Table** | `/univers/:id/fiches/:fid/table` | « Table » button of E-9 (GM outside player mode) | groups of buttons per section, rules of B-137 |
 | **E-36 Section sounds** | block of E-9, per section, after the text and the attached files | the sheet | the ordered list of entries, each with its play button |
 | **E-37 Generic sound tags** | panel « Tags de sons » of E-5 | administration (instance admin) | categories and values, counts before removal |
 | **E-38 Sound purge** | panel « Purge des sons » of E-5 | administration (instance admin) | orphan sounds and unused files, a box each |
 
-The sidebar entry « Sons » of a universe is a line of `frontend/src/menu.ts`; the system's one is an item of its own bar, shown to a GM of the system only. The one file limit « Taille maximale d'un fichier (Mo) » is a field of the panel « Limites » of E-5 (`fichiers_max_mo`). E-9 carries E-36 and the play button of `son:cle:K`.
+The « Sons » line of a universe's menu (E-42) is a line of `frontend/src/menu.ts`; the system's one is an item of its own bar, shown to a GM of the system only. The one file limit « Taille maximale d'un fichier (Mo) » is a field of the panel « Limites » of E-5 (`fichiers_max_mo`). E-9 carries E-36 and the play button of `son:cle:K`.
 
 Roles × screens: the **player** reads E-31 (sounds opened to him), E-32 read-only (common part, his library's part where visible, Notes without their GM blocks), E-34 and E-36; the **GM** has E-31 to E-36 on the libraries he writes, the common part of the system's sounds he reads (never their library part) and E-33 as a GM of any universe or system; the **system's GM** has E-31 and E-32 on the system; the **admin** has E-37, E-38 and the limit, and E-31 to E-36 as the GM or player he is in each universe, nothing more. A GM in player mode sees and plays what a player does. An action a role lacks is absent, never greyed out.
 

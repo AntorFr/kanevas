@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Fiche } from '../ecrans/fiche/types';
 import type { BlocMenu } from '../menu';
 import { OuvertureRapide as PaletteOuverture, type EtatFiches } from '../ui/ouverture-rapide';
+import { useAnnexe } from './annexe';
 import { chercherFiches, filtrer, lignesOuverture, ouvrirDocuments, rechercheDifferee, type Choix } from './ouverture';
 
 interface Ouverture {
@@ -52,6 +53,7 @@ function Palette({ universId, refUnivers, blocs, joueur, onFermer }: {
   onFermer: () => void;
 }) {
   const navigate = useNavigate();
+  const annexe = useAnnexe();
   const [saisie, setSaisie] = useState('');
   const [fiches, setFiches] = useState<Fiche[]>([]);
   const [etat, setEtat] = useState<EtatFiches>('inactif');
@@ -91,6 +93,8 @@ function Palette({ universId, refUnivers, blocs, joueur, onFermer }: {
   const surChoix = (choix: Choix) => {
     differee.fermer();
     onFermer();
+    // On a surface a sheet opens beside (E-43, AD-ouverture-3); a tool or a function navigates.
+    if (annexe && choix.nature === 'fiche') return annexe.ouvrir(choix.id);
     // A tool line keeps the Player mode of the GM (docs/ecrans.md, E-44: « ?mode=joueur kept for a tool line »), Cartes and Base included.
     const garde: Choix = choix.nature === 'ligne' && choix.ligne.bloc === 'outils-univers' ? { nature: 'ligne', ligne: { ...choix.ligne, garderMode: true } } : choix;
     navigate(ouvrirDocuments(garde, { universId: refUnivers, joueur }));

@@ -498,7 +498,7 @@ describe('B-65 jeton à portée d’outil', () => {
     for (const outils of [['essai/a'], ['essai/inconnu']]) {
       assert.throws(() => m.srv.jeton('antor', m.E, { nom: 'x', dureeJours: 7, outils }), (e: Any) => e.champ === 'outils', outils.join());
     }
-    assert.deepEqual(m.srv.offerts('antor', m.E).map((o) => o.cle), ['essai/g', 'swn/galaxie', 'swn/vaisseaux', 'swn/personnages', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
+    assert.deepEqual(m.srv.offerts('antor', m.E).map((o) => o.cle), ['essai/g', 'swn/galaxie', 'swn/vaisseaux', 'swn/personnages', 'swn/seance', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
     const kanka = (await m.antor('GET', '/api/univers')).json.find((u: Any) => u.nom === 'Essai Kanka').id;
     assert.deepEqual(m.srv.offerts('antor', kanka).map((o) => o.cle), ['essai/g', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes'],
       'no system: the tools valid for every game only (AD-sans-systeme-1)');

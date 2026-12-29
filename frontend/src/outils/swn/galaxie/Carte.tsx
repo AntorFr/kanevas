@@ -1,5 +1,8 @@
+import { Maximize, Minimize } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import type { RectVue } from '../../../cadre/etat-de-vue';
+import { useDernierSurface, useSurface, useVueSurface } from '../../../cadre/surface';
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { Bouton } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
@@ -14,7 +17,9 @@ import { TAILLE_FOND, boiteZoneConnue, contientHexagone, hexagonesDeZone, zoomDe
 import { BLOCS_GARDES, EN_VOL_MAX, PAS_CHARGEMENT, rectDeTuile, tuilesAManquer, zoneVoulue } from './chargement-blocs';
 import { Ciel, HALO, S, cellules, couleursEtoile, hash32, rayonGenere, rayonSysteme, tailleDessin, teinteZone, zoomDe, ROUE_GALAXIE, ZOOM_CENTRAGE, ZOOM_GALAXIE_MAX, type SceneGalaxie } from './ciel-galaxie';
 import { CielGalaxie } from './CielGalaxie';
+import { placerNoms } from './noms-places';
 import { ZoneHexagones } from './ZoneHexagones';
+import { useSourceCarte } from './source-carte';
 import { typeDeRoute } from './type-route';
 import { ANCIENNES } from './ecriture';
 import { cleDeZone, ancreDeZone, zonesAffichees, type ChoixZones, type FormeZone } from './zones-affichage';
@@ -95,36 +100,67 @@ interface PropsCarte {
   surEchap?: () => boolean;
   /** The view left when a system was entered (AD-apercus-1): the map opens there, framed as the reader left it. */
   vueInitiale?: { q: number; r: number; zoom: number } | null;
+  /** The rectangle of the plan left by « Retour à la galaxie » (AD-cartes-rendu-6): framed once the map is measured; over `vueInitiale`. */
+  rectInitial?: RectVue | null;
+  /** A drawn hexagon restored by its place alone: once its block is in, its class is given back, or `null` when nothing is drawn there. */
+  aRetrouver?: { q: number; r: number } | null;
+  onRetrouve?: (tiree: { lettre: string | null } | null) => void;
   /** Receives the centre (hexagon) and zoom of the view at each render, for the screen to note when it leaves. */
   vueCourante?: { current: { q: number; r: number; zoom: number } | null };
+  /** What follows, on the map, the name of what the players do not read. Absent, nothing says it there. */
+  marqueSecret?: string;
+  /** The rectangle of the plan shown, at each change, once the map has its opening view. */
+  onVue?: (rect: RectVue) => void;
+  /**
+   * The map as someone else drives it (the players' screen of a session): this rectangle whole, and what lies in it, given. It asks
+   * for no block, takes no gesture and bounds no zoom; its size is that of its layout, whatever the scale it is drawn at. `finesse`:
+   * how many pixels of the screen a pixel of the layout takes. `nom`: the size of the names, which step aside for one another.
+   */
+  montree?: { rect: RectVue; blocs: VueBlocs; finesse: number; nom: number };
 }
 
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', exceptionsZones = AUCUNE_EXCEPTION, noms: avecNoms = true, routes: avecRoutes = true, grille = true, generes: avecGeneres = true, large = 0, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', exceptionsZones = AUCUNE_EXCEPTION, noms: avecNoms = true, routes: avecRoutes = true, grille = true, generes: avecGeneres = true, large = 0, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, rectInitial = null, aRetrouver = null, onRetrouve, vueCourante, onVue, montree, marqueSecret = '' }: PropsCarte) {
   const perdue = useConnexionPerdue();
+  const pilotee = montree !== undefined;
   const plein = usePleinEcran();
+  const surface = useSurface();
+  const source = useSourceCarte();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const cadre = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [taille, setTaille] = useState({ w: 600, h: 400 });
   const depart = galaxie.reference ?? { q: 0, r: 0 };
-  const [vue, setVue] = useState<Vue>(() => {
+  const aCadrer = useRef(rectInitial);
+  const [vueTenue, setVue] = useState<Vue>(() => {
+    if (rectInitial) return { vx: rectInitial.x + rectInitial.largeur / 2, vy: rectInitial.y + rectInitial.hauteur / 2, s: TAILLE_DEPART };
     if (vueInitiale) { const o = versPlan(vueInitiale.q, vueInitiale.r); return { vx: o.x, vy: o.y, s: vueInitiale.zoom }; }
     const p = versPlan(depart.q, depart.r);
     // Starts wide (raised to the discovery zoom once measured): the first blocks tell where the systems are, then the view is framed on them.
     return { vx: p.x, vy: p.y, s: TAILLE_FOND };
   });
-  const cadree = useRef(vueInitiale !== null);
+  const vue: Vue = montree ? { vx: montree.rect.x + montree.rect.largeur / 2, vy: montree.rect.y + montree.rect.hauteur / 2, s: Math.min(taille.w / montree.rect.largeur, taille.h / montree.rect.hauteur) } : vueTenue;
+  const cadree = useRef(vueInitiale !== null || rectInitial !== null);
   // The opening frame follows the known zone while blocks still arrive (a far system only shows once its block is in), until the reader moves the view.
   const cadrageAuto = useRef(false);
   const gesteLecteur = useRef(false);
   // The map shows once its opening view is set: no star under the reader's finger moves while the first blocks come in.
-  const [pret, setPret] = useState(vueInitiale !== null);
-  const [donnees, setDonnees] = useState<Donnees>(vide);
-  const [premier, setPremier] = useState(true);
+  const [pret, setPret] = useState((vueInitiale !== null && rectInitial === null) || montree !== undefined);
+  const [donneesTenues, setDonnees] = useState<Donnees>(vide);
+  const blocsMontres = montree?.blocs;
+  const donnees = useMemo(() => (blocsMontres ? fusion(vide(), blocsMontres, blocsMontres.blocs.map((b) => cleBloc(b.bx, b.by)), { vx: 0, vy: 0, s: 1 }) : donneesTenues), [blocsMontres, donneesTenues]);
+  const [premier, setPremier] = useState(montree === undefined);
   const [echec, setEchec] = useState(false);
+  // In the surface frame « Plein écran » is the row's last command and takes the frame's whole root (AD-cartes-rendu-5); absent where the
+  // browser has no full-screen API and in the map's error state. Outside a frame the column keeps its own button.
+  const pleinDuCadre = plein.etat !== 'page';
+  const commandePlein = surface && !(typeof document !== 'undefined' && document.fullscreenEnabled === false) && !(echec && !pleinDuCadre)
+    ? { libelle: pleinDuCadre ? 'Quitter le plein écran' : 'Plein écran', icone: pleinDuCadre ? Minimize : Maximize, appuye: pleinDuCadre,
+        onChoisir: () => plein.basculer(surface.racine?.current ?? cadre.current ?? undefined) }
+    : null;
+  useDernierSurface(commandePlein);
   const [relance, setRelance] = useState(0);
   const [survol, setSurvol] = useState<{ cle: string; x: number; y: number } | null>(null);
   /** The hexagon under the mouse (never a finger, AD-modes-2): view state only, read from what the map already holds. */
@@ -175,7 +211,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
 
   // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
   useEffect(() => {
-    if (plein.etat !== 'page') return;
+    if (plein.etat !== 'page' || surface) return;
     const mesurer = () => {
       const el = cadre.current;
       if (!el) return;
@@ -186,28 +222,55 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     window.addEventListener('resize', mesurer);
     return () => window.removeEventListener('resize', mesurer);
   });
-  // Leaving full screen puts the focus back on its button.
+  // Leaving full screen puts the focus back on its button; the frame redraws the command (its label changes) after this render, so the
+  // button is awaited in the DOM and focused the moment it is there (a mutation callback runs before the next paint).
   const etatPrecedent = useRef(plein.etat);
   useEffect(() => {
+    let fin = () => {};
     if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
-      cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]')?.focus();
+      const chercher = () => (cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]'));
+      const b = chercher();
+      if (b) b.focus();
+      else {
+        const o = new MutationObserver(() => {
+          const x = chercher();
+          if (x) {
+            x.focus();
+            fin();
+          }
+        });
+        o.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+        const t = window.setTimeout(() => fin(), 2000);
+        fin = () => {
+          o.disconnect();
+          window.clearTimeout(t);
+        };
+      }
     }
     etatPrecedent.current = plein.etat;
+    return () => fin();
   }, [plein.etat]);
 
   useEffect(() => {
     const el = cadre.current;
     if (!el) return;
     const lireTaille = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) setTaille({ w: r.width, h: r.height });
+      const r = pilotee ? { width: el.clientWidth, height: el.clientHeight } : el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      setTaille({ w: r.width, h: r.height });
+      const rect = aCadrer.current;
+      if (!rect) return;
+      aCadrer.current = null;
+      const s = Math.min(ZOOM_GALAXIE_MAX * S, Math.max(ZOOM_REFERENCE_MIN * S, Math.min(r.width / rect.largeur, r.height / rect.hauteur)));
+      setVue({ vx: rect.x + rect.largeur / 2, vy: rect.y + rect.hauteur / 2, s });
+      setPret(true);
     };
     lireTaille();
     if (typeof ResizeObserver === 'undefined') return;
     const o = new ResizeObserver(lireTaille);
     o.observe(el);
     return () => o.disconnect();
-  }, []);
+  }, [pilotee]);
 
   useEffect(() => { setVue((v) => (v.s < sMin ? { ...v, s: sMin } : v)); }, [sMin]);
 
@@ -230,7 +293,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
 
   // Once every visible block of the wide first view is in, frame the systems (unless a link already centred the view).
   useEffect(() => {
-    if (premier || echec) return;
+    if (premier || echec || pilotee) return;
     if (cadree.current && !cadrageAuto.current) return;
     if (gesteLecteur.current) { cadree.current = true; setPret(true); return; }
     for (let by = visibles.by0; by <= visibles.by1; by++) {
@@ -262,6 +325,24 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     setVue((v) => ({ vx: p.x, vy: p.y, s: Math.min(ZOOM_GALAXIE_MAX * S, Math.max(v.s, ZOOM_CENTRAGE * S)) }));
   }, [centrer]);
 
+  // What « Retour à la galaxie » will frame again; nothing before the view is set.
+  useVueSurface(() => (pret ? { x: vue.vx - taille.w / 2 / vue.s, y: vue.vy - taille.h / 2 / vue.s, largeur: taille.w / vue.s, hauteur: taille.h / vue.s } : null));
+
+  const onVueRef = useRef(onVue);
+  onVueRef.current = onVue;
+  useEffect(() => {
+    if (pret && taille.w > 0) onVueRef.current?.({ x: vue.vx - taille.w / 2 / vue.s, y: vue.vy - taille.h / 2 / vue.s, largeur: taille.w / vue.s, hauteur: taille.h / vue.s });
+  }, [pret, vue.vx, vue.vy, vue.s, taille]);
+
+  useEffect(() => {
+    if (!aRetrouver) return;
+    const b = donnees.blocs.get(cleBloc(bloc(aRetrouver.q), bloc(aRetrouver.r)));
+    // A defined system there now: the screen follows it from the map's objects.
+    if (!b || donnees.occupes.has(`${aRetrouver.q},${aRetrouver.r}`)) return;
+    const t = b.find(([q, r]) => q === aRetrouver.q && r === aRetrouver.r);
+    onRetrouve?.(t ? { lettre: t[3] ?? null } : null);
+  }, [aRetrouver, donnees.blocs, donnees.occupes, onRetrouve]);
+
   // ----- Which blocks does the view show?
   const visibles = useMemo(() => {
     const { w, h } = taille;
@@ -282,7 +363,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   // first: a missing block (hatched) only shows when the connection cannot keep up.
   const dernierTirage = useRef(0);
   useEffect(() => {
-    if (echec) return;
+    if (echec || pilotee) return;
     const tirer = () => {
       dernierTirage.current = Date.now();
       const manque = (bx: number, by: number) => { const k = cleBloc(bx, by); return !donnees.blocs.has(k) && !enVol.current.has(k); };
@@ -294,7 +375,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         cles.forEach((k) => enVol.current.add(k));
         encours.current++;
         const mienne = generation.current;
-        lire<VueBlocs>(`${base}/blocs?de=${tx},${ty}&a=${ax},${ay}${suffixe ? `&${suffixe.slice(1)}` : ''}`).then(
+        const lu = source ? source.blocs({ bx: tx, by: ty }, { bx: ax, by: ay })
+          : lire<VueBlocs>(`${base}/blocs?de=${tx},${ty}&a=${ax},${ay}${suffixe ? `&${suffixe.slice(1)}` : ''}`);
+        lu.then(
           (v) => {
             if (mienne !== generation.current) return;
             setDonnees((d) => fusion(d, v, cles, vueRef.current));
@@ -315,7 +398,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     };
     const t = setTimeout(tirer, Math.max(0, PAS_CHARGEMENT - (Date.now() - dernierTirage.current)));
     return () => clearTimeout(t);
-  }, [visibles, donnees.blocs, echec, relance, base, suffixe, onIntrouvable]);
+  }, [visibles, donnees.blocs, echec, relance, base, suffixe, source, onIntrouvable, pilotee]);
 
   useEffect(() => { if (donnees.blocs.size === 0) return; onObjets?.({ systemes: donnees.systemes, routes: donnees.routes, zones: donnees.zones }); }, [donnees.systemes, donnees.routes, donnees.zones]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -517,7 +600,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const survole = survol ? donnees.systemes.get(survol.cle) : undefined;
   const manquants: { bx: number; by: number }[] = [];
   for (let by = visibles.by0; by <= visibles.by1; by++) for (let bx = visibles.bx0; bx <= visibles.bx1; bx++) {
-    if (!donnees.blocs.has(cleBloc(bx, by))) manquants.push({ bx, by });
+    if (!pilotee && !donnees.blocs.has(cleBloc(bx, by))) manquants.push({ bx, by });
   }
   const blocPoly = ({ bx, by }: { bx: number; by: number }) => [[0, 0], [1, 0], [1, 1], [0, 1]]
     .map(([a, b]) => px(COTE_BLOC * (bx + a! ) - 0.5, COTE_BLOC * (by + b!) - 0.5)).map((p) => `${p.x},${p.y}`).join(' ');
@@ -601,23 +684,24 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   for (const z of affichees) {
     if (z.affichage_defaut !== false || !z.nom) continue;
     const a = ancreDeZone(formeDe(z));
-    if (a) nomsZones.set(cleDeZone(z), { x: a.x, y: a.y, texte: z.nom, taille: Math.max(16 * k, 10) });
+    if (a) nomsZones.set(cleDeZone(z), { x: a.x, y: a.y, texte: z.secret ? z.nom + marqueSecret : z.nom, taille: Math.max(16 * k, 10) });
   }
   /** Names of the systems: right of the star, at the reference size (12 px at zoom 1, never under about 10 px). */
   const policeNom = Math.max(12 * k, 7.8 + 4 * k);
+  const nomsPlaces = montree && avecNoms ? placerNoms(systemes.map((x) => ({ cle: x.cle, nom: abreger(x.nom), ...px(x.q, x.r), r: rayon(x.taille) })), systemeChoisi, montree.nom, taille) : null;
   const ligne = chemin.map((c) => px(c.q, c.r)).map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
     <div
-      className={`gx-carte conteneur-carte${mode ? ' en-geste' : ''}`}
+      className={`gx-carte conteneur-carte${mode ? ' en-geste' : ''}${surface ? ' en-surface' : ''}`}
       ref={cadre}
-      style={plein.etat === 'page' && hauteur !== undefined ? { height: hauteur } : undefined}
+      style={plein.etat === 'page' && !surface && hauteur !== undefined ? { height: hauteur } : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
       }}
       onPointerDownCapture={(e) => { if (!surCommande(e.target)) { cadrageAuto.current = false; gesteLecteur.current = true; } }}
       onKeyDownCapture={(e) => { if (!surCommande(e.target)) { cadrageAuto.current = false; gesteLecteur.current = true; } }}>
-      {pret && <CielGalaxie cle={`galaxie-${galaxie.id}`} ciel={ciel} scene={scene} vx={vue.vx} vy={vue.vy} s={vue.s} w={taille.w} h={taille.h} />}
+      {pret && <CielGalaxie cle={`galaxie-${galaxie.id}`} ciel={ciel} scene={scene} vx={vue.vx} vy={vue.vy} s={vue.s} w={taille.w} h={taille.h} finesse={montree?.finesse} />}
       <svg
         ref={svg}
         className="gx-svg"
@@ -640,7 +724,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         {affichees.map((z) => {
           const st = teinteZone(ANCIENNES[z.couleur] ?? z.couleur);
           const cle = cleDeZone(z);
-          const choisie = z.cle !== undefined && selection?.k === 'zone' && selection.cle === z.cle;
+          const choisie = selection?.k === 'zone' && selection.cle === cle;
           const nom = nomsZones.get(cle);
           const cible = z.cle !== undefined && !mode;
           const choisir = (e: React.MouseEvent) => { e.stopPropagation(); if (!geste.current.bouge) onSelection({ k: 'zone', cle: z.cle! }); };
@@ -730,7 +814,11 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
               {(choisi || (mode?.k === 'route' && mode.depart?.cle === s.cle)) && <path className="gx-halo" d={hexPath(p.x, p.y)} />}
               {mesure?.cle === s.cle && <circle className="gx-depart" cx={p.x} cy={p.y} r={rr + 3} />}
               <circle className="gx-point" cx={p.x} cy={p.y} r={rr} data-classe={lettre} />
-              {avecNoms && <text x={p.x + 0.55 * vue.s} y={p.y + 0.3 * vue.s} style={{ fontSize: policeNom }}>{abreger(s.nom)}</text>}
+              {avecNoms && (() => {
+                if (!nomsPlaces) return <text x={p.x + 0.55 * vue.s} y={p.y + 0.3 * vue.s} style={{ fontSize: policeNom }}>{abreger(s.nom)}{s.secret && marqueSecret}</text>;
+                const n = nomsPlaces.get(s.cle);
+                return n && <text x={n.x} y={n.y} style={{ fontSize: montree!.nom }}>{abreger(s.nom)}</text>;
+              })()}
             </g>
           );
         })}
@@ -749,7 +837,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         </div>
       )}
       <CommandesCarte
-        hautGauche={perdue && plein.etat !== 'page' ? (
+        hautGauche={perdue && plein.etat !== 'page' && !surface ? (
           <div className="cc-pile"><p className="gx-perdue echec" role="status">Connexion perdue.</p>{commandes}</div>
         ) : commandes}
         hautDroite={(
@@ -759,7 +847,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
             zoomMax={sMax}
             pleinEcran={plein.etat !== 'page'}
             sansZoom={(premier && !echec) || cielVide || (donnees.systemes.size === 1 && donnees.zones.size === 0)}
-            sansPleinEcran={echec && plein.etat === 'page'}
+            sansPleinEcran={surface !== null || (echec && plein.etat === 'page')}
             onZoomAvant={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s * 1.4) }))}
             onZoomArriere={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s / 1.4) }))}
             onRecentrer={() => setVue(cadrage())}

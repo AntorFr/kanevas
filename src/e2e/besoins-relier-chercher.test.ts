@@ -647,6 +647,7 @@ describe('kanevas-relier-chercher, du besoin', { skip: skipBrowser }, () => {
 async function attendreRefus(page: Any): Promise<void> {
   try {
     await attendreTexte(page, 'Page introuvable.');
+    await attendre(page); // the refusal changes the frame, which mounts the page again: read it once it is still
   } catch (e) {
     const lu = await texte(page).catch(() => '(texte illisible)');
     throw new Error(`« Page introuvable. » attendu sur ${page.url()}, la page commence par : ${lu.slice(0, 200)}`, { cause: e });

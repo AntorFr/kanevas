@@ -16,6 +16,8 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 
 ## Navigation
 
+> **Being replaced** (`kanevas-navigation-univers`, [navigation.md](navigation.md)): the universe menu and the frames by nature of screen replace this sidebar inside a universe. This section describes what is built until the epic's slices land; outside a universe, `Barre.tsx` stays.
+
 **Within a universe**, one sidebar on every screen:
 
 - at the top, the **universe selector** (the account's universes with its role as a badge), then « Mes univers » and « Systèmes de jeu » at the bottom of its list;

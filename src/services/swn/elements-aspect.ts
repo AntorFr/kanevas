@@ -1,19 +1,14 @@
 // What an element looks like (B-96): an icon and a colour among closed lists of the server, validated at each write.
 // An element has no illustration but a field of asteroids, photographed as a belt (carte-allure); the screen reads these lists
 // through `catalogueElements`, never copies them.
+import { GENRES_ELEMENT, type AspectElement, type GenreElement } from '../../outils/swn/carte/interieur.js';
 import { COULEURS } from './couleurs.js';
 
-/** `amas` (carte-allure): a field of asteroids, drawn as rocks round its place (its `aspect.materiaux`, as a formation's). */
-export const GENRES_ELEMENT = ['vaisseau', 'ville', 'station', 'base', 'autre', 'amas'] as const;
-export type GenreElement = (typeof GENRES_ELEMENT)[number];
+export { GENRES_ELEMENT, type AspectElement, type GenreElement };
 
 /** Icons of the element mark: the kinds first (each kind's default), then a few more. */
 export const ICONES_ELEMENT = ['vaisseau', 'ville', 'station', 'base', 'autre', 'amas', 'epave', 'balise', 'portail'] as const;
 export const COULEURS_ELEMENT = COULEURS;
-
-/** `materiaux`: the rocks of a field (`amas` only), `[name, weight]` pairs as a formation's; `photo` (carte-allure): the settings
- *  of its photograph, a formation's `parametres.photo` (the core's bounds). */
-export interface AspectElement { icone: string; couleur: string; materiaux?: [string, number][]; photo?: Record<string, unknown> }
 
 /** The rock materials of a field, as the core takes a formation's: 1 to 16 `[name, weight]`, a name of 1 to 32
  *  characters, a weight in ]0, 100]. `null` when the value is not such a list. */

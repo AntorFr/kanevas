@@ -1,10 +1,19 @@
 import { Minus, Plus } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 
 import { Bouton } from './composants';
 import './compteur.css';
 
-interface PropsCompteur {
+/** What the caller's own − and + receive (`bouton`): the bounds are already applied. */
+export interface PropsBoutonCompteur {
+  sens: 'moins' | 'plus';
+  /** Accessible name. */
+  nom: string;
+  disabled: boolean;
+  onClick: () => void;
+}
+
+export interface PropsCompteur {
   valeur: number;
   minimum: number;
   maximum: number;
@@ -23,16 +32,23 @@ interface PropsCompteur {
   desactive?: boolean;
   /** The value is a typed box (E-45 hit points): sent on Enter or on leaving; a text that is no whole number in the bounds goes back and says « Entre min et max. ». */
   saisie?: boolean;
+  /** Draws − and + instead of the small `Bouton` (the session table gives its round keys). */
+  bouton?: ComponentType<PropsBoutonCompteur>;
+  /** Draws the value instead of the plain figure (a boxed one, which may be a key); ignored with `saisie`. */
+  centre?: ReactNode;
+  className?: string;
 }
 
 /** The markup of the stepper (a plain function: `Compteur` stays a pure function of its props), the value part (`centre`) and the refusal line given by the caller. */
-function marque({ valeur, minimum, maximum, onChange, etiquette, diminuer, augmenter, sur, desactive }: PropsCompteur, centre: ReactNode, refus?: string) {
+function marque({ valeur, minimum, maximum, onChange, etiquette, diminuer, augmenter, sur, desactive, bouton: Touche, className }: PropsCompteur, centre: ReactNode, refus?: string) {
+  const moins = { disabled: desactive || valeur <= minimum, onClick: () => onChange(Math.max(minimum, valeur - 1)) };
+  const plus = { disabled: desactive || valeur >= maximum, onClick: () => onChange(Math.min(maximum, valeur + 1)) };
   return (
-    <span className="compteur">
+    <span className={className ? `compteur ${className}` : 'compteur'}>
       <span className="vx-stepper" role="group" aria-label={etiquette}>
-        <Bouton petit aria-label={diminuer} disabled={desactive || valeur <= minimum} icone={Minus} onClick={() => onChange(Math.max(minimum, valeur - 1))} />
+        {Touche ? <Touche sens="moins" nom={diminuer} {...moins} /> : <Bouton petit aria-label={diminuer} icone={Minus} {...moins} />}
         {centre}
-        <Bouton petit aria-label={augmenter} disabled={desactive || valeur >= maximum} icone={Plus} onClick={() => onChange(Math.min(maximum, valeur + 1))} />
+        {Touche ? <Touche sens="plus" nom={augmenter} {...plus} /> : <Bouton petit aria-label={augmenter} icone={Plus} {...plus} />}
         {sur !== undefined && <span className="compteur-sur">sur {sur}</span>}
       </span>
       {refus && <span className="compteur-refus" role="alert">{refus}</span>}
@@ -47,7 +63,7 @@ function marque({ valeur, minimum, maximum, onChange, etiquette, diminuer, augme
  */
 export function Compteur(props: PropsCompteur) {
   if (props.saisie) return <CompteurSaisi {...props} />;
-  return marque(props, <output aria-label={props.etiquetteValeur ?? props.etiquette}>{props.valeur}</output>, props.refus);
+  return marque(props, props.centre ?? <output aria-label={props.etiquetteValeur ?? props.etiquette}>{props.valeur}</output>, props.refus);
 }
 
 /** The typed variant: the value is a box, checked on Enter or on leaving it; a refused text goes back to the value and says its bounds. */

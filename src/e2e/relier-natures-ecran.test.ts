@@ -267,7 +267,7 @@ describe('kanevas-fiches-liees-natures-ecran, E-9 Relier avec une nature, E-11, 
     assert.ok(pr.status() < 300);
     for (const t of ["Maître Aldric", 'Port-Sel', 'La Guilde des Brumes', 'Bran Corvalis']) await mk(`/api/univers/${U}/cartes/${g}/elements`, { ficheId: ids[t] });
     await lea.goto(`/univers/${U}/cartes/${g}`);
-    await lea.getByRole('heading', { level: 1, name: 'Carte ouverte' }).waitFor();
+    await lea.locator('.titre-cadre').filter({ hasText: 'Carte ouverte' }).waitFor(); // the pill's title (E-11 fills the surface)
     await photo(lea, 'lea-carte');
     await lea.locator('.graphe .carte-token').first().waitFor();
     const l = (await lea.locator('.graphe-lien text').evaluateAll((els: Any[]) => els.map((e) => e.firstChild?.textContent))) as string[];

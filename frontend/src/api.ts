@@ -1,7 +1,17 @@
 import { useSyncExternalStore } from 'react';
 
+import { porteDeLApp } from './outils/table/seance/donnees/choix';
+
+/**
+ * In the app the page is served by the app itself: what it reads never depends on the network, and a table without one is the
+ * ordinary case. There the state of the network says nothing of this page, so it never declares the connection lost. Read
+ * once: the app writes its tag before the page runs.
+ */
+const dansLApp = porteDeLApp() !== null;
+const horsReseau = (): boolean => !dansLApp && typeof navigator !== 'undefined' && navigator.onLine === false;
+
 /** Network state: true once a request failed to reach the server, until one succeeds again. */
-let perdue = typeof navigator !== 'undefined' && navigator.onLine === false;
+let perdue = horsReseau();
 const abonnes = new Set<() => void>();
 
 /** Counts the losses declared so far: an answer to a request sent before the last loss proves nothing. */
@@ -22,7 +32,7 @@ async function sonder() {
 
 function definirPerdue(valeur: boolean) {
   // An in-flight response can arrive after `offline`; it cannot restore the connection.
-  valeur = valeur || (typeof navigator !== 'undefined' && navigator.onLine === false);
+  valeur = valeur || horsReseau();
   if (perdue === valeur) return;
   perdue = valeur;
   if (valeur) {
@@ -37,7 +47,7 @@ function definirPerdue(valeur: boolean) {
 
 if (typeof window !== 'undefined') {
   if (perdue) sonde = setInterval(() => void sonder(), 3000);
-  window.addEventListener('offline', () => definirPerdue(true));
+  if (!dansLApp) window.addEventListener('offline', () => definirPerdue(true));
   window.addEventListener('online', () => definirPerdue(false));
 }
 

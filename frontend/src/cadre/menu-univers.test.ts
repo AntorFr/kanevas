@@ -13,7 +13,9 @@ import { build, preview, type PreviewServer } from 'vite';
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const require = createRequire(import.meta.url);
 function chargerPlaywright(): Any {
-  for (const r of [process.cwd() + '/', '/usr/lib/node_modules/', '/usr/local/lib/node_modules/']) {
+  // Same roots as src/e2e/harnais.test.ts, `HARNAIS_RACINES_PLAYWRIGHT` included.
+  const forcees = process.env.HARNAIS_RACINES_PLAYWRIGHT?.split(':').filter(Boolean).map((r) => r.replace(/\/?$/, '/'));
+  for (const r of forcees ?? [process.cwd() + '/', '/usr/lib/node_modules/', '/usr/local/lib/node_modules/']) {
     try {
       return createRequire(r)('playwright');
     } catch {

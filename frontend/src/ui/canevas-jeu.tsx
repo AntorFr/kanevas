@@ -35,7 +35,7 @@ export interface PoigneeJeu { centre(): Point; rect(): Rect; echelle(): number }
  */
 export function CanevasJeu({
   doc, tailleCase, empreinte, image, pions, selection, grille, mj, calquesMasques, apercu, libre, suivre, annonce, message,
-  surBas, surBouge, surHaut, surVue, poignee, affichage = false, siens, couche, appuiLongMs,
+  surBas, surBouge, surHaut, surVue, poignee, affichage = false, siens, couche, appuiLongMs, vueInitiale,
 }: {
   doc: Document;
   tailleCase: number;
@@ -68,6 +68,8 @@ export function CanevasJeu({
   couche?: (g: GeometrieJeu) => React.ReactNode;
   /** A touch press that stays still this long (ms) reaches `surBas`; a shorter move pans, as before. */
   appuiLongMs?: number;
+  /** The rectangle (cells) the previous mode handed over: the first view, unless a followed rectangle comes first. */
+  vueInitiale?: Rect | null;
 }) {
   const zone = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -119,7 +121,7 @@ export function CanevasJeu({
   useEffect(() => {
     if (!ajuste.current && taille.w > 0) {
       ajuste.current = true;
-      if (suivre) sur(suivre); else ajuster();
+      if (suivre) sur(suivre); else if (vueInitiale) sur(vueInitiale); else ajuster();
     }
   }, [taille, ajuster, suivre, sur]);
 

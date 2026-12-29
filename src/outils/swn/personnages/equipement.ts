@@ -155,7 +155,8 @@ function ligneArme(e: any, o: any, mods: any[], E: any, ix: Index) {
   // A bonus already written in the dice (« 2d6+2 ») adds to the rest: 2d6+5, not 2d6+2+3
   const fixe = /^(.*d\d+)([+-]\d+)$/.exec(des)
   if (fixe) { des = fixe[1]!; degatsBonus += Number(fixe[2]) }
-  const degats = des + (degatsBonus ? (degatsBonus > 0 ? '+' : '') + degatsBonus : '')
+  // No dice, no damage: the thrower's bonus alone is not one (a stun grenade)
+  const degats = des === '' ? '' : des + (degatsBonus ? (degatsBonus > 0 ? '+' : '') + degatsBonus : '')
   const choc = o.choc ? `${o.choc.points + am}/CA ${o.choc.ca}` : null
   return {
     id: o.id, nom: e.nom || o.nom, toucher, degats, portee: o.portee, chargeur: o.chargeur, choc, notes, etat: e.etat || 'pret',

@@ -35,7 +35,7 @@ Reglage           { libelle, aide?, niveau: 'systeme+univers' | 'univers',
 ```
 
 - `portee` says where a tool applies (AD-sans-systeme-1); a tool that does not apply to a universe is `introuvable` there.
-  - `'tous'`: valid for every game, hence in every universe, with or without a game system (`battlemap/*`, `essai/*`).
+  - `'tous'`: valid for every game, hence in every universe, with or without a game system (`battlemap/*`, `table/seance`, `essai/*`).
   - `'avec-systeme'`: needs a universe attached to a game system, whichever it is; never in a universe without one (every tool of the module `swn`).
   - `{ noms }`: needs a system of one of these names, compared after trimming and case-folding.
 

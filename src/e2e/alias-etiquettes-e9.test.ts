@@ -67,6 +67,7 @@ describe('kanevas-recherche-e9, E-9 alias et étiquettes', { skip: skipBrowser }
     assert.ok(/Aussi appelée (Salport, Port-aux-Sels|Port-aux-Sels, Salport)/.test(t0), t0);
     await ouvrirBoite(antor);
     // completion offers the universe's label
+    await antor.locator('datalist option').first().waitFor({ state: 'attached' });
     const options = await antor.locator('datalist option').evaluateAll((o: Any[]) => o.map((x) => x.value));
     assert.deepEqual(options, ['Côte des Brumes']);
     await ajoute(antor, 'Alias', 'Salport-sur-Mer');

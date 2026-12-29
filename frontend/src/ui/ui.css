@@ -24,6 +24,7 @@ a { color: var(--accent-texte); }
 :root[data-theme="light"] .bouton.principal:hover, :root[data-theme="light"] .bouton.danger:hover { filter: brightness(.88); }
 .bouton.mj { background: var(--mj-fond); border-color: var(--mj-bord); color: var(--mj); font-weight: 600; }
 .bouton.mj:hover { border-color: var(--mj); }
+.bouton.appuye[aria-pressed="true"] { background: var(--accent-fond); border-color: var(--accent-fond); color: var(--accent-texte); }
 .bouton.fantome { background: transparent; border-color: transparent; color: var(--texte-2); }
 .bouton.fantome:hover { background: var(--surface-2); color: var(--texte); }
 .bouton.petit { font-size: var(--t-12); min-height: 26px; padding: 0 var(--e-2); }
@@ -126,6 +127,10 @@ a { color: var(--accent-texte); }
 .menu-entree:hover, .menu-entree:focus-visible { background: var(--surface-2); }
 .menu-entree:focus-visible { outline-offset: -2px; }
 .menu-entree.danger, .menu-entree.danger svg { color: var(--danger); }
+/* A toggle that is on: tinted and ticked, never the tint alone. */
+.menu-entree[aria-checked="true"], .menu-entree[aria-checked="true"] svg { background-color: var(--accent-fond); color: var(--accent-texte); }
+.menu-entree[aria-checked="true"] svg { background: none; }
+.menu-coche { margin-left: auto; }
 .menu-entree[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .menu-entree[aria-disabled="true"]:hover { background: transparent; }
 .menu-separateur { height: 1px; margin: 4px 0; background: var(--bord); }
@@ -170,6 +175,8 @@ a { color: var(--accent-texte); }
 
 .bandeau { display: flex; align-items: center; gap: var(--e-2); padding: var(--e-2) var(--e-4); font-size: var(--t-13); position: sticky; top: 0; z-index: 30;
   background-color: var(--fond); }
+/* The icon keeps its size when the text wraps. */
+.bandeau > svg { flex: none; }
 .bandeau.bouchon { background-image: linear-gradient(var(--mj-fond), var(--mj-fond)); color: var(--mj); }
 .bandeau.perdue { background-image: linear-gradient(var(--danger-fond), var(--danger-fond)); color: var(--danger); }
 .bandeau.joueur { background-image: linear-gradient(var(--table-fond), var(--table-fond)); color: var(--table); }
@@ -303,6 +310,8 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
   background: var(--surface-2); color: var(--texte-2); box-shadow: inset 0 0 0 1px var(--bord); }
 .page-message.erreur .ic-message { background: var(--danger-fond); color: var(--danger); box-shadow: none; }
 .page-message h1 { font: 500 var(--t-32)/1.15 var(--police-titre); font-variation-settings: "opsz" 144; letter-spacing: -.01em; }
+.page-message p { margin-top: var(--e-3); color: var(--texte-2); }
+.page-message p a { color: var(--accent-texte); }
 .page-message .actions { margin-top: var(--e-5); display: flex; justify-content: center; gap: var(--e-2); }
 
 /* Quiet link-action (head or foot of a block) */

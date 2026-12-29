@@ -1,8 +1,9 @@
 // Dice of play on invented values, expected figures written by hand and fixed dice (AD-personnages-jouer-1, -3, AD-personnages-6).
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { PROGRESSION_ESSAI } from '../exemples/progression-essai.js'
 import {
-  analyserDes, attaque, calculer, degats, initiative, lancer, normaliserJeu, optionsCompetence, sauvegarde, testCompetence,
+  analyserDes, attaque, calculer, degats, initiative, lancer, normaliserJeu, optionsCompetence, seLance, sauvegarde, testCompetence,
   type Catalogue, type Histoire,
 } from './index.js'
 
@@ -90,7 +91,7 @@ describe('attaque', () => {
   const arme = { nom: 'Pistolet', toucher: 3, degats: '1d6+1', competence: 'tir', choc: '2/12' }
   test('1d20 + toucher, dégâts lancés avec', () => {
     const a = attaque(fiche(), arme, graine([12, 20], [4, 6]))
-    assert.equal(a.total, 15); assert.equal(a.degats.total, 5); assert.equal(a.choc, '2/12'); assert.deepEqual(a.si_rate, [])
+    assert.equal(a.total, 15); assert.equal(a.degats?.total, 5); assert.equal(a.choc, '2/12'); assert.deepEqual(a.si_rate, [])
   })
   test('rappels « si c\'est raté » : rate_degats selon la compétence et le niveau, rate_touche de la classe', () => {
     const f = fiche({
@@ -106,7 +107,18 @@ describe('attaque', () => {
   })
   test('une arme sans jet de toucher ne lance que ses dégâts', () => {
     const a = attaque(fiche(), { nom: 'Grenade', toucher: null, degats: '2d6' }, graine([3, 6], [4, 6]))
-    assert.equal(a.total, null); assert.equal(a.des.length, 0); assert.equal(a.degats.total, 7)
+    assert.equal(a.total, null); assert.equal(a.des.length, 0); assert.equal(a.degats?.total, 7)
+  })
+  test('une arme sans dégâts en dés (grenade paralysante, fumigène) ne lève rien : seule son attaque est lancée', () => {
+    for (const degats of ['', 'Spécial', undefined, null]) {
+      const a = attaque(fiche(), { nom: 'Grenade paralysante', toucher: 2, degats }, graine([11, 20]))
+      assert.equal(a.total, 13); assert.equal(a.degats, null)
+      const f = attaque(fiche(), { nom: 'Fumigène', toucher: null, degats }, graine())
+      assert.deepEqual([f.total, f.des, f.degats], [null, [], null])
+    }
+  })
+  test('seLance : ce qui a une attaque ou des dégâts en dés', () => {
+    assert.deepEqual([{ toucher: 2, degats: '' }, { toucher: null, degats: '2d6' }, { toucher: null, degats: '' }, { toucher: null, degats: 'Spécial' }, {}].map(seLance), [true, true, false, false, false])
   })
 })
 
@@ -137,6 +149,7 @@ describe('les codes passent du catalogue à la fiche calculée', () => {
   const cat = (codes: boolean): Catalogue => ({
     version: 'essai-1',
     natures: {
+      progression: [PROGRESSION_ESSAI],
       competences: [e('tir', 'Tir', { combat: true }), e('pilotage', 'Pilotage', codes ? { attribut: 'DEX' } : {})],
       origines: [e('nomade', 'Nomade', { code_competence_gratuite: 'pilotage', codes_croissance: ['pilotage'], codes_apprentissage: ['pilotage'], codes_competences_rapides: ['pilotage', 'tir'] })],
       classes: [e('guerrier', 'Guerrier', { code: 'guerrier', ...(codes ? { rate_touche: true } : {}) })],
