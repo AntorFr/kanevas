@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { attendre, attendreTransitions, connecte, launch, ouvrirMenuUnivers, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+import { attendre, attendreTransitions, attendreVisible, connecte, launch, ouvrirMenuUnivers, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-vx';
 const CODE = /\/assets\/vaisseaux-[^/]*\.js/;
@@ -168,6 +168,7 @@ describe('E-22 concepteur de vaisseaux et section « Caractéristiques » de E-9
     await d.waitFor();
     const opts = async (label: string) => d.getByLabel(label, { exact: true }).locator('option').allInnerTexts();
     assert.deepEqual(await opts('Fiche'), ['Aube de Sel']);
+    await attendreVisible(d.getByLabel('Coque', { exact: true }));
     const coques = await opts('Coque');
     assert.ok(coques.some((c: string) => /clair?eur/i.test(c)), String(coques));
     const auteurs = await opts('Auteur');
