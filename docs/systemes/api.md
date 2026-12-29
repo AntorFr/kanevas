@@ -11,6 +11,7 @@ A script (an import from Kanka or Éneria's base, an agent) holds a token create
 | [import](api/import.md) | the contract of the token API, `PUT` of sheets, files, relations and maps, batches, E-18, P-10 |
 | [jetons](api/jetons.md) | tokens: accesses, permissions, the guard, the level Administrateur, E-23, the panel of E-5, P-11, P-jeton-unique-1 |
 | [synchro](api/synchro.md) | reads, fingerprints, preconditions, targeted writes, export, the journey of an update from the base |
+| [gestes-ecran](api/gestes-ecran.md) | the token door of every write route of the screens: the census, its form, its guard |
 
 ## Needs
 
@@ -33,6 +34,7 @@ A script (an import from Kanka or Éneria's base, an agent) holds a token create
 | B-jeton-1, B-jeton-2 | cumulable permissions, editable after creation | [jetons](api/jetons.md) |
 | B-jeton-admin-1 | the level Administrateur, for the instance routes | [jetons](api/jetons.md) |
 | B-sans-systeme-2 | the token box offers only what the chosen universes admit, and shows the server's refusal | [jetons](api/jetons.md) |
+| B-gestes-ecran-1, B-gestes-ecran-2 | every write route of the screens has a token door, a written exception or a known gap; a new one without fails a test | [gestes-ecran](api/gestes-ecran.md) |
 
 ## Journeys
 
@@ -88,6 +90,7 @@ The model of tokens and batches is detailed in [jetons](api/jetons.md) and [impo
 9. A route of `/api/v1/instance/…` is registered through `app.routesInstance` with `config: { portee: 'instance' }`; the hook is its only guard (403 `niveau_insuffisant` unless a `tous` token of level `administrateur` whose account still is the admin); never a second guard in a route or a tool (AD-jeton-admin-1).
 10. `comptes.admin_vu_le` is written only at a sign-in and read only by `estAdministrateurJeton`; a session never reads it.
 11. No token value, hash or pasted code is returned, logged or relayed.
+12. Every write route of the screens has one line in `docs/guides/gestes-api/lot-*.md`: a token door, an exception with its kind and reason, or a gap of the closed list (AD-gestes-ecran-1, AD-gestes-ecran-2).
 
 ## Routes
 
@@ -126,3 +129,5 @@ Session routes: `GET`/`POST /api/compte/jetons`, `PATCH`/`DELETE /api/compte/jet
 | AD-sans-systeme-2 | **The token box knows every tool and greys by the server's rule; a refusal names its tools** | `adr/ad-sans-systeme-2-the-token-box-greys-by-the-servers-rule.md` | in force |
 | AD-jeton-permissions-1 | **Permissions edited on the token, value untouched** | `adr/ad-jeton-permissions-1-permissions-edited-on-the-token-value-untouched.md` | in force |
 | AD-jeton-admin-1 | **The level Administrateur of a token and the instance guard** | `adr/ad-jeton-admin-1-the-level-administrateur-of-a-token-and.md` | in force |
+| AD-gestes-ecran-1 | **The census of the screen's write routes is documentation that a test reads** | `adr/ad-gestes-ecran-1-the-census-is-documentation-the-test-reads.md` | in force |
+| AD-gestes-ecran-2 | **The list of known gaps is closed, an exception has a kind and a reason** | `adr/ad-gestes-ecran-2-the-list-of-gaps-is-closed.md` | in force |
