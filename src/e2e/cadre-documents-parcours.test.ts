@@ -300,22 +300,18 @@ test('au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni �
   for (const [w, h] of LARGEURS) {
     for (const retour of [false, true]) {
       const { ctx, page } = await auDoigt(w, h);
+      // L’état « Retour à … » se pose avant tout script de la page chargée : posé depuis la page d’avant puis rechargé, une réécriture
+      // de l’adresse (la fiche passe à son adresse lisible) pouvait encore l’effacer entre les deux.
+      if (retour) {
+        await page.addInitScript((a: string) => {
+          history.replaceState({ ...history.state, usr: { retour: { adresse: a, libelle: 'la carte', cle: 'essai' } } }, '');
+        }, `${racine(antor)}/cartes`);
+      }
       for (const [nom, adresse] of cas) {
         const ou = `${w} px, ${nom}${retour ? ', avec retour' : ''}`;
         await page.goto(adresse);
         await attendre(page);
-        if (retour) {
-          // Écrire et recharger d'un seul geste : le routeur ne connaît pas cet état, une réécriture de l'adresse entre les deux l'effacerait.
-          await Promise.all([
-            page.waitForEvent('load'),
-            page.evaluate((a: string) => {
-              history.replaceState({ ...history.state, usr: { retour: { adresse: a, libelle: 'la carte', cle: 'essai' } } }, '');
-              location.reload();
-            }, `${racine(antor)}/cartes`),
-          ]);
-          await attendre(page);
-          await page.getByRole('button', { name: 'Retour à la carte' }).waitFor();
-        }
+        if (retour) await page.getByRole('button', { name: 'Retour à la carte' }).waitFor();
         await page.locator('#assistant-bouton button').waitFor();
         await page.locator('.haute-doc .ariane .maillon.dernier').waitFor();
         await exiger44(page, '.entete-documents', ou, retour ? ['Retour à la carte', 'Rechercher'] : ['Rechercher']).catch((e: Error) => fautes.push(e.message));
