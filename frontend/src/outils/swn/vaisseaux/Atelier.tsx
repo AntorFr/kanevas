@@ -86,6 +86,8 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const [brouillon, setBrouillon] = useState<Brouillon>(() => brouillonDe(saved));
   const [calcul, setCalcul] = useState<Calcul>({ resultat: saved.resultat, alertes: saved.alertes });
   const [etatCalcul, setEtatCalcul] = useState<'ok' | 'calcul' | 'erreur'>('ok');
+  /** The draft the calculation has taken: until the effect sees a change, `etatCalcul` still speaks of the draft before it. */
+  const [brouillonVu, setBrouillonVu] = useState(brouillon);
   const [ouvert, setOuvert] = useState<Ouvert>(null);
   const [enregistrement, setEnregistrement] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -140,6 +142,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   useTitreAriane(monte ? saved.titre : undefined, 'Outils');
 
   const modifie = !memeBrouillon(brouillon, brouillonDe(saved));
+  const calculAJour = etatCalcul === 'ok' && brouillonVu === brouillon;
 
   // Every change recalculates: debounced 250 ms, the last answer wins, an older one is dropped.
   useEffect(() => {
@@ -148,6 +151,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
       if (essaiCalcul === 0) return;
     }
     const numero = ++dernier.current;
+    setBrouillonVu(brouillon);
     setEtatCalcul('calcul');
     const minuterie = setTimeout(() => {
       appeler<Calcul>('POST', `${base}/calcul${requete(suffixe)}`, { ...choixDe(brouillon), ficheId: saved.ficheId }).then(
@@ -240,7 +244,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const invalide = equipageInvalide || Object.values(invalides).some(Boolean);
 
   async function enregistrer() {
-    if (enregistrement || bloquante || invalide || etatCalcul !== 'ok' || perdue) return;
+    if (enregistrement || bloquante || invalide || !calculAJour || perdue) return;
     setEnregistrement(true);
     setMessage(null);
     setRefus(null);
@@ -325,7 +329,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   }
 
   const raison = bloquante ? `Enregistrement refusé : ${motifDe(bloquante)}.` : null;
-  const peutEnregistrer = ecriture && !perdue && !bloquante && !invalide && etatCalcul === 'ok' && !enregistrement;
+  const peutEnregistrer = ecriture && !perdue && !bloquante && !invalide && calculAJour && !enregistrement;
   const estompe = etatCalcul === 'erreur';
   const naviguer = useNavigate();
   const etroit = useEtroit();
