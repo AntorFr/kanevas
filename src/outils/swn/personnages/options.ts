@@ -8,8 +8,12 @@ import type { Histoire, Niveau, Options, Reglages } from './types.js'
 
 const copie = <T>(o: T): T => JSON.parse(JSON.stringify(o))
 
-/** `rompu`: the first line of `problemes` of a broken history, on which nothing is offered. */
-export function possibilites(P: Histoire, ix: Index, reglages: Reglages | null | undefined, E: any, rompu: string | null = null): Options | null {
+/**
+ * `rompu`: the first line of `problemes` of a broken history, on which nothing is offered. `bonusOffrables`: when given, the only
+ * bonus skills a talent is judged with, so that no reason names a skill its reader may not see.
+ */
+export function possibilites(P: Histoire, ix: Index, reglages: Reglages | null | undefined, E: any, rompu: string | null = null,
+  bonusOffrables?: ReadonlySet<string>): Options | null {
   const K = classesEffectives(P, ix), prog = progressionDe(reglages)
   const L = niveauDe(P)
   const i = (P.niveaux ?? []).findIndex(n => n.niveau === L)
@@ -83,7 +87,7 @@ export function possibilites(P: Histoire, ix: Index, reglages: Reglages | null |
     const permis: any[] = [], exclus: any[] = []
     for (const T of Object.values(ix.tal)) {
       const d = T.donnees ?? {}
-      const bonus = compBonusDe(ix, T)
+      const bonus = compBonusDe(ix, T).filter(c => !bonusOffrables || bonusOffrables.has(c))
       const cles: [string | null, any][] = d.repetable ? bonus.map(c => [c, S.talents[`${T.cle}:${c}`]]) : [[null, S.talents[T.cle]]]
       for (const [comp, deja] of cles) {
         const niv = deja ? deja.niveau + 1 : 1

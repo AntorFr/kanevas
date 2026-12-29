@@ -143,17 +143,26 @@ function catalogueResolu(db: Db, universId: number, inclureMasques = true): Cata
   return { version: versionsDe(db, universId).catalogue, natures };
 }
 
+const clesVisibles = (db: Db, universId: number, nature: string): Set<string> =>
+  new Set(resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques: false }).map((r) => r.cle));
+const competencesVisibles = (db: Db, universId: number): Set<string> => clesVisibles(db, universId, 'competences');
+
 /**
  * The keys a reader who is not a GM outside player mode may be offered, or may name to an action (AD-personnages-monter-9). A
- * talent whose bonus skills are all hidden is hidden with them: choosing it would hand over one of them.
+ * talent whose bonus skills are all hidden is hidden with them: choosing it would hand over one of them. So is a technique of a
+ * hidden discipline the character does not hold (`fiche`): its offer and its refusals would name the discipline.
  */
-function visiblesDe(db: Db, universId: number): { competences: Set<string>; techniques: Set<string>; talents: Set<string> } {
-  const cles = (nature: string) => new Set(resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques: false }).map((r) => r.cle));
-  const competences = cles('competences'), techniques = cles('techniques'), talents = cles('talents');
+function visiblesDe(db: Db, universId: number, fiche: Resultat['fiche']): { competences: Set<string>; techniques: Set<string>; talents: Set<string> } {
+  const competences = competencesVisibles(db, universId), techniques = clesVisibles(db, universId, 'techniques'), talents = clesVisibles(db, universId, 'talents');
   const ix = indexer(catalogueResolu(db, universId));
   for (const cle of talents) {
     const bonus = ix.tal[cle] ? compBonusDe(ix, ix.tal[cle]) : [];
     if (bonus.length > 0 && !bonus.some((c) => competences.has(c))) talents.delete(cle);
+  }
+  const tenues = new Set<string>((fiche.competences ?? []).map((c: { cle: string }) => c.cle));
+  for (const cle of techniques) {
+    const discipline = ix.tech[cle]?.discipline;
+    if (discipline && ix.comp[discipline] && !competences.has(discipline) && !tenues.has(discipline)) techniques.delete(cle);
   }
   return { competences, techniques, talents };
 }
@@ -163,9 +172,9 @@ function visiblesDe(db: Db, universId: number): { competences: Set<string>; tech
  * choices, talents and their bonus skills) that name a hidden element are dropped. The sheet itself keeps the hidden elements the
  * character carries (V-3).
  */
-function sansMasques(db: Db, universId: number, options: Resultat['options']): Resultat['options'] {
+function sansMasques(db: Db, universId: number, options: Resultat['options'], fiche: Resultat['fiche']): Resultat['options'] {
   if (!options) return options;
-  const visibles = visiblesDe(db, universId);
+  const visibles = visiblesDe(db, universId, fiche);
   const garde = (liste: any, ok: Set<string>) => (Array.isArray(liste) ? liste.filter((o) => ok.has(o.id)) : liste);
   const talentsVisibles = (liste: any) => (Array.isArray(liste)
     ? liste.filter((o) => visibles.talents.has(o.id) && (!o.competence || visibles.competences.has(o.competence)))
@@ -210,9 +219,9 @@ const enCache = (r: Resultat): string => {
 };
 
 /** The module's computation of a row: its history, its columns and its state of play, against the catalogue of now. */
-function calculerLigne(db: Db, l: LignePersonnage): Resultat {
+function calculerLigne(db: Db, l: LignePersonnage, bonusOffrables?: ReadonlySet<string>): Resultat {
   const histoire = { ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 };
-  return calculer(histoire, catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}));
+  return calculer(histoire, catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}), bonusOffrables);
 }
 
 const estPerime = (db: Db, l: LignePersonnage): boolean => {
@@ -441,11 +450,11 @@ function nonApprises(db: Db, universId: number, fiche: Resultat['fiche'], inclur
 /** The sheet of a character, recomputed from its history and the catalogue of now at each read (a stale cache never reaches it). */
 export function lirePersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number): VuePersonnage {
   const l = lisible(db, acteur, universId, personnageId);
-  const r = calculerLigne(db, l);
   const role = roleDe(db, universId, acteur.compteId);
-  const non_apprises = nonApprises(db, universId, r.fiche, role !== null && vueMJ(role, acteur));
   const mj = role !== null && vueMJ(role, acteur);
-  const options = mj ? r.options : sansMasques(db, universId, r.options);
+  const r = calculerLigne(db, l, mj ? undefined : competencesVisibles(db, universId));
+  const non_apprises = nonApprises(db, universId, r.fiche, mj);
+  const options = mj ? r.options : sansMasques(db, universId, r.options, r.fiche);
   // A step is judged on what this reader is offered: a level whose only choices are hidden from him can still be finished.
   const fiche = mj ? r.fiche : { ...r.fiche, etapes: etapesNiveau(parse<Histoire>(l.histoire, {} as Histoire), options) };
   const ref = refDe(l);
@@ -513,7 +522,7 @@ function lireAction(brut: unknown): ActionNiveau {
  * Does the action name an element to take that this reader has no option on? Unknown and hidden are the same answer
  * (AD-personnages-monter-9). Undoing names what the character holds already, which stays (V-3): the module answers it.
  */
-function nommeUnElementAbsent(db: Db, universId: number, mj: boolean, action: ActionNiveau): boolean {
+function nommeUnElementAbsent(db: Db, l: LignePersonnage, mj: boolean, action: ActionNiveau): boolean {
   const nommes: [keyof ReturnType<typeof visiblesDe>, string | undefined][] = [];
   if (action.geste === 'acheter' && action.type === 'competence') nommes.push(['competences', action.id]);
   if (action.geste === 'acheter' && action.type === 'technique') nommes.push(['techniques', action.id]);
@@ -522,12 +531,13 @@ function nommeUnElementAbsent(db: Db, universId: number, mj: boolean, action: Ac
     nommes.push(['talents', action.id], ['competences', action.competence], ['competences', action.competence_bonus]);
   }
   if (nommes.length === 0) return false;
+  const universId = l.univers_id;
   let permis: ReturnType<typeof visiblesDe>;
   if (mj) {
     const n = catalogueResolu(db, universId).natures;
     const cles = (liste: Entree[] | undefined) => new Set((liste ?? []).map((e) => e.cle));
     permis = { competences: cles(n.competences), techniques: cles(n.techniques), talents: cles(n.talents) };
-  } else permis = visiblesDe(db, universId);
+  } else permis = visiblesDe(db, universId, calculerLigne(db, l).fiche);
   return nommes.some(([nature, cle]) => cle !== undefined && !permis[nature].has(cle));
 }
 
@@ -545,7 +555,7 @@ export function agirPersonnage(db: Db, acteur: Acteur, universId: number, person
     const l = pourGeste(db, acteur, universId, personnageId, action.geste === 'relancer' ? 'relancer' : 'monter');
     exigerVersion(l, entree.version);
     const role = roleDe(db, universId, acteur.compteId)!;
-    if (nommeUnElementAbsent(db, universId, vueMJ(role, acteur), action)) {
+    if (nommeUnElementAbsent(db, l, vueMJ(role, acteur), action)) {
       throw new ErreurActionPersonnage("Ce choix n'existe pas dans le catalogue.", 'action_refusee');
     }
     const issue = appliquerAction(parse<Histoire>(l.histoire, {} as Histoire), action, {

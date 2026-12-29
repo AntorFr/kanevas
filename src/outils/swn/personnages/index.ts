@@ -98,7 +98,8 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
  * Never throws: a history the module cannot read comes back as named errors. An entry missing from the catalogue for a key
  * of the history is an error naming the key, never a silent default.
  */
-export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Reglages | null, jeu?: Jeu): Resultat {
+export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Reglages | null, jeu?: Jeu,
+  bonusOffrables?: ReadonlySet<string>): Resultat {
   const ix = indexer(catalogue)
   let E: any
   try {
@@ -108,7 +109,7 @@ export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Re
   }
   const problemes = problemesDe(histoire, catalogue, reglages)
   let options = null
-  try { options = possibilites(histoire, ix, reglages, E, problemes?.[0] ?? null) } catch { options = null }
+  try { options = possibilites(histoire, ix, reglages, E, problemes?.[0] ?? null, bonusOffrables) } catch { options = null }
   const v = jeu?.versions_enregistrees
   const perime = v ? (v.catalogue !== undefined && v.catalogue !== catalogue.version) || (v.reglages !== undefined && v.reglages !== reglages?.version) : undefined
   const res: Resultat = { fiche: { ...fiche(E, histoire, ix, jeu), etapes: etapesNiveau(histoire, options) }, options, erreurs: E.erreurs, avertissements: E.avertissements, problemes }
