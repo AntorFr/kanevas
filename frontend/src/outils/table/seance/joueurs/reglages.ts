@@ -2,7 +2,7 @@
 // pure functions. The rules stay in the core; what steps back during the alert is what the view says (`efface`), never guessed here.
 import type { DonneesSocle } from '../../../../../../src/outils/table/seance/elements';
 import type { Manifeste } from '../../../../../../src/outils/table/seance/manifeste';
-import { titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
+import { deNom, titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { Branche, Calque, EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import { convient, type Publiee } from '../artefacts/publications';
@@ -38,7 +38,7 @@ function direFond(p: PreparationJouee, fil: EtatFil, vue: VueTable): string | nu
     case 'image': return demandee.titre ?? elements(p, 'image').find((e) => e.donnees.fichier === demandee.image)?.donnees.titre ?? nomDImage(p, demandee.image);
     case 'portrait': {
       const nom = demandee.participant === undefined ? undefined : (de(fil.participants, demandee.participant) ?? Object.values(fil.participants).find((x) => x.pid === demandee.participant))?.nom;
-      return `le portrait de ${nom ?? (demandee.fiche ?? '').split('-').map(nomDeCle).join(' ')}`;
+      return `le portrait ${deNom(nom ?? (demandee.fiche ?? '').split('-').map(nomDeCle).join(' '))}`;
     }
     case 'titre': return `« ${demandee.texte} »`;
     case 'compteur': return vue.vue.genre === 'compteur' ? vue.vue.nom : nomDeCle(demandee.sur);

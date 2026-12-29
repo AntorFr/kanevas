@@ -11,7 +11,7 @@ import {
   type De, type Dit, type Jet, type JetPublic, type Mesure, type PartLue, type VueParticipant,
 } from '../../table/seance/entree.js';
 import type { EtatFil } from '../../table/seance/types-fil.js';
-import { deNom } from './dire-nom.js';
+import { deNom } from '../../table/seance/nommer.js';
 import { schemaLigneRencontre, schemaRencontre, type LigneRencontre } from './elements-sol.js';
 import {
   armeDe, BORNES_EFFORT, BORNES_PV as BORNES_PV_PJ, CLE_PJ, durableConsommer, ecartStock, effortLibre, ficheDeSeance, objetDeLigne,

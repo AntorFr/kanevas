@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { CLASSES_VAISSEAU } from '../../../../../../src/outils/swn/seance/types-combat';
 import type { AmorceVaisseau, EtatVaisseau, Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { POSTES, armesEnJeu, chiffres, vaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import type { DepartEnReserve } from '../../../table/seance/donnees/port';
 import { ActionPoste, BlocTable, CaseTable, ChampTable, ChoixCible, ChoixVisibilite, ClavierNombre, Coche, PanneauTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { Cases, ClasseCible, PortraitDe, Reglee } from '../entites/commun';
@@ -227,7 +228,7 @@ function PanneauCoque({ s, v }: { s: Scene; v: string }) {
   if (f.pv === null) return null;
   const poser = (n: number): void => { if (n !== f.pv) void s.gestes.jouer(surNavire(v, 'pv', { delta: n - f.pv! })); };
   return (
-    <PanneauTable titre={`Coque de ${nom}`} sousTitre={ditHors(s.c, v) ?? `sur ${f.pv_max}`} largeur={520} {...fermable(s)}>
+    <PanneauTable titre={`Coque ${deNom(nom)}`} sousTitre={ditHors(s.c, v) ?? `sur ${f.pv_max}`} largeur={520} {...fermable(s)}>
       <div className="ts-esp-panneau">
         <Reglee nom="Points de coque" sur={`sur ${f.pv_max}`}><Reglage famille="sante" saisie gris nom={`Points de coque de ${nom}`} valeur={f.pv} maximum={f.pv_max} desactive={!s.gestes.ouvert} onChange={poser} /></Reglee>
         <div className="ts-esp-touches">{[-10, -5, -2, 2, 5].map((d) => <ToucheTable key={d} disabled={!s.gestes.ouvert} onClick={() => poser(Math.min(f.pv_max, Math.max(0, f.pv! + d)))}>{d > 0 ? `+${d}` : `−${-d}`}</ToucheTable>)}</div>

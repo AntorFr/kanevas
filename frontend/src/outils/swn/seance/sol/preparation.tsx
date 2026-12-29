@@ -1,6 +1,7 @@
 import { ArrowLeft, Dices, Ellipsis, Plus } from 'lucide-react';
 
 import { egalites, estPj } from '../../../../../../src/outils/swn/seance/sol';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { BlocTable, CaseTable, ChoixVisibilite, ClavierNombre, Coche, OrdreEgalites, Reglage, ToucheTable } from '../../../table/seance/ui';
 import { Entete, VisageDe } from './commun';
 import { usePanneauSol, type CombatOuvert } from './crochets';
@@ -67,7 +68,7 @@ export function Preparation({ c, onListe }: { c: CombatOuvert; onListe: () => vo
           </BlocTable>
           {entre && (
             <section className="ts-sol-saisie" aria-label={`Initiative de ${entre.nom}`}>
-              <b>Initiative de {entre.nom}</b>
+              <b>Initiative {deNom(entre.nom)}</b>
               <ToucheTable jet="comp" large taille="grande" icone={Dices} disabled={!c.ouvert} onClick={() => poser({ lancer: true })}>Lancer 1d8{plus}</ToucheTable>
               <span className="ts-petit">Ou le dé lancé à la table{plus !== '' && ` (${plus.trim()} s’ajoute tout seul)`} :</span>
               <ClavierNombre nom={`Dé d’initiative de ${entre.nom}`} a={8} colonnes={4} hauteur={48} disabled={!c.ouvert} onChoisir={(de) => poser({ de })} />

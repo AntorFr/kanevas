@@ -1,5 +1,6 @@
 import { Ellipsis, Plus, Ship, Swords } from 'lucide-react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { useSeance } from '../../../table/seance/donnees/contexte';
 import { useJournal } from '../../../table/seance/journal/crochets';
 import { Camp, PastilleTable, ToucheTable } from '../../../table/seance/ui';
@@ -43,7 +44,7 @@ function Carte({ x, premiere }: { x: Combat; premiere: boolean }) {
       <div className="ts-sol-combat-mots">
         <span className="ts-petit"><Icone size={16} strokeWidth={1.75} aria-hidden="true" />{dit}{x.scene && ` · Scène ${x.scene.rang}`}</span>
         <h2>{x.titre}</h2>
-        <p><PastilleTable sens={x.statut === 'cours' ? 'accent' : 'neutre'}>{STATUTS[x.statut]}{x.statut === 'cours' && `, round ${x.round}`}</PastilleTable>{x.tour && <span>au tour de {x.tour}</span>}</p>
+        <p><PastilleTable sens={x.statut === 'cours' ? 'accent' : 'neutre'}>{STATUTS[x.statut]}{x.statut === 'cours' && `, round ${x.round}`}</PastilleTable>{x.tour && <span>au tour {deNom(x.tour)}</span>}</p>
       </div>
       <div className="ts-sol-combat-touches">
         {suite && <ToucheTable forme="icone" variante="fantome" icone={Ellipsis} nom={`Autres gestes : ${x.titre}`} onClick={() => panneau({ genre: 'gerer', episode: x.episode!, titre: x.titre, cloture: cloture?.entree.id ?? null })} />}

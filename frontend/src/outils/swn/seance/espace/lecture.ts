@@ -2,7 +2,7 @@
 // an answer. Pure. Every rule is `espace-regles.ts`, the one the server applies: nothing is computed twice here.
 import type { Lecture } from '../../../../../../src/outils/table/seance/contrat';
 import { cleEpisode } from '../../../../../../src/outils/table/seance/contrat';
-import { deNom } from '../../../../../../src/outils/swn/seance/dire-nom';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { schemaElementEngagement, GENRE_ENGAGEMENT, type ElementEngagement } from '../../../../../../src/outils/swn/seance/elements-espace';
 import { MODULE_ESPACE } from '../../../../../../src/outils/swn/seance/espace';
 import {

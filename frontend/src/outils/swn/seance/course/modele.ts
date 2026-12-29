@@ -7,7 +7,7 @@ import {
   modsDe, nomCrise, planDe, pointsDe, prendrait, repareDe, routeDe, seuilChoc, suivantDe, valeurAuPoste, valeurLibre,
   type ActionCourse, type ArmeCourse, type Concurrent, type EtatCourse, type JetCourse, type LectureCourse, type NumeroCrise, type PhaseCourse, type TirCourse,
 } from '../../../../../../src/outils/swn/seance/course-regles';
-import { deNom } from '../../../../../../src/outils/swn/seance/dire-nom';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import type { Carte, ElementCourse, Etape } from '../../../../../../src/outils/swn/seance/elements-course';
 import type { Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { analyserDes } from '../../../../../../src/outils/swn/personnages/des';
