@@ -12,6 +12,7 @@ import {
 } from '../../../../../../src/outils/swn/seance/espace-regles';
 import type { ClasseVaisseau } from '../../../../../../src/outils/swn/seance/types-combat';
 import { chiffres, equipageEnJeu, hors, nomSysteme, type EtatVaisseau, type Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
+import { titreDonne } from '../../../../../../src/outils/table/seance/rangement';
 import type { EpisodeFil } from '../../../../../../src/outils/table/seance/types-fil';
 import type { SeanceJouee } from '../../../table/seance/donnees/port';
 import type { CampTable } from '../../../table/seance/ui';
@@ -87,7 +88,7 @@ export function combatsEspace(m: Monde): CombatListe[] {
     const d = schemaElementEngagement.safeParse(e.donnees);
     if (!d.success) continue;
     const scene = sceneDuCombat(m, m.preparation.scenes.find((s) => s.section !== null && s.section === e.section)?.cle);
-    out.push({ genre: 'espace', cle: e.cle, element: e.cle, episode: null, titre: d.data.titre, scene, ici: scene !== null && scene.cle === m.fil.scene, statut: 'prepare', round: 0, adversaires: prevus(m, d.data) });
+    out.push({ genre: 'espace', cle: e.cle, element: e.cle, episode: null, titre: titreDonne(m.fil, e.cle) ?? d.data.titre, scene, ici: scene !== null && scene.cle === m.fil.scene, statut: 'prepare', round: 0, adversaires: prevus(m, d.data) });
   }
   return [...out, ...episodes.filter(([cle]) => !vus.has(cle)).map(ouvert)];
 }

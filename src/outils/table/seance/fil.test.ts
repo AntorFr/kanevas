@@ -11,6 +11,7 @@ import { ARTEFACT_EXEMPLE } from './exemples/seance-exemple.js';
 import { moduleFil, type VueJoueurFil } from './fil.js';
 import { hasardRejoue } from './hasard.js';
 import { Partie } from './monde-noyau.js';
+import { episodesEnCours } from './rangement.js';
 import { schemasCommandesFil, type EtatFil } from './types-fil.js';
 
 const etat = (p: Partie): EtatFil => p.etat<EtatFil>('fil');
@@ -25,7 +26,7 @@ const auQuai = (): Partie => { const p = partieFil(); joue(p, 'lancer', { scene:
 /** The same, with the prepared duel open. */
 const enDuel = (): Partie => { const p = auQuai(); p.jouer(p.socle('episode_creer', { cle: EMBUSCADE, module: 'essai/duel', element: EMBUSCADE })); return p; };
 
-test('le module du fil tient le contrat et décide ses dix-huit commandes', () => {
+test('le module du fil tient le contrat et décide ses vingt commandes', () => {
   const m = moduleFil(preparationEssai());
   assert.deepEqual(verifierModuleSeance(m as never), []);
   assert.deepEqual(Object.keys(m.commandes).sort(), Object.keys(schemasCommandesFil).sort());
@@ -332,4 +333,36 @@ test('rejouer un jet avec les dés écrits redonne la même entrée', () => {
   p.n = n;
   const id = p.jouer(fil('jet_cite', { jet: { cle: 'chance', seuil: 9 }, sujet: TEO, lance: 'app' }), {}, { hasard: hasardRejoue([{ jets: e.jets, cles: e.cles, ref }]), le: e.le });
   assert.deepEqual(entree(p, id), e);
+});
+
+test('la liste des épisodes : un combat préparé se renomme avant de s\'ouvrir, ouvert il garde son nom, rejoué aussi ; chaque pas se défait', () => {
+  const p = auQuai();
+  const e = joue(p, 'episode_renommer', { cle: EMBUSCADE, titre: '  La souricière ' });
+  assert.equal(e.annulable, 'toujours');
+  assert.match(dit(p, e)!, /^« .+ » s’appelle maintenant « La souricière »\.$/);
+  p.jouer(p.socle('episode_creer', { cle: EMBUSCADE, module: 'essai/duel', element: EMBUSCADE }));
+  assert.equal(etat(p).episodes[EMBUSCADE]!.titre, 'La souricière');
+  const encore = joue(p, 'episode_renommer', { cle: EMBUSCADE, titre: 'Deuxième manche' });
+  assert.deepEqual([etat(p).episodes[EMBUSCADE]!.titre, etat(p).rangement!.titres[EMBUSCADE]], ['Deuxième manche', 'Deuxième manche']);
+  assert.equal(p.refus(fil('episode_renommer', { cle: EMBUSCADE, titre: 'Deuxième manche' })), 'sans_effet');
+  p.annuler(encore.id);
+  assert.deepEqual([etat(p).episodes[EMBUSCADE]!.titre, etat(p).rangement!.titres[EMBUSCADE]], ['La souricière', 'La souricière']);
+  assert.equal(p.refus(fil('episode_renommer', { cle: 'inconnu', titre: 'X' })), 'episode_inconnu');
+});
+
+test('la liste des épisodes : retirer un combat ôte son ordre de l\'écran des joueurs sans rien perdre de lui, et cela se défait', () => {
+  const p = enDuel();
+  joue(p, 'calque', { calque: 'ordre', pose: { genre: 'episode', episode: EMBUSCADE } });
+  const avant = etat(p);
+  const e = joue(p, 'episode_retirer', { cle: EMBUSCADE, retire: true });
+  assert.match(dit(p, e)!, / : retiré de la liste\.$/);
+  assert.equal('ordre' in etat(p).ecran.calques, false);
+  assert.deepEqual(etat(p).episodes, avant.episodes);
+  assert.deepEqual(episodesEnCours(etat(p)), []);
+  assert.equal(p.refus(fil('episode_retirer', { cle: EMBUSCADE, retire: true })), 'sans_effet');
+  p.annuler(e.id);
+  assert.deepEqual(etat(p), avant);
+  joue(p, 'episode_retirer', { cle: EMBUSCADE, retire: true });
+  joue(p, 'episode_retirer', { cle: EMBUSCADE, retire: false });
+  assert.equal(episodesEnCours(etat(p)).length, 1);
 });

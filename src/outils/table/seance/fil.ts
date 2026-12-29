@@ -5,7 +5,7 @@ import { direFil } from './dire.js';
 import type { Ecart } from './ecarts.js';
 import {
   artefactDe, avancer, calquer, compter, coteJoueurs, couperSons, de, departArtefact, ecranActuel, elementDe, elementsDe, jouerEffets,
-  miseEnPlaceDe, montrer, nomFichier, nomPublic, poser, reglerArtefact, rendreOutil, segment, sonner, sorteFil,
+  miseEnPlaceDe, montrer, nomFichier, nomPublic, poser, reglerArtefact, rendreOutil, retirerOrdreDe, segment, sonner, sorteFil,
   type ChoixJet, type EffetsJoues, type Fait, type OutilFil, type PreparationFil,
 } from './effets.js';
 import {
@@ -13,6 +13,7 @@ import {
   type Annulable, type De, type Jet, type JetPublic, type PartLue,
 } from './entree.js';
 import { sansSeuil } from './liens.js';
+import { estRetire, rangeSous, titreDonne } from './rangement.js';
 import {
   FORME_ETAT_FIL, schemaEtatFil, schemasCommandesFil,
   type Calque, type EtatFil, type JetDemande, type LanceurJetCite, type LectureSon, type MarqueApproche, type MiseEnPlace, type Vue,
@@ -24,7 +25,7 @@ import {
  * elements one key at a time, and the thread also needs the scenes, the displays, the files and what each tool brings
  * (`PreparationFil`), so it is closed over them.
  *
- * It decides eighteen commands. What the core decides on the thread (participants, evenings, episodes) is in `socle.ts`.
+ * It decides twenty commands. What the core decides on the thread (participants, evenings, episodes) is in `socle.ts`.
  */
 
 /** The version of the rules of the thread, written in every entry it decides. */
@@ -114,7 +115,7 @@ const seul = (c: Commande, fait: Fait, dit: (f: Extract<Fait, { ecarts: Ecart[] 
 
 /** The title of an episode, open or only prepared. */
 const titreEpisode = (p: PreparationFil, etat: EtatFil, cle: string): string => {
-  const titre = de(etat.episodes, cle)?.titre ?? p.elements.find((e) => e.cle === cle)?.donnees.titre;
+  const titre = de(etat.episodes, cle)?.titre ?? titreDonne(etat, cle) ?? p.elements.find((e) => e.cle === cle)?.donnees.titre;
   return typeof titre === 'string' ? titre : cle;
 };
 
@@ -362,6 +363,34 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
     });
   };
 
+  /** The list of the episodes as the GM tidies it: a title of its own, or out of the list. */
+  const ranger = (etat: EtatFil, c: Commande): Decision => {
+    const cle = c.donnees.cle as string;
+    const sous = rangeSous(etat, cle);
+    const episode = de(etat.episodes, cle);
+    if (!episode && typeof p.elements.find((e) => e.cle === cle)?.donnees.titre !== 'string') return refus('episode_inconnu', `« ${cle} » n’est ni ouvert ni préparé.`, 'cle');
+    // A session opened before the list could be tidied has no place for it: the first gesture lays it.
+    const poserSous = (quoi: 'titres' | 'retires', valeur: string | true): Ecart =>
+      (etat.rangement ? poser(`/rangement/${quoi}/${segment(sous)}`, valeur) : poser('/rangement', { titres: {}, retires: {}, [quoi]: { [sous]: valeur } }));
+    const annulable = etat.rangement ? 'toujours' as const : 'dernier' as const;
+    const avant = titreEpisode(p, etat, cle);
+    if (c.sorte === sorteFil('episode_renommer')) {
+      const titre = c.donnees.titre as string;
+      if (titre === avant) return refus('sans_effet', 'C’est déjà son nom.', 'titre');
+      // An improvised one has no other name to keep: nothing is born of it again.
+      const ecarts = [...(episode ? [poser(`/episodes/${segment(cle)}/titre`, titre)] : []), ...(episode && episode.element === null ? [] : [poserSous('titres', titre)])];
+      return ecrire(c, { ecarts, annulable: episode?.element === null ? 'toujours' : annulable, dit: { modele: 'fil.episode_renommer', donnees: { cle, avant, titre } } });
+    }
+    const retire = c.donnees.retire as boolean;
+    if (retire === estRetire(etat, cle)) return refus('sans_effet', retire ? 'Il est déjà retiré de la liste.' : 'Il est déjà dans la liste.', 'cle');
+    // Out of the list, its order leaves the players' screen: no key would take it off any more.
+    const siens = Object.keys(etat.episodes).filter((x) => rangeSous(etat, x) === sous);
+    return ecrire(c, {
+      ecarts: retire ? [poserSous('retires', true), ...siens.flatMap((x) => retirerOrdreDe(etat, x))] : [poser(`/rangement/retires/${segment(sous)}`)],
+      annulable: retire ? annulable : 'toujours', dit: { modele: 'fil.episode_retirer', donnees: { cle, titre: avant, retire } },
+    });
+  };
+
   return {
     cle: MODULE_FIL, role: 'fil', regles: REGLES_FIL, forme: FORME_ETAT_FIL,
     commandes: COMMANDES,
@@ -394,7 +423,7 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
         marques: Object.fromEntries([...elementsDe(p, 'obstacle'), ...elementsDe(p, 'hote').filter((e) => e.donnees.approches?.length)].map((e) => [e.cle, {}])),
         trouvailles: {}, notes: {},
         artefacts: Object.fromEntries((p.artefacts ?? []).map((a) => [a.cle, departArtefact(a.manifeste)])),
-        jets_attente: {},
+        jets_attente: {}, rangement: { titres: {}, retires: {} },
       };
     },
     valider: (brut) => {
@@ -429,6 +458,7 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
         case 'jet_libre': return jetLibre(l, etat, c, hasard);
         case 'jet_cite': return jetCite(l, etat, c, hasard);
         case 'jet_completer': return jetCompleter(l, etat, c);
+        case 'episode_renommer': case 'episode_retirer': return ranger(etat, c);
       }
     },
 

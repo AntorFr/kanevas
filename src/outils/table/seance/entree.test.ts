@@ -116,9 +116,9 @@ test('la part publique : une entrée vue de la table, ou l\'annulation d\'une pa
 
 test('le socle et le fil nomment leurs commandes, sans doublon', () => {
   assert.equal(COMMANDES_SOCLE.length, 19);
-  assert.equal(COMMANDES_FIL.length, 18);
+  assert.equal(COMMANDES_FIL.length, 20);
   assert.equal(new Set([...COMMANDES_SOCLE]).size, 19);
-  assert.equal(new Set([...COMMANDES_FIL]).size, 18);
+  assert.equal(new Set([...COMMANDES_FIL]).size, 20);
 });
 
 test('une part reçue par un lecteur : sa part ou celle de la table, jamais la forme rangée ni une clé interne', () => {

@@ -405,6 +405,27 @@ describe('Les combats au sol dans la vraie coquille, joués par la page (DOM ré
     await fermerPage(p);
   });
 
+  test('la liste : « … » renomme et retire un combat, « Nouveau combat » le remet', async () => {
+    const p = await combat('.ts-sol-carte', EN_COURS);
+    await touche(p, 'Tous les combats').click();
+    await touche(p, 'Autres gestes : Embuscade au relais').click();
+    const nom = p.getByRole('textbox', { name: 'Nom du combat' });
+    assert.equal(await touche(p, 'Renommer').isDisabled(), true);
+    await nom.fill('La souricière');
+    await verifier(p);
+    await capturer(p, 'gerer');
+    await touche(p, 'Renommer').click();
+    await touche(p, 'Autres gestes : La souricière').click();
+    await touche(p, 'Retirer de la liste').click();
+    await p.waitForFunction(() => !document.querySelector('.ts-sol-combats')?.textContent?.includes('La souricière'));
+    await touche(p, 'Nouveau combat').click();
+    await verifier(p);
+    await capturer(p, 'retires');
+    await touche(p, 'Remettre « La souricière »').click();
+    await p.waitForFunction(() => document.querySelector('.ts-sol-combats')?.textContent?.includes('La souricière'));
+    await fermerPage(p);
+  });
+
   test('les chiffres d’un groupe en jeu : sa CA, une arme écrite à la main, une du catalogue, un objet, puis tout revient', async () => {
     const p = await combat('.ts-sol-carte', [...EN_COURS, sol('donner_la_main', { a: GARDES })]);
     const G = `entite:${GARDES}`;

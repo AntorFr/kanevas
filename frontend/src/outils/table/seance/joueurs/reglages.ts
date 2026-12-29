@@ -4,6 +4,7 @@ import type { DonneesSocle } from '../../../../../../src/outils/table/seance/ele
 import type { Manifeste } from '../../../../../../src/outils/table/seance/manifeste';
 import { deNom, nomDeCle, titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
+import { episodesEnCours } from '../../../../../../src/outils/table/seance/rangement';
 import type { Branche, Calque, EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import { convient, type Publiee } from '../artefacts/publications';
 import type { PreparationJouee } from '../donnees/port';
@@ -104,7 +105,7 @@ export function rangees(p: PreparationJouee, fil: EtatFil, vue: VueTable): Range
     if (!r.pose && !ici(e)) continue;
     out.push({ ...r, genre: 'compteur', sur: e.cle, valeur: de(fil.compteurs, e.cle)?.valeur ?? 0, max: e.donnees.max ?? null, parPersonne: e.donnees.pour === 'participant' });
   }
-  const enCours = Object.entries(fil.episodes).filter(([, e]) => e.statut === 'en_cours');
+  const enCours = episodesEnCours(fil);
   for (const [cle, e] of enCours) out.push({ ...commun({ genre: 'episode', episode: cle }, e.titre, enCours.length === 1 ? 'ordre' : `ordre-${cle}`, (c) => c.genre === 'episode' && c.episode === cle), genre: 'episode' });
   out.push({ ...commun({ genre: 'alerte', teinte: 'rouge' }, 'Alerte', 'alerte', (c) => c.genre === 'alerte'), genre: 'alerte' });
   return out;

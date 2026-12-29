@@ -356,7 +356,7 @@ export const SORTE_ILLISIBLE = `${MODULE_SOCLE}:illisible`;
 export const COMMANDES_FIL = [
   'lancer', 'agir', 'montrer', 'masquer', 'remettre_ecran', 'calque', 'son', 'sons_couper',
   'jalon', 'compteur', 'marque', 'trouvaille', 'artefact', 'noter', 'note_retirer',
-  'jet_libre', 'jet_cite', 'jet_completer',
+  'jet_libre', 'jet_cite', 'jet_completer', 'episode_renommer', 'episode_retirer',
 ] as const;
 /** One command of `table/fil` (§ 3.7). */
 export type CommandeFil = (typeof COMMANDES_FIL)[number];

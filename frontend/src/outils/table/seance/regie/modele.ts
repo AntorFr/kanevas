@@ -1,5 +1,6 @@
 // What the right-hand column and its panels show, worked out from the preparation, the thread and the view built for the
 // players: pure functions, no component, no access. The rules stay in the core: nothing here decides what a gesture writes.
+import { episodesEnCours } from '../../../../../../src/outils/table/seance/rangement';
 import type { EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import type { PreparationJouee, RefusSon, SceneJouee } from '../donnees/port';
 import { direVue, manifesteDe, rangees, type Rangee } from '../joueurs/reglages';
@@ -103,7 +104,7 @@ export function resteOuvert(p: PreparationJouee, fil: EtatFil, vue: VueTable | n
   const attente = Object.keys(fil.jets_attente).length;
   const vu = vue ? direVue(p, fil, vue) : null;
   return [
-    ...Object.values(fil.episodes).filter((e) => e.statut === 'en_cours').map((e) => `« ${e.titre} » n’est pas terminé.`),
+    ...episodesEnCours(fil).map(([, e]) => `« ${e.titre} » n’est pas terminé.`),
     ...(attente > 0 ? [attente === 1 ? 'Un jet attend son total.' : `${attente} jets attendent leur total.`] : []),
     ...(vu === null ? [] : [`Les joueurs voient encore : ${vu}.`]),
   ];

@@ -1,13 +1,15 @@
 // The panels of the list of the fights: a new one, and what else can be done with one that was opened, on the ground or between ships.
-import { RotateCcw, Ship, Swords, Undo2 } from 'lucide-react';
+import { PencilLine, RotateCcw, Ship, Swords, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 
+import { commandeFil } from '../../../table/seance/gestes';
+import { useJournal } from '../../../table/seance/journal/crochets';
 import { ChampTable, Coche, PanneauTable, ToucheTable } from '../../../table/seance/ui';
 import { useMonde } from '../entites/monde';
 import { usePanneauSol } from './crochets';
 import { surSocle, useGestesSol } from './gestes';
-import { espaceDe, nomDe, type Combat } from './lecture';
-import { aRemettre, improviserCombat } from './liste-combats';
+import { espaceDe, ligneDeCloture, nomDe, type Combat } from './lecture';
+import { aRemettre, combatsRetires, improviserCombat, tousLesCombats } from './liste-combats';
 import { useMemoire, type PanneauListe } from './memoire';
 import { useProfils } from './profils';
 
@@ -16,13 +18,15 @@ const GENRES = [
   { genre: 'espace', nom: 'En vaisseau', dit: 'tu choisis qui vole', icone: Ship },
 ] as const;
 
-/** A fight nobody prepared: its kind and a name. Who is in it is chosen next, on its own screen. */
+/** A fight nobody prepared: its kind and a name. Who is in it is chosen next, on its own screen. Those taken out of the list come back from here. */
 export function PanneauNouveau({ onFermer }: { onFermer: () => void }) {
   const monde = useMonde();
   const { faire, ouvert } = useGestesSol();
   const { tenue } = useMemoire();
   const [genre, setGenre] = useState<Combat['genre']>('sol');
   const [titre, setTitre] = useState('');
+  const { profils } = useProfils();
+  const retires = combatsRetires(monde, profils);
   const creer = async () => {
     const { episode, commande } = improviserCombat(monde, genre, titre.trim());
     onFermer();
@@ -39,21 +43,41 @@ export function PanneauNouveau({ onFermer }: { onFermer: () => void }) {
         <ChampTable nom="Nom du combat" exemple="Son nom" valeur={titre} onChange={setTitre} maxLength={200} />
         <ToucheTable variante="principal" taille="grande" large disabled={!ouvert || titre.trim() === ''} onClick={(e) => e.currentTarget.form?.requestSubmit()}>Créer le combat</ToucheTable>
       </form>
+      {retires.length > 0 && (
+        <section className="ts-sol-panneau ts-sol-retires" aria-label="Retirés de la liste">
+          <h3>Retirés de la liste</h3>
+          {retires.map((x) => <ToucheTable key={x.cle} large icone={Undo2} disabled={!ouvert} onClick={() => { onFermer(); void faire(commandeFil('episode_retirer', { cle: x.cle, retire: false })); }}>Remettre « {x.titre} »</ToucheTable>)}
+        </section>
+      )}
     </PanneauTable>
   );
 }
 
-/** What else can be done with a fight that was opened. */
+/** What else can be done with a fight of the list: its name, its way back to the start or to where it stopped, out of the list. */
 export function PanneauGerer({ p, onFermer }: { p: Extract<PanneauListe, { genre: 'gerer' }>; onFermer: () => void }) {
+  const monde = useMonde();
+  const { profils } = useProfils();
   const { faire, ouvert } = useGestesSol();
   const { tenue } = useMemoire();
+  const { journal } = useJournal();
   const panneau = usePanneauSol();
-  const rouvrir = async () => { onFermer(); if (await faire(surSocle('annuler', { cible: p.cloture! }))) tenue.changer({ episode: p.episode, regarde: null, saisie: null }); };
+  const x = tousLesCombats(monde, profils).find((c) => c.cle === p.cle);
+  const [titre, setTitre] = useState(x?.titre ?? '');
+  if (!x) return null;
+  const neuf = titre.trim();
+  const cloture = x.statut === 'fini' ? ligneDeCloture(journal, x.episode!) : null;
+  const rouvrir = async () => { onFermer(); if (await faire(surSocle('annuler', { cible: cloture!.entree.id }))) tenue.changer({ episode: x.episode, regarde: null, saisie: null }); };
+  const renommable = ouvert && neuf !== '' && neuf !== x.titre;
   return (
-    <PanneauTable titre={p.titre} largeur={440} onFermer={onFermer}>
+    <PanneauTable titre="Ce combat" sousTitre={x.titre} largeur={440} onFermer={onFermer}>
       <div className="ts-sol-panneau">
-        {p.cloture !== null ? <ToucheTable large taille="grande" icone={Undo2} disabled={!ouvert} onClick={() => void rouvrir()}>Le rouvrir où il s’est arrêté</ToucheTable>
-          : <ToucheTable large taille="grande" icone={RotateCcw} disabled={!ouvert} onClick={() => panneau({ genre: 'remettre', episode: p.episode })}>Le remettre au départ…</ToucheTable>}
+        <form className="ts-sol-panneau" onSubmit={(e) => { e.preventDefault(); if (renommable) { onFermer(); void faire(commandeFil('episode_renommer', { cle: x.cle, titre: neuf })); } }}>
+          <ChampTable nom="Nom du combat" exemple="Son nom" valeur={titre} onChange={setTitre} maxLength={200} />
+          <ToucheTable large taille="grande" icone={PencilLine} disabled={!renommable} onClick={(e) => e.currentTarget.form?.requestSubmit()}>Renommer</ToucheTable>
+        </form>
+        {cloture !== null && <ToucheTable large taille="grande" icone={Undo2} disabled={!ouvert} onClick={() => void rouvrir()}>Le rouvrir où il s’est arrêté</ToucheTable>}
+        {x.statut === 'cours' && <ToucheTable large taille="grande" icone={RotateCcw} disabled={!ouvert} onClick={() => panneau({ genre: 'remettre', episode: x.episode! })}>Le remettre au départ…</ToucheTable>}
+        <ToucheTable large taille="grande" icone={X} disabled={!ouvert} onClick={() => { onFermer(); void faire(commandeFil('episode_retirer', { cle: x.cle, retire: true })); }}>Retirer de la liste</ToucheTable>
       </div>
     </PanneauTable>
   );

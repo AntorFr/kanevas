@@ -97,6 +97,8 @@ const PHRASES_FIL: Readonly<Record<string, (d: Record<string, unknown>, noms: No
     return `${qui ? `${qui} lance` : 'On lance'} ${texte(d.libelle)} à la table${typeof d.seuil === 'number' ? ` (seuil ${d.seuil})` : ''} : total attendu.`;
   },
   'fil.jet_complete': jet,
+  'fil.episode_renommer': (d) => `« ${texte(d.avant)} » s’appelle maintenant « ${texte(d.titre)} ».`,
+  'fil.episode_retirer': (d) => `« ${texte(d.titre)} » : ${d.retire === false ? 'remis dans la liste' : 'retiré de la liste'}.`,
   'fil.jet': jet,
 };
 

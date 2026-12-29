@@ -86,7 +86,7 @@ test('un calque, par genre : un exemple accepté et un refusé', () => {
   }
 });
 
-test('le fil a un schéma strict pour chacune de ses dix-huit commandes, et ils tiennent le contrat d\'un module', () => {
+test('le fil a un schéma strict pour chacune de ses vingt commandes, et ils tiennent le contrat d\'un module', () => {
   assert.deepEqual(Object.keys(schemasCommandesFil), [...COMMANDES_FIL]);
   const commandes = Object.fromEntries(Object.entries(schemasCommandesFil).map(([nom, schema]) => [nom, { forme: 1, schema }]));
   const fil = { cle: 'table/fil', role: 'fil', regles: 1, forme: 1, commandes, chemins: [],
