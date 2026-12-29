@@ -251,9 +251,16 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .haute.haute-doc { gap: var(--e-1); padding: 0 var(--e-3); }
   .haute-doc .mode button svg { display: none; }
 }
-/* A touch crumb is 44 px wide with its chevron: the floor of the trail takes two of them and the title. */
+/* Touch: the floor of the trail counts only the crumbs it draws (the type, « … », each ancestor) and the shortest title. A
+   floor wider than that would be taken from the universe's and the tool's names. */
 @media (pointer: coarse) and (min-width: 760px) {
-  .haute-doc .ariane { min-width: max(200px, calc(var(--avant, 0) * (8ch + 28px) + 118px)); }
+  .haute-doc .ariane { min-width: calc(var(--avant, 0) * (8ch + 30px) + var(--sol-type, 0px) + var(--sol-plie, 0px) + 3ch + 28px); }
+  .haute-doc .ariane:has(.milieu:not(.dernier)) { --sol-type: 62px; }
+  .haute-doc .ariane:has(.plie) { --sol-plie: 62px; }
+}
+/* Touch, up to 1199 px: the Mode toggle keeps its short words, its 44 px buttons leave the names no room for the long ones. */
+@media (pointer: coarse) and (min-width: 760px) and (max-width: 1199px) {
+  .haute-doc .mode .lib-long { display: none; }
 }
 
 /* « Retour à … » (AD-annexe-5): before the search button, whole from 760 px. The breadcrumb yields first; where the bar is
@@ -299,4 +306,17 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .haute-doc .ariane .maillon.dernier { flex: 0 1 auto; }
   .haute-doc .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
   .arbre .item, .arbre .bouton { min-height: 44px; }
+}
+/* Touch on a narrow bar (760 to 899 px, a portrait tablet): the separator and some inner spacing go, and the type crumb is its
+   icon alone, as on a phone, so that neither the universe's nor the tool's name is cut. */
+@media (pointer: coarse) and (min-width: 760px) and (max-width: 899px) {
+  .haute-doc .sep-outil { display: none; }
+  .haute-doc .nom-outil, .haute-doc .bouton-univers { padding-left: var(--e-1); padding-right: var(--e-1); }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) .long { display: none; }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) .court { display: inline-flex; }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) .lib-ariane { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) { flex-shrink: 0; }
+  /* The type opens the trail: it has no chevron before it. */
+  .haute-doc .ariane .maillon.milieu:not(.dernier):first-child { min-width: 44px; }
+  .haute-doc .ariane:has(.milieu:not(.dernier)) { --sol-type: 46px; }
 }

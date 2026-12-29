@@ -149,6 +149,7 @@ Continuation of [lot-ecrans.md](lot-ecrans.md): same form, same lot, the lines f
 | `src/e2e/cadre-documents-parcours.test.ts` | `au doigt, types illisibles : « Réessayer » de l’arbre fait 44 px` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `univers lents, compte sans rôle : « Page introuvable. » une fois affiché ne disparaît plus, et une autre adresse la quitte` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 390 px, fiche rangée au titre long : la page ne déborde pas en largeur` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `barre haute au doigt, de 768 à 1280 px : univers et outil entiers, le titre courant ne cède qu’après les ancêtres` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `P-43 : Antor ouvre le menu depuis une fiche, choisit « Cartes » et arrive sur la galerie sans arbre ni barre latérale` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-158/B-159 : le MJ a toutes les lignes de son rôle, rien de grisé, pas d’« Administration »` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-159 : Léa (joueuse) n’a ni « Membres », ni « Paramètres », ni « Accès par API », ni « Historique », ni la bascule de mode` | affichage | — | gardé |
