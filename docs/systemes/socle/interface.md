@@ -71,7 +71,7 @@ Shell rows, by role:
 
 | Component | GM | Player | GM in player mode |
 |---|---|---|---|
-| account menu (theme, sign out) | yes | yes | yes |
+| account menu, in a universe the account block of E-42 (theme, sign out) | yes | yes | yes |
 | « Mode MJ » / « Mode Joueur » toggle and banner | yes | hidden | yes |
 | « Demander à Kanevas » button | yes | yes | yes |
 | audience badge and settings of a section | read, configure | hidden | hidden |
@@ -92,7 +92,7 @@ Shell rows, by role:
 | toast | several actions | they stack, three at most |
 | connection banner | the connection drops | below the top bar on every screen; disappears on return |
 
-*Criteria.* On any universe screen, the account block of the universe menu (E-42) shows the theme (« Clair », « Sombre », « Système ») and « Se déconnecter ». A GM who switches to player mode sees the banner and no badge, rule or « ⋯ » menu.
+*Criteria.* On a universe screen with a frame, the account block of the universe menu (E-42) shows the theme (« Clair », « Sombre », « Système ») and « Se déconnecter ». A GM who switches to player mode sees the banner and no badge, rule or « ⋯ » menu.
 
 ## Visual identity
 
@@ -100,4 +100,4 @@ Direction, tokens, components and icons are in `docs/charte.md`. The application
 
 ## Mockups
 
-`docs/maquettes/<screen>.html`, one per structural screen. They illustrate; the page of the screen decides, and when the two diverge the mockup is wrong. The finished mockups of the socle are `e01-accueil.html`, `e02-creer-univers.html`, `e04-membres.html`, `e05-administration.html` (content and vocabulary only) and `e14-parametres.html`. `e09-fiche.html` is the reference for the shell of every universe screen (sidebar, universe selector, account menu, top bar, mode toggle, « Demander à Kanevas » button, drawer on phones) and the shared components; its states open through the address (`#etat-joueur`, `#etat-menu`, `#etat-perdue`, and the others listed at the top of its styles).
+`docs/maquettes/<screen>.html`, one per structural screen. They illustrate; the page of the screen decides, and when the two diverge the mockup is wrong. The finished mockups of the socle are `e01-accueil.html`, `e02-creer-univers.html`, `e04-membres.html`, `e05-administration.html` (content and vocabulary only) and `e14-parametres.html`. `e09-fiche.html` is the reference for the shared components, the mode toggle and the « Demander à Kanevas » button; its sidebar and universe selector are not built (the shell of a universe is in [navigation-menu.md](navigation-menu.md), mockup `menu-univers.html`); its states open through the address (`#etat-joueur`, `#etat-menu`, `#etat-perdue`, and the others listed at the top of its styles).
