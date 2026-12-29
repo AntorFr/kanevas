@@ -35,16 +35,16 @@ Inside `histoire`, a prototype file's `identite.joueur`, `espece`, `monde`, `emp
 | a `portrait` that is not a non-empty text (`null` included) | `portrait` | « Une clé de fichier est attendue. » |
 | no file of the universe has this key | `portrait` | « Fichier inconnu : « img:_images/maelle.png ». » |
 | the file is not an image | `portrait` | « Ce fichier n'est pas une image : « … ». » |
-| a `fiche` that is not a non-empty text | `fiche` | « Une clé de fiche est attendue. » |
+| a `fiche` that is not a non-empty text | `fiche` | « Une clé de fiche de la base est attendue. » |
 | no sheet of the universe answers this reference | `fiche` | « Fiche de la base inconnue : « maelle ». » |
-| the sheet has another type | `fiche` | « Cette fiche n'est pas une fiche de personnage : « … ». » |
-| another character already holds the sheet | `fiche` | « Cette fiche est déjà reliée à un autre personnage : « … ». » |
+| the sheet has another type | `fiche` | « Cette fiche de la base n'est pas un personnage : « … ». » |
+| another character already holds the sheet | `fiche` | « Cette fiche de la base est déjà reliée à un autre personnage : « … ». » |
 
 A character is created « without player »; without `fiche` it has no sheet. Linking the player is done in Kanevas.
 
 ## Counters and refusals
 
-The answer is `{ natures: { personnages: { creees, mises_a_jour, inchangees, refusees } }, refus: [{ cle, champ, raison }], refusTotal, avertissements: [{ cle, champ, raison }] }`; with a batch the same counters, one entry per refusal and one per warning enter the batch's report (« Accès par API », E-18, lists it among the warnings: the character's key, « personnages », then « champ `portrait` : Portrait gardé : il a été choisi à l'écran. »; a warning changes no counter). An element is checked whole, the calculation included, before anything is written: a refused one leaves nothing (for example an unknown skill of the catalogue is refused with its path under `histoire`), and the others of the request go through.
+The answer is `{ natures: { personnages: { creees, mises_a_jour, inchangees, refusees } }, refus: [{ cle, champ, raison }], refusTotal, avertissements: [{ cle, champ, raison }] }`; with a batch the same counters, one entry per refusal and one per warning enter the batch's report (« Accès par API », E-18, lists it among the warnings: the character's key, « personnages », then « champ `portrait` : Portrait gardé : il a été choisi à l'écran. »; a warning changes none of the four counters of the characters; the batch's row counts it, « 1 avertissement »). An element is checked whole, the calculation included, before anything is written: a refused one leaves nothing (for example an unknown skill of the catalogue is refused with its path under `histoire`), and the others of the request go through.
 
 ## Replaying
 

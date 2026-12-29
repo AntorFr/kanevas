@@ -88,13 +88,13 @@ The colours are a **new token family** `--pj-*` (paper, block, inks, the seven f
 | Case | List and header | « Modifier l'identité… » |
 |---|---|---|
 | a portrait the reader opens | the portrait | the portrait, « Retirer le portrait » |
-| a portrait reserved to the GM, for the player | the initials, never the sheet's illustration | the initials |
+| a portrait reserved to the GM, for the player | the initials, never the sheet's illustration | the initials, no « Retirer le portrait » |
 | no portrait, or its file deleted from the library; the linked sheet has an illustration the reader sees | the illustration | the illustration, with the note « Illustration de la fiche de la base » in place of « Retirer le portrait » |
 | no portrait; no linked sheet, or its illustration is absent, reserved, or a live one (a drawn body) | the initials | the initials |
 | « Retirer le portrait » pressed, not saved yet | unchanged | the preview is what will show once saved: the illustration with its note, else the initials |
-| the picture does not load | the initials | the initials |
+| the picture does not load | the initials | the initials, with the button or the note of its case |
 
-While the dialog shows the sheet's illustration, the hint under the drop area reads « L'image ajoutée sera visible des joueurs » (« Visible des joueurs » would seem to speak of the illustration). Sending, refusal, lost connection and stale version are those the dialog already has.
+While the dialog shows the sheet's illustration, the hint under the drop area reads « L'image ajoutée sera visible des joueurs » (« Visible des joueurs » would seem to speak of the illustration). The dialog's other states do not change: « Envoi… 42 % » with « Annuler l'envoi »; a refused image said under the drop area; a lost connection keeps what was typed with « Réessayer »; a stale version offers « Recharger ».
 
 - Given Marta without a portrait, linked to the illustrated sheet « Marta Venn » the players read, when Léa or the GM opens the list or the character, then the illustration shows; given the sheet or the file reserved to the GM, then Léa sees « MV » and the GM still sees the illustration.
 - Given the same Marta, when the GM opens « Modifier l'identité… », then the illustration shows with « Illustration de la fiche de la base » and there is no « Retirer le portrait »; given a portrait chosen and saved, then it replaces the illustration everywhere.
