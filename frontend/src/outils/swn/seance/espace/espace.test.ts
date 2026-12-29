@@ -529,8 +529,15 @@ test('le journal du combat se range par round, et chaque conclusion garde sa lig
   await jouer(cmd(EP, 'suivant', { depuis_pas: 1 }));
   await jouer(cmd(EP, 'suivant', { depuis_pas: 2 }));
   await jouer(cmd(EP, 'devoir', { vaisseau: COLIBRI }, { pour: MINA }));
-  const rounds = [...new Set(G.roundsDe(await journal(), EP).values())];
-  assert.deepEqual(rounds, ['Préparation', 'Round 1', 'Round 2']);
+  // A gesture of the thread between two shots is of the round; what comes once the fight is over is not.
+  await jouer({ sorte: 'table/fil:noter', forme: 1, donnees: { texte: 'Entre deux tirs' } });
+  await jouer(G.finir(EP));
+  await jouer({ sorte: 'table/fil:noter', forme: 1, donnees: { texte: 'Plus tard' } });
+  const j = await journal();
+  const rounds = G.roundsDe(j, EP);
+  assert.deepEqual([...new Set(rounds.values())], ['Préparation', 'Round 1', 'Round 2', 'Après le combat']);
+  const deLaNote = (texte: string) => rounds.get(j.lignes.find((l) => 'entree' in l && (l.entree.donnees as { texte?: string }).texte === texte)!.rang);
+  assert.deepEqual([deLaNote('Entre deux tirs'), deLaNote('Plus tard')], ['Round 2', 'Après le combat']);
 });
 
 test('aucune couleur hors de la palette, aucune adresse, aucun nom de la séance d’exemple dans le code', () => {

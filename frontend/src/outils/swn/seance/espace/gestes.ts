@@ -63,7 +63,10 @@ export const gardeDe = (j: Journal, v: string): string | null =>
 /** The entry that closed an episode: undoing it opens the fight again. */
 export const clotureDe = (j: Journal, episode: string): string | null =>
   [...j.lignes].reverse().find((l): l is LigneDite => estDite(l) && l.compte && l.entree.sorte === 'table/socle:episode_clore' && donneesDe(l).cle === episode)?.entree.id ?? null;
-/** The round each line of a fight was written in, by its rank: the title it falls under. Before the fight began: « Préparation ». */
+/**
+ * The round each line was written in while the fight was open, by its rank: the title it falls under. A sound or a picture between
+ * two shots is of the round too. Before the fight began: « Préparation ».
+ */
 export function roundsDe(j: Journal, episode: string): ReadonlyMap<number, string> {
   const out = new Map<number, string>();
   let round: string | null = null;
@@ -73,7 +76,8 @@ export function roundsDe(j: Journal, episode: string): ReadonlyMap<number, strin
     if (l.entree.sorte === 'table/socle:episode_creer' && donneesDe(l).cle === episode) round = 'Préparation';
     else if (l.entree.ou?.episode === episode && l.entree.sorte === `${MODULE_ESPACE}:debuter`) round = 'Round 1';
     else if (l.entree.ou?.episode === episode && l.entree.sorte === `${MODULE_ESPACE}:suivant` && l.compte && d?.round !== undefined) round = `Round ${d.round}`;
-    if (round !== null && l.entree.ou?.episode === episode) out.set(l.rang, round);
+    if (round !== null) out.set(l.rang, round);
+    if (l.compte && l.entree.sorte === 'table/socle:episode_clore' && donneesDe(l).cle === episode) round = 'Après le combat';
   }
   return out;
 }
