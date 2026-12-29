@@ -79,7 +79,7 @@ describe('une soirée de jeu, sur la tablette et sur la télévision', () => {
     await attendreVisible(touche(/^Tour suivant/));
     await mj.getByRole('button', { name: /^Initiative/ }).last().click();
     await teleDit('Round 1');
-    await teleDit('Ilse Varn');
+    await jusquAuTourDe('Ilse Varn');
     await jusquAuTourDe('Dorian Hale');
     await touche(rxExact('Finir')).click();
     await mj.getByRole('alertdialog').getByRole('button', { name: /^(Finir|Terminer)/ }).click();
