@@ -146,6 +146,9 @@ test('les mesures : une barre de 65 px, filet compris, une colonne de 344 px, et
   assert.equal(regle('.ts-coquille, .ts-coquille-cadre'), '--ts-h-barre: 65px; --ts-l-colonne: 344px;');
   // Under the frame the row of the bar takes the same height.
   assert.equal(regle('.ts-coquille-cadre'), '--h-centre: var(--ts-h-barre);');
+  // Between two pixels, a line of no width still draws one: the line of a tab that is not chosen is not there at all.
+  assert.match(regle('.ts-barre-onglets .onglets-liste [role="tab"]::after'), /visibility: hidden;/);
+  assert.match(regle('.ts-barre-onglets .onglets-liste [role="tab"][aria-selected="true"]::after'), /visibility: visible;/);
   const tete = regle('.ts-coquille-tete');
   assert.match(tete, /box-sizing: border-box;/);
   assert.match(tete, /height: calc\(var\(--haut, 0px\) \+ var\(--ts-h-barre\)\);/);

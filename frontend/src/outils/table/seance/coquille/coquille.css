@@ -26,9 +26,9 @@
 .ts-barre-onglets { display: flex; min-width: 0; }
 .ts-barre-onglets .onglets-liste { display: flex; align-items: stretch; gap: var(--e-1); margin: 0; border-bottom: 0; overflow: visible; }
 .ts-barre-onglets .onglets-liste [role="tab"] { position: relative; flex: none; box-sizing: border-box; min-width: var(--cible); min-height: var(--cible); margin: 0; padding: 2px var(--e-4) 0; border: 0; border-radius: 0; background: none; color: var(--texte-2); font: 500 var(--t-16)/1.2 var(--police-texte); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color var(--duree); }
-.ts-barre-onglets .onglets-liste [role="tab"]::after { content: ""; position: absolute; left: 50%; right: 50%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--onglet-trait); transition: left var(--duree) var(--courbe), right var(--duree) var(--courbe); }
+.ts-barre-onglets .onglets-liste [role="tab"]::after { content: ""; position: absolute; left: 50%; right: 50%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--onglet-trait); visibility: hidden; transition: left var(--duree) var(--courbe), right var(--duree) var(--courbe), visibility var(--duree); }
 .ts-barre-onglets .onglets-liste [role="tab"][aria-selected="true"] { color: var(--blanc); font-weight: 600; background: var(--onglet-lueur); }
-.ts-barre-onglets .onglets-liste [role="tab"][aria-selected="true"]::after { left: var(--e-4); right: var(--e-4); }
+.ts-barre-onglets .onglets-liste [role="tab"][aria-selected="true"]::after { left: var(--e-4); right: var(--e-4); visibility: visible; }
 
 /* The body: the centre takes what the column leaves. Under the frame it stops above the foot slot (the sounds' bar). */
 .ts-corps { flex: 1 1 auto; min-height: 0; display: flex; padding-bottom: var(--h-pied, 0px); }
