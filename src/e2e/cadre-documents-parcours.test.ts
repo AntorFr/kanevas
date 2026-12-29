@@ -260,10 +260,10 @@ test('au doigt, à 834, 1194 et 390 px : toute cible de la barre du haut et de l
   }
 });
 
-test('au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni « Retour à la carte » ne passent sous un bouton ou sous 44 px', opts, async () => {
+/** Des lieux rangés l’un sous l’autre ; rend l’adresse du dernier. */
+function ranger(titres: string[]): Promise<string> {
   const ref = racine(antor).split('/')[2]!;
-  const ranger = (titres: string[]): Promise<string> =>
-    antor.evaluate(async ([univers, liste]: [string, string[]]) => {
+  return antor.evaluate(async ([univers, liste]: [string, string[]]) => {
       const comptes = await (await fetch('/api/univers')).json();
       const u = ((comptes.univers ?? comptes) as { id: number; cle?: string }[]).find((x) => [String(x.id), x.cle].includes(univers))!;
       let parent: number | null = null;
@@ -278,6 +278,9 @@ test('au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni �
       }
       return `/univers/${univers}/fiche/${cle}`;
     }, [ref, titres] as [string, string[]]);
+}
+
+test('au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni « Retour à la carte » ne passent sous un bouton ou sous 44 px', opts, async () => {
   const cas = [
     ['deux ancêtres', await ranger(['Les Sphères', 'Port-Sel', 'La Taverne du Kraken'])],
     ['trois ancêtres', await ranger(['Les Sphères', 'Port-Sel', 'Les Docks', 'La Taverne du Kraken'])],
@@ -425,4 +428,44 @@ test('barre haute à 390 px, fiche rangée au titre long : la page ne déborde p
   // Un titre coupé reste lisible, jamais réduit à rien pour faire tenir la barre.
   assert.ok(vus[0]!.largeur >= 150 && vus[1]!.largeur >= 150, `titre long réduit : ${JSON.stringify(vus)}`);
   assert.ok(vus[2]!.entier, `titre court coupé : ${JSON.stringify(vus[2])}`);
+});
+
+// Réouverture de la vérification : l'univers et l'outil restent lisibles, les ancêtres du fil cèdent d'abord, puis le titre courant.
+// Panne visée : un plancher du fil plus large que son contenu, ou un ancêtre qui garde sa largeur, et c'est un nom ou le titre qui cède.
+// Le maillon de type (`.milieu`) n'est pas compté : court, il est à son plancher de 44 px.
+test('barre haute au doigt, de 768 à 1280 px : univers et outil entiers, le titre courant ne cède qu’après les ancêtres', opts, async () => {
+  const cas = [
+    ['sans ancêtre', await ranger(['Bran Corvalis'])],
+    ['un ancêtre', await ranger(['Les Sphères', 'Bran Corvalis'])],
+    ['trois ancêtres', await ranger(['Les Sphères', 'Port-Sel', 'Les Docks', 'Bran Corvalis'])],
+  ] as const;
+  const fautes: string[] = [];
+  for (const [w, h] of [[768, 1024], [834, 1112], [1100, 800], [1280, 800]] as const) {
+    const { ctx, page } = await auDoigt(w, h);
+    for (const [nom, adresse] of cas) {
+      await page.goto(adresse);
+      await attendre(page);
+      await page.locator('#assistant-bouton button').waitFor();
+      await page.locator('.haute-doc .nom-outil').waitFor();
+      await page.locator('.haute-doc .ariane .maillon.dernier').waitFor();
+      const vu = await page.evaluate(() => {
+        const coupe = (e: Element) => e.scrollWidth > e.clientWidth;
+        const q = (s: string) => document.querySelector(`.haute-doc ${s}`)!;
+        return {
+          univers: coupe(q('.bouton-univers .nom')),
+          outil: coupe(q('.nom-outil .tronque')),
+          titre: coupe(q('.ariane .maillon.dernier .tronque')),
+          ancetresEntiers: Array.from(document.querySelectorAll('.haute-doc .ariane .maillon:not(.dernier):not(.plie):not(.milieu) .tronque'))
+            .filter((e) => e.clientWidth > 0 && !coupe(e))
+            .map((e) => e.textContent),
+        };
+      });
+      const ou = `${w} px, ${nom}`;
+      if (vu.univers) fautes.push(`${ou} : nom de l’univers coupé`);
+      if (vu.outil) fautes.push(`${ou} : nom de l’outil coupé`);
+      if (vu.titre && vu.ancetresEntiers.length) fautes.push(`${ou} : titre courant coupé, ancêtres entiers : ${vu.ancetresEntiers.join(', ')}`);
+    }
+    await ctx.close();
+  }
+  assert.deepEqual(fautes, []);
 });
