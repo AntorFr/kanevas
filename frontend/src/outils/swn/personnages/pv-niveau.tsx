@@ -23,15 +23,15 @@ function calcul(p: PvNiveau): string | null {
 
 /**
  * The dashed box « Points de vie du niveau N » of Health: one field per die, « Lancer pour moi » while they have no value, or the
- * maximum typed; the GM's « Relancer » once they are known. The dice go when all are filled and the row is left. On a broken
- * level (`rompu`, its problem's line) the module refuses any die: nothing is offered and the line says why (B-177).
+ * maximum typed; the GM's « Relancer » once they are known. The dice go when all are filled and the row is left. When the
+ * module refuses any die (`refus`: a broken level, an entry missing from the catalogue) nothing is offered and the line says why (B-177).
  */
-export function PvDuNiveau({ pv, fait, relancer, rompu, n }: { pv: PvNiveau; fait: boolean; relancer: boolean; rompu?: string; n: Niveau }) {
+export function PvDuNiveau({ pv, fait, relancer, refus, n }: { pv: PvNiveau; fait: boolean; relancer: boolean; refus?: string; n: Niveau }) {
   const [des, setDes] = useState<string[]>(() => Array.from({ length: pv.niveau }, (_, i) => (pv.des ? String(pv.des[i]) : '')));
   const [direct, setDirect] = useState(pv.pv !== null);
   const [maximum, setMaximum] = useState(pv.pv === null ? '' : String(pv.pv));
   const idErreur = useId();
-  const fige = n.perdue || rompu !== undefined;
+  const fige = n.perdue || refus !== undefined;
   const deInvalide = des.some((d) => d.trim() !== '' && !unDe.test(d.trim()));
   const maxInvalide = maximum.trim() !== '' && !(ENTIER.test(maximum.trim()) && Number(maximum) >= 1);
   const connu = pv.des !== null || pv.pv !== null;
@@ -78,7 +78,7 @@ export function PvDuNiveau({ pv, fait, relancer, rompu, n }: { pv: PvNiveau; fai
                 />
               ))}
             </div>
-            {!connu && rompu === undefined && (
+            {!connu && refus === undefined && (
               <Bouton
                 variante="achat" petit ecrit icone={Dices} enCours={n.enCours === 'poser_des_pv'} disabled={n.inerte}
                 onClick={() => void n.agir({ geste: 'poser_des_pv', niveau: pv.niveau, des: jet() })}
@@ -88,7 +88,7 @@ export function PvDuNiveau({ pv, fait, relancer, rompu, n }: { pv: PvNiveau; fai
             )}
           </>
         )}
-        {relancer && connu && rompu === undefined && (
+        {relancer && connu && refus === undefined && (
           <Bouton
             variante="mj" petit ecrit icone={Dices} enCours={n.enCours === 'relancer'} disabled={n.inerte}
             onClick={() => void n.agir({ geste: 'relancer', jet: { type: 'pv_niveau', niveau: pv.niveau }, des: jet() })}
@@ -106,8 +106,8 @@ export function PvDuNiveau({ pv, fait, relancer, rompu, n }: { pv: PvNiveau; fai
           {direct ? 'Revenir aux dés' : 'Saisir le maximum directement'}
         </Bouton>
       </div>
-      {rompu !== undefined && <p className="pj-raison">{rompu}</p>}
-      {pv.des !== null && !direct && rompu === undefined && <p className="personnage-notes">Les dés restent modifiables ; chaque changement va au journal.</p>}
+      {refus !== undefined && <p className="pj-raison">{refus}</p>}
+      {pv.des !== null && !direct && refus === undefined && <p className="personnage-notes">Les dés restent modifiables ; chaque changement va au journal.</p>}
     </div>
   );
 }

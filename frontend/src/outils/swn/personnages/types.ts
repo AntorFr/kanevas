@@ -116,6 +116,8 @@ export interface DroitsPersonnage { identite: boolean; supprimer: boolean; xp: b
 export interface VuePersonnage {
   id: number; nom: string; joueur: { nom: string } | null;
   fiche: FichePersonnage; non_apprises: Competence[]; options: Options | null; erreurs: string[]; problemes: string[] | null; perime: boolean;
+  /** What the route would refuse: the passing of a level, and the level's dice with the reason. */
+  gestes_niveau: { passer: boolean; refus_pv: string | null };
   version_jeu: number; etat_jeu: Jeu;
   droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;

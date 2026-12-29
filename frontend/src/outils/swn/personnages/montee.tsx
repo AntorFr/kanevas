@@ -31,8 +31,7 @@ export function Experience({ vue }: { vue: VuePersonnage }) {
 export function BoutonsNiveau({ vue, n }: { vue: VuePersonnage; n: Niveau }) {
   const f = vue.fiche;
   if (!vue.droits.monter || n.ouvert) return null;
-  const rompu = (vue.problemes?.length ?? 0) > 0;
-  const passer = !rompu && f.niveau < NIVEAU_MAX && (vue.libre || (f.xp !== null && f.xp >= f.xp_prochain));
+  const passer = vue.gestes_niveau.passer && f.niveau < NIVEAU_MAX && (vue.libre || (f.xp !== null && f.xp >= f.xp_prochain));
   return (
     <>
       {passer && (

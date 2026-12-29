@@ -387,11 +387,31 @@ export interface CompetenceNonApprise {
   cle: string; nom: string; niveau: -1; attribut: string | null; psychique: false; resume: string | null; description: string | null;
 }
 export type Droits = Record<(typeof GESTES_DROITS)[number], boolean>;
+export interface GestesNiveau {
+  /** Whether « passer_niveau » would be accepted, the experience aside (the screen holds it). */
+  passer: boolean;
+  /** Why dice and typed maximum of the level in progress would be refused, else `null`. */
+  refus_pv: string | null;
+}
+
+/** Judged by the route's own function (AD-personnages-2): a history naming a missing entry has no `problemes` and still refuses. */
+function gestesNiveau(db: Db, l: LignePersonnage, niveau: number | undefined): GestesNiveau {
+  const histoire = parse<Histoire>(l.histoire, {} as Histoire);
+  const contexte = { catalogue: catalogueResolu(db, l.univers_id), reglages: reglagesDe(db, l.univers_id), xp: l.xp, libre: true };
+  const des = niveau === undefined ? null : appliquerAction(histoire, { geste: 'poser_des_pv', niveau, des: Array(niveau).fill(1) }, contexte);
+  return {
+    passer: !('refus' in appliquerAction(histoire, { geste: 'passer_niveau' }, contexte)),
+    refus_pv: des && 'refus' in des ? des.refus.raison : null,
+  };
+}
+
 export interface VuePersonnage {
   id: number; cle: string; nom: string; joueur: { nom: string } | null;
   fiche: Resultat['fiche']; non_apprises: CompetenceNonApprise[]; options: Resultat['options']; erreurs: string[]; droits: Droits;
   /** The rules mark (B-197): `[]` conforming, one line per problem of the first broken level, `null` when it cannot be judged. */
   problemes: string[] | null;
+  /** What the route would refuse of the level's gestures the screen cannot read from `options`: the passing and the dice. */
+  gestes_niveau: GestesNiveau;
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
   /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
@@ -465,6 +485,7 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
   return {
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
     fiche, non_apprises, options, erreurs: r.erreurs, problemes: r.problemes, droits,
+    gestes_niveau: gestesNiveau(db, l, r.options?.niveau),
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
     perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
     notes: parse<Histoire>(l.histoire, {} as Histoire).identite?.notes ?? '',
