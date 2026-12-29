@@ -6,7 +6,7 @@ import { ficheDeSeance, type EtatPj } from '../../../../../../src/outils/swn/sea
 import type { LigneJournal } from '../../../../../../src/outils/table/seance/portes';
 import { estDite } from '../../../table/seance/journal/lecture';
 import type { CampTable } from '../../../table/seance/ui';
-import { PJ, portraitDe, sceneEnCours, type Monde } from '../entites/lecture';
+import { PJ, portraitDe, sceneEnCours, VAISSEAU, type Monde } from '../entites/lecture';
 import { CLE_COURSE } from './presence';
 
 const de = <T>(o: Readonly<Record<string, T>>, cle: string): T | undefined => (Object.hasOwn(o, cle) ? o[cle] : undefined);
@@ -119,12 +119,21 @@ export function nomDeCourseLibre(element: string, episodes: Readonly<Record<stri
 }
 
 const plat = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-/** The picture of a competitor: that of the ship it was copied from, else the file of the session that bears its name. */
-export function imageDe(m: Monde, v: { nom: string; participant: string | null }): string | null {
+/**
+ * The picture of a competitor: that of the ship it was copied from, else the file of the session that bears its name, else the one
+ * its combat sheet names (`d`, the race as prepared, says which sheet that is).
+ */
+export function imageDe(m: Monde, v: { cle: string; nom: string; participant: string | null }, d: ElementCourse | null = null): string | null {
   const sien = v.participant === null ? null : portraitDe(m, v.participant);
   if (sien !== null) return sien;
   const fichiers = [...m.preparation.scenes.flatMap((s) => s.fichiers), ...(m.preparation.fichiers ?? [])];
-  return fichiers.find((f) => plat(f.nom) === plat(v.nom))?.media ?? null;
+  const aSonNom = fichiers.find((f) => plat(f.nom) === plat(v.nom))?.media;
+  const source = d?.concurrents.find((c) => c.cle === v.cle)?.source;
+  if (aSonNom !== undefined || !source || !('combat' in source)) return aSonNom ?? null;
+  // A sheet already in the session is no longer in the reserve: its ship has the picture.
+  const reserve = m.preparation.reserve.find((r) => r.genre === VAISSEAU && r.source === source.combat);
+  const portrait = (reserve?.amorce as { combat?: { portrait?: string } } | undefined)?.combat?.portrait;
+  return fichiers.find((f) => f.cle === portrait)?.media ?? portraitDe(m, `vaisseau.${source.combat}`);
 }
 export const campDe = (v: { joueurs: boolean }): CampTable => (v.joueurs ? 'joueurs' : 'ennemi');
 

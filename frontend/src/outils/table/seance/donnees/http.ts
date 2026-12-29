@@ -123,7 +123,7 @@ const preparationJouee = (p: Preparation, artefacts: ArtefactJoue[]): Preparatio
     ...s, section: sectionEnSeance(p.scenarios, s), sons: s.sons.map(({ adresse, ...x }) => ({ ...x, media: adresse })), fichiers: s.fichiers.map(({ adresse, ...x }) => ({ ...x, media: adresse })),
   })),
   // The reserve says who may walk in; the server starts the one who does by itself.
-  elements: p.elements, participants: p.participants, fiches: p.fiches, reserve: p.reserve, artefacts, manques: p.manques,
+  elements: p.elements, participants: p.participants, fiches: p.fiches, fichiers: p.fichiers.map(({ adresse, ...x }) => ({ ...x, media: adresse })), reserve: p.reserve, artefacts, manques: p.manques,
 });
 
 // ───────────────────────────────────────────────────────────── the GM, in play

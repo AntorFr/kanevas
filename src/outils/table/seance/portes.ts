@@ -223,7 +223,8 @@ export const schemaFichePreparation = z.strictObject({ nom: z.string(), portrait
  * `GET /seances/:cle/preparation` (§ 7.8): everything at once. GM outside player mode, and nobody else: for any other
  * reader the elements do not exist. `reserve` is who may walk in without notice (§ 4.2), each with a start ready to play:
  * the same lines as `GET /seances/:cle/reserve`. `fiches` holds each lore sheet an element cites, under the key it is cited
- * by; one that does not exist is not there, it is in `manques`.
+ * by; one that does not exist is not there, it is in `manques`. `fichiers` holds the PORTRAITS the reserve and the elements name
+ * by the key of a file, which no scene lists: without them someone who is not in the session yet has no face.
  */
 export const schemaPreparation = z.strictObject({
   seance: schemaSeanceLue,
@@ -232,6 +233,7 @@ export const schemaPreparation = z.strictObject({
   elements: z.array(schemaElementPaquet),
   participants: z.array(schemaParticipantPreparation),
   fiches: z.record(cleFiche, schemaFichePreparation),
+  fichiers: schemaScenePreparation.shape.fichiers,
   reserve: z.array(schemaReserve),
   manques: z.array(schemaManque),
 });

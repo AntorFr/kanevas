@@ -128,6 +128,20 @@ test('le portrait d’un participant : son état s’il joue, sinon le départ q
   } finally { outil.amorcer = amorcer; outil.descendre = descendre; }
 });
 
+test('le portrait de qui n’est pas encore entré arrive avec la préparation ; un fichier disparu n’y est pas', async () => {
+  const { m, garde } = await prepare();
+  const outil = contributionsActives(m.db, m.u)[0]!.seance;
+  const { reserve } = outil;
+  try {
+    outil.reserve = () => [
+      { genre: 'jeu/heros', source: 'noor-castellan', nom: 'Noor Castellan', amorce: { combat: { portrait: String(garde.id) } } },
+      { genre: 'jeu/heros', source: 'pol-brevin', nom: 'Pol Brevin', amorce: { combat: { portrait: 'jamais-deposee' } } },
+    ];
+    const p = schemaPreparation.parse(lirePreparation(m.db, m.mj, m.u, 'soir'));
+    assert.deepEqual(p.fichiers, [{ cle: String(garde.id), nom: garde.nom, adresse: `/api/univers/${m.u}/fichiers/${garde.id}?v=${encodeURIComponent(garde.jeton)}` }]);
+  } finally { outil.reserve = reserve; }
+});
+
 test('une fiche citée par un élément donne son nom et son portrait, sous la clé citée ; une fiche inconnue est dans les manques', async () => {
   const { m, plan } = await prepare();
   const lire = () => schemaPreparation.parse(lirePreparation(m.db, m.mj, m.u, 'soir'));

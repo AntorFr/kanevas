@@ -211,7 +211,7 @@ export interface PreparationJouee {
   participants: ParticipantAttendu[];
   /** The lore sheets the elements cite, by the key they are cited by. One that does not exist is not there. */
   fiches?: Readonly<Record<string, FichePreparee>>;
-  /** In the app: the pictures a key names and no scene lists (a portrait), as the package gives them. Absent online. */
+  /** The pictures a key names and no scene lists (a portrait), as the server or the package gives them. */
   fichiers?: FichierPrepare[];
   reserve: DepartEnReserve[];
   artefacts: ArtefactJoue[];

@@ -203,7 +203,7 @@ test('la préparation lue dit la fiche d\'une scène, d\'où vient un participan
   const reserve = [{ genre: 'jeu/heros', source: 'noor-castellan', nom: 'Noor Castellan', amorce: { vie: 10 } }];
   assert.equal(schemaReserveLue.safeParse({ reserve }).success, true);
   assert.equal(schemaReserveLue.safeParse({ reserve: [{ ...reserve[0], nom: '' }] }).success, false);
-  assert.deepEqual(Object.keys(schemaPreparation.shape), ['seance', 'scenarios', 'scenes', 'elements', 'participants', 'fiches', 'reserve', 'manques']);
+  assert.deepEqual(Object.keys(schemaPreparation.shape), ['seance', 'scenarios', 'scenes', 'elements', 'participants', 'fiches', 'fichiers', 'reserve', 'manques']);
 });
 
 test('les états lus ont leur schéma : module, forme, version, état, alerte, par espace', () => {

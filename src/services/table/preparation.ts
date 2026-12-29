@@ -7,7 +7,7 @@ import { citations } from './elements.js';
 import { contributionsActives, exigerPreparation, ligneSeance } from './gardes.js';
 import { fichierConnu, lireMatiere, manquesDe, sectionDeScene, sonConnu, type FichierConnu, type Matiere } from './manques.js';
 import { ficheMontree } from './moteur.js';
-import { portraitsDesParticipants } from './portraits.js';
+import { imagesDe, portraitsDesParticipants } from './portraits.js';
 import { lireSeance, participantsDe, scenariosLus, type LigneScene, type ParticipantSeance } from './seances.js';
 
 /**
@@ -86,6 +86,8 @@ export function preparer(db: Db, acteur: Acteur, universId: number, cle: string)
     fiches[c] = { nom: f.nom, portrait: adresse(f.portrait) };
     if (f.portrait !== null) portraits.set(c, f.portrait);
   }
+  const reserve = reserveDe(db, acteur, universId, m.participants);
+  const nommes = new Set([imagesDe(reserve), imagesDe(m.elements)].flatMap((i) => i.portraits));
   const preparation = {
     seance: lireSeance(db, acteur, universId, cle),
     scenarios,
@@ -93,7 +95,12 @@ export function preparer(db: Db, acteur: Acteur, universId: number, cle: string)
     elements: m.elements,
     participants: m.participants.map((p) => ({ ...p, portrait: adresse(portraits.get(p.cle)) })),
     fiches,
-    reserve: reserveDe(db, acteur, universId, m.participants),
+    // Under the key they are asked by: the id of a file that has a key of its own is a name of it too.
+    fichiers: [...nommes].flatMap((image) => {
+      const f = fichierConnu(db, acteur, universId, image);
+      return f ? [{ cle: image, adresse: adresseFichier(universId, f), nom: f.nom }] : [];
+    }),
+    reserve,
     manques: manquesDe(db, acteur, universId, m),
   };
   return { preparation, portraits };

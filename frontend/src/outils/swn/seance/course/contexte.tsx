@@ -60,7 +60,7 @@ export function FournisseurCourse({ episode, children }: { episode: string; chil
     jouer: (gestes, plus) => { effacer(); return tenue.jouer((Array.isArray(gestes) ? gestes as readonly GesteCourse[] : [gestes as GesteCourse]).map((x) => surCourse(episode, x, plus))); },
     lancer: async (formule, suite, suit) => { effacer(); memoire.tenue.changer({ echec: await lancerPuis(acces, tenue, episode, formule, suite, suit) }); },
     finir: () => { effacer(); return tenue.jouer([duSocle('episode_clore', { cle: episode })]); },
-    image: (concurrent) => { const v = lu.etat.v[concurrent]; return v ? media(imageDe(monde, v)) : null; },
+    image: (concurrent) => { const v = lu.etat.v[concurrent]; return v ? media(imageDe(monde, { ...v, cle: concurrent }, lu.d)) : null; },
   };
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }

@@ -102,7 +102,7 @@ Counters, marks and displays exist from the opening (a counter starts at 0): und
 | `src/services/table/seances.ts` | the sessions, their scenarios, scenes and expected participants; handing a participant to a member |
 | `src/services/table/elements.ts` | the elements of a scenario or of a session, by batch, and what an element cites (`citations`) |
 | `src/services/table/manques.ts` | what would keep from playing, and where it is cited |
-| `src/services/table/preparation.ts` | everything at once for the page, written so that a list read may be written back as it is (the source of each participant, the bare key of the section of a scene), and the reserve of passing characters, read apart |
+| `src/services/table/preparation.ts` | everything at once for the page, written so that a list read may be written back as it is (the source of each participant, the bare key of the section of a scene), the portraits that the reserve and the elements name by the key of a file, and the reserve of passing characters, read apart |
 | `src/services/table/portraits.ts` | whose picture is which file: the state of the participant, else the start its tool reads, else what that tool brings under its source |
 
 - The preparation exists for a GM outside player mode. A player, a GM of another universe and an unknown key get the same `introuvable`.

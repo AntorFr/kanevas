@@ -99,9 +99,11 @@ test('ouvrir depuis l’écran : l’épisode, puis tout le monde ; un engagemen
   const c = await s.lire();
   assert.deepEqual(general(c.etat, null).sort(), ['butor', 'colibri', 'heron', 'luciole', 'mante']);
   const m = await s.monde();
-  assert.ok(imageDe(m, c.etat.v.colibri!), 'l’image du vaisseau de la séance');
-  assert.ok(imageDe(m, c.etat.v.mante!), 'celle d’un fichier à son nom');
-  assert.equal(imageDe(m, c.etat.v.luciole!), null);
+  const image = (cle: string) => imageDe(m, { ...c.etat.v[cle]!, cle }, c.d);
+  assert.ok(image('colibri'), 'l’image du vaisseau de la séance');
+  assert.ok(image('mante'), 'celle d’un fichier à son nom');
+  assert.equal(image('luciole'), image('mante'), 'celle que nomme sa fiche de combat, sous un autre nom');
+  assert.equal(image('butor'), null, 'une fiche sans image');
   const r = await ouvrirPreparee(s.acces, COURSE_ESSAI, ['colibri', 'inconnu'], m.fil.episodes);
   assert.equal(r.episode, `${COURSE_ESSAI}-2`);
   assert.match(r.echec!, /^La course est ouverte, sans concurrent\. /);
