@@ -38,21 +38,47 @@ const ELEMENT: ElementCourse = {
   ],
 };
 
+/** The key of the long race: six ships, two of the players, eight stages, the size of a real evening. */
+export const COURSE_LONGUE = 'le-tour-de-la-rade';
+const LONGUE: ElementCourse = {
+  ...ELEMENT, titre: 'Le tour de la rade', bareme: [6, 5, 4, 3, 2, 1], patrouille: undefined,
+  concurrents: [
+    { cle: 'colibri', nom: 'Le Colibri', source: { participant: 'vaisseau.le-colibri' }, a_nous: true, ajustements: { equipiers: [{ participant: 'pj.ilse-varn', postes: ['passerelle', 'ingenierie'] }, { participant: 'pj.dorian-hale', postes: ['artillerie', 'capitaine'] }] } },
+    { cle: 'mante', nom: 'La Mante', source: { combat: 'la-mante' }, bonus_course: 1, profil: 'champion' },
+    { cle: 'cormoran', nom: 'Le Cormoran', source: { combat: 'le-colibri' }, a_nous: true, ajustements: { equipiers: [{ participant: 'pj.mina-ostrow', postes: ['passerelle', 'comms'] }, { participant: 'pj.teo-brandt', postes: ['artillerie', 'ingenierie'] }] } },
+    { cle: 'butor', nom: 'Le Butor', source: { combat: 'le-butor' }, seul: true },
+    { cle: 'heron', nom: 'Le Héron', source: { combat: 'le-butor' }, profil: 'favori' },
+    { cle: 'luciole', nom: 'La Luciole', source: { combat: 'la-mante' }, profil: 'brute' },
+  ],
+  etapes: [
+    { ...ELEMENT.etapes[0]!, scene: SCENES.quai },
+    { ...ELEMENT.etapes[1]!, drapeaux: { depart: true } },
+    { ...ELEMENT.etapes[2]!, scene: SCENES.sillage },
+    { cle: 'lanterne', titre: 'La nuit, derrière la vieille lanterne', court: 'Lanterne', scene: SCENES.sillage, lire: 'Plus une lumière, sauf celles des autres.', obstacle: 'la lanterne', drapeaux: { aveugle: true }, routes: [{ cle: 'large', nom: 'Au large', bonus: 0 }, { cle: 'pied', nom: 'Au pied', bonus: 2, choc: 13 }] },
+    { cle: 'brume', titre: 'Le banc de brume', court: 'Brume', drapeaux: { caisses: 2 }, routes: [{ cle: 'large', bonus: 0 }] },
+    { cle: 'recifs', titre: 'Les récifs', court: 'Récifs', obstacle: 'un récif', drapeaux: {}, routes: [{ cle: 'large', nom: 'Au large', bonus: 0 }, { cle: 'dedans', nom: 'Entre les récifs', bonus: 1, choc: 11 }] },
+    { cle: 'droite', titre: 'La dernière ligne droite', court: 'Droite', drapeaux: { double: true }, routes: [{ cle: 'large', bonus: 0 }] },
+    { cle: 'arrivee', titre: 'La jetée', court: 'La jetée', drapeaux: { fin: true }, routes: [], regles: '- La coupe de la rade, au premier.\n- Une lampe de cuivre pour chaque équipage.\n- Au dernier, la tournée du port.' },
+  ],
+};
+
 /** The pure rules of the game system as the page registers them (`reglesSwn`): they bring the race and its measures with the entities. */
 export const OUTIL_COURSE: OutilSeance = { ...OUTIL_ESSAI };
 
-export function paquetCourse(paquet: Paquet): Paquet {
+/** `longue`: with the long race too. */
+export function paquetCourse(paquet: Paquet, longue = false): Paquet {
   const p = paquetEssai(paquet);
   return { ...p, elements: [
     ...p.elements,
     // The last stage launches a scene whose picture is kept as a surprise: leaving for it asks first.
     { cle: 'surprise-du-relais', genre: 'image', section: 'le-relais-kestrel', position: 910, forme: 1, version: 1, donnees: { fichier: 'relais-kestrel', titre: 'Le relais Kestrel', surprise: true } },
     { cle: COURSE_ESSAI, genre: 'swn/course', section: 'le-sillage', position: 910, forme: 1, version: 1, donnees: ELEMENT as unknown as Record<string, unknown> },
+    ...(longue ? [{ cle: COURSE_LONGUE, genre: 'swn/course', section: 'le-sillage', position: 920, forme: 1, version: 1, donnees: LONGUE as unknown as Record<string, unknown> }] : []),
   ] };
 }
 
 /** The access of the GM on that package, played by the page. */
-export function accesCourse(paquet: Paquet, bail: Bail, options: { univers?: number; adresseMedia?: (ref: string) => string } = {}): AccesSeance {
-  const depot = depotMemoire({ univers: options.univers ?? 1, paquet: paquetCourse(paquet), bail, ...(options.adresseMedia ? { adresseMedia: options.adresseMedia } : {}) });
+export function accesCourse(paquet: Paquet, bail: Bail, options: { univers?: number; adresseMedia?: (ref: string) => string; longue?: boolean } = {}): AccesSeance {
+  const depot = depotMemoire({ univers: options.univers ?? 1, paquet: paquetCourse(paquet, options.longue), bail, ...(options.adresseMedia ? { adresseMedia: options.adresseMedia } : {}) });
   return accesMoteur({ depot, monter: (p) => monterJeu(p, [OUTIL_COURSE]) });
 }

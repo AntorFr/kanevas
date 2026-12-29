@@ -1,6 +1,7 @@
+import { lancerLibre } from '../../../table/seance/journal/des';
 import { JournalDeSeance } from '../../../table/seance/journal/journal';
 import { estDite, type LigneDite, type LigneMontree } from '../../../table/seance/journal/lecture';
-import { ToucheTable, type EntreeJournal } from '../../../table/seance/ui';
+import { DesLibres, ToucheTable, type EntreeJournal } from '../../../table/seance/ui';
 import { useCourse } from './contexte';
 import { campDe, etapesDuJournal } from './lecture';
 import { aRegler, court, nomDe, nomDuJet, recours, type ARegler } from './modele';
@@ -51,7 +52,8 @@ export function JournalDeCourse() {
     };
   });
   return (
-    <JournalDeSeance attente={attente} lieu={(l) => etapes.get(l.rang) ?? c.journal.lieu(l)}
-      habiller={(m: LigneMontree) => (estDite(m.ligne) && m.ligne.entree.ou?.episode === c.cle && m.ligne.entree.sorte.startsWith(`${CLE_COURSE}:`) ? { suite: <Suite l={m.ligne} /> } : undefined)} />
+    <div className="ts-crs-suivi"><JournalDeSeance attente={attente} lieu={(l) => etapes.get(l.rang) ?? c.journal.lieu(l)}
+      habiller={(m: LigneMontree) => (estDite(m.ligne) && m.ligne.entree.ou?.episode === c.cle && m.ligne.entree.sorte.startsWith(`${CLE_COURSE}:`) ? { suite: <Suite l={m.ligne} /> } : undefined)}
+      des={<DesLibres onLancer={(jet) => void c.journal.tenue.jouer([lancerLibre(jet)])} />} /></div>
   );
 }

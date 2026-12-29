@@ -13,7 +13,9 @@ export type PanneauCourse =
   | { t: 'contre'; titre: string; geste: GesteCourse; champ: 'contre' | 'cible'; cibles: readonly string[]; autre?: { cle: string; nom: string } }
   /** Who a settled shot was given to: `remplace` is the entry the new answer takes the place of. */
   | { t: 'tir'; tir: string; remplace: string }
-  | { t: 'regler'; concurrent: string };
+  | { t: 'regler'; concurrent: string }
+  /** What is written over the players' screen. */
+  | { t: 'annoncer' };
 
 export interface MemoireCourse {
   /** The list was asked for: it stays until a race is chosen. */

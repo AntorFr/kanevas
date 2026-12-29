@@ -19,7 +19,9 @@
 .ts-crs-points > :where(.ts-crs-faite) { background: var(--encre-2); }
 .ts-crs-points > :where(.ts-crs-ici) { width: 22px; border-radius: 5px; background: var(--accent); }
 .ts-crs-titres :where(h1) { font: 500 var(--t-32)/1.15 var(--police-titre); }
-.ts-crs-titres :where(button) { position: relative; display: block; max-width: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--texte); font: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; touch-action: manipulation; min-height: 44px; }
+.ts-crs-titres :where(button) { position: relative; display: flex; align-items: center; gap: 12px; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--texte); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; min-height: 44px; }
+.ts-crs-titres :where(button) > :where(span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-crs-titres :where(button) > :where(svg) { flex: none; color: var(--texte-2); }
 .ts-crs-titres :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--rayon-item); }
 .ts-crs-principal { flex: none; width: 268px; min-height: 60px; white-space: normal; }
 .ts-crs-attend { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 268px; min-height: 60px; padding: 6px var(--e-3); border: 1.5px dashed var(--trait-champ); border-radius: var(--rayon-champ); color: var(--texte-2); font-size: var(--t-18); text-align: center; }
@@ -30,85 +32,149 @@
 .ts-crs-echec { display: flex; align-items: center; gap: var(--e-3); padding: 6px 6px 6px var(--e-4); border-radius: var(--rayon-carte); background: var(--menace-forte); box-shadow: inset 0 0 0 1.5px var(--menace-forte-cerne); color: var(--encre); font-size: var(--t-16); }
 .ts-crs-echec > :where(span) { flex: 1; }
 
-/* ---- The order ---- */
-.ts-crs-ordre { display: flex; gap: var(--ecart-l); padding: 4px 4px 7px; margin: -4px -4px 0; overflow-x: auto; scrollbar-width: none; }
-.ts-crs-ordre > :where(li) { flex: 1 1 0; min-width: 124px; max-width: 194px; display: flex; }
-.ts-crs-tete-ordre { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 8px 8px 9px; text-align: left; }
-.ts-crs-image { position: relative; display: block; width: 100%; aspect-ratio: 1.6; }
-.ts-crs-place, .ts-crs-joue { position: absolute; display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 8px; background: var(--s-pastille); color: var(--encre); font-size: var(--t-16); }
-.ts-crs-place { left: 5px; bottom: 5px; }
-.ts-crs-joue { right: 5px; bottom: 5px; }
-.ts-crs-nom { overflow: hidden; font-size: var(--t-16); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.ts-crs-chiffres { display: flex; flex-direction: column; gap: 1px; }
-.ts-crs-pv > :where(b) { font-size: var(--t-22); }
-.ts-crs-tete-ordre :where(small) { font-size: var(--t-14); white-space: nowrap; }
+/* ---- A plate: a block without a title ---- */
+.ts-crs-plaque { min-width: 0; border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); color: var(--encre); }
+.ts-crs-cadre, .ts-crs-cadre > :where(.ts-camp) { display: block; width: 100%; height: 100%; border-radius: var(--rayon-champ); }
+.ts-crs-vignette { flex: none; display: block; width: 84px; height: 52px; }
+.ts-crs-mots { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ts-crs-mots > :where(b) { font-size: var(--t-18); font-weight: 600; line-height: 1.25; }
+.ts-crs-mots > :where(small) { color: var(--encre-2); font-size: var(--t-14); line-height: 1.35; }
+.ts-crs-choc { display: flex; align-items: center; gap: 5px; color: var(--danger-texte); font-size: var(--t-14); font-weight: 600; line-height: 1.35; }
+.ts-crs-choc > :where(svg) { flex: none; }
+
+/* ---- The order: one strip, only while the turn passes ---- */
+.ts-crs-ordre { display: flex; justify-content: space-between; gap: 6px; padding: 8px 12px; border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); color: var(--encre); overflow-x: auto; scrollbar-width: none; }
+.ts-crs-tete-ordre { flex: 1 1 0; min-width: 92px; max-width: 124px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ts-crs-tete-ordre > :where(small) { color: var(--encre-2); font-size: var(--t-14); line-height: 1.25; white-space: nowrap; }
+.ts-crs-tete-ordre > :where(small) > :where(b) { color: var(--encre); font-weight: 600; }
+.ts-crs-tete-ordre .ts-crs-regarder { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 0; border-radius: var(--rayon-champ); background: none; box-shadow: none; text-align: center; }
+.ts-crs-image { position: relative; display: block; width: 100%; height: 70px; }
+.ts-crs-regarder[aria-pressed="true"] > :where(.ts-crs-image) { border-radius: var(--rayon-champ); box-shadow: 0 0 0 2.5px var(--encre-2); }
+.ts-crs-place, .ts-crs-joue { position: absolute; top: 5px; z-index: 1; display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: var(--rayon-item); background: var(--s-pastille); color: var(--encre); font-size: var(--t-14); }
+.ts-crs-place { left: 5px; }
+.ts-crs-joue { right: 5px; }
+.ts-crs-nom { overflow: hidden; color: var(--encre-2); font-size: var(--t-14); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.ts-crs-a-son-tour :where(.ts-crs-nom) { color: var(--encre); font-weight: 700; }
+.ts-crs-pv .ts-chiffres .case-boite-chiffre { height: 44px; }
 
 /* ---- The two columns ---- */
-.ts-crs > :where(.ts-crs-corps) { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 366px; gap: 10px; }
-.ts-crs-moment { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: -5px; padding: 5px 5px 12px; }
-.ts-crs-vaisseau { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--rayon-carte); background: var(--s-bloc); box-shadow: var(--r-pose); color: var(--encre); }
-.ts-crs-actif { background: var(--tour-fond); box-shadow: 0 0 0 2px var(--accent), var(--r-portee); }
-.ts-crs-fiche { display: flex; align-items: flex-start; gap: 12px; }
-.ts-crs-grande { flex: none; display: block; width: 148px; height: 108px; }
-.ts-crs-qui { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.ts-crs-qui > :where(h2) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 500 var(--t-24)/1.2 var(--police-titre); }
-.ts-crs-cases { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--ecart-l); }
+.ts-crs > :where(.ts-crs-corps) { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 366px; grid-template-rows: minmax(0, 1fr); gap: 10px; }
+.ts-crs-moment { min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: -5px; padding: 5px; }
+.ts-crs-moment > :where(*) { flex: none; }
+/* The free dice hold in one row: the height goes to the journal. */
+.ts-crs-suivi { min-width: 0; min-height: 0; }
+.ts-crs-suivi .ts-journal-pied { padding: 6px 4px; }
+.ts-crs-suivi .ts-journal-bac { padding: 4px 0; }
+.ts-crs-suivi .ts-des-libres { gap: 0; justify-content: center; }
+.ts-crs-suivi .ts-des-libres > :where(button) { min-width: 44px; height: 52px; }
+.ts-crs-suivi .ts-des-libres .ts-de { width: 40px; height: 40px; }
 
-/* ---- Lines ---- */
-.ts-crs-ligne { display: grid; grid-template-columns: 36px 84px minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; min-height: 64px; padding: 7px 12px; border-top: 1px solid var(--trait); color: var(--encre); }
+/* ---- The card of a ship: the whole height ---- */
+.ts-crs-moment > :where(.ts-crs-vaisseau) { flex: 1 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 0 12px 12px; }
+.ts-crs-actif { background: var(--tour-fond); box-shadow: 0 0 0 2px var(--accent), var(--r-portee); }
+.ts-crs-vaisseau > :where(*) { flex: none; }
+.ts-crs-vaisseau > :where(header) { display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; gap: 6px 12px; margin: 0 -12px; padding: 2px 8px 0 2px; }
+.ts-crs-vaisseau > :where(header) > :where(.ts-crs-photo) { grid-row: 1 / span 2; width: 148px; height: 110px; }
+.ts-crs-vaisseau > :where(header) > :where(.ts-touche) { margin-top: 6px; align-self: start; }
+.ts-crs-qui { min-width: 0; padding-top: 6px; }
+.ts-crs-qui > :where(h2) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font: 500 var(--t-24)/1.2 var(--police-titre); }
+.ts-crs-cases { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.ts-crs-chiffre { display: inline-flex; align-items: center; gap: 6px; }
+.ts-crs-chiffre .ts-chiffres .case-boite-chiffre { min-width: 44px; height: 44px; }
+.ts-crs-chiffre > :where(span:last-child) { display: grid; line-height: 1.25; }
+.ts-crs-chiffre :where(b) { font-size: var(--t-14); font-weight: 600; }
+.ts-crs-chiffre :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-crs-armes { display: grid; gap: var(--ecart-h); }
+.ts-crs-armes > :where(li) { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); align-items: center; gap: 12px; }
+.ts-crs-armes :where(.ts-crs-mots) > :where(b) { font-size: var(--t-16); }
+.ts-crs-reste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ecart-h) var(--e-3); }
+.ts-crs-armes + .ts-crs-reste { margin-top: var(--ecart-h); }
+.ts-crs-vaisseau > .ts-crs-revenir { margin-top: auto; }
+
+/* ---- Lines: as many ships as the race has, in equal shares ---- */
+.ts-crs-lignes { overflow: hidden; }
+.ts-crs-moment > :where(.ts-crs-hautes) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.ts-crs-hautes > .ts-crs-ligne { flex: 1 0 auto; max-height: 124px; min-height: 74px; }
+.ts-crs-ligne { box-sizing: border-box; display: grid; align-items: center; gap: 4px 10px; min-height: 64px; padding: 7px 14px; border-top: 1px solid var(--trait); color: var(--encre); }
 .ts-crs-lignes > :where(li:first-child) { border-top: 0; }
 .ts-crs-ligne:where(.ts-crs-nous) { background: var(--ligne-nous); }
-.ts-crs-ligne:where(.ts-crs-attendue) { background: var(--ligne-attendue); }
-.ts-crs-ligne-jet { grid-template-columns: 84px minmax(0, 1fr) auto 56px 44px; }
-.ts-crs-ligne-arrivee { grid-template-columns: 40px 100px minmax(0, 1fr) 48px 84px; }
-.ts-crs-ligne-adversaire { grid-template-columns: 84px minmax(0, 1fr) auto; }
-.ts-crs-carte-ligne { grid-column: 1 / -1; }
-.ts-crs-place-ligne { font-size: var(--t-24); text-align: center; }
-.ts-crs-vignette { display: block; width: 84px; height: 52px; }
-.ts-crs-ligne-arrivee > :where(.ts-crs-vignette) { width: 100px; height: 62px; }
-.ts-crs-mots { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.ts-crs-mots > :where(b) { font-size: var(--t-18); font-weight: 600; }
-.ts-crs-ligne :where(small), .ts-crs-fait :where(small) { color: var(--encre-2); font-size: var(--t-14); }
-.ts-crs-de { display: flex; align-items: center; justify-content: flex-end; gap: var(--ecart-l); max-width: 344px; }
-.ts-crs-de > :where(.ts-clavier) { width: 280px; }
-.ts-crs-resultat { display: flex; align-items: center; gap: 8px; }
-.ts-crs-resultat > :where(b), .ts-crs-total { font: 700 var(--t-32)/1 var(--police-texte); text-align: right; }
-.ts-crs-gain { color: var(--fam-comp-texte); font-size: var(--t-22); text-align: right; }
-.ts-crs-apres { display: flex; flex-direction: column; align-items: flex-end; }
-.ts-crs-apres > :where(b) { font-size: var(--t-26); line-height: 1; }
-.ts-crs-choc { display: flex; align-items: center; gap: 5px; color: var(--danger-texte); font-size: var(--t-16); font-weight: 600; }
-.ts-crs-ligne-jet > :where(.ts-crs-mots) { grid-column: 2; }
-.ts-crs-ligne-jet > :where(.ts-crs-choc) { grid-column: 3; }
-.ts-crs-ligne-jet > :where(.ts-crs-total) { grid-column: 4; }
-.ts-crs-ligne-jet > :where(.ts-touche) { grid-column: 5; }
-.ts-crs-fait { display: flex; align-items: center; gap: var(--e-3); }
-.ts-crs-fait > :where(.ts-crs-total) { font-size: var(--t-40); }
-.ts-crs-clavier { display: flex; align-items: flex-start; gap: var(--ecart-l); }
+.ts-crs-ligne:where(.ts-crs-attendue) { box-shadow: inset 0 0 0 2px var(--accent); }
+.ts-crs-ligne-caisse { grid-template-columns: 36px 84px minmax(0, 1fr) 344px; }
+.ts-crs-ligne-arrivee { grid-template-columns: 40px 100px minmax(0, 1fr) 44px 104px; }
+.ts-crs-ligne-jet { grid-template-columns: 72px minmax(0, 1fr) 56px 44px; min-height: 74px; }
+.ts-crs-ligne-adversaire { grid-template-columns: 88px minmax(0, 1fr) auto; min-height: 88px; padding-left: 12px; }
+.ts-crs-hautes :where(.ts-crs-vignette) { width: 100%; height: 100%; min-height: 56px; max-height: 76px; }
+.ts-crs-ligne-jet > :where(.ts-crs-vignette) { width: 72px; height: 46px; }
+.ts-crs-ligne-adversaire > :where(.ts-crs-vignette) { width: 88px; height: 55px; }
+.ts-crs-place-ligne { color: var(--encre-2); font: 500 var(--t-32)/1 var(--police-titre); font-variant-numeric: lining-nums; text-align: center; }
+.ts-crs-lignes > :where(li:first-child) > :where(.ts-crs-place-ligne) { color: var(--encre); }
+.ts-crs-ligne > :where(small), .ts-crs-de > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-crs-de { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ts-crs-de > :where(.ts-clavier) { flex: 1; min-width: 0; }
+.ts-crs-de .ts-clavier-touches { gap: 6px; }
+.ts-crs-de > :where(.ts-touche-de) { flex: none; width: 46px; min-width: 46px; }
+.ts-crs-total { font: 700 var(--t-32)/1 var(--police-texte); font-variant-numeric: tabular-nums; text-align: right; }
+.ts-crs-gain { font: 800 var(--t-22)/1 var(--police-texte); text-align: right; }
+.ts-crs-apres { color: var(--encre-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ts-crs-apres > :where(b) { color: var(--encre); font: 800 var(--t-26)/1 var(--police-texte); }
+
+/* ---- The race roll of a ship of ours ---- */
+.ts-crs-jet { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; }
+.ts-crs-jet > :where(header) { display: flex; align-items: center; gap: 12px; }
+.ts-crs-jet > :where(header) > :where(.ts-crs-vignette) { width: 72px; height: 46px; }
+.ts-crs-jet > :where(header) > :where(h2) { flex: 1; min-width: 0; font: 600 var(--t-18)/1.2 var(--police-texte); }
+.ts-crs-fait { display: flex; align-items: center; gap: 14px; }
+.ts-crs-clavier { display: flex; align-items: flex-start; gap: 4px; }
 .ts-crs-clavier > :where(.ts-clavier) { flex: 1; min-width: 0; }
+/* Eleven totals and the die on one row: 44 px each. */
+.ts-crs-douze { margin-inline: -8px; }
+.ts-crs-douze .ts-clavier-touches { gap: 4px; }
+.ts-crs-douze .ts-nombre { min-width: 0; padding-inline: 0; }
+.ts-crs-douze > :where(.ts-touche-de) { flex: none; width: 46px; min-width: 46px; }
 
 /* ---- Before the start ---- */
-.ts-crs > :where(.ts-crs-preparation) { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-content: start; gap: 10px; margin: -5px; padding: 5px; }
-.ts-crs-initiative { display: flex; align-items: center; gap: 10px; }
-.ts-crs-equipage { width: 100%; border-spacing: 3px 4px; table-layout: fixed; }
-.ts-crs-equipage :where(th) { padding: 0 2px; font-size: var(--t-14); font-weight: 600; }
-.ts-crs-equipage :where(tr) > :where(th:first-child) { width: 116px; text-align: left; }
-.ts-crs-equipage :where(tbody th) { font-size: var(--t-16); }
-.ts-crs-poste { display: grid; place-items: center; width: 100%; min-height: 46px; }
+.ts-crs > :where(.ts-crs-preparation) { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 372px; align-content: start; gap: 12px; margin: -5px; padding: 5px; }
+.ts-crs-notre { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; }
+.ts-crs-notre > :where(header) { display: flex; align-items: center; gap: 12px; }
+.ts-crs-notre > :where(header) > :where(.ts-crs-vignette) { width: 104px; height: 65px; }
+.ts-crs-notre > :where(header) > :where(.ts-crs-qui) { flex: 1; padding: 0; }
+.ts-crs-initiative { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 12px; border-radius: var(--rayon-champ); background: var(--s-voilee); }
+.ts-crs-initiative > :where(.ts-crs-mots) { flex: 1; }
+.ts-crs-initiative > :where(.ts-crs-mots) > :where(b) { font-size: var(--t-16); }
+.ts-crs-initiative > :where(.ts-clavier) { flex: 1 0 100%; }
+.ts-crs-equipage { display: grid; gap: 6px; }
+.ts-crs-equipage > :where(li) { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 86px); align-items: center; gap: 4px; }
+.ts-crs-equipier { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--t-16); line-height: 1.15; }
+.ts-crs-poste { display: grid; place-items: center; min-width: 0; min-height: 44px; padding-inline: 2px; font-size: var(--t-14); }
+.ts-crs-pc { color: var(--encre-2); font-size: var(--t-14); line-height: 1.4; }
+.ts-crs-pc > :where(b) { color: var(--fam-objet-texte); }
+.ts-crs-son-initiative { display: grid; justify-items: center; gap: 3px; }
+.ts-crs-son-initiative > :where(small) { font-size: var(--t-14); font-weight: 600; }
+.ts-crs-note { padding: 10px 14px 12px; border-top: 1px solid var(--trait); color: var(--encre-2); font-size: var(--t-14); line-height: 1.4; }
+.ts-crs-egalite { padding: 12px 14px 14px; }
+.ts-crs-egalite .ts-egalites-tete > :where(.ts-touche) { flex: none; }
 
-/* ---- The end ---- */
-.ts-crs > :where(.ts-crs-podium) { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--e-4); overflow-y: auto; }
-.ts-crs-marches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 260px); justify-content: center; align-items: end; gap: var(--e-3); text-align: center; }
-.ts-crs-marche { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--texte); }
-.ts-crs-marche > :where(.ts-crs-grande) { width: 210px; height: 132px; }
-.ts-crs-marche > :where(small) { color: var(--texte-2); font-size: var(--t-16); }
-.ts-crs-podium-nom { font: 500 var(--t-26)/1.2 var(--police-titre); }
-.ts-crs-socle { box-sizing: border-box; width: 100%; height: var(--marche); padding-top: 14px; border-radius: var(--rayon-carte) var(--rayon-carte) 0 0; background: var(--s-bloc); box-shadow: var(--r-pose); font: 600 var(--t-52)/1 var(--police-titre); }
-.ts-crs-nous > :where(.ts-crs-socle) { background: var(--tour-fond); box-shadow: 0 0 0 2px var(--accent); }
-.ts-crs-marche-1 { --marche: 230px; }
-.ts-crs-marche-2 { --marche: 160px; }
-.ts-crs-marche-3 { --marche: 110px; }
-.ts-crs-suite { border-radius: var(--rayon-carte); overflow: hidden; background: var(--s-bloc); }
-.ts-crs-ligne-suite { grid-template-columns: 36px 84px minmax(0, 1fr); }
+/* ---- The end: the podium at the top ---- */
+.ts-crs > :where(.ts-crs-podium) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: none; margin: -5px; padding: 5px; }
+.ts-crs-podium > :where(*) { flex: none; }
+.ts-crs-marches { display: flex; align-items: flex-end; justify-content: center; gap: 18px; padding: 18px 18px 0; text-align: center; }
+.ts-crs-marche { flex: 1; min-width: 0; max-width: 290px; display: flex; flex-direction: column; }
+.ts-crs-marche > :where(.ts-crs-photo) { height: var(--photo); }
+.ts-crs-photo { display: block; }
+.ts-crs-podium-nom { margin-top: 10px; font: 500 var(--t-26)/1.2 var(--police-titre); }
+.ts-crs-marche > :where(small) { color: var(--encre-2); font-size: var(--t-14); line-height: 1.4; }
+.ts-crs-socle { box-sizing: border-box; display: block; height: var(--marche); margin-top: 10px; padding: 8px 0; border-radius: var(--rayon-champ) var(--rayon-champ) 0 0; background: var(--plaque-fond); box-shadow: var(--plaque-relief); color: var(--blanc); font-size: var(--t-16); line-height: 1.3; }
+.ts-crs-socle > :where(b) { display: block; font: 600 var(--t-40)/1.1 var(--police-titre); font-variant-numeric: lining-nums; }
+.ts-crs-marche-1 { --photo: 140px; --marche: 112px; }
+.ts-crs-marche-2 { --photo: 112px; --marche: 92px; }
+.ts-crs-marche-3 { --photo: 96px; --marche: 82px; }
+.ts-crs-suivants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; padding: 8px 18px; }
+.ts-crs-suivants > :where(li) { display: flex; align-items: center; gap: 12px; min-height: 58px; }
+.ts-crs-suivants :where(.ts-crs-vignette) { width: 72px; height: 44px; }
+.ts-crs-suivants > :where(li) > :where(b) { font-size: var(--t-18); }
+.ts-crs-qui-suit { flex: 1; min-width: 0; }
+.ts-crs-remettre { display: grid; gap: 6px; line-height: 1.4; }
+.ts-crs-remettre > :where(li) { padding-left: 16px; background: linear-gradient(var(--fam-objet-texte), var(--fam-objet-texte)) 0 .6em / 6px 6px no-repeat; }
 
 /* ---- The list ---- */
 .ts-crs-liste { gap: var(--e-5); overflow-y: auto; }
@@ -121,6 +187,13 @@
 .ts-crs-etapes { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: var(--e-4); }
 .ts-crs-etapes :where(ol, ul) { margin: 0; padding: 0; list-style: none; }
 .ts-crs-etapes > :where(ol) { display: grid; align-content: start; gap: var(--ecart-h); }
+.ts-crs-etape { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 5px 8px; text-align: left; }
+.ts-crs-etape > :where(img) { flex: none; width: 84px; height: 50px; border-radius: var(--rayon-item); object-fit: cover; }
+.ts-crs-etape > :where(span) { min-width: 0; line-height: 1.25; }
+.ts-crs-etape :where(b) { font-size: var(--t-16); font-weight: 600; }
+.ts-crs-etape :where(small) { display: block; font-size: var(--t-14); }
+.ts-crs-image-etape { display: block; width: 100%; height: 160px; border-radius: var(--rayon-panneau); object-fit: cover; }
+.ts-crs-ecrire { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .ts-crs-etapes :where(p) { margin: 0; white-space: pre-line; }
 .ts-crs-etapes :where(h3) { margin: 0; font: 500 var(--t-26)/1.2 var(--police-titre); }
 .ts-crs-regler { display: grid; grid-template-columns: 420px minmax(0, 1fr); align-items: start; gap: 10px; }

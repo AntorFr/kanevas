@@ -3,7 +3,7 @@
 // a second time, and nothing is decided. Whether a gesture passes is the module's to say; this file only says why a key is off.
 import {
   ACTIONS_COURSE, BONUS_BOOST, CHOC_BOOST, CLES_ACTION, CRISES_COURSE, GENERALES_COURSE, MALUS_AVEUGLE, MALUS_ERUPTION, MALUS_VISE, PRIX_TIR, aTrait, arrivee, armesDispo, armesEnPanne,
-  baseJet, bonusToucher, caCible, ciblesDe, contreCible, crisesDe, devant, estChasseur, fermeAction, fermePersonne, fermeTenezBon, fermeTir, fileCaisses, gainDe, jetsAttendus,
+  baseJet, bonusToucher, caCible, ciblesDe, contreCible, crisesDe, devant, estChasseur, fermeAction, fermePersonne, fermeTenezBon, fermeTir, fileCaisses, gainDe, general, jetsAttendus,
   modsDe, nomCrise, planDe, pointsDe, prendrait, repareDe, routeDe, seuilChoc, suivantDe, valeurAuPoste, valeurLibre,
   type ActionCourse, type ArmeCourse, type Concurrent, type EtatCourse, type JetCourse, type LectureCourse, type NumeroCrise, type PhaseCourse, type TirCourse,
 } from '../../../../../../src/outils/swn/seance/course-regles';
@@ -31,6 +31,8 @@ export const nomDe = ({ etat, d }: Pick<Course, 'etat' | 'd'>, cle: string): str
   return etat.v[cle]?.nom ?? d?.concurrents.find((c) => c.cle === cle)?.nom ?? cle;
 };
 export { deNom };
+/** « au Colibri », « à La Mante », « aux Vigies »: a name after « à ». */
+export const aNom = (nom: string): string => (/^Le /.test(nom) ? `au ${nom.slice(3)}` : /^Les /.test(nom) ? `aux ${nom.slice(4)}` : `à ${nom}`);
 const liste = (l: readonly string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`);
 /** « 0 point », « 1 point », « 13 points ». */
 export const enPoints = (n: number): string => `${n} point${n > 1 ? 's' : ''}`;
@@ -124,6 +126,22 @@ export function rappels({ etat, d, e }: Course): Rappel[] {
     ];
     default: return [];
   }
+}
+
+/** What may be announced now, in one touch: only what the players can already read of the race, never a roll nor a hit point. */
+export function annoncesDe(c: Course): string[] {
+  const { etat, e } = c;
+  if (!e) return [];
+  const actif = etat.phase === 'actions' && etat.actif !== null ? etat.v[etat.actif] : undefined;
+  const [premier] = etat.phase === 'classement' ? arrivee(etat) : [];
+  const [tete, suivant] = general(etat, e);
+  const mene = tete !== undefined && suivant !== undefined && pointsDe(etat.v[tete]!, e) > pointsDe(etat.v[suivant]!, e);
+  return [
+    ...(etat.phase === 'fin' ? [] : [`Étape ${etat.etape} : ${e.titre}`]),
+    ...(actif ? [`Au tour ${deNom(actif.nom)}`] : []),
+    ...(premier === undefined ? [] : [`${etat.v[premier]!.nom} passe en tête`]),
+    ...(mene ? [etat.phase === 'fin' ? `${etat.v[tete]!.nom} gagne la course` : `${etat.v[tete]!.nom} mène la course`] : []),
+  ];
 }
 
 // ───────────────────────────────────────────────────────────── the actions, post by post

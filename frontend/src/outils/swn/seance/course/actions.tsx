@@ -1,13 +1,14 @@
-import { SlidersHorizontal, Zap } from 'lucide-react';
+import { Rocket, Swords, Undo2, Zap } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { derriere, estChasseur, pcDepart, routeDe } from '../../../../../../src/outils/swn/seance/course-regles';
 import { AuxPostes } from '../entites/bord';
 import { NOMS_CLASSES, NOMS_POSTES, portraitDe } from '../entites/lecture';
 import { PostesInconnus } from '../entites/postes-inconnus';
-import { ActionPoste, ActionsPostes, BlocTable, CaseTable, Etiquette, Etiquettes, PastilleTable, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
-import { ImageVaisseau, chiffresDe } from './commun';
+import { ActionPoste, ActionsPostes, BlocTable, Etiquette, Etiquettes, PastilleTable, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
+import { Chiffre, ImageVaisseau, chiffresDe } from './commun';
 import { useCourse } from './contexte';
-import { carteDe, conduite, deNom, effets, equipiers, nomDe, postesDe, type ActionMontree } from './modele';
+import { aNom, carteDe, conduite, deNom, effets, equipiers, nomDe, postesDe, type ActionMontree, type PosteMontre } from './modele';
 import { vaisseauVu } from './ordre';
 
 const ETATS_CHASSEUR = [{ valeur: 'pret', libelle: 'Prêt' }, { valeur: 'tire', libelle: 'A tiré' }, { valeur: 'desactive', libelle: 'Écarté' }, { valeur: 'abattu', libelle: 'Abattu' }] as const;
@@ -78,9 +79,38 @@ export function CarteTenue({ cle }: { cle: string }) {
   return <ToucheTable large marge="serree" disabled={!c.libre} precision={carte.texte} onClick={jouer}>Jouer la carte : {carte.nom}</ToucheTable>;
 }
 
+/** What an action says on its key: the roll first, then what the weapon does. */
+const coupe = (jet: string | undefined): [string | undefined, string] => { const [des, ...reste] = (jet ?? '').split(' · '); return [des || undefined, reste.join(' · ')]; };
+
+/** The weapons, first and across the whole card: one a line, what it does under its name, the plain shot and the aimed one beside. */
+function Artillerie({ poste, touche }: { poste: PosteMontre; touche: (a: ActionMontree, plus?: { nom: string; jet?: string }) => ReactNode }) {
+  const de = (genre: string) => poste.actions.filter((a) => a.cle.startsWith(`${genre}.`));
+  const armes = de('tir').map((tir) => ({ tir, vise: de('vise').find((v) => v.cle.slice(5) === tir.cle.slice(4)) }));
+  const reste = poste.actions.filter((a) => !a.cle.includes('.'));
+  return (
+    <section aria-label={poste.titre}>
+      <h4 className="ts-poste-titre">{poste.titre}</h4>
+      {armes.length > 0 && (
+        <ul className="ts-crs-armes">
+          {armes.map(({ tir, vise }) => (
+            <li key={tir.cle} aria-label={tir.nom}>
+              <span className="ts-crs-mots"><b>{tir.nom}</b><small>{coupe(tir.jet)[1]}</small></span>
+              {touche(tir, { nom: 'Tir unique', jet: coupe(tir.jet)[0] })}
+              {vise && touche(vise, { nom: 'Tir visé', jet: coupe(vise.jet)[0] })}
+            </li>
+          ))}
+        </ul>
+      )}
+      {reste.length > 0 && <div className="ts-crs-reste">{reste.map((a) => touche(a))}</div>}
+    </section>
+  );
+}
+
+/** The card of a ship, the whole height: its picture and its figures, what weighs on it, then what each post may do. */
 function Vaisseau({ cle }: { cle: string }) {
   const c = useCourse();
   const { etat, memoire } = c;
+  const { tenue } = memoire;
   const v = etat.v[cle]!;
   const { ca, armure, vitesse } = chiffresDe(c, cle);
   const gens = equipiers(v);
@@ -88,39 +118,50 @@ function Vaisseau({ cle }: { cle: string }) {
   // A crew of the GM is played as a whole; aboard one of ours, someone acts.
   const par = v.joueurs ? (voulu !== undefined && gens.includes(voulu) ? voulu : gens[0] ?? null) : null;
   const postes = postesDe(c, cle, par);
+  const artillerie = postes.find((p) => p.cle === 'artillerie');
+  const autres = postes.filter((p) => p !== artillerie);
+  // Three columns at most: with three posts beside it, what is done in place of the post goes under them.
+  const colonnes = autres.length > 3 ? autres.filter((p) => p.cle !== 'general') : autres;
+  const dessous = autres.find((p) => !colonnes.includes(p));
   const plan = v.joueurs ? null : conduite(c, cle);
+  const tour = etat.actif === cle;
   const nomDuBord = (k: string): string => c.monde.fil.participants[k]?.nom ?? k;
+  const regler = () => tenue.changer({ panneau: { t: 'regler', concurrent: cle } });
   const jouer = (a: ActionMontree) => {
-    if (a.cibler) return memoire.tenue.changer({ panneau: { t: 'contre', titre: a.nom, geste: a.geste, champ: 'contre', cibles: Object.keys(etat.v).filter((k) => k !== cle) } });
+    if (a.cibler) return tenue.changer({ panneau: { t: 'contre', titre: a.nom, geste: a.geste, champ: 'contre', cibles: Object.keys(etat.v).filter((k) => k !== cle) } });
     void c.jouer(a.geste);
   };
-  const actions = (l: ActionMontree[]) => l.map((a) => <ActionPoste key={a.cle} nom={a.nom} prix={a.prix} jet={a.jet} raison={a.raison ?? (c.libre ? undefined : c.fini ? 'La course est finie' : 'Un instant')} onToucher={() => jouer(a)} />);
+  const touche = (a: ActionMontree, plus?: { nom: string; jet?: string }) =>
+    <ActionPoste key={a.cle} nom={plus?.nom ?? a.nom} prix={a.prix} jet={plus ? plus.jet : a.jet} raison={a.raison ?? (c.libre ? undefined : c.fini ? 'La course est finie' : 'Un instant')} onToucher={() => jouer(a)} />;
   return (
-    <section className={`ts-crs-vaisseau${etat.actif === cle ? ' ts-crs-actif' : ''}`} aria-label={v.nom}>
-      <div className="ts-crs-fiche">
-        <span className="ts-crs-grande"><ImageVaisseau cle={cle} /></span>
+    <section className={`ts-crs-plaque ts-crs-vaisseau${tour ? ' ts-crs-actif' : ''}`} aria-label={v.nom}>
+      <header>
+        <span className="ts-crs-photo"><ImageVaisseau cle={cle} eteint={v.pv === 0} /></span>
         <div className="ts-crs-qui">
-          <h2>{v.nom}<span className="ts-petit">{NOMS_CLASSES[v.classe]}</span>{etat.actif === cle ? <PastilleTable sens="accent">À son tour</PastilleTable> : <PastilleTable>{Object.hasOwn(etat.joues, cle) ? 'A joué' : 'Attend son tour'}</PastilleTable>}</h2>
-          <div className="ts-crs-cases">
-            <CaseTable famille="sante" nom="PV" valeur={v.pv} secondaire={`sur ${v.pv_max}`} />
-            <CaseTable famille="combat" nom="CA" valeur={ca} />
-            <CaseTable famille="combat" nom="Armure" valeur={armure} />
-            <CaseTable famille="attr" nom="Vitesse" valeur={vitesse} />
-            <CaseTable famille="objet" nom="PC" valeur={v.pc} secondaire={`sur ${pcDepart(v, c.e)}`} />
-          </div>
+          <h2>{v.nom}{tour ? <PastilleTable sens="accent" icone={Swords}>À son tour</PastilleTable> : <PastilleTable>{Object.hasOwn(etat.joues, cle) ? 'A joué' : 'Attend son tour'}</PastilleTable>}</h2>
+          <span className="ts-petit">{NOMS_CLASSES[v.classe]} · {v.pv} PV sur {v.pv_max}</span>
         </div>
-        <ToucheTable forme="icone" icone={SlidersHorizontal} nom={`Régler ${v.nom}`} onClick={() => memoire.tenue.changer({ panneau: { t: 'regler', concurrent: cle } })} />
-      </div>
+        <ToucheTable icone={Rocket} marge="serree" nom={`Fiche : ${v.nom}`} onClick={regler}>Fiche</ToucheTable>
+        <div className="ts-crs-cases">
+          <Chiffre famille="ident" nom="CA" valeur={ca} />
+          <Chiffre famille="ident" nom="Armure" valeur={armure} />
+          <Chiffre famille="comp" nom="Vitesse" valeur={vitesse} />
+          <Chiffre famille="objet" nom="PC" valeur={v.pc} sous={`sur ${pcDepart(v, c.e)}`} disabled={!c.libre} onToucher={regler} />
+        </div>
+      </header>
       <Effets cle={cle} />
       <Route cle={cle} />
       <CarteTenue cle={cle} />
       {plan && <ToucheTable large taille="grande" jet="ident" icone={Zap} disabled={!c.libre || !plan.jouable} precision={plan.dit} onClick={() => void c.jouer({ nom: 'conduire', donnees: { concurrent: cle } })}>L’app le conduit</ToucheTable>}
       {v.joueurs && (
-        <AuxPostes navire={v.nom} choisi={par} onChoisir={(k) => memoire.tenue.changer({ equipier: { ...memoire.equipier, [cle]: k } })}
+        <AuxPostes navire={v.nom} choisi={par} onChoisir={(k) => tenue.changer({ equipier: { ...memoire.equipier, [cle]: k } })}
           membres={gens.map((k) => ({ cle: k, nom: nomDuBord(k), portrait: portraitDe(c.monde, k), dit: v.equipage[k]!.postes.map((p) => NOMS_POSTES[p]).join(', ') || 'Sans poste' }))} />
       )}
       {v.joueurs && par !== null && <PostesInconnus parmi={v.equipage[par]!.postes} />}
-      <ActionsPostes colonnes={postes.length > 2 ? 3 : 2} postes={postes.map((p) => ({ cle: p.cle, titre: p.titre, actions: actions(p.actions) }))} />
+      {artillerie && <Artillerie poste={artillerie} touche={touche} />}
+      <ActionsPostes colonnes={3} postes={colonnes.map((p) => ({ cle: p.cle, titre: p.titre, actions: p.actions.map((a) => touche(a)) }))} />
+      {dessous && <section aria-label={dessous.titre}><h4 className="ts-poste-titre">{dessous.titre}</h4><div className="ts-crs-reste">{dessous.actions.map((a) => touche(a))}</div></section>}
+      {!tour && etat.actif !== null && <ToucheTable className="ts-crs-revenir" icone={Undo2} large onClick={() => tenue.changer({ regarde: null })}>Revenir {aNom(nomDe(c, etat.actif))}</ToucheTable>}
     </section>
   );
 }

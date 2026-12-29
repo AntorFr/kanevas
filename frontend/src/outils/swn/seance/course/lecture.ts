@@ -5,6 +5,7 @@ import { schemaElementCourse, type ElementCourse } from '../../../../../../src/o
 import { ficheDeSeance, type EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import type { LigneJournal } from '../../../../../../src/outils/table/seance/portes';
 import { estDite } from '../../../table/seance/journal/lecture';
+import { imageDeDepart } from '../../../table/seance/notes/modele';
 import type { CampTable } from '../../../table/seance/ui';
 import { PJ, portraitDe, sceneEnCours, vaisseauEnReserve, type Monde } from '../entites/lecture';
 import { CLE_COURSE } from './presence';
@@ -132,6 +133,11 @@ export function imageDe(m: Monde, v: { cle: string; nom: string; participant: st
   if (aSonNom !== undefined || !source || !('combat' in source)) return aSonNom ?? null;
   // A sheet already in the session is no longer in the reserve: its ship has the picture.
   return vaisseauEnReserve(m.preparation, source.combat) ?? portraitDe(m, `vaisseau.${source.combat}`);
+}
+/** The picture of a stage: the one its scene shows when it is launched; `null` when it launches none. */
+export function imageEtape(p: Monde['preparation'], e: { scene?: string } | null): string | null {
+  const scene = e?.scene === undefined ? undefined : p.scenes.find((s) => s.cle === e.scene);
+  return scene ? imageDeDepart(p, scene)?.media ?? null : null;
 }
 export const campDe = (v: { joueurs: boolean }): CampTable => (v.joueurs ? 'joueurs' : 'ennemi');
 
