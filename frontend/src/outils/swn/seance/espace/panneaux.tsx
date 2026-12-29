@@ -184,7 +184,7 @@ function PanneauReglages({ s, v }: { s: Scene; v: string }) {
   const equipage = n !== null && !meneParJoueurs(c, v);
   const tour = (champ: 'duree' | 'pc' | 'initiative', valeur: number): void => void gestes.jouer(surCombat(episode, 'regler_tour', { ...nommer(v, fixe), champ, valeur }));
   const reglage = (dit: string, valeur: number, onChange: (n: number) => void, plus: { maximum?: number; minimum?: number; sur?: string } = {}): ReactNode =>
-    <Reglee nom={dit} sur={plus.sur}><Reglage saisie nom={`${dit} de ${nom}`} valeur={valeur} minimum={plus.minimum ?? 0} maximum={plus.maximum ?? 99} desactive={!gestes.ouvert} onChange={onChange} /></Reglee>;
+    <Reglee nom={dit} sur={plus.sur}><Reglage saisie nom={`${dit} ${deNom(nom)}`} valeur={valeur} minimum={plus.minimum ?? 0} maximum={plus.maximum ?? 99} desactive={!gestes.ouvert} onChange={onChange} /></Reglee>;
   const autres = fixe ? [] : ordre(c).filter((k) => k !== v && !estInstallation(c, k));
   return (
     <PanneauTable titre={nom} sousTitre="Réglages dans ce combat" largeur={820} {...fermable(s)}>
@@ -197,7 +197,7 @@ function PanneauReglages({ s, v }: { s: Scene; v: string }) {
           </div>
         </BlocTable>
         {n && e && (
-          <BlocTable famille="combat" titre="Ses chiffres" aide="sans ce qui pèse sur lui ce tour-ci" outils={<ToucheTable marge="serree" nom={`Changer les chiffres de ${nom}`} onClick={() => ouvrir({ genre: 'chiffres', v })}>Changer</ToucheTable>}>
+          <BlocTable famille="combat" titre="Ses chiffres" aide="sans ce qui pèse sur lui ce tour-ci" outils={<ToucheTable marge="serree" nom={`Changer les chiffres ${deNom(nom)}`} onClick={() => ouvrir({ genre: 'chiffres', v })}>Changer</ToucheTable>}>
             <Cases>
               <CaseTable famille="combat" nom="CA" valeur={e.ca} /><CaseTable famille="combat" nom="Armure" valeur={e.armure} />{e.vitesse !== null && <CaseTable famille="combat" nom="Vitesse" valeur={e.vitesse} />}
               <CaseTable famille="sante" nom="Coque" valeur={e.pv_max} secondaire="au plus" />
@@ -208,7 +208,7 @@ function PanneauReglages({ s, v }: { s: Scene; v: string }) {
         {n && <BlocTable famille="combat" titre="Ses armes"><ListeArmes {...aRegler(s, v, n)} onArme={(arme) => ouvrir({ genre: 'arme', v, arme })} /></BlocTable>}
         {autres.length > 0 && (
           <BlocTable famille="objet" titre="Avance prise" aide={`à ${FUITE_MAX} sur chaque adversaire, il s’en va`}>
-            <div className="ts-esp-reglages">{autres.map((k) => <Reglee key={k} nom={`Sur ${nomDe(c, k)}`}><Reglage nom={`Avance de ${nom} sur ${nomDe(c, k)}`} valeur={fuite(c, v, k)} maximum={FUITE_MAX} desactive={!gestes.ouvert} onChange={(y) => void gestes.jouer(surCombat(episode, 'fuite_regler', { a: v, b: k, n: y }))} /></Reglee>)}</div>
+            <div className="ts-esp-reglages">{autres.map((k) => <Reglee key={k} nom={`Sur ${nomDe(c, k)}`}><Reglage nom={`Avance ${deNom(nom)} sur ${nomDe(c, k)}`} valeur={fuite(c, v, k)} maximum={FUITE_MAX} desactive={!gestes.ouvert} onChange={(y) => void gestes.jouer(surCombat(episode, 'fuite_regler', { a: v, b: k, n: y }))} /></Reglee>)}</div>
           </BlocTable>
         )}
         <div className="ts-esp-touches">
@@ -230,7 +230,7 @@ function PanneauCoque({ s, v }: { s: Scene; v: string }) {
   return (
     <PanneauTable titre={`Coque ${deNom(nom)}`} sousTitre={ditHors(s.c, v) ?? `sur ${f.pv_max}`} largeur={520} {...fermable(s)}>
       <div className="ts-esp-panneau">
-        <Reglee nom="Points de coque" sur={`sur ${f.pv_max}`}><Reglage famille="sante" saisie gris nom={`Points de coque de ${nom}`} valeur={f.pv} maximum={f.pv_max} desactive={!s.gestes.ouvert} onChange={poser} /></Reglee>
+        <Reglee nom="Points de coque" sur={`sur ${f.pv_max}`}><Reglage famille="sante" saisie gris nom={`Points de coque ${deNom(nom)}`} valeur={f.pv} maximum={f.pv_max} desactive={!s.gestes.ouvert} onChange={poser} /></Reglee>
         <div className="ts-esp-touches">{[-10, -5, -2, 2, 5].map((d) => <ToucheTable key={d} disabled={!s.gestes.ouvert} onClick={() => poser(Math.min(f.pv_max, Math.max(0, f.pv! + d)))}>{d > 0 ? `+${d}` : `−${-d}`}</ToucheTable>)}</div>
       </div>
     </PanneauTable>
@@ -255,7 +255,7 @@ function Ligne({ nom, portrait, dit, combien, onCombien, onAjouter, ouvert }: { 
     <li>
       <span className="ts-esp-vignette"><PortraitDe personne={{ nom, portrait }} taille="plein" /></span>
       <span className="ts-esp-mots"><b>{nom}</b><small>{dit}</small></span>
-      {combien !== undefined && <Reglage nom={`Combien de ${nom}`} valeur={combien} minimum={1} maximum={6} onChange={onCombien!} />}
+      {combien !== undefined && <Reglage nom={`Combien ${deNom(nom)}`} valeur={combien} minimum={1} maximum={6} onChange={onCombien!} />}
       <ToucheTable marge="serree" disabled={!ouvert} nom={`Ajouter ${combien !== undefined && combien > 1 ? `${combien} fois ` : ''}${nom}`} onClick={onAjouter}>Ajouter</ToucheTable>
     </li>
   );

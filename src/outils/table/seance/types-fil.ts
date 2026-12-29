@@ -221,6 +221,8 @@ export type MarqueApproche = (typeof MARQUES_APPROCHE)[number];
  * - `notes`: session notes, under a drawn name. `artefacts`: the state of each display, and its plugs by field.
  * - `jets_attente`: the cited rolls that wait for their total, by drawn name; empty when none waits (not in the example of
  *   § 8.1: added when the cited roll received its field `lance`).
+ * - `rangement`: what the GM changed in the list of the episodes, under the element of preparation (`rangement.ts`): `titres`,
+ *   the title given; `retires`, those out of the list. Absent from a session opened before it existed.
  */
 export const schemaEtatFil = z.strictObject({
   sel: z.string().regex(MOTIF_NOM_TIRE),
@@ -248,6 +250,7 @@ export const schemaEtatFil = z.strictObject({
     branches: z.record(z.string(), schemaBranche),
   })),
   jets_attente: z.record(z.string().regex(MOTIF_NOM_TIRE), schemaJetAttente),
+  rangement: z.strictObject({ titres: z.record(z.string(), z.string().min(1).max(200)), retires: z.record(z.string(), z.literal(true)) }).optional(),
 });
 /** The state `fil` of a session (§ 8.1). */
 export type EtatFil = z.infer<typeof schemaEtatFil>;
@@ -298,6 +301,8 @@ export type MiseEnPlace = (typeof MISES_EN_PLACE)[number];
  * - `jet_completer`: what is added after the roll, daughter of that roll. `jet` is the DRAWN NAME of the roll completed,
  *   never an entry id: a player may send this command and never receives the id of an entry (§ 10.4). Its one delta
  *   removes the roll from `/jets_attente` when it waited there; completing a roll that did not wait changes no state.
+ * - `episode_renommer`: another title for an episode, opened or only prepared; `cle` is the key of either.
+ * - `episode_retirer`: takes it out of the list, or puts it back (`retire: false`). Nothing of it is lost: its state stays.
  */
 export const schemasCommandesFil = {
   lancer: z.strictObject({ scene: cleCourte, mise_en_place: z.enum(MISES_EN_PLACE) }),
@@ -331,6 +336,8 @@ export const schemasCommandesFil = {
     bonus: z.int().optional(),
     sys: z.record(z.string(), z.unknown()).optional(),
   }),
+  episode_renommer: z.strictObject({ cle, titre: z.string().trim().min(1).max(200) }),
+  episode_retirer: z.strictObject({ cle, retire: z.boolean() }),
 } as const;
 
 /** A token that names a medium in a view (§ 8.2): the short print of (session `sel`, file key); never a key nor a content hash. */

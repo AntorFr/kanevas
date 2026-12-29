@@ -11,6 +11,7 @@ import {
 } from '../../../../../../src/outils/swn/seance/sol';
 import type { VueParticipant } from '../../../../../../src/outils/table/seance/entree';
 import type { Jet } from '../../../../../../src/outils/table/seance/entree';
+import { titreDonne } from '../../../../../../src/outils/table/seance/rangement';
 import type { PreparationJouee } from '../../../table/seance/donnees/port';
 import { estDite, type Journal, type LigneDite } from '../../../table/seance/journal/lecture';
 import type { CampTable } from '../../../table/seance/ui';
@@ -115,7 +116,7 @@ export function combatsDe(m: Monde, profils: Profils = {}): Combat[] {
     const d = x.donnees as unknown as Rencontre;
     const scene = sceneDe(scenes.find((s) => s.section !== null && s.section === x.section)?.cle);
     out.push({
-      genre: 'sol', cle: x.cle, element: x.cle, episode: null, titre: d.titre, scene, ici: scene !== null && scene.cle === m.fil.scene, statut: 'prepare', round: 0,
+      genre: 'sol', cle: x.cle, element: x.cle, episode: null, titre: titreDonne(m.fil, x.cle) ?? d.titre, scene, ici: scene !== null && scene.cle === m.fil.scene, statut: 'prepare', round: 0,
       adversaires: d.lignes.map((y) => { const nom = nomDeLigne(y, profils); return { cle: y.cle, nom, media: image(m.preparation, y.portrait, nom), camp: y.camp, nombre: y.nombre ?? 1 }; }),
     });
   }

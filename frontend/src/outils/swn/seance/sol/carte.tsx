@@ -1,6 +1,7 @@
 import { Bomb, Dices, Ellipsis, Swords, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { aNom, deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { pnjEnCombat } from '../../../../../../src/outils/swn/seance/sol';
 import { profilEnJeu } from '../../../../../../src/outils/swn/seance/pnj';
 import { Capacite, Effort, JetonsTable, PastilleTable, Reglage, ToucheTable } from '../../../table/seance/ui';
@@ -26,13 +27,13 @@ function Tete({ c, x, joue }: PropsQui & { joue: Combattant | null }) {
       <span className="ts-sol-carte-portrait"><VisageDe de={x} /></span>
       <div>
         <span className="ts-sol-carte-haut">
-          {sien ? <PastilleTable sens="accent" icone={Swords}>À son tour</PastilleTable> : joue && <ToucheTable marge="serree" onClick={() => tenue.changer({ regarde: null })}>Revenir à {joue.nom}</ToucheTable>}
+          {sien ? <PastilleTable sens="accent" icone={Swords}>À son tour</PastilleTable> : joue && <ToucheTable marge="serree" onClick={() => tenue.changer({ regarde: null })}>Revenir {aNom(joue.nom)}</ToucheTable>}
           <ToucheTable forme="icone" variante="fantome" icone={Ellipsis} nom={`Réglages : ${x.nom}`} onClick={() => panneau({ genre: 'reglages', episode: c.episode, qui: x.cle })} />
         </span>
         <h2>{x.nom}</h2>
         <span className="ts-sol-carte-bas">
           <span className="ts-petit">{!x.pj && <b className={`ts-sol-camp-${x.camp}`}>{CAMPS[x.camp]}</b>}{x.ca !== null && <span>CA <b>{x.ca}</b></span>}<span>initiative {x.init ?? 0}{x.init !== null && ` · ${x.initDite}`}</span></span>
-          <ToucheTable marge="serree" icone={UserRound} nom={`Fiche de ${x.nom}`} onClick={() => versLaFiche(x.cle)}>Fiche</ToucheTable>
+          <ToucheTable marge="serree" icone={UserRound} nom={`Fiche ${deNom(x.nom)}`} onClick={() => versLaFiche(x.cle)}>Fiche</ToucheTable>
         </span>
       </div>
     </header>

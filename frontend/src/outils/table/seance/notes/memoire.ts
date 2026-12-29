@@ -19,6 +19,8 @@ export interface Avis {
   sautes: string[];
   /** Nothing was written: `phrase` says why. */
   echec?: boolean;
+  /** It was refused because the session was closed (`refusDeClose`). */
+  close?: true;
 }
 
 /**

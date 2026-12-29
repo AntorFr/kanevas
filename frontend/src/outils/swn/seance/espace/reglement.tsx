@@ -1,5 +1,6 @@
 import { Dices, Settings2 } from 'lucide-react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { ClavierNombre, Coche, De, ToucheTable, type EntreeJournal } from '../../../table/seance/ui';
 import type { LigneDite } from '../../../table/seance/journal/lecture';
 import { signe } from '../entites/lecture';
@@ -19,7 +20,7 @@ function Total({ s, nom, j, contre }: { s: Scene; nom: string; j: JetEspace; con
   return (
     <div className="ts-esp-total">
       <span className="ts-petit">{qui} : le total de 2d6{cote.bonus === 0 ? '' : ` ${signe(cote.bonus)}`}</span>
-      <ClavierNombre nom={`Total de ${qui}`} de={2 + cote.bonus} a={12 + cote.bonus} colonnes={6} hauteur={48} disabled={!s.gestes.ouvert}
+      <ClavierNombre nom={`Total ${deNom(qui)}`} de={2 + cote.bonus} a={12 + cote.bonus} colonnes={6} hauteur={48} disabled={!s.gestes.ouvert}
         marques={seuil === null ? undefined : Object.fromEntries(Array.from({ length: 11 }, (_, i) => i + 2 + cote.bonus).filter((n) => n >= seuil).map((n) => [n, { sens: 'bon' as const }]))}
         onChoisir={(total) => void s.gestes.jouer(surCombat(s.episode, contre === null ? 'total' : 'total_contre', { jet: nom, total, ...vers }))} />
       <ToucheTable jet="comp" icone={Dices} marge="serree" disabled={!s.gestes.ouvert} onClick={() => void s.gestes.jouer(surCombat(s.episode, 'lancer', { jet: nom, ...vers }))}>Lancer 2d6</ToucheTable>

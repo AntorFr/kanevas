@@ -1,5 +1,6 @@
 import { Play, Search, X } from 'lucide-react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import { BlocTable, ChampTable, PastilleTable, Reglage, ToucheTable } from '../../../table/seance/ui';
 import { PortraitDe, useReglerPv } from './commun';
@@ -28,13 +29,13 @@ function CarteJoueur({ personne: x, onOuvrir }: { personne: Personne; onOuvrir?:
   );
   return (
     <li className="ts-ent-carte">
-      {onOuvrir ? <button type="button" className="ts-ent-visage" aria-label={`Ouvrir la fiche de ${x.nom}`} onClick={onOuvrir}>{visage}</button> : <span className="ts-ent-visage">{visage}</span>}
+      {onOuvrir ? <button type="button" className="ts-ent-visage" aria-label={`Ouvrir la fiche ${deNom(x.nom)}`} onClick={onOuvrir}>{visage}</button> : <span className="ts-ent-visage">{visage}</span>}
       <div>
         {onOuvrir ? <button type="button" className="ts-ent-nom" onClick={onOuvrir}>{x.nom}</button> : <b className="ts-ent-nom">{x.nom}</b>}
         <span className="ts-petit">{x.hors ? 'Hors de combat' : bord?.nom ?? ''}</span>
         {etat && (
           <div className="ts-ent-pv">
-            <Reglage famille="sante" saisie={onOuvrir !== undefined} gris nom={`PV de ${x.nom}`} valeur={etat.jeu.pv_actuels} maximum={etat.derive.pv_max} desactive={!pv.ouvert} onChange={(n) => pv.pj(x.cle, x.nom, etat.jeu.pv_actuels, n)} />
+            <Reglage famille="sante" saisie={onOuvrir !== undefined} gris nom={`PV ${deNom(x.nom)}`} valeur={etat.jeu.pv_actuels} maximum={etat.derive.pv_max} desactive={!pv.ouvert} onChange={(n) => pv.pj(x.cle, x.nom, etat.jeu.pv_actuels, n)} />
             <small aria-hidden="true">PV</small>
           </div>
         )}

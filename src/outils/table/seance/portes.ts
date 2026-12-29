@@ -61,8 +61,19 @@ export const schemaSeanceLue = schemaEnteteSeance.extend({
 /** A session, read (§ 7.8). */
 export type SeanceLue = z.infer<typeof schemaSeanceLue>;
 
+/**
+ * A session among the others, to choose from. For the GM: `image`, the address of the picture that stands for it (never one marked
+ * as a surprise; the scenario's when no scene has one), and `arret`, the scene it stopped at. Both absent for a player.
+ */
+export const schemaSeanceListee = schemaSeanceLue.extend({
+  image: z.string().nullable().optional(),
+  arret: z.strictObject({ rang: z.int().min(1), titre: z.string() }).nullable().optional(),
+});
+/** A session of the list (§ 7.8). */
+export type SeanceListee = z.infer<typeof schemaSeanceListee>;
+
 /** `GET /seances` (§ 7.8): the sessions of the universe, by cursor. */
-export const schemaSeancesLues = z.strictObject({ seances: z.array(schemaSeanceLue), curseur: z.string().nullable() });
+export const schemaSeancesLues = z.strictObject({ seances: z.array(schemaSeanceListee), curseur: z.string().nullable() });
 
 /**
  * `PUT /seances/:cle/scenarios` (§ 7.8, § 1.1): the scenarios the session plays, IN ORDER. The first is the main one and

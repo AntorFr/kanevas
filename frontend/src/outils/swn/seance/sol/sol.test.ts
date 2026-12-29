@@ -16,6 +16,7 @@ import {
   aRegleDeNouveau, actionsDe, armesAuCatalogue, cleDeLigne, cleLibre, degatsEcrits, armesDuPj, bandeDe, capacitesDuPj, ciblesDe, combatsDe, combattantDe, espaceDe, etatSol, ficheDuPj, grenadesDuPj, improviser, lectureDe, ligneDeCloture, ligneDuReglement, montrableDe,
   moralDuJournal, ouvrirRencontre, propositionsDe, reponsesDe, roundsDuJournal, suivantDe, tirsARegler, type Profils,
 } from './lecture';
+import { combatEnCours, combatsRetires, tousLesCombats } from './liste-combats';
 import { profilsLus } from './profils';
 import { pnjEnCombat } from '../../../../../../src/outils/swn/seance/sol';
 
@@ -80,6 +81,30 @@ test('la liste : les rencontres de la scène en cours d’abord, avec qui est en
   assert.equal(episode, 'embuscade-au-relais.2');
   const apres = combatsDe(await t.monde(), PROFILS);
   assert.deepEqual([apres.filter((c) => c.element === 'embuscade-au-relais').length, apres[0]!.episode, apres[0]!.statut], [1, episode, 'preparation'], 'one line, the last time it was opened');
+  t.arreter();
+});
+
+test('renommer et retirer un combat : la liste suit, « Nouveau combat » le rend, et chaque geste se défait par le bandeau', async () => {
+  const t = await table();
+  const CLE = 'embuscade-au-relais';
+  const ranger = (nom: 'episode_renommer' | 'episode_retirer', donnees: object): CommandeEnvoyee => ({ sorte: `table/fil:${nom}`, forme: 1, donnees: { cle: CLE, ...donnees } });
+  const { rangement: _, ...ancien } = (await t.monde()).fil;
+  assert.equal(_, undefined, 'the example was opened before the list could be tidied: the first gesture lays its place');
+  assert.ok(ancien);
+  let m = await t.jouer(ranger('episode_renommer', { titre: 'La souricière' }));
+  assert.equal(tousLesCombats(m, PROFILS).find((c) => c.element === CLE)!.titre, 'La souricière');
+  m = await t.jouer(ouvrirRencontre(m, CLE).commande);
+  assert.equal(tousLesCombats(m, PROFILS).find((c) => c.element === CLE)!.titre, 'La souricière', 'played anew, it keeps the name given');
+  const combien = tousLesCombats(m, PROFILS).length;
+  m = await t.jouer(ranger('episode_retirer', { retire: true }));
+  assert.equal(tousLesCombats(m, PROFILS).length, combien - 1);
+  assert.deepEqual(combatsRetires(m, PROFILS).map((c) => c.titre), ['La souricière']);
+  assert.equal(combatEnCours(tousLesCombats(m, PROFILS)), null);
+  const b = t.tenue.lire().bandeau;
+  assert.ok(b?.genre === 'fait');
+  assert.equal(await t.tenue.annuler(b.visee.id), true);
+  m = await t.monde();
+  assert.deepEqual([tousLesCombats(m, PROFILS).length, combatsRetires(m, PROFILS)], [combien, []]);
   t.arreter();
 });
 

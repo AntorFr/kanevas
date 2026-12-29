@@ -18,8 +18,8 @@ export type PanneauSol = { episode: string } & (
   | { genre: 'ajouter' }
   | { genre: 'finir' }
 );
-/** The panels of the list, of a fight of either kind. `cloture`: the entry that closed it, which taking back opens it again. */
-export type PanneauListe = { genre: 'nouveau' } | { genre: 'gerer'; episode: string; titre: string; cloture: string | null } | { genre: 'remettre'; episode: string };
+/** The panels of the list, of a fight of either kind; `cle` is its key in the list. */
+export type PanneauListe = { genre: 'nouveau' } | { genre: 'gerer'; cle: string } | { genre: 'remettre'; episode: string };
 export type PanneauOuvert = PanneauSol | PanneauListe;
 
 export interface MemoireSol {

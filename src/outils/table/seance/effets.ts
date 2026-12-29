@@ -7,7 +7,7 @@ import { EFFETS_SOCLE, schemaEffet, type Effet, type GenreSocle, type DonneesSoc
 import { empreinte } from './empreinte.js';
 import type { ApportOutil } from './frontiere.js';
 import { lireManifeste, type Manifeste } from './manifeste.js';
-import { titreDeFichier } from './nommer.js';
+import { nomDeCle, titreDeFichier } from './nommer.js';
 import type { Paquet } from './paquet.js';
 import type { Branche, Calque, EtatFil, LectureSon, Vue } from './types-fil.js';
 
@@ -92,7 +92,7 @@ export interface PreparationFil {
 export function preparationDuPaquet(p: Pick<Paquet, 'elements' | 'scenes' | 'artefacts' | 'fichiers'>): Pick<PreparationFil, 'elements' | 'scenes' | 'artefacts' | 'fichiers'> {
   const fichiers: Record<string, { nom: string }> = {};
   for (const s of p.scenes) {
-    for (const son of s.sons) fichiers[son.cle] ??= { nom: son.cle };
+    for (const son of s.sons) fichiers[son.cle] ??= { nom: son.nom ?? nomDeCle(son.cle) };
     for (const f of s.fichiers) fichiers[f.cle] = { nom: f.nom };
   }
   // The files no scene lists (a portrait): the package names them by key too.
@@ -145,7 +145,10 @@ export function miseEnPlaceDe(p: PreparationFil, scene: SceneLue): ElementDe<'ac
 
 const absent = (p: PreparationFil, fichier: string): boolean => p.fichiers !== undefined && de(p.fichiers, fichier) === undefined;
 /** The name of a file for the GM, read as a title; its key when nothing better is known. */
-export const nomFichier = (p: PreparationFil, cle: string): string => titreDeFichier(de(p.fichiers, cle)?.nom ?? cle);
+export const nomFichier = (p: PreparationFil, cle: string): string => {
+  const nom = de(p.fichiers, cle)?.nom;
+  return nom === undefined ? nomDeCle(cle) : titreDeFichier(nom);
+};
 
 // ---- Who may be named to the players.
 

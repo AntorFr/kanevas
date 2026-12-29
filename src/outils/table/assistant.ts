@@ -146,7 +146,7 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
   const lectures: Outil[] = [
     outil(
       'seance_lister',
-      'Liste les séances de jeu de l’univers, la dernière créée d’abord : clé, titre, série, statut (preparee, ouverte, close), `version` et bail (l’appareil qui l’a emportée). Paginée : `curseur` pour la page suivante (`null` à la dernière).',
+      'Liste les séances de jeu de l’univers, la dernière créée d’abord : clé, titre, série, statut (preparee, ouverte, close), `version`, bail (l’appareil qui l’a emportée), `image` (l’adresse de son image) et `arret` (la dernière scène jouée). Paginée : `curseur` pour la page suivante (`null` à la dernière).',
       z.strictObject({ curseur: curseur.optional() }),
       (a) => ({ ok: true, donnees: listerSeances(db, acteur, universId, a.curseur) }),
     ),

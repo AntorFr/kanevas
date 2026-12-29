@@ -5,6 +5,7 @@ import {
   POSTES, armesEnJeu, chiffres, equipageEnJeu, hors, parEquipiers, titulaire, ETATS_SYSTEME,
   type EtatSysteme, type EtatVaisseau, type Poste,
 } from '../../../../../../src/outils/swn/seance/vaisseau';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { pointsDeCommandement } from '../../../../../../src/outils/swn/seance/equipage-joueurs';
 import type { PropsPanneau } from '../../../table/seance/modules';
 import { BlocTable, Camp, CaseTable, ClavierNombre, Etiquette, Etiquettes, PanneauTable, PastilleTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
@@ -63,7 +64,7 @@ function EquipageDUnBloc({ e }: { e: EtatVaisseau }) {
 /** A combat sheet of the catalogue, read: it is not in the session, so nothing of it is set here. */
 export function FicheLue({ nom, e, portrait }: { nom: string; e: EtatVaisseau; portrait: string | null }) {
   return (
-    <article className="ts-ent-fiche" aria-label={`Fiche de ${nom}`}>
+    <article className="ts-ent-fiche" aria-label={`Fiche ${deNom(nom)}`}>
       <div className="ts-nav">
         <div>
           <Vue e={e} nom={nom} portrait={portrait} vue={null} />
@@ -122,32 +123,32 @@ export function FicheVaisseau({ participant, onPersonne, seance }: { participant
       valeur={e.systemes[id]?.etat ?? 'sain'} onChange={(x) => { if (x !== e.systemes[id]?.etat) envoyer(`${dit}, ${NOMS_ETATS[x].toLowerCase()}`, 'systeme', { id, etat: x }); }} />
   );
   return (
-    <article className="ts-ent-fiche" aria-label={`Fiche de ${nom}`}>
+    <article className="ts-ent-fiche" aria-label={`Fiche ${deNom(nom)}`}>
       <div className="ts-nav">
         <div>
           <Vue e={e} nom={nom} portrait={portraitDe(monde, participant)} vue={{ participant }} />
           <BlocTable famille="sante" titre="Coque" outils={abime ? <ToucheTable marge="serree" disabled={!ouvert} onClick={() => envoyer('remis en état', 'reparer', {})}>Tout réparer</ToucheTable> : undefined}>
             <div className="ts-nav-coque">
-              <Reglage famille="sante" saisie gris nom={`Coque de ${nom}`} valeur={c.pv} maximum={c.pv_max} desactive={!ouvert} onChange={(n) => pv.vaisseau(participant, nom, c.pv, n)} />
+              <Reglage famille="sante" saisie gris nom={`Coque ${deNom(nom)}`} valeur={c.pv} maximum={c.pv_max} desactive={!ouvert} onChange={(n) => pv.vaisseau(participant, nom, c.pv, n)} />
               <span>PV sur {c.pv_max}</span>
               <ToucheTable disabled={!ouvert} onClick={() => { setSens('degats'); setRegle({ genre: 'degats' }); }}>Dégâts…</ToucheTable>
             </div>
           </BlocTable>
-          <AuCombat e={e} outils={<ToucheTable marge="serree" nom={`Changer les chiffres de ${nom}`} onClick={() => setRegle({ genre: 'chiffres' })}>Changer</ToucheTable>} />
+          <AuCombat e={e} outils={<ToucheTable marge="serree" nom={`Changer les chiffres ${deNom(nom)}`} onClick={() => setRegle({ genre: 'chiffres' })}>Changer</ToucheTable>} />
           <BlocTable famille="ident" titre="Camp">
-            <SegmentsTable large nom={`Camp de ${nom}`} disabled={!ouvert} options={CAMPS} valeur={e.camp} onChange={(camp) => { if (camp !== e.camp) envoyer(CAMPS.find((x) => x.valeur === camp)!.libelle.toLowerCase(), 'camp', { camp }); }} />
+            <SegmentsTable large nom={`Camp ${deNom(nom)}`} disabled={!ouvert} options={CAMPS} valeur={e.camp} onChange={(camp) => { if (camp !== e.camp) envoyer(CAMPS.find((x) => x.valeur === camp)!.libelle.toLowerCase(), 'camp', { camp }); }} />
           </BlocTable>
         </div>
         <div>
           <Nom e={e} nom={nom}>{fin && <PastilleTable>{fin === 'detruit' ? 'Détruit' : 'Désemparé'}</PastilleTable>}</Nom>
           {seance}
           {parPostes && (
-            <BlocTable famille="ident" titre="Équipage" outils={<ToucheTable marge="serree" nom={`Changer les postes de ${nom}`} onClick={() => setRegle({ genre: 'postes' })}>Postes</ToucheTable>}>
+            <BlocTable famille="ident" titre="Équipage" outils={<ToucheTable marge="serree" nom={`Changer les postes ${deNom(nom)}`} onClick={() => setRegle({ genre: 'postes' })}>Postes</ToucheTable>}>
               {equipage.length === 0 ? <p>Personne à bord : « Postes » y met quelqu’un.</p> : (
                 <ul className="ts-ent-liste ts-nav-gens">
                   {equipage.map(({ participant: cle, postes }) => (
                     <li key={cle}>
-                      <button type="button" className="ts-nav-membre" aria-label={`Ouvrir la fiche de ${nomDe(cle)}`} disabled={!onPersonne} onClick={() => onPersonne?.(cle)}>
+                      <button type="button" className="ts-nav-membre" aria-label={`Ouvrir la fiche ${deNom(nomDe(cle))}`} disabled={!onPersonne} onClick={() => onPersonne?.(cle)}>
                         <span><PortraitDe personne={{ nom: nomDe(cle), portrait: portraitDe(monde, cle) }} taille="plein" /></span>
                         <span><b>{nomDe(cle)}</b><small>{postes.map((p) => NOMS_POSTES[p]).join(', ') || 'Sans poste'}</small></span>
                       </button>
@@ -158,13 +159,13 @@ export function FicheVaisseau({ participant, onPersonne, seance }: { participant
             </BlocTable>
           )}
           {parPostes && <PostesInconnus />}
-          <BlocTable famille="combat" titre="Armes et systèmes" outils={<ToucheTable marge="serree" nom={`Changer les armes de ${nom}`} onClick={() => setRegle({ genre: 'armes' })}>Changer</ToucheTable>}>
+          <BlocTable famille="combat" titre="Armes et systèmes" outils={<ToucheTable marge="serree" nom={`Changer les armes ${deNom(nom)}`} onClick={() => setRegle({ genre: 'armes' })}>Changer</ToucheTable>}>
             <ul className="ts-ent-liste ts-nav-lignes">
               {armes.map((a) => <li key={a.id}><MotsArme a={a} />{etat(a.id, a.nom)}</li>)}
               {e.combat.systemes.map((x) => <li key={x.id}><span><b>{x.nom}</b></span>{etat(x.id, x.nom)}</li>)}
               {c.moteurs && (
                 <li><span><b>Moteurs</b><small>{c.moteurs.rang < 0 ? 'Détruits' : c.moteurs.rang === 0 ? 'Désactivés' : `Rang ${c.moteurs.rang} sur ${c.moteurs.rang_max}`}</small></span>
-                  <span className="ts-nav-rang"><Reglage famille="objet" nom={`Moteurs de ${nom}`} valeur={c.moteurs.rang} minimum={-1} maximum={c.moteurs.rang_max} desactive={!ouvert} onChange={(rang) => envoyer(`moteurs au rang ${rang}`.replace('-', '−'), 'systeme', { id: 'moteurs', rang })} /></span>
+                  <span className="ts-nav-rang"><Reglage famille="objet" nom={`Moteurs ${deNom(nom)}`} valeur={c.moteurs.rang} minimum={-1} maximum={c.moteurs.rang_max} desactive={!ouvert} onChange={(rang) => envoyer(`moteurs au rang ${rang}`.replace('-', '−'), 'systeme', { id: 'moteurs', rang })} /></span>
                 </li>
               )}
             </ul>

@@ -104,6 +104,8 @@
 
 /* ---- The panels ---- */
 .ts-sol-panneau { display: grid; gap: var(--e-3); }
+.ts-sol-retires { margin-top: var(--e-4); padding-top: var(--e-4); border-top: 1px solid var(--trait); }
+.ts-sol-retires :where(h3) { margin: 0; color: var(--encre-2); font: 500 var(--t-14)/1.4 var(--police-titre); }
 .ts-sol-degats { display: grid; gap: var(--e-3); margin-top: var(--e-4); padding-top: var(--e-4); border-top: 1px solid var(--trait); }
 .ts-sol-degats > :where(div:first-child) { display: flex; align-items: center; gap: var(--e-3); min-height: 48px; }
 .ts-sol-degats > :where(div:first-child) > :where(.ts-petit) { flex: 1; }

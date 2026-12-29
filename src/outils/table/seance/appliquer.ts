@@ -23,6 +23,7 @@ import { compterHasard } from './hasard.js';
 import { cleDeRef, contient, parcourirRefs, refsAReprendre } from './joueur.js';
 import { repliEntreeIllisible, type EtatPaquet, type RepliEntreeIllisible } from './paquet.js';
 import { replier } from './plier.js';
+import { titreDonne } from './rangement.js';
 import type { EpisodeFil, EtatFil, ParticipantFil } from './types-fil.js';
 import { schemasCommandesSocle, type ParticipantAjouter } from './types-socle.js';
 
@@ -680,7 +681,8 @@ class Cycle {
     const ne: Naissance = m.naitre(lu, element ?? null, h.hasard);
     const f = this.frontiere(m.cle, 'episode');
     garderDes(f, [], h.reels());
-    const titre = ne.titre ?? ('titre' in d ? d.titre : faute('a prepared episode has a title'));
+    // The title the GM gave to the prepared one comes first (`rangement.ts`).
+    const titre = ('element' in d ? titreDonne(fil, d.element) : undefined) ?? ne.titre ?? ('titre' in d ? d.titre : faute('a prepared episode has a title'));
     for (const cle of ne.deja) if (!lu.participant(cle)) faute(`« ${cle} » is not in the session`);
     for (const p of ne.participants) {
       if (lu.participant(p.cle)) faute(`« ${p.cle} » is already in the session: it belongs in \`deja\``);

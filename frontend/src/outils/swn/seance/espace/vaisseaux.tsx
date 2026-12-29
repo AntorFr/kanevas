@@ -1,6 +1,7 @@
 // The tab « Vaisseaux » of the game screen: every ship at a glance, and the sheet of one, full page. The fights are in « Combat ».
 import { ArrowLeft, ChevronRight, LayoutGrid, Play, Search, X } from 'lucide-react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { chiffres, equipageEnJeu, hors, type EtatVaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { useCoquille, useSelectionDeVue } from '../../../table/seance/coquille/etat';
 import { useSeance } from '../../../table/seance/donnees/contexte';
@@ -35,11 +36,11 @@ function CarteNavire({ n, onOuvrir }: { n: Navire; onOuvrir: () => void }) {
   const f = chiffres(n.etat);
   return (
     <li className="ts-esp-navire">
-      <button type="button" className="ts-esp-ouvrir" aria-label={`Ouvrir la fiche de ${n.nom}`} onClick={onOuvrir}><PortraitDe personne={n} taille="plein" eteint={hors(n.etat) !== null} /></button>
+      <button type="button" className="ts-esp-ouvrir" aria-label={`Ouvrir la fiche ${deNom(n.nom)}`} onClick={onOuvrir}><PortraitDe personne={n} taille="plein" eteint={hors(n.etat) !== null} /></button>
       <div>
         <button type="button" className="ts-ent-nom" onClick={onOuvrir}>{n.nom}</button>
         <span className="ts-petit">{fin(n.etat) ?? (equipageEnJeu(n.etat).map((x) => nomDe(monde, x.participant)).join(', ') || 'Personne à bord')}</span>
-        <div className="ts-ent-pv"><Reglage famille="sante" saisie gris nom={`Coque de ${n.nom}`} valeur={f.pv} maximum={f.pv_max} desactive={!pv.ouvert} onChange={(x) => pv.vaisseau(n.cle, n.nom, f.pv, x)} /><small aria-hidden="true">PV</small><small>CA <b>{f.ca}</b></small></div>
+        <div className="ts-ent-pv"><Reglage famille="sante" saisie gris nom={`Coque ${deNom(n.nom)}`} valeur={f.pv} maximum={f.pv_max} desactive={!pv.ouvert} onChange={(x) => pv.vaisseau(n.cle, n.nom, f.pv, x)} /><small aria-hidden="true">PV</small><small>CA <b>{f.ca}</b></small></div>
         <small className="ts-petit">{NOMS_CLASSES[n.etat.combat.classe]}</small>
       </div>
     </li>
@@ -50,7 +51,7 @@ function Tuile({ nom, portrait, etat, marque, onOuvrir }: { nom: string; portrai
   const f = chiffres(etat);
   return (
     <li>
-      <button type="button" className="ts-esp-tuile" aria-label={`Ouvrir la fiche de ${nom}`} onClick={onOuvrir}>
+      <button type="button" className="ts-esp-tuile" aria-label={`Ouvrir la fiche ${deNom(nom)}`} onClick={onOuvrir}>
         <span><PortraitDe personne={{ nom, portrait }} taille="plein" eteint={hors(etat) !== null} />{marque && <PastilleTable sens="accent" icone={Play}>{marque}</PastilleTable>}</span>
         <span><b>{nom}</b><small>{NOMS_CLASSES[etat.combat.classe]}</small><small>{fin(etat) ?? <><strong>{f.pv}</strong> PV · CA {f.ca}</>}</small></span>
       </button>

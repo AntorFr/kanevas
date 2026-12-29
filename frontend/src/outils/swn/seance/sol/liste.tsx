@@ -38,7 +38,6 @@ function Carte({ x, premiere }: { x: Combat; premiere: boolean }) {
     : x.statut !== 'fini' ? { mot: 'Reprendre', ecrit: false, agir: () => montrer(x.episode!) }
       : x.element !== null ? { mot: 'Rejouer', ecrit: true, agir: () => void jouer() }
         : cloture ? { mot: 'Rouvrir', ecrit: true, agir: () => void rouvrir() } : null;
-  const suite = x.statut === 'cours' || (x.statut === 'fini' && x.element !== null && cloture !== null);
   return (
     <li className={`ts-sol-combat${x.statut === 'cours' ? ' ts-sol-en-cours' : ''}`}>
       <div className="ts-sol-combat-mots">
@@ -47,7 +46,7 @@ function Carte({ x, premiere }: { x: Combat; premiere: boolean }) {
         <p><PastilleTable sens={x.statut === 'cours' ? 'accent' : 'neutre'}>{STATUTS[x.statut]}{x.statut === 'cours' && `, round ${x.round}`}</PastilleTable>{x.tour && <span>au tour {deNom(x.tour)}</span>}</p>
       </div>
       <div className="ts-sol-combat-touches">
-        {suite && <ToucheTable forme="icone" variante="fantome" icone={Ellipsis} nom={`Autres gestes : ${x.titre}`} onClick={() => panneau({ genre: 'gerer', episode: x.episode!, titre: x.titre, cloture: cloture?.entree.id ?? null })} />}
+        <ToucheTable forme="icone" variante="fantome" icone={Ellipsis} nom={`Autres gestes : ${x.titre}`} onClick={() => panneau({ genre: 'gerer', cle: x.cle })} />
         {touche && <ToucheTable variante={premiere ? 'principal' : 'neutre'} taille="grande" disabled={touche.ecrit && !ouvert} nom={`${touche.mot} : ${x.titre}`} onClick={touche.agir}>{touche.mot}</ToucheTable>}
       </div>
       {x.adversaires.length === 0 ? <p className="ts-petit ts-sol-personne">Personne en face pour l’instant.</p> : (

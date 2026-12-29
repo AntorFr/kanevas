@@ -204,7 +204,7 @@ export class Combat {
 /** An NPC aboard the players' ship: its one figure of skill at every post, its attack at the guns. */
 function valeursPnj(etat: EtatPnj): ValeursEquipier {
   const { attaque, competence } = profilEnJeu(etat);
-  const poste = (p: Poste): ValeurDePoste => ({ competence: REGLES_DE_POSTE[p].competence, niveau: competence, attribut: '', test: competence ?? 0 });
+  const poste = (p: Poste): ValeurDePoste => ({ competence: REGLES_DE_POSTE[p].competences[0], niveau: competence, attribut: '', test: competence ?? 0 });
   return { toucher: attaque, degats: 0, initiative: 0, postes: Object.fromEntries(POSTES.map((p) => [p, poste(p)])) as Record<Poste, ValeurDePoste> };
 }
 
@@ -314,7 +314,7 @@ export function valeurLibre(m: Combat, par: string | null, demande: { competence
   type Connue = { cle: string; niveau?: number | null; attribut?: string | null; psychique?: boolean };
   const connues = ((Array.isArray(fiche.competences) ? fiche.competences : []) as Connue[]).filter((c) => !c.psychique);
   const usuel = (c: Connue): string => demande.attribut ?? (c.attribut != null && mods[c.attribut] !== undefined ? c.attribut : undefined)
-    ?? meilleur(Object.values(REGLES_DE_POSTE).find((r) => r.competence === c.cle)?.attributs ?? Object.keys(mods));
+    ?? meilleur(Object.values(REGLES_DE_POSTE).find((r) => r.competences.includes(c.cle))?.attributs ?? Object.keys(mods));
   const lue = (c: Connue) => { const { cle } = c; const niveau = typeof c.niveau === 'number' ? c.niveau : null; const attribut = usuel(c); return { bonus: (niveau ?? -1) + mod(attribut), niveau: Math.max(0, niveau ?? 0), connu: true, par, competence: cle, attribut }; };
   if (demande.competence !== undefined) {
     const c = connues.find((x) => x.cle === demande.competence);

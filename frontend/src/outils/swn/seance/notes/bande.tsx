@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { chiffres, hors, type EtatVaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { useCoquille } from '../../../table/seance/coquille/etat';
 import { useSeance } from '../../../table/seance/donnees/contexte';
@@ -22,12 +23,12 @@ function CaseNavire({ x, reglee, onRegler }: { x: Navire; reglee: boolean; onReg
   const c = chiffres(e);
   return (
     <div className="ts-bande-case">
-      <button type="button" className="ts-bande-qui" aria-label={`Fiche de ${x.nom}`} onClick={() => { ouvrirVaisseau(acces, x.cle); allerA('vaisseaux'); }}>
+      <button type="button" className="ts-bande-qui" aria-label={`Fiche ${deNom(x.nom)}`} onClick={() => { ouvrirVaisseau(acces, x.cle); allerA('vaisseaux'); }}>
         <span className="ts-bande-navire"><PortraitDe personne={x} taille="plein" eteint={hors(e) !== null} /></span>
         <span className="ts-bande-mots"><b>{x.nom}</b><small>sa fiche</small></span>
       </button>
-      <CaseTable famille="sante" seule nom={`Coque de ${x.nom}`} valeur={c.pv} etat={c.pv === 0 ? 'zero' : undefined} geste="régler" ouverte={reglee} onToucher={onRegler} />
-      {reglee && <div className="ts-bande-reglage"><span>Coque, sur {c.pv_max}</span><Reglage famille="sante" saisie gris nom={`Points de coque de ${x.nom}`} valeur={c.pv} maximum={c.pv_max} desactive={!pv.ouvert} onChange={(n) => pv.vaisseau(x.cle, x.nom, c.pv, n)} /></div>}
+      <CaseTable famille="sante" seule nom={`Coque ${deNom(x.nom)}`} valeur={c.pv} etat={c.pv === 0 ? 'zero' : undefined} geste="régler" ouverte={reglee} onToucher={onRegler} />
+      {reglee && <div className="ts-bande-reglage"><span>Coque, sur {c.pv_max}</span><Reglage famille="sante" saisie gris nom={`Points de coque ${deNom(x.nom)}`} valeur={c.pv} maximum={c.pv_max} desactive={!pv.ouvert} onChange={(n) => pv.vaisseau(x.cle, x.nom, c.pv, n)} /></div>}
     </div>
   );
 }
@@ -44,7 +45,7 @@ function Cases({ mots, deja }: PropsBandeNotes) {
     <div className="ts-bande" role="group" aria-label="Les personnages et les vaisseaux de cette note">
       {gens.map((x) => (
         <div className="ts-bande-case" key={x.cle}>
-          <button type="button" className="ts-bande-qui" aria-label={`Fiche de ${x.nom}`} onClick={() => { memoireDe(acces).changer({ ouverte: x.cle, jet: null }); allerA('personnages'); }}>
+          <button type="button" className="ts-bande-qui" aria-label={`Fiche ${deNom(x.nom)}`} onClick={() => { memoireDe(acces).changer({ ouverte: x.cle, jet: null }); allerA('personnages'); }}>
             <PortraitDe personne={x} taille="s" eteint={x.hors} />
             <span className="ts-bande-mots"><b>{x.nom}</b><small>{x.role ?? 'sa fiche'}</small></span>
           </button>

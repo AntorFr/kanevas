@@ -1,6 +1,7 @@
 // The form of a space fight (`swn/engagement`): the ships, from the session or the catalogue, their crews, and the guns on the ground.
 import { Plus } from 'lucide-react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { Bouton, Champ } from '../../../../ui';
 import { analyserDes } from '../../../../../../src/outils/swn/personnages/des';
 import { schemaElementEngagement, verifierElementEngagement, type ElementEngagement, type InstallationEngagement, type LigneEngagement } from '../../../../../../src/outils/swn/seance/elements-espace';
@@ -76,7 +77,7 @@ function Corps({ donnees, fautes, preparation, voisins, onChange }: PropsFormula
                   <ChampNombre etiquette="Reste (nombre de ses tours)" min={1} max={99} indice="jusqu’au bout" valeur={x.duree} erreur={fautes.get(`${ici}.duree`)} onChange={(v) => champ('duree', v)} />
                   <ChampNombre etiquette="Initiative" valeur={x.initiative} erreur={fautes.get(`${ici}.initiative`)} onChange={(v) => champ('initiative', v)} />
                 </div>
-                <Lignes quoi={`Armes de ${x.nom}`} lignes={x.armes} chemin={`${ici}.armes`} fautes={fautes} ouvertes={ouvertesArmes(ouvertes, x.cle)} minimum={1} nom={(a) => a.nom || 'Arme sans nom'} resume={(a) => a.degats} onChange={(l) => champ('armes', l)}>
+                <Lignes quoi={`Armes ${deNom(x.nom)}`} lignes={x.armes} chemin={`${ici}.armes`} fautes={fautes} ouvertes={ouvertesArmes(ouvertes, x.cle)} minimum={1} nom={(a) => a.nom || 'Arme sans nom'} resume={(a) => a.degats} onChange={(l) => champ('armes', l)}>
                   {(a, j, poserArme) => <ArmeInstallation arme={a} chemin={`${ici}.armes.${j}`} fautes={fautes} onChange={poserArme} />}
                 </Lignes>
                 <Bouton petit variante="fantome" icone={Plus} onClick={() => { const cle = cleDeLigne('', x.armes, 'arme'); champ('armes', [...x.armes, { cle, nom: '', degats: '' }]); ouvertes.ouvrir(`${x.cle}/${cle}`); }}>Ajouter une arme</Bouton>

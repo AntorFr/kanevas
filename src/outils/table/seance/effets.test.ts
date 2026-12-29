@@ -244,7 +244,7 @@ test('la préparation d\'un paquet : ses scènes, ses éléments, ses affichages
     artefacts: [{ cle: 'casse', media: 'c'.repeat(64), manifeste: { v: 2 }, contenu: [] }] as unknown as Parameters<typeof preparationDuPaquet>[0]['artefacts'],
     fichiers: [{ cle: 'plan', media: 'b'.repeat(64), nom: 'Plan' }, { cle: 'portrait-ilse', media: 'd'.repeat(64), nom: 'Ilse Varn' }],
   });
-  assert.deepEqual(p.fichiers, { alarme: { nom: 'alarme' }, plan: { nom: 'Plan' }, 'portrait-ilse': { nom: 'Ilse Varn' } }, 'un portrait qu\'aucune scène ne liste existe aussi');
+  assert.deepEqual(p.fichiers, { alarme: { nom: 'Alarme' }, plan: { nom: 'Plan' }, 'portrait-ilse': { nom: 'Ilse Varn' } }, 'un portrait qu\'aucune scène ne liste existe aussi');
   assert.deepEqual(p.artefacts, []);
 });
 

@@ -492,7 +492,7 @@ test('une arme à esquiver : on dit sur qui, le pilote visé lance ; réussi, ri
 test('la fiche détaillée et la carte de combat sont deux choses ; la fiche s’atteint du combat et de la liste', async () => {
   const { a } = await combat();
   const carte = await rendre(a);
-  assert.match(carte, /aria-label="Carte de combat de Le Colibri"/);
+  assert.match(carte, /aria-label="Carte de combat du Colibri"/);
   assert.match(carte, /Au lieu du poste/);
   M.ouvrirVaisseau(a, MANTE);
   const fiche = await rendre(a, { onglet: 'vaisseaux' });
@@ -500,17 +500,17 @@ test('la fiche détaillée et la carte de combat sont deux choses ; la fiche s�
   assert.doesNotMatch(fiche, /Au lieu du poste|Tour suivant/);
   M.memoireEspace(a).changer({ fiche: null });
   const liste = await rendre(a, { onglet: 'vaisseaux' });
-  assert.match(liste, /aria-label="Ouvrir la fiche de Le Colibri"/);
+  assert.match(liste, /aria-label="Ouvrir la fiche du Colibri"/);
   assert.match(liste, /aria-label="Ouvrir la fiche de La Mante"/);
   assert.match(liste, /Au catalogue/);
   assert.doesNotMatch(liste, /Reprendre|Rejouer|Nouveau combat/, 'les combats sont dans « Combat »');
   // Who flies it finds a ship as well as its name.
   M.memoireEspace(a).changer({ recherche: 'dorian' });
-  const trouves = [...(await rendre(a, { onglet: 'vaisseaux' })).matchAll(/aria-label="Ouvrir la fiche de ([^"]+)"/g)].map((x) => x[1]);
-  assert.deepEqual(trouves, ['Le Colibri']);
+  const trouves = [...(await rendre(a, { onglet: 'vaisseaux' })).matchAll(/aria-label="Ouvrir la fiche (?:de |du |des |d’)([^"]+)"/g)].map((x) => x[1]);
+  assert.deepEqual(trouves, ['Colibri']);
   // A sheet of the catalogue is read, never set.
   M.memoireEspace(a).changer({ recherche: '', fiche: { catalogue: 'le-butor' } });
-  const lue = (await rendre(a, { onglet: 'vaisseaux' })).split('aria-label="Fiche de Le Butor"')[1]!;
+  const lue = (await rendre(a, { onglet: 'vaisseaux' })).split('aria-label="Fiche du Butor"')[1]!;
   assert.match(lue, /pas dans la séance/);
   assert.doesNotMatch(lue, /<button|<input/);
 });

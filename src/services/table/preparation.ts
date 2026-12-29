@@ -3,6 +3,7 @@ import type { ElementPaquet } from '../../outils/table/seance/paquet.js';
 import type { Preparation, ReserveLue } from '../../outils/table/seance/portes.js';
 import type { LectureSon } from '../../outils/table/seance/types-fil.js';
 import type { Acteur } from '../types.js';
+import { adresseFichier } from './couvertures.js';
 import { citations } from './elements.js';
 import { contributionsActives, exigerPreparation, ligneSeance } from './gardes.js';
 import { fichierConnu, lireMatiere, manquesDe, sectionDeScene, sonConnu, type FichierConnu, type Matiere } from './manques.js';
@@ -16,9 +17,6 @@ import { lireSeance, participantsDe, scenariosLus, type LigneScene, type Partici
  */
 
 type SceneLue = Preparation['scenes'][number];
-
-/** Where the page fetches a file of the library: its address changes with its bytes. */
-const adresseFichier = (universId: number, f: FichierConnu): string => `/api/univers/${universId}/fichiers/${f.id}?v=${encodeURIComponent(f.jeton)}`;
 
 /** The elements whose media a scene needs: those of its section, and those of no section, a tracker and its stages only where it serves. */
 function elementsDeScene(m: Matiere, s: LigneScene): ElementPaquet[] {

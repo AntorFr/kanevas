@@ -1,6 +1,7 @@
 import { Dices, Footprints } from 'lucide-react';
 import { useState } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { pnjEnCombat } from '../../../../../../src/outils/swn/seance/sol';
 import { useMedia } from '../entites/monde';
 import { surEntite } from '../entites/gestes';
@@ -77,7 +78,7 @@ export function PanneauPv({ c, onFermer, qui, membre }: PropsDuCombat & { qui: s
           </div>
         )}
         <div className="ts-sol-pv-grand"><VisageDe de={x} taille={56} /><strong className={pv === 0 ? 'ts-sol-zero' : undefined}>{pv}</strong><span className="ts-petit">sur {x.pvMax}{x.effectif > 1 && `, n° ${m?.numero}`}</span></div>
-        <SegmentsTable large nom={`Points de vie de ${nom}`} valeur={sens} onChange={setSens} options={[{ valeur: 'degats', libelle: 'Dégâts' }, { valeur: 'soins', libelle: 'Soins' }]} />
+        <SegmentsTable large nom={`Points de vie ${deNom(nom)}`} valeur={sens} onChange={setSens} options={[{ valeur: 'degats', libelle: 'Dégâts' }, { valeur: 'soins', libelle: 'Soins' }]} />
         <ClavierNombre nom={sens === 'degats' ? 'Dégâts' : 'Soins'} colonnes={5} hauteur={48} dit={(n) => `${n} ${sens === 'degats' ? 'de dégâts' : 'de soins'}`} autre={999} disabled={!c.ouvert} onChoisir={appliquer} />
         {m && (m.pv > 0 || m.fuite) && <ToucheTable large icone={Footprints} disabled={!c.ouvert} onClick={() => { onFermer(); void c.faire(surEntite('swn/pnj', 'fuite', qui, { membre: m.cle, en_fuite: !m.fuite })); }}>{m.fuite ? `${x.effectif > 1 ? `Le n° ${m.numero}` : x.nom} revient` : x.effectif > 1 ? `Le n° ${m.numero} s’enfuit` : 'S’enfuit'}</ToucheTable>}
         {e && x.debout > 0 && <TestsDe c={c} x={x} {...(x.effectif > 1 && m && m.pv > 0 && !m.fuite ? { membre: m.cle } : {})} />}

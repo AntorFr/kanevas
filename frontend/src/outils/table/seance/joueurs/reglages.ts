@@ -2,8 +2,9 @@
 // pure functions. The rules stay in the core; what steps back during the alert is what the view says (`efface`), never guessed here.
 import type { DonneesSocle } from '../../../../../../src/outils/table/seance/elements';
 import type { Manifeste } from '../../../../../../src/outils/table/seance/manifeste';
-import { deNom, titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
+import { deNom, nomDeCle, titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
+import { episodesEnCours } from '../../../../../../src/outils/table/seance/rangement';
 import type { Branche, Calque, EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import { convient, type Publiee } from '../artefacts/publications';
 import type { PreparationJouee } from '../donnees/port';
@@ -12,12 +13,6 @@ type Genre = 'suivi' | 'jalon' | 'compteur' | 'image';
 type Element<G extends Genre> = Omit<ElementPaquet, 'donnees'> & { donnees: DonneesSocle[G] };
 const elements = <G extends Genre>(p: PreparationJouee, genre: G): Element<G>[] => p.elements.filter((e) => e.genre === genre) as unknown as Element<G>[];
 const de = <T,>(o: Readonly<Record<string, T>> | undefined, cle: string): T | undefined => (o !== undefined && Object.hasOwn(o, cle) ? o[cle] : undefined);
-
-/** A key made readable, for what nothing names. */
-const nomDeCle = (cle: string): string => {
-  const mots = cle.slice(cle.lastIndexOf('.') + 1).replace(/[-_]+/g, ' ').trim();
-  return mots.charAt(0).toUpperCase() + mots.slice(1);
-};
 
 /** A picture no element names: its file read as a title, else its key. */
 const nomDImage = (p: PreparationJouee, cle: string): string => {
@@ -110,7 +105,7 @@ export function rangees(p: PreparationJouee, fil: EtatFil, vue: VueTable): Range
     if (!r.pose && !ici(e)) continue;
     out.push({ ...r, genre: 'compteur', sur: e.cle, valeur: de(fil.compteurs, e.cle)?.valeur ?? 0, max: e.donnees.max ?? null, parPersonne: e.donnees.pour === 'participant' });
   }
-  const enCours = Object.entries(fil.episodes).filter(([, e]) => e.statut === 'en_cours');
+  const enCours = episodesEnCours(fil);
   for (const [cle, e] of enCours) out.push({ ...commun({ genre: 'episode', episode: cle }, e.titre, enCours.length === 1 ? 'ordre' : `ordre-${cle}`, (c) => c.genre === 'episode' && c.episode === cle), genre: 'episode' });
   out.push({ ...commun({ genre: 'alerte', teinte: 'rouge' }, 'Alerte', 'alerte', (c) => c.genre === 'alerte'), genre: 'alerte' });
   return out;

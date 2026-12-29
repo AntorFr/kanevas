@@ -5,7 +5,7 @@ import { REFUS_CLE_TROP_LONGUE } from '../../outils/table/seance/contrat.js';
 import { CLE_PARTICIPANT_MAX } from '../../outils/table/seance/entree.js';
 import type { OuvertureSeance, ScenarioSeance, schemaParticipantPaquet } from '../../outils/table/seance/paquet.js';
 import {
-  schemaConfier, schemaParticipantsPoser, schemaScenariosPoser, schemaScenesPoser, schemaSeancePoser, type SeanceLue,
+  schemaConfier, schemaParticipantsPoser, schemaScenariosPoser, schemaScenesPoser, schemaSeancePoser, type SeanceListee, type SeanceLue,
 } from '../../outils/table/seance/portes.js';
 import { suffixer, slug } from '../cles-forme.js';
 import { resoudreFiche } from '../cles.js';
@@ -13,6 +13,7 @@ import { exigerRole, roleDe, vueMJ } from '../droits.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 import { chargerFiche } from '../fiches.js';
 import type { Acteur } from '../types.js';
+import { couvertureDe } from './couvertures.js';
 import { retirerJournal } from './donnees.js';
 import { clesTropLonguesSousPrefixe, REFUS_ELEMENT, sectionsDeSeance } from './elements.js';
 import { tenusParmi } from './etats.js';
@@ -84,14 +85,14 @@ function seanceLue(db: Db, l: LigneSeance, mj: boolean): SeanceLue {
  * The sessions of the universe this account reads, the last created first, by pages (`GET /seances`). A player receives
  * those open to them and is never told that there are others. The cursor is the key of the last session of the page.
  */
-export function listerSeances(db: Db, acteur: Acteur, universId: number, curseur?: string): { seances: SeanceLue[]; curseur: string | null } {
+export function listerSeances(db: Db, acteur: Acteur, universId: number, curseur?: string): { seances: SeanceListee[]; curseur: string | null } {
   const mj = vueMJ(exigerRole(db, universId, acteur.compteId), acteur);
   const visibles = (db.prepare('SELECT * FROM seance_seances WHERE univers_id = ? ORDER BY id DESC').all(universId) as LigneSeance[])
     .filter((l) => mj || ouverteAuJoueur(db, universId, l, acteur.compteId));
   const debut = curseur === undefined ? 0 : visibles.findIndex((l) => l.cle === curseur) + 1;
   if (curseur !== undefined && debut === 0) throw refusChamp(REFUS_COMPOSITION.curseur, 'curseur', 'Le curseur est invalide.');
   const page = visibles.slice(debut, debut + PAGE_SEANCES);
-  return { seances: page.map((l) => seanceLue(db, l, mj)), curseur: debut + PAGE_SEANCES < visibles.length ? page.at(-1)!.cle : null };
+  return { seances: page.map((l) => ({ ...seanceLue(db, l, mj), ...(mj ? couvertureDe(db, acteur, universId, l) : {}) })), curseur: debut + PAGE_SEANCES < visibles.length ? page.at(-1)!.cle : null };
 }
 
 /** One session (`GET`): a GM, or a player it is open to; `introuvable` for anyone else, as for an unknown key. */

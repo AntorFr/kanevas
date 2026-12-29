@@ -128,11 +128,11 @@ export function construirePaquet(db: Db, moteur: Moteur, acteur: Acteur, univers
   const adresseSite = new RegExp(`/api/univers/${universId}/fichiers/([0-9]+)(\\?[^"'\\s<>]*)?`, 'g');
   const scenes = p.scenes.map(({ fiche, ...s }): Paquet['scenes'][number] => {
     const ou = `scène « ${s.titre} »`.slice(0, 200);
-    const sons = s.sons.map(({ adresse: _adresse, nom: _nom, ...son }) => ({ ...son, media: mediaSon(son.cle) }));
+    const sons = s.sons.map(({ adresse: _adresse, ...son }) => ({ ...son, media: mediaSon(son.cle) }));
     // A sound the text itself plays (`son:cle:…`) is a button in the rendered text: its bytes go with the scene.
     for (const [, joue] of s.html.matchAll(/ data-son="([^"]+)"/g)) {
       const son = sons.some((x) => x.cle === joue) ? null : sonConnu(db, acteur, universId, joue!);
-      if (son) sons.push({ cle: son.cle, media: mediaSon(son.cle), lecture: son.type, boucle: son.type !== 'bruitage', gain_db: 0 });
+      if (son) sons.push({ cle: son.cle, nom: son.nom, media: mediaSon(son.cle), lecture: son.type, boucle: son.type !== 'bruitage', gain_db: 0 });
     }
     const html = s.html.replace(adresseSite, (_adresse, id: string) => {
       const sha = media(rangee(Number(id)), ou);

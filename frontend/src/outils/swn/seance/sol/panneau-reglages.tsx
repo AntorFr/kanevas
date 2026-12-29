@@ -1,5 +1,6 @@
 import { Dices, Flag, HandMetal, LogOut, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import type { Camp } from '../../../../../../src/outils/swn/seance/pnj';
 import { surEntite } from '../entites/gestes';
 import { signe } from '../entites/lecture';
@@ -24,17 +25,17 @@ export function PanneauReglages({ c, onFermer, qui }: PropsDuCombat & { qui: str
   return (
     <PanneauTable titre={x.nom} sousTitre={cours ? `Initiative ${init}, ${x.initDite}` : 'Avant le combat'} largeur={520} onFermer={onFermer}>
       <div className="ts-sol-panneau">
-        {!x.pj && <SegmentsTable large nom={`Camp de ${x.nom}`} valeur={x.camp as Camp} disabled={!c.ouvert} onChange={(camp) => faire(surEntite('swn/pnj', 'camp', qui, { camp }))}
+        {!x.pj && <SegmentsTable large nom={`Camp ${deNom(x.nom)}`} valeur={x.camp as Camp} disabled={!c.ouvert} onChange={(camp) => faire(surEntite('swn/pnj', 'camp', qui, { camp }))}
           options={[{ valeur: 'ennemi', libelle: 'Ennemi' }, { valeur: 'allie', libelle: 'Allié' }, { valeur: 'neutre', libelle: 'Neutre' }]} />}
-        <div className="ts-sol-champ"><b>Les joueurs voient</b><SegmentsTable large ton="table" nom={`Ce que les joueurs voient de ${x.nom}`} valeur={x.vue} disabled={!c.ouvert} onChange={(vue) => faire(c.sur('vue', { qui, vue }))}
+        <div className="ts-sol-champ"><b>Les joueurs voient</b><SegmentsTable large ton="table" nom={`Ce que les joueurs voient ${deNom(x.nom)}`} valeur={x.vue} disabled={!c.ouvert} onChange={(vue) => faire(c.sur('vue', { qui, vue }))}
           options={[{ valeur: 'portrait', libelle: 'Son image' }, { valeur: 'silhouette', libelle: 'Une silhouette' }, { valeur: 'cache', libelle: 'Rien' }]} /></div>
         {(cours || x.pj) && (
           <div className="ts-sol-champ"><b>Initiative</b>
             <div className="ts-sol-reglages-deux">
-              <Reglage nom={`Initiative de ${x.nom}`} valeur={init} minimum={1} maximum={99} desactive={!c.ouvert} onChange={(n) => void c.pas(c.sur('initiative', { qui, plus: n > init ? 1 : -1 }))} />
+              <Reglage nom={`Initiative ${deNom(x.nom)}`} valeur={init} minimum={1} maximum={99} desactive={!c.ouvert} onChange={(n) => void c.pas(c.sur('initiative', { qui, plus: n > init ? 1 : -1 }))} />
               <ToucheTable jet="comp" marge="serree" icone={Dices} disabled={!c.ouvert} onClick={() => faire(c.sur('initiative', { qui, lancer: true }))}>Relancer 1d8{x.initBonus !== 0 && ` ${signe(x.initBonus)}`}</ToucheTable>
             </div>
-            <ClavierNombre nom={`Dé d’initiative de ${x.nom}`} a={8} colonnes={8} hauteur={48} disabled={!c.ouvert} onChoisir={(de) => faire(c.sur('initiative', { qui, de }))} />
+            <ClavierNombre nom={`Dé d’initiative ${deNom(x.nom)}`} a={8} colonnes={8} hauteur={48} disabled={!c.ouvert} onChoisir={(de) => faire(c.sur('initiative', { qui, de }))} />
           </div>
         )}
         {cours && (

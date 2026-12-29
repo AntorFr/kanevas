@@ -61,6 +61,12 @@ const minuteurReel: Minuteur = (f, ms) => { const t = setTimeout(f, ms); return 
 
 const VIDE: JournalTenu = { journal: JOURNAL_VIDE, pret: false, enRetard: false, bandeau: null, occupe: false, vus: 0 };
 
+/** The entries that end the evening or open it again: what the banner still said was about the time before. */
+const TOURNANTS: ReadonlySet<string> = new Set(['table/socle:clore', 'table/socle:rouvrir']);
+
+/** Whether the session was closed or opened again after rank `avant`. */
+const tourne = (j: Journal, avant: number): boolean => j.lignes.some((l) => l.rang > avant && estDite(l) && l.compte && TOURNANTS.has(l.entree.sorte));
+
 /** What a line says, in the words of its roll when it completes one: « le total de « Dorian Hale, Perception » ». */
 function phraseDe(j: Journal, l: LigneDite): string {
   const jet = estComplement(l.entree.sorte) ? jetDeLEntree(j, l) : null;
@@ -71,6 +77,8 @@ function phraseDe(j: Journal, l: LigneDite): string {
 export function bandeauDe(j: Journal, avant: number): Bandeau | null {
   const l = j.lignes.at(-1);
   if (!l || l.rang <= avant || !estDite(l) || l.entree.acteur.role !== 'mj') return null;
+  // Closed in the same touch as another gesture (the sounds cut): nothing can be undone in a closed session.
+  if (TOURNANTS.has(l.entree.sorte)) return null;
   if (l.entree.sorte === SORTE_ANNULER) {
     const defait = l.entree.cible === undefined ? undefined : ligneDe(j, l.entree.cible);
     return l.compte ? { genre: 'annule', visee: aRetablir(j, l.entree.id), phrase: defait ? `Annulé : ${phraseDe(j, defait)}` : l.phrase, ligne: l } : null;
@@ -134,8 +142,9 @@ export function tenirJournal(acces: AccesSeance, minuteur: Minuteur = minuteurRe
           const dit = reprise || journal === tenu.journal ? null : bandeauDe(journal, avant);
           // A gesture someone else shows: said there, and what the banner still offered is about an older gesture.
           const tu = dit?.genre === 'fait' && (muets > 0 || tues.has(dit.visee.id));
+          const reprenait = reprise;
           reprise = false;
-          poser({ journal, pret: true, enRetard: false, ...(tu ? poserBandeau(null) : dit ? poserBandeau(dit) : {}) });
+          poser({ journal, pret: true, enRetard: false, ...(tu ? poserBandeau(null) : dit ? poserBandeau(dit) : !reprenait && tourne(journal, avant) ? poserBandeau(null) : {}) });
         } catch {
           if (t !== tour) return;
           poser({ enRetard: true });

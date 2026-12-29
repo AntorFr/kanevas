@@ -6,7 +6,7 @@ process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
 const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
-const { pointsDeCommandement, REGLES_DE_POSTE, valeursEquipier } = await import('../../outils/swn/seance/equipage-joueurs.js');
+const { pointsDeCommandement, POSTES_VAISSEAU, postesSansCompetence, REGLES_DE_POSTE, valeursEquipier } = await import('../../outils/swn/seance/equipage-joueurs.js');
 const { appliquerCatalogue } = await import('../catalogues.js');
 const { poserActivation } = await import('../outils.js');
 const p = await import('./personnages.js');
@@ -101,7 +101,18 @@ test('le malus d’armure pèse sur le test, pas sur le tir ; à égalité l’i
 });
 
 test('un système qui nomme autrement ses compétences donne sa table', () => {
-  const regles = { ...REGLES_DE_POSTE, passerelle: { competence: 'navigation', attributs: ['SAG'] as const } };
+  const regles = { ...REGLES_DE_POSTE, passerelle: { competences: ['navigation'] as [string], attributs: ['SAG'] as const } };
   const v = valeursEquipier({ mods: { SAG: 2 }, competences: [{ cle: 'navigation', niveau: 1 }] }, regles);
   assert.deepEqual(v.postes.passerelle, { competence: 'navigation', niveau: 1, attribut: 'SAG', test: 3 });
+});
+
+test('les deux familles de clés donnent les mêmes chiffres, et une compétence absente du catalogue se dit', () => {
+  const niveaux = [2, 1, 3, 0, 1];
+  const fiche = (n: 0 | 1) => ({ mods: { INT: 1, DEX: 2, CHA: 1 }, bonus_attaque: 1, competences: POSTES_VAISSEAU.map((p, i) => ({ cle: REGLES_DE_POSTE[p].competences[n]!, niveau: niveaux[i]! })) });
+  const [francaise, anglaise] = [valeursEquipier(fiche(0)), valeursEquipier(fiche(1))];
+  assert.deepEqual(POSTES_VAISSEAU.map((p) => anglaise.postes[p].competence), ['pilot', 'shoot', 'fix', 'program', 'lead']);
+  for (const p of POSTES_VAISSEAU) assert.deepEqual({ ...anglaise.postes[p], competence: '' }, { ...francaise.postes[p], competence: '' });
+  assert.deepEqual([anglaise.postes.passerelle.test, anglaise.toucher], [4, 4]);
+  assert.deepEqual(postesSansCompetence(new Set(['pilot', 'shoot', 'fix', 'program', 'lead'])), []);
+  assert.deepEqual(postesSansCompetence(new Set(['pilot', 'tir', 'fix', 'program'])), [{ poste: 'capitaine', competence: 'commandement' }]);
 });

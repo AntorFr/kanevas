@@ -294,15 +294,15 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     const bande = p.locator('.ts-moitie-mj .ts-bande');
     await bande.waitFor();
     assert.match(await bande.textContent(), /Mina Ostrow.*Le Colibri/);
-    const chiffre = bande.getByRole('button', { name: /^Coque de Le Colibri \d+, régler$/ });
+    const chiffre = bande.getByRole('button', { name: /^Coque du Colibri \d+, régler$/ });
     const avant = Number(await chiffre.textContent());
     await chiffre.click();
     await bande.getByRole('button', { name: /^Retirer un/ }).click();
-    await bande.getByRole('button', { name: `Coque de Le Colibri ${avant - 1}, régler` }).waitFor();
+    await bande.getByRole('button', { name: `Coque du Colibri ${avant - 1}, régler` }).waitFor();
     await verifier(p);
     await capturer(p, 'bande-coque');
     await touche(p, 'Annuler').click();
-    await bande.getByRole('button', { name: `Coque de Le Colibri ${avant}, régler` }).waitFor();
+    await bande.getByRole('button', { name: `Coque du Colibri ${avant}, régler` }).waitFor();
     await fermerPage(p);
   });
 

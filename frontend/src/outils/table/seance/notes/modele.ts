@@ -7,7 +7,7 @@
 import type { Approche, DonneesSocle, GenreSocle } from '../../../../../../src/outils/table/seance/elements';
 import type { EtatFil, JetDemande, Vue } from '../../../../../../src/outils/table/seance/types-fil';
 import { sansSeuil } from '../../../../../../src/outils/table/seance/liens';
-import { titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
+import { nomDeCle, titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { FichierPrepare, PreparationJouee, SceneJouee, SonPrepare } from '../donnees/port';
 
@@ -32,11 +32,7 @@ export function elementDe<G extends GenreSocle>(p: Preparation, genre: G, cle: s
 }
 
 const surnom = (texte: string): string => texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-/** A key made readable, for what the preparation names by its key alone: `ambiance-du-quai`, « Ambiance du quai ». */
-export const nomDeCle = (cle: string): string => {
-  const mots = cle.slice(cle.lastIndexOf('.') + 1).replace(/[-_]+/g, ' ').trim();
-  return mots.charAt(0).toUpperCase() + mots.slice(1);
-};
+export { nomDeCle };
 
 const fichiersDe = (p: Preparation): FichierPrepare[] => [...p.scenes.flatMap((s) => s.fichiers), ...(p.fichiers ?? [])];
 /** The file a key names, wherever the preparation lists it. */
@@ -59,7 +55,10 @@ export const portraitDe = (p: Preparation, nom: string): string | null =>
   p.participants.find((x) => x.nom === nom)?.portrait ?? fichiersDe(p).find((f) => surnom(f.nom) === surnom(nom))?.media ?? null;
 /** The name of a sound: the one its scene says, else the name of its file when the preparation lists it, else its key. */
 export const nomSon = (p: Preparation, cle: string): string =>
-  p.scenes.flatMap((s) => s.sons).find((x) => x.cle === cle)?.nom ?? fichierDe(p, cle)?.nom ?? nomDeCle(cle);
+{
+  const nom = p.scenes.flatMap((s) => s.sons).find((x) => x.cle === cle)?.nom ?? fichierDe(p, cle)?.nom;
+  return nom === undefined ? nomDeCle(cle) : titreDeFichier(nom);
+};
 
 /** The name of a participant, in play or only expected. */
 export const nomParticipant = (p: Preparation, fil: EtatFil, cle: string): string => de(fil.participants, cle)?.nom ?? p.participants.find((x) => x.cle === cle)?.nom ?? nomDeCle(cle);
