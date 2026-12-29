@@ -66,7 +66,7 @@ Each decision is stated in the page of its topic, with what it rejects.
 | **AD-6**, **AD-17**, **AD-52**, **AD-102**, **AD-110**, **AD-120**, **AD-133** — types, payload, sub-type | [types.md](fiches/types.md) |
 | **AD-8**, **AD-21**, **AD-63**, **AD-101**, **AD-118** — search, index, aliases and labels | [recherche.md](fiches/recherche.md) |
 | **AD-12**, **AD-18**, **AD-19**, **AD-22**, **AD-32**, **AD-58**, **AD-59**, **AD-105**, **AD-119**, **AD-128** — sections, audience, concurrent writes, creation, deletion | [fiche.md](fiches/fiche.md) |
-| **AD-91**, **AD-95**, **AD-96**, **AD-97**, **AD-98**, **AD-100**, **AD-106**, **AD-113**, **AD-114**, **AD-116** — content, Markdown, GM block, links, mentions | [contenu.md](fiches/contenu.md) |
+| **AD-91**, **AD-95**, **AD-96**, **AD-97**, **AD-98**, **AD-100**, **AD-106**, **AD-113**, **AD-114**, **AD-116**, **AD-tableau-liens-1**, **AD-tableau-liens-2** — content, Markdown, GM block, links, mentions | [contenu.md](fiches/contenu.md) |
 | **AD-99**, **AD-115**, **AD-129** — hierarchy | [hierarchie.md](fiches/hierarchie.md) |
 | **AD-20**, **AD-64**, **AD-130**, **AD-131**, **AD-132**, **AD-134**, **AD-136** — relations, linked sheets, the gone mark, import of natures | [relations.md](fiches/relations.md) |
 | **AD-146**, **AD-147**, **AD-ecriture-1** — keys, history, the write contract | [cles-historique.md](fiches/cles-historique.md) |
