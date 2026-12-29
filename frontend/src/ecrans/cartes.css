@@ -82,6 +82,12 @@ a.puce-u:hover { box-shadow: inset 0 0 0 1px var(--bord-fort); background: var(-
 .vide-panneau .bouton { margin-top: var(--e-4); }
 .page-cartes > [role="alert"] { margin-top: var(--e-5); }
 
+/* E-16, the window « Créer un système de jeu ». */
+.fenetre .form-systeme { display: flex; flex-direction: column; gap: var(--e-3); margin-top: var(--e-3); }
+.fenetre .form-systeme .champ { margin: 0; }
+.fenetre .note-systeme { margin: 0; color: var(--texte-2); font-size: var(--t-13); }
+.fenetre .actions-systeme { display: flex; justify-content: flex-end; gap: var(--e-2); margin-top: var(--e-2); }
+
 @media (max-width: 760px) {
   .page-cartes { padding-top: var(--e-2); }
   .grille-cartes { grid-template-columns: minmax(0, 1fr); gap: var(--e-4); margin-top: var(--e-4); }

@@ -9,10 +9,15 @@ export function poserModules(liste: DeclarationModule[]): void {
   for (const m of liste) if (!poses.some((p) => p.nom === m.nom)) poses.push(m);
 }
 
-export function modulesActifs(): DeclarationModule[] {
+/** The offered modules with every tool they declare, available or not: for what must outlive an absence (stored choices). */
+export function modulesDeclares(): DeclarationModule[] {
   const stub = env.KANEVAS_STUB === '1' || env.NODE_ENV === 'test';
+  return poses.filter((m) => stub || !m.reserveBouchon);
+}
+
+export function modulesActifs(): DeclarationModule[] {
   // A tool that says it is not available (generation without an image engine) is absent, like an unregistered one.
-  return poses.filter((m) => stub || !m.reserveBouchon).map((m) =>
+  return modulesDeclares().map((m) =>
     m.outils.some((o) => o.disponible?.() === false) ? { ...m, outils: m.outils.filter((o) => o.disponible?.() !== false) } : m);
 }
 

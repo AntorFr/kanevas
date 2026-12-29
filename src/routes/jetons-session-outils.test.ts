@@ -60,9 +60,10 @@ test('outils : la liste offre les outils des univers où le compte est MJ, avec 
   const o = (await w.appel(w.antor, 'GET', '/api/compte/jetons')).json().outilsOffrables as Any[];
   const g = o.find((x) => x.cle === G);
   assert.ok(g, JSON.stringify(o));
-  assert.deepEqual(Object.keys(g).sort(), ['cle', 'libelle', 'libelleModule', 'module', 'type', 'univers'].sort());
+  assert.deepEqual(Object.keys(g).sort(), ['cle', 'demande', 'libelle', 'libelleModule', 'module', 'type', 'univers'].sort());
   assert.ok(g.univers.includes(w.E.id));
-  assert.ok(!g.univers.includes(w.K.id), 'Essai Kanka has no system');
+  assert.ok(g.univers.includes(w.K.id), 'valid for every game: offered without a system too');
+  assert.equal(g.demande, null);
   const lea = (await w.appel(w.lea, 'GET', '/api/compte/jetons')).json();
   assert.deepEqual(lea.outilsOffrables, []);
   const r = await w.creer(w.lea, { nom: 'x', dureeJours: 30, acces: { tous: true, niveauTous: 'lecture' }, outils: [G] });
@@ -80,11 +81,13 @@ test('outils : saisie invalide → 400 champ outils, aucun jeton créé', async 
     assert.equal(r.statusCode, 400, JSON.stringify(outils));
     assert.equal(r.json().champ, 'outils', JSON.stringify(outils));
   }
-  // the outil is offered in Éneria only: a token that does not reach it cannot carry it
-  for (const acces of [w.sur(w.K)]) {
+  // a token that reaches only a universe where the account is a player cannot carry it
+  const joueur = w.un('SELECT id, cle FROM univers WHERE nom = ?', 'Les Cendres de Vaëlis') as { id: number };
+  for (const acces of [w.sur(joueur)]) {
     const r = await w.creer(w.antor, { nom: 'T', dureeJours: 30, acces, outils: [G] });
     assert.equal(r.statusCode, 400, JSON.stringify(acces));
     assert.equal(r.json().champ, 'outils');
+    assert.equal(r.json().message, 'Indisponible dans les univers choisis : Essai G.');
   }
   assert.equal((await w.appel(w.antor, 'GET', '/api/compte/jetons')).json().jetons.length, avant);
   assert.equal(w.un('SELECT COUNT(*) n FROM jetons_outils').n, 0);

@@ -4,7 +4,7 @@ The module declaration (`src/outils/declaration.ts`), the registry (`src/outils/
 
 ## What a tool is
 
-A **tool** is code, rules, data and an interface entry point, specific to a game system (AD-121 (module declaration)). A **module** groups one or more tools: the `swn` module carries `galaxie` and `vaisseaux`, which share the module's common settings. The core knows no module by name; it reads `modulesActifs()`.
+A **tool** is code, rules, data and an interface entry point, specific to named game systems, usable under any game system, or valid for every universe (`portee`, below; AD-121 (module declaration)). A **module** groups one or more tools: the `swn` module carries `galaxie` and `vaisseaux`, which share the module's common settings. The core knows no module by name; it reads `modulesActifs()`.
 
 A tool is identified by `module/outil` (`cle`). Three types, each a TypeScript contract the declaration's `type` selects (AD-122 (tool contracts)):
 
@@ -22,7 +22,7 @@ A type is added when a second need resembles the first.
 DeclarationModule { nom, libelle, reserveBouchon?, reglagesCommuns: Reglages, outils: DeclarationOutil[],
                     elementsAgentiques?(), routes?(app, garde) }
 DeclarationOutil  { cle: 'module/outil', libelle, description, type,
-                    portee: 'tous' | { noms: string[] },        // game systems it applies to
+                    portee: 'tous' | 'avec-systeme' | { noms: string[] },  // the universes it applies to
                     dependances: string[],                      // keys of other tools of the same module
                     visibiliteParDefaut: { mj, joueur },
                     usages: { nom, mjSeul }[],
@@ -34,7 +34,12 @@ Reglage           { libelle, aide?, niveau: 'systeme+univers' | 'univers',
                     forme: booleen | nombre{min,max,entier?} | texte{max} | choix{valeurs}, defaut, protege? }
 ```
 
-- `portee` names the game systems a tool applies to; names are compared after trimming and case-folding. A tool that does not apply to a universe's system is `introuvable` there.
+- `portee` says where a tool applies (AD-sans-systeme-1); a tool that does not apply to a universe is `introuvable` there.
+  - `'tous'`: valid for every game, hence in every universe, with or without a game system (`battlemap/*`, `essai/*`).
+  - `'avec-systeme'`: needs a universe attached to a game system, whichever it is; never in a universe without one (every tool of the module `swn`).
+  - `{ noms }`: needs a system of one of these names, compared after trimming and case-folding.
+
+  `applicable(outil, nomSysteme: string | null)` alone decides from `portee` whether a tool applies; `null` is a universe without a game system. `outilsOffrables` (`services/jetons.ts`) also reads `portee`, only to give the token box the reason it shows (`demande`).
 - `catalogue` (natures and their storage), `donnees` (what the tool keeps besides sheets and catalogue) and `importation` (natures a token pushes besides catalogues) are described in [catalogue.md](catalogue.md) and [retrait.md](retrait.md). `parJeton` marks a tool carried by a token with neither catalogue nor importation. `disponible()` returning `false` removes the tool from the registry at each read, never stored (the image generation without an engine). `blocsFiche` adds a read-only block to a sheet under the reader's guards.
 - `verifierDeclaration` runs at startup and in unit tests: unique keys, dependencies that exist in the module and form no cycle, a default inside its own shape, unique nature names, no nature named `catalogue` or `version`, `sections` only on a generator or a map with unique `type`. A malformed declaration stops the server: it is a developer's error.
 - **Registry.** `src/outils/modules.ts` holds **one** list of every module of `src/outils/` (`essai`, `swn`, `battlemap`), which `buildApp` poses in `src/outils/registre.ts` at startup; the registry imports no module (AD-sous-systeme-2). `reserveBouchon: true`, set only by the trial module `essai`, keeps a module out of a real deployment: `modulesActifs()` returns every posed module under `KANEVAS_STUB=1` or `NODE_ENV=test`, otherwise the modules without the flag. Adding a module to the list registers it everywhere the application or the stub runs (AD-modules-production-1), its tools staying disabled until a universe or a system enables them; a server test sees the modules posed in its process, by itself, its seeds or its helpers.
@@ -42,6 +47,8 @@ Reglage           { libelle, aide?, niveau: 'systeme+univers' | 'univers',
 ## Resolution (AD-125 (resolution system → universe))
 
 `resoudreOutil(db, universId, cle)` is the one function resolving a tool for a universe. It returns `{ active, visibilite: { mj, joueur }, reglages: { [nom]: { valeur, origine: 'defaut' | 'systeme' | 'univers' } }, versionReglages: { systeme, univers } }`. For each field the universe row wins when it is non-null, else the system row, else the declared default; a tool is disabled by default. A setting of `niveau: 'univers'` ignores the system row. The module's common settings (row `outil = '<module>'`) resolve the same way and are returned apart under `communs`.
+
+**A universe without a game system** (B-sans-systeme-1) resolves with one level less: the universe row, else the declared default; `versionReglages.systeme` is 0 and no origin is `systeme`. An activation `null` therefore reads « Désactivé ». Attaching a system afterwards keeps every choice of the universe and lets the fields left `null` follow the system; detaching keeps the universe's rows, so what only the system enabled is disabled again, and no data is erased. Detaching reopens nothing the system had closed: for each tool valid without a system that the universe row enables, available at that moment or not, a visibility (GM, players) the universe leaves empty and the system sets apart from the declared default is copied into the universe row, in the same transaction (`services/outils-detachement.ts`). The copy stays a choice of the universe when a system is attached again. Changing from one system to another copies nothing. Only rows the universe enables are copied: a tool that the system alone enabled gets no copy, so a GM who later enables it in the universe starts from the declared visibility, unless the universe row sets one. Dependencies (below) are checked when an activation is written, not at detachment: a tool the universe enables stays enabled even when its dependency was enabled by the system alone. The **space of a system** (`espace_systeme_id`) is not a universe without a system: it is never a target of a tool, a catalogue or a token's tool (`introuvable`).
 
 `accessible(db, acteur, universId, cle)` says whether a tool is **enabled and visible to the actor**: the role is read from `membres` at each call; `visibilite.mj` applies to a GM outside Player mode, `visibilite.joueur` to a player and to a GM in Player mode; no role, no access. A tool the actor cannot use is `introuvable`, with the response of an unknown address. `peutUsage` / `exigerUsage` then apply the tool's declared `usages` (an `mjSeul` usage is `refuse` to a player). `exigerOutil` and `listerCartesOutil` compose these checks for module callers.
 
@@ -57,11 +64,13 @@ A game system has at most one **responsible** account (`systemes_jeu.responsable
 | GM of an attached universe, not the responsible | reads; a write is `refuse` | reads and writes (`exigerMJ`) |
 | player, foreigner, instance administrator as such | `introuvable` | `introuvable` |
 
+While **no** universe is attached, the responsible's writes at system level are accepted by the routes, but E-20 cannot show them: `GET /api/systemes/:id/outils`, `…/responsable` and `…/catalogue` need a GM of an attached universe (`introuvable` for the responsible too); only the preview of a data deletion answers the responsible ([retrait.md](retrait.md)).
+
 A GM in Player mode has no write, like every service. `transfererResponsabilite(db, compteId, systemeId, versCompteId)` is called by the responsible (or any GM when none); the target must be a GM of an attached universe (`invalide`, `champ: 'compte'`); the former responsible keeps their GM role and loses the system level. The instance administrator has no content access and is never the responsible.
 
 ## Writes
 
-`services/outils.ts` is the only reader and writer of `outils_systeme` and `outils_univers` (and of `systemes_jeu.responsable_id` for the transfer). Three separate functions per level, so that none rewrites the others:
+`services/outils.ts` is the reader and writer of `outils_systeme` and `outils_univers` (and writes `systemes_jeu.responsable_id` for the transfer); beside it, only `services/outils-detachement.ts` (the copy at detachment, above) and `services/outils-donnees.ts` (deletion of a tool's data) touch the two tables. Three separate functions, each taking the level as `cible`, so that none rewrites the others (`poserVersionCatalogue`, used by catalogue imports, is the only other write of a row by `services/outils.ts`):
 
 - `poserActivation(db, compte, cible, cle, active)`: system `true` / `false`; universe `true` / `false` / `null` (follow the system).
 - `poserVisibilite(…, { mj?, joueur? })`: booleans; at universe level `null` follows.
@@ -79,7 +88,7 @@ All routes are in the guarded session scope (`registerSessionRoutes`, AD-15) and
 |---|---|---|
 | `GET /api/univers/:id/outils/entrees` | any member | the sidebar entries `[{ cle, libelle, icone, chemin }]`, only for tools enabled and visible to the actor; never a count of hidden ones |
 | `GET /api/univers/:id/outils/:module/:outil/description` | an actor who can use the tool | label, type, description, settings and their shape, dependencies, usages, effective values; `introuvable` otherwise |
-| `GET /api/univers/:id/outils` | GM | E-20, universe tab: every applicable tool, even disabled, system and universe level side by side, common settings, dependencies, `version_reglages`; `introuvable` for others |
+| `GET /api/univers/:id/outils` | GM | E-20, universe tab: every applicable tool, even disabled, system and universe level side by side (`systeme: null` on each tool, on the common settings and in each catalogue summary when the universe has no game system), common settings, dependencies, `version_reglages`; `introuvable` for others |
 | `GET /api/systemes/:id/outils` | GM of an attached universe | E-20, system tab, with `responsable` (`{ id, nom, vousEtes }`); a non-responsible GM gets `ecriture: false` |
 | `PUT …/:module/:outil/activation` · `/visibilite` · `/reglages` under `/api/univers/:id/outils` and `/api/systemes/:id/outils` | GM · the responsible | the writes above: `{ active }`, `{ mj?, joueur? }`, `{ version, valeurs, confirme? }` |
 | `PUT /api/univers/:id/outils/:module/reglages` · `PUT /api/systemes/:id/outils/:module/reglages` | GM · the responsible | the module's common settings, the module key standing where `module/outil` would |
@@ -119,6 +128,8 @@ A **card** shows:
 - each setting: its label, effective value and origin (« Système · Oui », « Univers · Non », « Par défaut »); on the universe level « Remplacer pour l'univers » opens the field with « Enregistrer » / « Annuler », and an overridden setting has « Revenir à la valeur du système »; a setting reserved to the universe has no system row on the system level;
 - when the tool declares a catalogue, the catalogue block ([catalogue.md](catalogue.md)); when it has something to erase, « Supprimer les données de l'outil… » at the foot ([retrait.md](retrait.md)).
 
+**Universe without a game system** (B-sans-systeme-1). Under the tab's title, the note « Cet univers n'a pas de système de jeu : seuls les outils valables pour tous les jeux sont proposés. », then the cards of the tools that apply. Nothing speaks of a system: the activation is a two-way choice « Activé » / « Désactivé » (« Désactivé » as long as nothing was chosen); « MJ » and « Joueurs » have two states, with the origin « Par défaut » or « Univers »; an overridden setting has « Revenir à la valeur par défaut »; the catalogue block has the universe's line alone. A tool that needs a system is absent. Once a system is attached (same screen, « Système de jeu » panel) the tab reloads in its ordinary form.
+
 A block that a tool lacks (no catalogue, no settings) is not drawn. Values of the ship designer's settings follow the same form (see the vaisseaux page).
 
 **Roles.**
@@ -136,7 +147,7 @@ A GM of the system with no GM role in an attached universe has « Paramètres »
 
 | State | What the user sees | Text |
 |---|---|---|
-| empty | the system has no applicable tool | « Aucun outil ne s'applique à ce système de jeu. »; a universe without a game system: « Cet univers n'a pas de système de jeu. » |
+| empty | the system has no applicable tool | « Aucun outil ne s'applique à ce système de jeu. »; in a universe without a game system where no tool is valid for every game: « Cet univers n'a pas de système de jeu. » |
 | loading | card skeletons | « Chargement des outils… » |
 | error | the list does not arrive | « Impossible de charger les outils. » + « Réessayer » |
 | offline | banner; every writing control disabled | « Connexion perdue. » |
@@ -148,6 +159,8 @@ A GM of the system with no GM role in an attached universe has « Paramètres »
 On a phone a card is one column, switches and checkboxes are 44 px targets and the origin text wraps under the value.
 
 **Visibility of a tool.** A tool that is disabled or hidden from the role is absent from the bar, from its address and from the assistant's catalogue; search indexes no tool content of its own. Given « Essai A » enabled for GMs only, a player's bar shows no « Outils » section; when the GM ticks « Joueurs » on the system level, the player's bar shows « Essai A » at the next load. Given the universe level choosing « Désactivé » while the system enables the tool, the origin text says « Univers · désactivé » and the player loses the entry.
+
+**Trying a universe without a game system** (P-sans-systeme-1; stub mode, fresh seeded database: `npm ci && npm run build:wasm && npm run build && rm -f /tmp/k.db* && PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 node dist/server.js` (`build:wasm` needs Rust, see the README), then choose `antor` on the stub sign-in page; for the API calls below, `curl -c /tmp/j -d compte=antor http://localhost:3055/connexion-bouchon`, then `curl -b /tmp/j -X PUT -H 'content-type: application/json'`): « Essai Kanka » (universe 4) has no game system and `antor` is its GM. As `antor`, in its « Paramètres » › « Outils », enable « Bibliothèque », then « Génération » and « Cartes » (by API: `PUT /api/univers/4/outils/battlemap/assets/activation`, likewise `generation` and `cartes`, body `{"active":true}`). In E-23, a token for the list « Essai Kanka » can check « Génération » and « Cartes », while « Galaxie » is greyed. On « Systèmes de jeu » (E-16), « Créer un système » adds one attached to no universe. The seed already holds such a system, « Stars Without Number », of which the seed makes `antor` a GM (« Créer un système » only makes its creator the responsible); it only shares its name with the tools: the `swn` tools of the README recipes are set on « Système d'essai ».
 
 ## P-17 — Enable and configure a system's tools
 
@@ -173,7 +186,7 @@ Each is stated by the rule it binds; rejected options follow.
 
 **AD-124 (common API) — A common API framework, routes specific to each module.** Binds: B-58, B-65, B-61. Prevents different error and activation conventions per module. Module routes live under `/api/univers/:id/outils/<module>/…` and `/api/systemes/:id/outils/<module>/…`; activation is checked on entry (a disabled or invisible tool is an unknown address); same identities (session for the screen, tool-scoped token for scripts), same conventions (error `code` and field, pagination, version, update by key). Two routes are common: the description and the catalogue import. Screen, API and assistant go through the same functions of the module (AD-2).
 
-**AD-125 (resolution system → universe) — Activation, visibility and settings resolve system → universe.** Binds: B-57 to B-60. Prevents three places deciding who sees a tool. The system's responsible alone writes at system level; any GM writes at their universe's level; the instance administrator has no access. *Rejected*: « any GM of an attached universe configures the system » (the action affects every universe); the administrator as responsible (no content access, AD-9).
+**AD-125 (resolution system → universe) — Activation, visibility and settings resolve system → universe.** Binds: B-57 to B-60. Prevents three places deciding who sees a tool. The system's responsible alone writes at system level; any GM writes at their universe's level; the instance administrator has no access. *Rejected*: « any GM of an attached universe configures the system » (the action affects every universe); the administrator as responsible (no content access, AD-9). A universe without a game system has no system level (AD-sans-systeme-1).
 
 **AD-126 (two permission levels) — Tool permissions have two levels, enforced in services.** Binds: B-59. Prevents a tool leaking a secret in player view. (1) The core decides whether the tool is visible; otherwise it is not found. (2) The tool declares its uses and enforces its internal permissions down to the row, with Kanevas's permission functions. What the account cannot read does not exist for it: map, search, journeys, block generation, assistant and links. The actor never has more permissions than the account; a GM's Player mode reduces them to a player's.
 

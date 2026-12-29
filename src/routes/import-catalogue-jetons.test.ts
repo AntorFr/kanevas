@@ -216,7 +216,7 @@ test('creerJeton : outil sans catalogue, inconnu ou non applicable, ou sans syst
     assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.E, { nom: 'T', dureeJours: 30, outils }),
       (e: any) => e.code === 'invalide' && e.champ === 'outils' || (e.champ === 'outils'), JSON.stringify(outils));
   }
-  assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.K, { nom: 'T', dureeJours: 30, outils: [G] }),
+  assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.K, { nom: 'T', dureeJours: 30, outils: ['swn/galaxie'] }),
     (e: any) => e.champ === 'outils');
   assert.equal(w.nb('jetons_outils'), 0);
 });
@@ -231,7 +231,7 @@ test('jetons avec outils (service ; les routes par univers d’E-18 sont retiré
   assert.deepEqual(p.map((o: any) => ({ cle: o.cle, libelle: o.libelle })), [{ cle: G, libelle: 'Essai G' }, { cle: 'swn/galaxie', libelle: 'Galaxie' }, { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux' },
     { cle: 'battlemap/generation', libelle: 'Génération' }, { cle: 'battlemap/assets', libelle: 'Bibliothèque' }, { cle: 'battlemap/cartes', libelle: 'Cartes' }]);
   assert.equal(typeof p[0]!.module, 'string');
-  assert.deepEqual(listerOutilsProposables(w.app.db, w.id('antor'), w.K), []);
+  assert.deepEqual(listerOutilsProposables(w.app.db, w.id('antor'), w.K).map((o: any) => o.cle), [G, 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
   // Joueur : refusé.
   assert.throws(() => listerOutilsProposables(w.app.db, w.id('lea'), w.E));
 
