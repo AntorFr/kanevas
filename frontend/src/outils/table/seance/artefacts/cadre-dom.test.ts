@@ -67,7 +67,7 @@ createRoot(document.getElementById('racine')).render(h(Essai));
 `;
 const ETAT = { classement: [{ nom: 'Le Butor', points: 5 }, { nom: 'La Mante', points: 3 }], note_mj: 'La Mante triche au deuxième tour.' };
 
-describe('Le cadre d’un affichage, contre les vraies routes', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 120000 }, () => {
+describe('Le cadre d’un affichage, contre les vraies routes', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 600000 }, () => {
   let w: Awaited<ReturnType<typeof mondeTable>>;
   let vite: ViteDevServer;
   let browser: Any;

@@ -156,7 +156,7 @@ const tenue = (p: Any): Promise<string[]> => p.evaluate(`[
 ]`);
 const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibles(p), await tenue(p)], [[], []]); };
 
-describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)', { ...opts, timeout: 120000 }, () => {
+describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-entites-'));

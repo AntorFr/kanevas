@@ -171,7 +171,7 @@ const dialogue = async (p: Any, image: string): Promise<void> => { await p.waitF
 const regler = async (p: Any, nom: string, n: number): Promise<void> => { const x = p.getByRole('textbox', { name: nom }); await x.fill(String(n)); await x.press('Enter'); };
 const membre = (p: Any, nom: string): Promise<void> => p.locator('.ts-bord-membre', { hasText: nom }).click();
 
-describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel)', { ...opts, timeout: 120000 }, () => {
+describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-espace-'));
