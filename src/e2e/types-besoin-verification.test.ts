@@ -298,6 +298,7 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     await antor.page.getByRole('button', { name: /^Nouveau lieu$/ }).first().click();
     const f = antor.page.getByRole('dialog');
     await f.getByLabel('Sous-type').fill('Tav');
+    await f.locator('datalist option').first().waitFor({ state: 'attached' });
     const propositions = await f.locator('datalist option').evaluateAll((os: Any[]) => os.map((o) => o.value));
     assert.ok(propositions.includes('Taverne') && propositions.includes('Rue'), propositions.join('|'));
     assert.equal(await f.locator('datalist').getAttribute('title'), 'Sous-types de lieu déjà employés');

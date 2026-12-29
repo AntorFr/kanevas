@@ -33,7 +33,7 @@ test('le module table porte un seul outil, table/seance : une aide pour tout sys
 test('swn/seance dépend des personnages et des vaisseaux, et apporte ses trois entités, ses trois épisodes et les deux natures de son catalogue', () => {
   verifierDeclaration(swn);
   const regles = swn.outils.find((o) => o.cle === 'swn/seance')!;
-  assert.deepEqual([regles.type, regles.portee, regles.dependances], ['aide', 'tous', ['swn/personnages', 'swn/vaisseaux']]);
+  assert.deepEqual([regles.type, regles.portee, regles.dependances], ['aide', 'avec-systeme', ['swn/personnages', 'swn/vaisseaux']]);
   assert.deepEqual(swn.outils.filter((o) => o.seance).map((o) => o.cle), ['swn/seance']);
   const s = regles.seance!;
   assert.deepEqual(s.modules().map((m) => [m.cle, m.role]), [

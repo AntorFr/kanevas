@@ -32,6 +32,7 @@ import { after, before, test } from 'node:test';
 import {
   type Any,
   attendre,
+  allerMenu,
   ouvrirMenuUnivers,
   connecte,
   launch,
@@ -541,7 +542,7 @@ test('etats : le chargement échoué du panneau dit « Impossible de charger les
 test('etats : univers sans système de jeu → onglet Outils avec sa note et les outils valables pour tous les jeux', { ...opts, timeout: 240000 }, async () => {
   // B-sans-systeme-1, E-20 « Universe without a game system », at the screen. Its own server, without starting data: a fresh
   // universe « Brume » and a system to attach. Fails if the tab speaks of a system, keeps the third choice, loses the refusal
-  // of a dependency or the way back to the default, or if an activated tool cannot be used from the bar.
+  // of a dependency or the way back to the default, or if an activated tool cannot be used from the universe menu.
   const vierge = await startServer();
   const { ctx, page: p } = await connecte(browser, vierge.base, 'Antor');
   const NOTE = 'Cet univers n’a pas de système de jeu : seuls les outils valables pour tous les jeux sont proposés.';
@@ -646,15 +647,15 @@ test('etats : univers sans système de jeu → onglet Outils avec sa note et les
     await photo(p, 'univers-sans-systeme-390');
     await p.setViewportSize({ width: 1280, height: 800 });
 
-    // from the bar: « Cartes », create a map, find it again
+    // from the universe menu: « Cartes », create a map, find it again
     await p.goto(`/univers/${U}`);
-    await barre(p).getByRole('link', { name: 'Cartes', exact: true }).last().click();
+    await allerMenu(p, 'Cartes');
     await p.getByRole('button', { name: /Nouvelle carte/ }).click();
     await p.getByRole('menuitem', { name: 'Carte composée' }).click();
     await p.getByRole('dialog').getByLabel('Nom', { exact: true }).fill('La crypte');
     await p.getByRole('dialog').getByRole('button', { name: 'Créer' }).click();
     await p.waitForURL(/\/outils\/battlemap\/cartes\/\d+$/);
-    await barre(p).getByRole('link', { name: 'Cartes', exact: true }).first().click();
+    await allerMenu(p, 'Cartes');
     await p.getByRole('main').getByText('La crypte').first().waitFor();
     await photo(p, 'univers-sans-systeme-carte');
 

@@ -102,7 +102,8 @@ describe('écrans touchés : l’éditeur d’un outil seul (équivalent de l’
       assert.ok(!l.includes(`${E2E}alias-etiquettes-e9.test.ts`), 'un test fiche seul');
       assert.ok(!l.includes(`${E2E}administration-badge-entete.test.ts`));
       for (const f of l) {
-        assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants'), `${f} déclare ${ecransDe(f)}`);
+        // « seance-jeu »: the map tab of a play session shows the galaxy too.
+        assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants' || e === 'seance-jeu'), `${f} déclare ${ecransDe(f)}`);
       }
     });
   }
@@ -183,7 +184,7 @@ describe('écrans touchés : Rust et wasm associés aux écrans qui les chargent
     const l = choisir('frontend/src/wasm/charger.ts');
     // The battlemap editor core (outils/battlemap/cartes/coeur.ts) loads it, and the tool screens load the editor.
     assert.ok(l.length < 100, `${l.length} fichiers choisis`);
-    for (const f of l) assert.ok(ecransDe(f).some((e) => e.startsWith('outil') || e === 'battlemap-assets'), `${f} déclare ${ecransDe(f)}`);
+    for (const f of l) assert.ok(ecransDe(f).some((e) => e.startsWith('outil') || e === 'battlemap-assets' || e === 'seance-jeu'), `${f} déclare ${ecransDe(f)}`);
     assert.ok(!l.includes(`${E2E}membres-pastille-largeur.test.ts`));
   });
 
