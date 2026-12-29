@@ -7,6 +7,7 @@
 import type { Approche, DonneesSocle, GenreSocle } from '../../../../../../src/outils/table/seance/elements';
 import type { EtatFil, JetDemande, Vue } from '../../../../../../src/outils/table/seance/types-fil';
 import { sansSeuil } from '../../../../../../src/outils/table/seance/liens';
+import { titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { FichierPrepare, PreparationJouee, SceneJouee, SonPrepare } from '../donnees/port';
 
@@ -91,7 +92,7 @@ export function imageDe(p: Preparation, cle: string, depuis?: string): ImageNote
   const fichier = e?.donnees.fichier ?? cle;
   const f = fichierDe(p, fichier);
   return {
-    fichier, titre: e?.donnees.titre ?? f?.nom ?? nomDeCle(fichier), media: f?.media ?? null,
+    fichier, titre: e?.donnees.titre ?? (f ? titreDeFichier(f.nom) : nomDeCle(fichier)), media: f?.media ?? null,
     surprise: elementsDe(p, 'image').some((x) => x.donnees.fichier === fichier && x.donnees.surprise),
   };
 }

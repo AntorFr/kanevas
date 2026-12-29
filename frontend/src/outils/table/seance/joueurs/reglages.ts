@@ -2,6 +2,7 @@
 // pure functions. The rules stay in the core; what steps back during the alert is what the view says (`efface`), never guessed here.
 import type { DonneesSocle } from '../../../../../../src/outils/table/seance/elements';
 import type { Manifeste } from '../../../../../../src/outils/table/seance/manifeste';
+import { titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { Branche, Calque, EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import { convient, type Publiee } from '../artefacts/publications';
@@ -18,6 +19,12 @@ const nomDeCle = (cle: string): string => {
   return mots.charAt(0).toUpperCase() + mots.slice(1);
 };
 
+/** A picture no element names: its file read as a title, else its key. */
+const nomDImage = (p: PreparationJouee, cle: string): string => {
+  const f = p.scenes.flatMap((s) => s.fichiers).find((x) => x.cle === cle);
+  return f ? titreDeFichier(f.nom) : nomDeCle(cle);
+};
+
 /** The manifest of a display, as the preparation brings it. */
 export const manifesteDe = (p: PreparationJouee, cle: string): Manifeste | undefined => p.artefacts.find((a) => a.cle === cle)?.manifeste as unknown as Manifeste | undefined;
 
@@ -28,7 +35,7 @@ function direFond(p: PreparationJouee, fil: EtatFil, vue: VueTable): string | nu
   if (vue.vue.genre === 'rien') return demandee.genre === 'rien' ? null : 'le ciel (rien d’autre ne peut être montré)';
   switch (demandee.genre) {
     case 'rien': return null;
-    case 'image': return demandee.titre ?? elements(p, 'image').find((e) => e.donnees.fichier === demandee.image)?.donnees.titre ?? p.scenes.flatMap((s) => s.fichiers).find((f) => f.cle === demandee.image)?.nom ?? nomDeCle(demandee.image);
+    case 'image': return demandee.titre ?? elements(p, 'image').find((e) => e.donnees.fichier === demandee.image)?.donnees.titre ?? nomDImage(p, demandee.image);
     case 'portrait': {
       const nom = demandee.participant === undefined ? undefined : (de(fil.participants, demandee.participant) ?? Object.values(fil.participants).find((x) => x.pid === demandee.participant))?.nom;
       return `le portrait de ${nom ?? (demandee.fiche ?? '').split('-').map(nomDeCle).join(' ')}`;
