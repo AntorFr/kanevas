@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import {
-  refParticipant, type CheminOuvert, type Commande, type CommandeEnvoyee, type Decision, type DefCommande, type EntreeDecidee, type Hasard,
+  refParticipant, type CheminOuvert, type Commande, type CommandeEnvoyee, type Decision, type DefCommande, type EntreeDecidee, type Hasard, type ImageVue,
   type ModuleSeance, type Naissance, type Noms, type Proposition,
 } from '../../table/seance/contrat.js';
 import { appliquerEcart, type Borne, type Ecart } from '../../table/seance/ecarts.js';
@@ -1230,8 +1230,8 @@ export const schemaVueCourse = z.strictObject({
   chauffe: z.boolean(), phase: z.enum(PHASES_COURSE), valide: z.boolean(),
   /** The key of the competitor who plays; `null` between turns, or when it is the patrol. */
   tour: z.string().nullable(),
-  /** The general ranking, the first first. `points`: those of the warm-up during the warm-up. */
-  classement: z.array(z.strictObject({ cle: z.string(), nom: z.string(), a_nous: z.boolean(), points: z.int().min(0) })),
+  /** The general ranking, the first first. `points`: those of the warm-up during the warm-up. `couleur`: the number of its colour, the same all along the race. */
+  classement: z.array(z.strictObject({ cle: z.string(), nom: z.string(), a_nous: z.boolean(), points: z.int().min(0), couleur: z.int().min(0) })),
   /** The order of arrival of the stage and what each place gives; `null` until every race roll is made. */
   arrivee: z.array(z.strictObject({ cle: z.string(), gain: z.int().min(0) })).nullable(),
 });
@@ -1245,8 +1245,29 @@ function vue(etat: EtatCourse, l: LectureCourse): VueCourse {
     etape: etat.etape, sur: d?.etapes.length ?? 0, titre: e?.titre ?? null, court: e?.court ?? null,
     chauffe: e?.drapeaux.chauffe === true, phase: etat.phase, valide: etat.valide,
     tour: etat.actif !== null && possede(etat.v, etat.actif) ? etat.actif : null,
-    classement: general(etat, e).map((cleV) => { const v = etat.v[cleV]!; return { cle: cleV, nom: v.nom, a_nous: v.joueurs, points: pointsDe(v, e) }; }),
+    classement: general(etat, e).map((cleV) => { const v = etat.v[cleV]!; return { cle: cleV, nom: v.nom, a_nous: v.joueurs, points: pointsDe(v, e), couleur: v.ordre }; }),
     arrivee: d && etat.phase === 'classement' ? arrivee(etat).map((cleV, i) => ({ cle: cleV, gain: gainDe(d, e, i + 1) })) : null,
+  };
+}
+
+/**
+ * The pictures of the players' drawing: `fond`, the one of the stage; `v.<key>`, the ship of each competitor, from the session, else
+ * from its combat sheet.
+ */
+function images(etat: EtatCourse, l: LectureCourse): Record<string, readonly ImageVue[]> {
+  const d = courseDe(l, etat.element);
+  const e = etapeDe(d, etat.etape);
+  const vaisseaux = l.systeme?.vaisseaux;
+  return {
+    fond: [...(e?.image === undefined ? [] : [{ fichier: e.image }]), { scene: e?.scene ?? null }],
+    ...Object.fromEntries(Object.entries(etat.v).map(([cleV, v]) => {
+      const source = d?.concurrents.find((c) => c.cle === cleV)?.source;
+      const sien = v.participant ?? (source && 'participant' in source ? source.participant : null);
+      const fiche = source && 'combat' in source && vaisseaux && possede(vaisseaux, source.combat) ? vaisseaux[source.combat]!.combat : null;
+      return [`v.${cleV}`, [
+        ...(sien === null ? [] : [{ participant: sien }]), ...(fiche?.portrait === undefined ? [] : [{ fichier: fiche.portrait }]), ...(fiche?.fiche === undefined ? [] : [{ fiche: fiche.fiche }]),
+      ]];
+    })),
   };
 }
 
@@ -1433,7 +1454,7 @@ export const course: ModuleSeance<EtatCourse, ContexteCourse> = {
   migrer: (etat) => etat as EtatCourse,
   decider, verifierJoueur,
   participants: (etat) => [...new Set(Object.values(etat.v).flatMap(aBord))],
-  vue, schemaVue: schemaVueCourse, vuePour,
+  vue, schemaVue: schemaVueCourse, images, vuePour,
   publie: {
     classement: {
       schema: z.array(z.strictObject({ nom: z.string(), points: z.int() })),

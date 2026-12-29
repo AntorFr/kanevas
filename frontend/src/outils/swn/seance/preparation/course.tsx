@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react';
 import { Bouton, BoutonIcone, Case, Champ } from '../../../../ui';
 import { analyserDes } from '../../../../../../src/outils/swn/personnages/des';
 import { EXEMPLAIRES, schemaElementCourse, verifierElementCourse, type Carte, type ConcurrentElement, type Drapeaux, type EffetCarte, type ElementCourse, type Etape, type Route } from '../../../../../../src/outils/swn/seance/elements-course';
+import { titreDeFichier } from '../../../../../../src/outils/table/seance/nommer';
 import type { FormulaireGenre, PropsFormulaireElement } from '../../../table/seance/modules';
 import { avecChamp, fautesDe } from '../catalogues/champs';
 import { ChampChoix, ChampNombre } from '../catalogues/formulaire';
@@ -36,6 +37,7 @@ function Corps({ donnees, fautes, preparation, onChange }: PropsFormulaireElemen
   const poser = <K extends keyof ElementCourse>(nom: K, v: ElementCourse[K] | undefined) => onChange(avecChamp(d, nom, v) as Record<string, unknown>);
   // One choice for a route that several stages have under the same key.
   const routes = [...new Map(d.etapes.flatMap((e) => e.routes.map((r) => [r.cle, { cle: r.cle, nom: r.nom ?? r.cle }] as const))).values()];
+  const images = [...new Map(preparation.scenes.flatMap((s) => s.fichiers.map((f) => [f.cle, { cle: f.cle, nom: titreDeFichier(f.nom) }] as const))).values()];
   const auxJoueurs = (c: ConcurrentElement): boolean => c.a_nous ?? ('participant' in c.source || equipageDeSource(c.source, lus)?.genre === 'joueurs');
 
   return (
@@ -80,7 +82,7 @@ function Corps({ donnees, fautes, preparation, onChange }: PropsFormulaireElemen
       <Partie titre="Étapes" aide="Dans l’ordre où elles se courent." erreur={fautes.get('etapes')}>
         <Lignes quoi="Étapes" lignes={d.etapes} chemin="etapes" fautes={fautes} ouvertes={prefixees(ouvertes, 'etape')} nom={(e, i) => `${i + 1}. ${e.titre || 'Étape sans titre'}`} onChange={(l) => poser('etapes', l)}
           resume={(e) => (e.drapeaux?.fin ? 'l’arrivée' : `${e.routes.length} ${e.routes.length > 1 ? 'routes' : 'route'}${e.obstacle ? ` · ${e.obstacle}` : ''}`)}>
-          {(e, i, changer) => <UneEtape etape={e} chemin={`etapes.${i}`} fautes={fautes} patrouille={d.patrouille !== undefined} cartes={d.cartes.length > 0} scenes={preparation.scenes.map((s) => ({ cle: s.cle, nom: s.titre }))} onChange={changer} />}
+          {(e, i, changer) => <UneEtape etape={e} chemin={`etapes.${i}`} fautes={fautes} patrouille={d.patrouille !== undefined} cartes={d.cartes.length > 0} scenes={preparation.scenes.map((s) => ({ cle: s.cle, nom: s.titre }))} images={images} onChange={changer} />}
         </Lignes>
         <Bouton petit icone={Plus} onClick={() => {
           const cle = cleDeLigne('', d.etapes, 'etape');
@@ -128,8 +130,8 @@ function Corps({ donnees, fautes, preparation, onChange }: PropsFormulaireElemen
 /** A stage, a card, a competitor may bear the same key: each kind opens its own. */
 const prefixees = (o: ReturnType<typeof useOuvertes>, x: string): ReturnType<typeof useOuvertes> => ({ est: (c) => o.est(`${x}/${c}`), ouvrir: (c) => o.ouvrir(`${x}/${c}`), basculer: (c) => o.basculer(`${x}/${c}`) });
 
-function UneEtape({ etape: e, chemin, fautes, patrouille, cartes, scenes, onChange }: {
-  etape: Etape; chemin: string; fautes: Fautes; patrouille: boolean; cartes: boolean; scenes: { cle: string; nom: string }[]; onChange: (e: Etape) => void;
+function UneEtape({ etape: e, chemin, fautes, patrouille, cartes, scenes, images, onChange }: {
+  etape: Etape; chemin: string; fautes: Fautes; patrouille: boolean; cartes: boolean; scenes: { cle: string; nom: string }[]; images: { cle: string; nom: string }[]; onChange: (e: Etape) => void;
 }) {
   const champ = (nom: keyof Etape, v: unknown) => onChange(avecChamp(e, nom, v));
   const texte = (nom: keyof Etape) => (x: Texte) => champ(nom, x.target.value === '' ? undefined : x.target.value);
@@ -142,6 +144,7 @@ function UneEtape({ etape: e, chemin, fautes, patrouille, cartes, scenes, onChan
         <Champ etiquette="Titre" value={e.titre} maxLength={120} erreur={fautes.get(`${chemin}.titre`)} onChange={(x: Texte) => champ('titre', x.target.value)} />
         <Champ etiquette="Titre court, pour la frise" value={e.court ?? ''} maxLength={120} onChange={texte('court')} />
         <ChampChoix etiquette="Lance la scène" valeur={e.scene} aucun="Garde la scène en cours" options={scenes} onChange={(v) => champ('scene', v)} />
+        <ChampChoix etiquette="Image derrière le classement" valeur={e.image} aucun="Celle de la scène" options={images} onChange={(v) => champ('image', v)} />
         <Champ etiquette="Obstacle" placeholder="aucun" value={e.obstacle ?? ''} maxLength={120} onChange={texte('obstacle')} />
       </div>
       <Champ etiquette="À lire aux joueurs" zone rows={3} maxLength={8000} value={e.lire ?? ''} onChange={texte('lire')} />
