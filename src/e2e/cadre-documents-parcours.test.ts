@@ -256,6 +256,17 @@ test('au doigt, à 834, 1194 et 390 px : toute cible de la barre du haut et de l
       await page.waitForFunction(() => document.querySelector('.colonne-arbre')!.getBoundingClientRect().left === 0);
     }
     await exiger44(page, '.colonne-arbre', `${w} px, arbre`, ['Vue d’ensemble', 'Comptes-rendus', 'Personnages', 'Lieux']);
+    // E-42 au doigt, là où le menu est un panneau : un toucher sur le fond de page le ferme et rend le focus au bouton.
+    if (w >= 760) {
+      await page.locator('.bouton-univers').tap();
+      const menu = page.getByRole('dialog', { name: /^Menu de l.univers$/ });
+      await menu.waitFor({ state: 'visible' });
+      const b = (await menu.boundingBox())!;
+      await page.touchscreen.tap(w - 10, b.y + b.height - 10);
+      await menu.waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.classList.contains('bouton-univers'), undefined, { timeout: 5000 });
+      assert.equal(new URL(page.url()).pathname, fiche, `${w} px : le toucher hors du menu n’a pas navigué`);
+    }
     await ctx.close();
   }
 });
