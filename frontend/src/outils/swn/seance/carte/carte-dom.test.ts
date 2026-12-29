@@ -307,8 +307,16 @@ describe('La carte dans la vraie coquille, sans réseau une fois lue (DOM réel)
     assert.equal(await p.locator('.ts-carte-fiche').count(), 0);
     await posee(p, etoile('kestrel'));
     const ici = await centre(p, etoile('kestrel'));
-    await p.touchscreen.tap(ici.x, ici.y);
-    await p.touchscreen.tap(ici.x, ici.y);
+    // Each event carries its own time: the finger lifts 140 ms apart, whatever the page takes to treat them.
+    const t0 = Date.now() / 1000;
+    const poser = async (debut: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ici], timestamp: t0 + debut / 1000 });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t0 + (debut + 40) / 1000 });
+    };
+    await poser(0);
+    // The page is kept busy past the 350 ms of a double tap, as a slow tablet would be: the second tap is treated late.
+    await p.evaluate('new Promise((r) => { const fin = performance.now() + 400; while (performance.now() < fin); r(null); })');
+    await poser(140);
     await p.waitForSelector('.cs-corps');
     assert.equal(await p.locator('.ts-carte-haut h1').innerText(), 'Kestrel');
     await fermerPage(p);
