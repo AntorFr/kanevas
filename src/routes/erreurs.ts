@@ -5,7 +5,7 @@ import { ErreurFondTropLourd } from '../services/cartes.js';
 import { ErreurFichierTropLourd } from '../services/reglages.js';
 import { ErreurSonExistant, ErreurSonModifie, ErreurSonUtilise } from '../services/sons.js';
 import { ErreurCompteChange } from '../services/sons-admin.js';
-import { ErreurService, type CodeErreur } from '../services/erreurs.js';
+import { ErreurActionPersonnage, ErreurService, type CodeErreur } from '../services/erreurs.js';
 
 const STATUT: Record<CodeErreur, number> = {
   introuvable: 404,
@@ -22,13 +22,15 @@ const STATUT: Record<CodeErreur, number> = {
 export function registerErreurs(app: FastifyInstance) {
   app.setErrorHandler((erreur, request, reply) => {
     if (erreur instanceof ErreurService) {
-      const corps: { message: string; code?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number; compte?: number; cle?: string; courant?: unknown; sections?: unknown } =
+      const corps: { message: string; code?: string; detail?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number; compte?: number; cle?: string; courant?: unknown; sections?: unknown } =
         { message: erreur.message };
       if (erreur instanceof ErreurCatalogue) {
         corps.cause = erreur.cause;
         if (erreur.attendu !== undefined) Object.assign(corps, { attendu: erreur.attendu, recu: erreur.recu });
       }
       if (erreur.detail) corps.code = erreur.detail;
+      // A refused action of a character: the module's own code rides beside `action_refusee` (AD-personnages-monter-4).
+      if (erreur instanceof ErreurActionPersonnage) corps.detail = erreur.codeModule;
       if (erreur.champ) {
         corps.champ = erreur.champ;
         corps.code ??= 'invalide';

@@ -101,4 +101,70 @@ describe('E-45, la marque « Conforme aux règles »', { skip: skipBrowser, time
     assert.ok(boite.x >= 0 && boite.x + boite.width <= 390, `panel ${boite.x}+${boite.width}`);
     await ctx.close();
   });
+
+  it('au toucher, la marque garde l’aspect d’une pastille, répond sur 44 px et ne prend ni place ni appui aux voisins', async () => {
+    // Every box of the mark that draws a border or a ground: what the reader sees of it.
+    const dessin = (e: Any) => [e, ...e.querySelectorAll('*')].filter((x: Any) => {
+      const s = x.ownerDocument.defaultView.getComputedStyle(x);
+      return (s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0) || s.backgroundColor !== 'rgba(0, 0, 0, 0)';
+    }).map((x: Any) => x.getBoundingClientRect().height);
+    for (const [largeur, id, nom] of [[390, rompu, '1 problème de règles'], [834, rompu, '1 problème de règles'],
+      [390, marta, 'Conforme aux règles'], [834, marta, 'Conforme aux règles']] as const) {
+      const cas = `${largeur} px, ${nom}`;
+      const mesures: number[][] = [];
+      for (const tactile of [false, true]) {
+        const ctx = await browser.newContext({ baseURL: srv.base, hasTouch: tactile, isMobile: tactile, viewport: { width: largeur, height: 1100 } });
+        const page = await ctx.newPage();
+        await page.goto('/connexion-bouchon');
+        await page.getByRole('button', { name: /^Se connecter en tant que Léa$/i }).click();
+        await page.waitForURL((u: Any) => !u.pathname.startsWith('/connexion'));
+        await page.goto(page45(id));
+        const marque = page.getByRole('button', { name: nom, exact: true });
+        await marque.waitFor();
+        const hauteurs: number[] = await marque.evaluate(dessin);
+        assert.ok(hauteurs.length > 0 && hauteurs.every((h) => h >= 23 && h <= 26), `${cas}, tactile ${tactile}: drawn heights ${hauteurs}`);
+        // The text column, where the mark sits: its height and where the pill is drawn under the class line.
+        mesures.push(await marque.evaluate((e: Any) => {
+          const colonne = e.closest('.personnage-entete-texte').getBoundingClientRect();
+          const pastille = [e, ...e.querySelectorAll('*')].find((x: Any) =>
+            parseFloat(x.ownerDocument.defaultView.getComputedStyle(x).borderTopWidth) > 0).getBoundingClientRect();
+          return [colonne.height, pastille.top - colonne.top];
+        }));
+        if (tactile) {
+          const boite = await marque.boundingBox();
+          assert.ok(boite.height >= 44, `${cas}: hit area ${boite.height}`);
+          // Every point of the 44 px column answers to the mark, and no other control of the header lies under it.
+          const perdus = await marque.evaluate((e: Any) => {
+            const r = e.getBoundingClientRect();
+            const d = e.ownerDocument;
+            const sortis: string[] = [];
+            for (const x of [r.left + 12, r.left + r.width / 2, r.right - 12]) {
+              for (let y = r.top + 1; y < r.bottom; y += 3) {
+                if (!e.contains(d.elementFromPoint(x, y))) sortis.push(`${x},${y}`);
+              }
+              if (!e.contains(d.elementFromPoint(x, r.bottom - 1))) sortis.push(`${x},bottom`);
+            }
+            for (const autre of d.querySelectorAll('header.personnage-entete a, header.personnage-entete button')) {
+              if (autre === e) continue;
+              const o = autre.getBoundingClientRect();
+              if (o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top) sortis.push(`covers ${autre.textContent}`);
+            }
+            return sortis;
+          });
+          assert.deepEqual(perdus, [], cas);
+          const panneau = page.getByRole('dialog', { name: nom === 'Conforme aux règles' ? nom : 'Problèmes de règles' });
+          for (const y of [2, boite.height - 2]) {
+            await page.touchscreen.tap(boite.x + boite.width / 2, boite.y + y);
+            await panneau.waitFor();
+            await page.keyboard.press('Escape');
+            await panneau.waitFor({ state: 'detached' });
+          }
+        }
+        await ctx.close();
+      }
+      const [souris, doigt] = mesures as [number[], number[]];
+      assert.ok(Math.abs(souris[0]! - doigt[0]!) <= 1 && Math.abs(souris[1]! - doigt[1]!) <= 1,
+        `${cas}: text column and pill offset ${souris} with a mouse, ${doigt} to touch`);
+    }
+  });
 });

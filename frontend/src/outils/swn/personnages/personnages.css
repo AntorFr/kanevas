@@ -175,9 +175,10 @@ button.case-jet { display: block; text-align: inherit; }
 .pj-a-faire { display: inline-block; margin-left: 2px; padding: 2px 6px; border-radius: 8px; background: var(--pj-montee); color: var(--pj-sur-montee); font: 700 11px/1 var(--police-texte); letter-spacing: 0; text-transform: none; }
 .ligne-valeur-action { flex: 0 1 auto; min-width: 0; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); text-align: right; }
 
-/* Step banner: opaque (the amber tint over the block), under the frame's top bars. Wide: title and steps, boxes, actions. */
-.bandeau-etapes { position: sticky; top: calc(var(--h-bouchon, 0px) + var(--h-ariane, 0px)); z-index: 15; box-sizing: border-box;
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; grid-template-areas: "alerte alerte alerte" "tete points actions"; align-items: center; column-gap: var(--e-4);
+/* Step banner: opaque (the amber tint over the block), under the frame's header and its banners (`--h-entete`, measured by the
+   frame). Wide: title and steps on one line while there is room, the boxes beside them, the actions. */
+.bandeau-etapes { position: sticky; top: calc(var(--h-bouchon, 0px) + var(--h-entete, var(--h-ariane, 0px))); z-index: 15; box-sizing: border-box;
+  display: grid; grid-template-columns: auto minmax(min-content, 1fr) auto; grid-template-areas: "alerte alerte alerte" "tete points actions"; align-items: center; column-gap: var(--e-4);
   margin-bottom: var(--e-3); padding: 10px 14px; border: 2px solid var(--pj-montee); border-radius: 12px;
   background: linear-gradient(var(--pj-montee-fond), var(--pj-montee-fond)), var(--pj-bloc); color: var(--pj-encre); }
 .bandeau-etapes-alerte { grid-area: alerte; margin-bottom: var(--e-2); }
@@ -190,7 +191,7 @@ button.case-jet { display: block; text-align: inherit; }
 .bandeau-etapes li.faite .bandeau-etapes-rond { background: var(--table); }
 .bandeau-etapes-choisir { min-height: 24px; padding: 0 2px; border: 0; background: transparent; color: var(--pj-montee-texte); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .bandeau-etapes-points { grid-area: points; display: flex; flex-wrap: wrap; gap: var(--e-2); min-width: 0; }
-.bandeau-etapes-boite { display: flex; align-items: center; gap: var(--e-2); padding: 4px 10px 4px 8px; border: 2px solid var(--pj-montee); border-radius: 10px; background: var(--pj-bloc); }
+.bandeau-etapes-boite { flex: none; display: flex; align-items: center; gap: var(--e-2); padding: 4px 10px 4px 8px; border: 2px solid var(--pj-montee); border-radius: 10px; background: var(--pj-bloc); }
 .bandeau-etapes-boite > b { min-width: 18px; font-size: 24px; font-weight: 800; line-height: 1; text-align: center; color: var(--pj-montee-texte); }
 .bandeau-etapes-boite > span { display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.15; }
 .bandeau-etapes-boite small { font-size: 11px; color: var(--pj-encre-3); }
@@ -201,6 +202,41 @@ button.case-jet { display: block; text-align: inherit; }
   .bandeau-etapes { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "alerte alerte" "tete actions" "points points"; }
   .bandeau-etapes-points { margin-top: var(--e-2); }
 }
+
+/* The header's right part: experience, credits and the commands of the level (maquette). */
+.personnage-entete-droite { display: flex; flex-direction: column; align-items: flex-end; gap: var(--e-2); flex: none; }
+.personnage-entete-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); }
+.pj-xp { width: 240px; max-width: 100%; }
+.personnage-entete .pj-xp p { margin: 0; }
+.personnage-entete .pj-xp .pj-xp-titre { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--pj-encre-3); }
+.personnage-entete .pj-xp .pj-xp-valeur { font-size: 13px; color: var(--pj-encre-2); }
+.pj-xp-valeur b { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--pj-encre); }
+.personnage-entete .pj-xp .pj-xp-reste { margin-top: 3px; font-size: 12px; color: var(--pj-encre-2); }
+.personnage-entete-droite > .personnage-entete-sous { margin: 0; font-size: var(--t-13); color: var(--pj-encre-2); }
+@media (max-width: 899px) {
+  .personnage-entete { flex-wrap: wrap; }
+  .personnage-entete-droite { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+}
+
+/* Purchases in the sheet: under an attribute, before the dots of a skill. */
+.pj-achat-l { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); padding: 0 2px 4px 68px; }
+.pj-raison { font-size: 12px; font-style: italic; color: var(--pj-encre-3); }
+.pj-mod-monte { font-size: 12px; color: var(--table); }
+.bouton.fantome.pj-annuler { color: var(--danger); text-decoration: underline; text-underline-offset: 3px; }
+.bouton.fantome.pj-lien { color: var(--accent-texte); text-decoration: underline; text-underline-offset: 3px; }
+.pj-hors-connexion { margin: var(--e-2) 0; font-size: var(--t-13); color: var(--pj-encre-2); }
+
+/* The level's hit points: a dashed amber box in Health, one 40 px square per die. */
+.pj-pv-niveau { margin-top: var(--e-3); padding: 8px 10px; border: 1.5px dashed var(--pj-montee); border-radius: 8px; background: var(--pj-montee-fond); font-size: 13px; }
+.pj-pv-niveau h3 { margin: 0 0 6px; font-size: 13px; color: var(--pj-montee-texte); }
+.pj-pv-niveau p { margin: var(--e-2) 0 0; }
+.pj-pv-des { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pj-pv-des .champ { margin: 0; }
+.pj-pv-des .champ input { box-sizing: border-box; width: 40px; height: 40px; padding: 0; border: 2px solid var(--pj-encre-3); border-radius: 8px; background: var(--pj-bloc); color: var(--pj-encre); text-align: center; font-size: 17px; font-weight: 800; }
+.pj-pv-des .champ:has(.lib-champ:not(.lib-masque)) input { width: 72px; }
+.pj-pv-niveau .pj-pv-erreur { color: var(--danger); }
+.pj-pv-calcul { overflow-wrap: anywhere; }
+.pj-pv-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2); margin-top: var(--e-2); }
 
 /* Choice cards. A card not takeable is in the third ink, never faded. */
 .grille-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; }
@@ -219,13 +255,40 @@ button.case-jet { display: block; text-align: inherit; }
 .carte-talent .aide-bouton:hover, .carte-talent .aide-bouton[aria-expanded="true"] { background: var(--pj-encre-2); color: var(--pj-bloc); }
 .carte-talent .aide-texte { margin: 0; background: var(--pj-bloc-2); color: var(--pj-encre-2); }
 
+/* « Talents et classe » at a level: the cards, their filters, the free techniques under them. */
+/* A long reason wraps beside the name, never squeezing it. */
+.bloc-famille .ligne-valeur-action { max-width: 60%; }
+/* A narrow list (three columns, a phone): what would squeeze the name takes its own line under it, the dots and the « ? » —
+   a written reason first, the buttons alone in a narrower list still. */
+.bloc-famille .liste-valeurs { container: pj-liste / inline-size; }
+@container pj-liste (max-width: 520px) {
+  .ligne-valeur-tete:has(.ligne-valeur-action .pj-raison) { flex-wrap: wrap; row-gap: 2px; }
+  .ligne-valeur-tete .ligne-valeur-action:has(.pj-raison) { order: 1; flex-basis: 100%; max-width: none; padding-bottom: var(--e-2); }
+}
+@container pj-liste (max-width: 389px) {
+  .ligne-valeur-tete:has(.ligne-valeur-action) { flex-wrap: wrap; row-gap: 2px; }
+  .ligne-valeur-tete .ligne-valeur-action { order: 1; flex-basis: 100%; max-width: none; padding-bottom: var(--e-2); }
+}
+.pj-talents { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+@media (min-width: 1200px) { .pj-talents { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.pj-filtres { margin-bottom: var(--e-2); }
+.pj-filtres .segments-groupe legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pj-filtres .segments { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+.pj-filtres .segments [role="radio"] { flex: 0 0 auto; padding: 0 var(--e-3); }
+.pj-filtres .segments button[aria-checked="true"] { background: var(--pj-ident); border-color: var(--pj-ident); color: var(--pj-sur-tete); font-weight: 700; }
+.carte-talent p.pj-talent-bonus { font-weight: 600; }
+.carte-talent .bouton.pj-lien { align-self: flex-start; }
+.pj-gratuites { margin-top: var(--e-3); }
+.pj-gratuites h3 { margin: 0 0 4px; font-size: 13px; }
+.pj-gratuites h3 small { font-weight: 400; font-size: 12px; color: var(--pj-encre-3); }
+
 /* Experience bar */
 .barre-xp { box-sizing: border-box; height: 8px; margin-top: 5px; overflow: hidden; border: 1px solid var(--pj-trait); border-radius: 6px; background: var(--pj-bloc-2); }
 .barre-xp i { display: block; height: 100%; background: linear-gradient(90deg, var(--pj-combat), var(--pj-montee)); }
 
 /* Tablet: every command of a level is a 44 px target. */
 @media (pointer: coarse) {
-  .bouton.petit.achat, .bandeau-etapes .bouton, .bandeau-etapes-choisir, .carte-talent .bouton, .carte-talent .champ select { min-height: 44px; }
-  .bandeau-etapes-choisir { min-width: 44px; }
-  .carte-talent .aide-bouton { min-width: 44px; min-height: 44px; }
+  .bouton.petit.achat, .bouton.pj-cmd, .bouton.petit.pj-annuler, .bouton.petit.pj-lien, .pj-pv-niveau .bouton, .pj-pv-des .champ input, .personnage-page .etat .bouton, .bandeau-etapes .bouton, .bandeau-etapes-choisir, .carte-talent .bouton, .carte-talent .champ select { min-height: 44px; }
+  .bandeau-etapes-choisir, .pj-annuler, .pj-pv-des .champ input { min-width: 44px; }
+  .carte-talent .aide-bouton, .pj-gratuites .aide-bouton { min-width: 44px; min-height: 44px; }
 }

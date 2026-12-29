@@ -49,11 +49,16 @@ export function BandeauEtapes({
     if (!el || typeof ResizeObserver === 'undefined') return;
     const page = document.documentElement;
     const avant = page.style.scrollPaddingTop;
+    // The frame's header grows with its banners (connection lost, player mode). It is read itself: `--h-entete`, which places
+    // the banner, may be written after this observer has run.
+    const entete = el.closest('.cadre-documents')?.querySelector<HTMLElement>('.entete-documents');
+    const haut = (e: HTMLElement) => parseFloat(getComputedStyle(e).top) || 0;
     const mesurer = () => {
-      page.style.scrollPaddingTop = `${el.offsetHeight + (parseFloat(getComputedStyle(el).top) || 0)}px`;
+      page.style.scrollPaddingTop = `${el.offsetHeight + (entete ? haut(entete) + entete.offsetHeight : haut(el))}px`;
     };
     const observateur = new ResizeObserver(mesurer);
     observateur.observe(el);
+    if (entete) observateur.observe(entete);
     mesurer();
     return () => {
       observateur.disconnect();

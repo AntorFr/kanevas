@@ -108,13 +108,14 @@ test('écriture : le créateur sans statut de MJ et un membre rattaché reçoive
   assert.equal((w.app.db.prepare('SELECT COUNT(*) n FROM sections WHERE fiche_id = ?').get(f.id) as { n: number }).n, 2);
 });
 
-test('le créateur d’un système détaché, sans univers rattaché ni statut de MJ, reçoit 404 en écrivant', async () => {
+test('le créateur d’un système détaché, sans univers rattaché ni statut de MJ, le lit et reçoit 403 en écrivant ; un autre 404', async () => {
   const w = await monde();
   const detache = (await appel(w.app, w.antor, 'POST', '/api/systemes', { nom: 'Seul' })).json();
-  for (const [m, u] of [['POST', `/api/systemes/${detache.id}/fiches`], ['GET', `/api/systemes/${detache.id}/fiches`]] as const) {
-    const r = await appel(w.app, w.antor, m, u, { type: 'objet', titre: 'X' });
-    assert.equal(r.statusCode, 404, `${m} ${u}`);
-  }
+  const url = `/api/systemes/${detache.id}/fiches`;
+  assert.equal((await appel(w.app, w.antor, 'POST', url, { type: 'objet', titre: 'X' })).statusCode, 403);
+  assert.equal((await appel(w.app, w.antor, 'GET', url)).statusCode, 200);
+  assert.equal((await appel(w.app, w.teo, 'POST', url, { type: 'objet', titre: 'X' })).statusCode, 404);
+  assert.equal((await appel(w.app, w.teo, 'GET', url)).statusCode, 404);
   assert.equal((await appel(w.app, w.antor, 'GET', '/api/systemes/99999/fiches')).statusCode, 404);
   assert.equal((await appel(w.app, null, 'GET', `/api/systemes/${detache.id}/fiches`)).statusCode, 401);
 });

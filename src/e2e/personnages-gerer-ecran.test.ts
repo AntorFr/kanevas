@@ -58,7 +58,7 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     await champ.fill('3');
     await page.getByText('XP 1 → 4').waitFor();
     await page.getByRole('button', { name: 'Donner' }).click();
-    await page.getByText(/4 XP/).first().waitFor();
+    await page.getByText(/4 \/ 2 XP/).first().waitFor();
     assert.equal(await page.getByRole('dialog').count(), 0);
     await ctx.close();
   });
