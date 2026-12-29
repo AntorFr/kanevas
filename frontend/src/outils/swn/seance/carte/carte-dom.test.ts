@@ -322,6 +322,37 @@ describe('La carte dans la vraie coquille, sans réseau une fois lue (DOM réel)
     await fermerPage(p);
   });
 
+  test('après un toucher, un double clic daté dans ses 600 ms n’entre pas, même traité en retard', async () => {
+    const { p } = await page();
+    await posee(p, etoile('kestrel'));
+    const cdp = await p.context().newCDPSession(p);
+    const t0 = Date.now() / 1000;
+    const ici = await centre(p, etoile('kestrel'));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ici], timestamp: t0 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t0 + 0.04 });
+    await p.waitForSelector(fiche('Kestrel'));
+    await posee(p, etoile('kestrel'));
+    const la = await centre(p, etoile('kestrel'));
+    const doubleClic = async (debut: number) => {
+      for (const [clickCount, ms] of [[1, debut], [2, debut + 80]]) {
+        for (const [i, type] of ['mousePressed', 'mouseReleased'].entries()) {
+          await cdp.send('Input.dispatchMouseEvent', { type, ...la, button: 'left', clickCount, timestamp: t0 + (ms + 20 * i) / 1000 });
+        }
+      }
+    };
+    // The page is busy past the 600 ms guard: the clicks, dated 100 ms after the tap, are treated after it.
+    await p.evaluate('new Promise((r) => { const fin = performance.now() + 700; while (performance.now() < fin); r(null); })');
+    const avant = p.url();
+    await doubleClic(100);
+    await p.evaluate('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    assert.equal(p.url(), avant);
+    assert.equal(await p.locator('.cs-corps').count(), 0);
+    // The same double click, dated past the guard, enters: the place and the gesture were right.
+    await doubleClic(2000);
+    await p.waitForSelector('.cs-corps');
+    await fermerPage(p);
+  });
+
   test('deux lieux sous le doigt : « Lequel ? »', async () => {
     const { p } = await page();
     await entrer(p);
