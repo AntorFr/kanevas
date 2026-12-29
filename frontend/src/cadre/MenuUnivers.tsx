@@ -118,7 +118,7 @@ function ChangerUnivers({ p, deplie, setDeplie, onChoix }: { p: PropsMenuUnivers
 
 function BlocCompte({ p, onChoix }: { p: PropsMenuUnivers; onChoix: () => void }) {
   const id = useId();
-  const nom = p.moi.etat === 'ok' ? p.moi.valeur.username : undefined;
+  const nom = p.moi.etat === 'ok' ? p.moi.valeur.nom || p.moi.valeur.username || undefined : undefined;
   return (
     <section className="bloc-menu bloc-compte" aria-labelledby={id}>
       <h3 id={id}>Compte</h3>
@@ -129,7 +129,7 @@ function BlocCompte({ p, onChoix }: { p: PropsMenuUnivers; onChoix: () => void }
             <b className="tronque" title={nom}>
               {nom}
             </b>
-            <small>Votre identifiant</small>
+            <small>Votre nom affiché</small>
           </span>
         </div>
       )}

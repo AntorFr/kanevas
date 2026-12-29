@@ -177,8 +177,8 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
             seance: p.seance,
             scenarios: p.scenarios,
             scenes: scenes.map(({ html: _html, ...s }) => s),
-            participants: p.participants.map(({ cle, genre, source, nom, confie }) => ({ cle, genre, source, nom, confie: membres.find((m) => m.compteId === confie)?.username ?? null })),
-            membres: membres.map(({ username, role }) => ({ membre: username, role })),
+            participants: p.participants.map(({ cle, genre, source, nom, confie }) => ({ cle, genre, source, nom, confie: membres.find((m) => m.compteId === confie)?.nom ?? null })),
+            membres: membres.map(({ nom, role }) => ({ membre: nom, role })),
             reserve: p.reserve.map(({ genre, source, nom }) => ({ genre, source, nom })),
             manques: p.manques.length,
           },
@@ -383,7 +383,7 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
       z.strictObject({ seance, participant: schemaReportEcrire.shape.participant, membre: z.string().min(1).max(200).nullable() }),
       (a) => {
         const { inchangee, nom } = db.transaction(() => {
-          const membre = a.membre === null ? undefined : listerMembres(db, acteur.compteId, universId).find((m) => m.username === a.membre);
+          const membre = a.membre === null ? undefined : listerMembres(db, acteur.compteId, universId).find((m) => m.nom === a.membre);
           if (a.membre !== null && !membre) throw refus('membre_inconnu', 'membre', 'Ce membre n’est pas dans l’univers.');
           const p = lirePreparation(db, acteur, universId, a.seance).participants.find((x) => x.cle === a.participant);
           if (!p) throw introuvable();
