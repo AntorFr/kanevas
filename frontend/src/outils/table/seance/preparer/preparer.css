@@ -1,5 +1,17 @@
-/* The preparation of the sessions of play: a page of documents, in the theme of Kanevas (never the palette of the table).
+/* The preparation of a session of play: a page of documents, in the theme of Kanevas (never the palette of the table).
    Rows on the page with a thin rule between them, no card. Colours only through tokens. */
+/* The choice of a session, in the clothes of the table: the whole place beside the menu, dark whatever the reader's theme.
+   The cards are those of the home of the app (accueil.css). */
+main.principal:has(.sp-seances) { max-width: none; padding: 0; }
+.sp-seances { display: flex; flex-direction: column; min-height: calc(100dvh - var(--h-bouchon) - var(--h-ariane)); }
+.sp-seances :where(ul) { margin: 0; padding: 0; list-style: none; }
+.sp-seances :where(h1, p) { margin: 0; }
+.sp-seances :where(.ts-accueil-choix) { overflow: visible; }
+.sp-seances .ts-accueil-cartes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.sp-seances :where(li) { position: relative; }
+.sp-seances :where(a.ts-touche, a.ts-touche:hover) { text-decoration: none; }
+.sp-carte-preparer { position: absolute; top: var(--e-3); right: var(--e-3); }
+
 .sp-section { margin-top: var(--e-6); }
 .sp-section-tete { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-2) var(--e-3); }
 .sp-section-tete h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }

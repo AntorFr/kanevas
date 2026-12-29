@@ -361,7 +361,7 @@ describe('La page de préparation sur les vrais services (DOM réel)', { skip: p
     await bouton(p, 'Autres gestes sur la séance').click();
     await p.getByRole('menuitem', { name: 'Supprimer la séance' }).click();
     await p.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la séance' }).click();
-    await p.getByText(/^Aucune séance\./).waitFor();
+    await p.getByRole('heading', { level: 1, name: 'Aucune séance' }).waitFor();
     assert.equal(S.listerSeances(m.db, m.mj, m.u).seances.length, 0);
     assert.deepEqual(erreurs, []);
     await p.context().close();

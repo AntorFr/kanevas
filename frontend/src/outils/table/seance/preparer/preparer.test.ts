@@ -28,7 +28,7 @@ const vite = await createServer({
   server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent',
 });
 const { PageLue, lirePage } = (await vite.ssrLoadModule('./page.tsx')) as typeof import('./page');
-const { LignesSeances } = (await vite.ssrLoadModule('./liste.tsx')) as typeof import('./liste');
+const { CartesSeances } = (await vite.ssrLoadModule('./liste.tsx')) as typeof import('./liste');
 const { grouper } = (await vite.ssrLoadModule('./elements.tsx')) as typeof import('./elements');
 const { FournisseurPage } = (await vite.ssrLoadModule('./contexte.tsx')) as typeof import('./contexte');
 const { EditeurLu } = (await vite.ssrLoadModule('./editeur.tsx')) as typeof import('./editeur');
@@ -124,13 +124,21 @@ test('une adresse qui nomme un onglet inconnu rend le déroulé ; un élément i
   assert.match(await page('elements&element=personne'), /« personne » n’est pas un élément de cette séance/);
 });
 
-test('la liste : le titre, la série, l’état, l’appareil qui la joue', () => {
+test('la liste : une carte par séance, son image, sa série, son état et la dernière scène jouée ; la toucher la joue, « Préparer » reste à sa portée', () => {
   const seance = { ...paquet.seance, ouverte_le: null, close_le: null, bail: null };
-  const html = renderToStaticMarkup(h(MemoryRouter, null, h(LignesSeances, { univers: UNIVERS_EXEMPLE, seances: [seance, { ...seance, cle: 'close', statut: 'close', close_le: '2031-01-02T00:30:00.000Z' }] })));
-  assert.match(html, new RegExp(`href="/univers/${UNIVERS_EXEMPLE}/outils/table/seance/${seance.cle}"`));
-  assert.match(html, /La balise muette<small class="sp-serie">Les confins<\/small>/);
-  assert.match(html, /Ouverte<\/span>/);
-  assert.match(html, /janvier 2031.*Close<\/span>/s);
+  const html = renderToStaticMarkup(h(MemoryRouter, null, h(CartesSeances, { univers: UNIVERS_EXEMPLE, seances: [
+    { ...seance, image: '/api/univers/7/fichiers/3?v=a', arret: { rang: 2, titre: 'Le relais' } },
+    { ...seance, cle: 'close', serie: '', statut: 'close', close_le: '2031-01-02T00:30:00.000Z', image: null, arret: null },
+    { ...seance, cle: 'neuve', statut: 'preparee', image: null, arret: null, bail: { ...SEANCE_EXEMPLE.bail, statut: 'actif', appareil: 'Tablette' } },
+  ] })));
+  const [une, close, neuve] = html.split('<li>').slice(1) as [string, string, string];
+  assert.match(une, new RegExp(`href="/univers/${UNIVERS_EXEMPLE}/outils/table/seance/${seance.cle}/jeu"`));
+  assert.match(une, new RegExp(`aria-label="Préparer : La balise muette" href="/univers/${UNIVERS_EXEMPLE}/outils/table/seance/${seance.cle}"`));
+  assert.match(une, /<img src="\/api\/univers\/7\/fichiers\/3\?v=a" alt=""/);
+  assert.match(une, /Les confins<.*La balise muette<.*Ouverte.*Arrêtée à : Scène 2, Le relais/s);
+  assert.match(close, /Close le 2 janvier 2031|Close le 1 janvier 2031/);
+  assert.doesNotMatch(close, /<img|ts-accueil-serie/);
+  assert.match(neuve, /Pas encore ouverte.*Sur « Tablette »/s);
 });
 
 test('une panne se dit dans les mots de la page, un refus dans ceux du serveur, jamais le message d’un journal', () => {

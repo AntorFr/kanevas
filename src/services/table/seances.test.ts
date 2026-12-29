@@ -72,10 +72,40 @@ test('la liste va par pages, la dernière créée d’abord, et ne dit pas à un
   const une = S.listerSeances(m.db, m.mj, m.u);
   schemaSeancesLues.parse(une);
   assert.deepEqual([une.seances.length, une.seances[0]!.cle, une.curseur], [S.PAGE_SEANCES, 's51', 's2']);
-  assert.deepEqual(S.listerSeances(m.db, m.mj, m.u, une.curseur!), { seances: [S.lireSeance(m.db, m.mj, m.u, 's1'), S.lireSeance(m.db, m.mj, m.u, 's0')], curseur: null });
+  const sans = { image: null, arret: null };
+  assert.deepEqual(S.listerSeances(m.db, m.mj, m.u, une.curseur!), { seances: [{ ...S.lireSeance(m.db, m.mj, m.u, 's1'), ...sans }, { ...S.lireSeance(m.db, m.mj, m.u, 's0'), ...sans }], curseur: null });
   const lues = S.listerSeances(m.db, m.joueuse, m.u);
   assert.deepEqual([lues.seances.map((s) => s.cle), lues.curseur], [['s3'], null]);
   assert.equal(erreur(() => S.listerSeances(m.db, m.joueuse, m.u, 's2')).detail, 'curseur_invalide', 'une séance fermée n’est pas un curseur');
+});
+
+test('la liste montre au MJ l’image et la dernière scène jouée : jamais une surprise, l’image du scénario à défaut ; un joueur n’en reçoit rien', () => {
+  const m = monde();
+  composee(m);
+  const image = (cle: string): number => Number(m.db.prepare(`INSERT INTO fichiers (univers_id, nom, type, taille, disque, cle_origine, ajoute_par, ajoute_le)
+    VALUES (?, ?, 'image/png', 1, ?, ?, ?, '2031-01-01T00:00:00.000Z')`).run(m.u, `${cle}.png`, `disque-${cle}`, cle, m.mj.compteId).lastInsertRowid);
+  const adresse = (id: number, cle: string): string => `/api/univers/${m.u}/fichiers/${id}?v=disque-${cle}`;
+  const joindre = (id: number, section: number): unknown => m.db.prepare('INSERT INTO fichiers_sections (fichier_id, section_id, joint) VALUES (?, ?, 1)').run(id, section);
+  const lue = () => { const l = S.listerSeances(m.db, m.mj, m.u); schemaSeancesLues.parse(l); return l.seances[0]!; };
+  assert.deepEqual([lue().image, lue().arret], [null, null]);
+  const vue = image('vue-du-relais');
+  m.db.prepare('UPDATE fiches SET illustration_fichier_id = ? WHERE id = ?').run(vue, m.balise.id);
+  assert.equal(lue().image, adresse(vue, 'vue-du-relais'), 'the scenario stands for a session without a picture');
+  const monstre = image('le-monstre');
+  joindre(monstre, m.balise.sections[0]!.id);
+  assert.equal(lue().image, adresse(monstre, 'le-monstre'));
+  poserElements(m.db, m.mj, m.u, { scenario: m.balise.cle }, { elements: [{ cle: 'le-monstre', genre: 'image', forme: 1, section: 'le-quai', donnees: { titre: 'Le monstre', fichier: 'le-monstre', surprise: true } }] });
+  assert.equal(lue().image, adresse(vue, 'vue-du-relais'), 'a surprise never shows');
+  const quai = image('le-quai-la-nuit');
+  joindre(quai, m.balise.sections[0]!.id);
+  const comptoir = image('le-comptoir');
+  joindre(comptoir, m.dette.sections[0]!.id);
+  assert.equal(lue().image, adresse(quai, 'le-quai-la-nuit'));
+  poserFil(m, 'soir', { scene: 'comptoir' });
+  assert.deepEqual([lue().image, lue().arret], [adresse(comptoir, 'le-comptoir'), { rang: 3, titre: 'Le comptoir' }], 'the scene reached comes first');
+  m.db.prepare("UPDATE seance_seances SET ouverture = 'membres'").run();
+  const joueuse = S.listerSeances(m.db, m.joueuse, m.u).seances[0]!;
+  assert.deepEqual(['image' in joueuse, 'arret' in joueuse], [false, false]);
 });
 
 test('l’ouverture dit quel joueur lit : personne, ceux qui tiennent un participant, tous les membres', () => {

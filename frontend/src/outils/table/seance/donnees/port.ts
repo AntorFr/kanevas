@@ -24,7 +24,7 @@ import type {
   Bail, ElementPaquet, EnteteSeance, Manque, ScenarioSeance, VersionModule, schemaParticipantPaquet, schemaReserve,
 } from '../../../../../../src/outils/table/seance/paquet';
 import type {
-  EtatLu, ElementPose, LigneJournal, LotReponse, RapportElements, SeanceLue, SeancePoser, VueLue, schemaArtefactLu, schemaParticipantsPoser,
+  EtatLu, ElementPose, LigneJournal, LotReponse, RapportElements, SeanceListee, SeanceLue, SeancePoser, VueLue, schemaArtefactLu, schemaParticipantsPoser,
   schemaScenariosPoser, schemaScenesPoser,
 } from '../../../../../../src/outils/table/seance/portes';
 import type { EtatFil, LectureSon } from '../../../../../../src/outils/table/seance/types-fil';
@@ -387,7 +387,7 @@ export type PorteurElements = { scenario: string } | { seance: string };
  */
 export interface AccesPreparation {
   /** The sessions of the universe, one page; `curseur` is given back for the next one, `null` at the end. */
-  listerSeances(curseur?: string): Promise<{ seances: SeanceLue[]; curseur: string | null }>;
+  listerSeances(curseur?: string): Promise<{ seances: SeanceListee[]; curseur: string | null }>;
   /** One session: its header, when it was opened and closed, its lease. */
   lireSeance(cle: string): Promise<SeanceLue>;
   /** Creates the session `cle` (no `version_lue`) or changes its header (with it). */
