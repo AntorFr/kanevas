@@ -2,6 +2,7 @@ import type { Db } from '../db/db.js';
 import { exigerMJ, lectureSysteme } from './droits.js';
 import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
 import type { Role } from './types.js';
+import { garderRestrictionsAuDetachement } from './outils-detachement.js';
 
 export interface SystemeCatalogue {
   id: number;
@@ -135,6 +136,7 @@ function changerSysteme(db: Db, compteId: number, universId: number, systemeId: 
     const avant = (db.prepare('SELECT systeme_id FROM univers WHERE id = ?').get(universId) as { systeme_id: number | null }).systeme_id;
     // A first attachment has no copy to detach (copies need a system): the column may not even exist on an old schema.
     if (avant !== null && avant !== systemeId) detacheurDUnivers(db, compteId, universId);
+    if (avant !== null && systemeId === null) garderRestrictionsAuDetachement(db, universId, avant);
     db.prepare('UPDATE univers SET systeme_id = ? WHERE id = ?').run(systemeId, universId);
   })();
 }
@@ -189,7 +191,10 @@ export function vueDe(db: Db, compteId: number, systeme: SystemeCatalogue): Syst
   };
 }
 
-/** The systems the caller reads: a member of an attached universe or a GM of the system (AD-152), by name. */
+/**
+ * The systems the caller reads: a member of an attached universe or a GM of the system (AD-152), or the owner of a system
+ * no universe has (AD-sans-systeme-3), by name. The rule is `lectureSysteme`'s.
+ */
 export function listerSystemes(db: Db, compteId: number): SystemeVue[] {
   const rows = db
     .prepare(
@@ -198,13 +203,14 @@ export function listerSystemes(db: Db, compteId: number): SystemeVue[] {
                      WHERE u.systeme_id = s.id AND m.compte_id = ?)
           OR EXISTS (SELECT 1 FROM univers e JOIN membres m ON m.univers_id = e.id
                      WHERE e.espace_systeme_id = s.id AND m.compte_id = ? AND m.role = 'mj')
+          OR (s.responsable_id = ? AND NOT EXISTS (SELECT 1 FROM univers u WHERE u.systeme_id = s.id))
        ORDER BY s.nom COLLATE NOCASE, s.id`,
     )
-    .all(compteId, compteId) as SystemeCatalogue[];
+    .all(compteId, compteId, compteId) as SystemeCatalogue[];
   return rows.map((r) => vueDe(db, compteId, r));
 }
 
-/** Unknown system, or the caller neither GM of it nor member of an attached universe: the same "not found" (AD-22, AD-152). */
+/** Unknown system, or a caller who does not read it (`lectureSysteme`): the same "not found" (AD-22, AD-152). */
 function systemeVisible(db: Db, compteId: number, systemeId: number): SystemeVue {
   const s = db.prepare('SELECT id, nom FROM systemes_jeu WHERE id = ?').get(systemeId) as
     | SystemeCatalogue

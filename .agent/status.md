@@ -1,7 +1,6 @@
 # Status — kanevas
 
-Un état, pas un journal : ce qui existe aujourd'hui, ce qui reste, les pièges encore vrais. L'historique est dans `git log`, les
-versions et les Releases ; le plan et le différé dans le magasin.
+Un état, pas un journal. L'historique est dans `git log`, les versions et les Releases ; le plan et le différé dans le magasin.
 
 ## État
 
@@ -16,28 +15,31 @@ versions et les Releases ; le plan et le différé dans le magasin.
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
-- **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
-- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
+- **Rust → Wasm** : `rust/modules/`, compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
+- **Livraison** : tag `v*` → `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc : `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
-- **Epics sur leur branche, doc à l'ancienne** : `kanevas-personnages`, `kanevas-factions` ; leur rattrapage de `main` range leur
-  texte selon la correspondance publiée dans la discussion de `kanevas-docs-regime`.
+  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; `socle/navigation.md` ; `menu.ts` remplace `items.ts`.
+- **Doc à l'ancienne sur les branches `kanevas-personnages` et `kanevas-factions`** : à ranger au rattrapage de `main`
+  (correspondance dans la discussion de `kanevas-docs-regime`).
 - **Suite lente** : le jeu du socle entier a dépassé 120 min (`delai:` de `.sdlc.yaml` : 180 min) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
-- **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
+- **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`.
 
 ## Reste
 
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
   la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
-- Doc française antérieure à la règle « anglais » : non traduite, par décision (une feature à part).
+- Doc française d'avant la règle « anglais » : non traduite, par décision.
+- Mineurs connus : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px (nom
+  de 80 caractères sans espace) ; refus de dépendance d'E-20 affiché jusqu'au geste suivant.
 - Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
 ## Pièges encore vrais
 
-- Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
+- Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (« retour » du navigateur ok).
 - Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
+- **`systeme_id` NULL = univers sans système, ou espace d'un système** : écarter l'espace d'abord (`systemeDeCible`).
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
   de lecture du source échoue sur tout autre.
