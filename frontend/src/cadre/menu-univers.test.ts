@@ -1,8 +1,11 @@
 // kanevas-navigation-univers-menu-panneau: the universe menu E-42 (docs/ecrans.md « E-42 — behaviour »), in a real browser.
 // The component is mounted by `essai/montage.tsx` through Vite's dev server; each test sets the scenario in `window.__essai`.
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
 import { createServer, type ViteDevServer } from 'vite';
@@ -22,11 +25,14 @@ function chargerPlaywright(): Any {
 void require;
 
 let vite: ViteDevServer;
+// Own dependency cache: the default node_modules/.vite is rewritten by every other Vite server of the suite.
+let cacheDir = '';
 let base = '';
 let navigateur: Any;
 
 before(async () => {
-  vite = await createServer({ configFile: new URL('../../vite.config.ts', import.meta.url).pathname, logLevel: 'silent', server: { port: 0, host: '127.0.0.1', strictPort: false } });
+  cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-menu-univers-'));
+  vite = await createServer({ cacheDir, configFile: new URL('../../vite.config.ts', import.meta.url).pathname, logLevel: 'silent', server: { port: 0, host: '127.0.0.1', strictPort: false } });
   await vite.listen();
   base = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}`;
   navigateur = await chargerPlaywright().chromium.launch({ args: ['--no-sandbox'] });
@@ -34,6 +40,7 @@ before(async () => {
 after(async () => {
   await navigateur?.close();
   await vite?.close();
+  if (cacheDir) rmSync(cacheDir, { recursive: true, force: true });
 });
 
 interface Essai {

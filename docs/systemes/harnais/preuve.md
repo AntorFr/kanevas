@@ -34,6 +34,8 @@ No `waitForTimeout` exists in `src/` and `frontend/src/`, and no statement-level
 
 The attested suite passes several runs in a row without a red in a loaded pod; the harness's own tests (`harnais-attendre.test.ts`, `harnais-sans-delai.test.ts`) keep the rules from coming back unnoticed.
 
+A test of `frontend/src` that serves a page to a browser through a Vite dev server gives it its own `cacheDir`, a temporary directory removed afterwards: the default one is shared, and another Vite server of the suite can empty or rewrite it while the page loads. `src/scripts-tests/serveurs-vite-cache.test.ts` fails on a `frontend/src` test that listens without one.
+
 ## Rejected
 
 A fixed grace delay after `networkidle`; waiting on every request including third-party ones; rewriting every call site to per-action waits in one go.
