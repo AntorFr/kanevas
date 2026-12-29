@@ -819,4 +819,26 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
     }
     await ctx.close();
   });
+
+  it('entrée absente, dés posés : ni « Passer au niveau », ni « Relancer » au MJ, dés et maximum inertes, le refus écrit', async () => {
+    const id = poser([{ niveau: 2, talent: { id: 'sportif' }, achats: [{ type: 'competence', id: 'disparue' }], des: [3, 4] }], 100);
+    const refus = 'compétence inconnue « disparue » : absente du catalogue';
+    for (const qui of ['Léa', 'Mira']) {
+      const { page, ctx, ecritures } = await ouvre(qui, id);
+      const rouvrir = bouton(page, 'Changer les choix du niveau 2');
+      await rouvrir.waitFor();
+      assert.equal(await bouton(page, 'Passer au niveau 3').count(), 0, `${qui} : le passage serait refusé`);
+      await rouvrir.click();
+      const boite = page.locator('.pj-pv-niveau');
+      await boite.getByText(refus).waitFor();
+      assert.equal(await bouton(page, 'Relancer').count(), 0, qui);
+      assert.equal(await bouton(page, 'Lancer pour moi').count(), 0, qui);
+      assert.equal(await page.getByLabel('Dé 1').isDisabled(), true, qui);
+      assert.equal(await page.getByLabel('Dé 2').isDisabled(), true, qui);
+      await bouton(page, 'Saisir le maximum directement').click();
+      assert.equal(await page.getByLabel('Maximum').isDisabled(), true, qui);
+      assert.deepEqual(ecritures, [], qui);
+      await ctx.close();
+    }
+  });
 });
