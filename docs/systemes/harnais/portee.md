@@ -124,6 +124,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/routes/contenu-public.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/routes/demo-composants.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/routes/frontend.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/gestes-api.test.ts` | The write routes of the whole application are its subject, so that a new one is seen wherever it is added: imports `src/app.ts`, `src/outils/modules.ts`. |
 | `src/routes/galaxie-etoiles-systemes-ensemble-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/routes/galaxie-etoiles-systemes-verification-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/routes/import-fiches-rejeu.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
