@@ -485,3 +485,21 @@ test('AD-personnages-monter-9 : un talent ou une compétence masqués sont incon
   v = await w.ok('mira', w.marta, { geste: 'choisir_talent', id: 'sportif' });
   assert.ok((await w.vue('lea', w.marta)).fiche.talents.some((t: any) => t.id === 'sportif'));
 });
+
+test('AD-personnages-monter-9 : la raison d’un talent écarté ne nomme jamais une compétence masquée à la joueuse, le MJ la lit', async () => {
+  const w = await monde();
+  w.catalogue((c) => {
+    c.competences.push({ cle: 'precognition', nom: 'Précognition', donnees: { psychique: true } });
+    c.talents.push({ cle: 'double-vue', nom: 'Double vue', donnees: { type: 'combat', competence_bonus: ['precognition', 'resonance'] } });
+  });
+  w.app.db.prepare("UPDATE swn_catalogue_competences SET masque = 1 WHERE univers_id = ? AND cle = 'precognition'").run(w.E);
+  await w.xp(w.marta, 1);
+  const passage = await w.ok('lea', w.marta, PASSER);
+  for (const v of [passage, await w.vue('lea', w.marta)]) {
+    const ecarte = v.options.talents.exclus.find((t: any) => t.id === 'double-vue');
+    assert.equal(ecarte?.raison, 'Résonance est psychique : interdit ici');
+    assert.doesNotMatch(JSON.stringify(v), /Précognition/i);
+  }
+  await w.refus('lea', w.marta, { geste: 'choisir_talent', id: 'double-vue', competence_bonus: 'precognition' }, /^(?!.*Précognition)/);
+  assert.match(JSON.stringify((await w.vue('mira', w.marta)).options.talents), /Précognition/);
+});

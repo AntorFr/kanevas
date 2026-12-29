@@ -187,3 +187,4 @@ The doors written by this lot are `src/routes/*-lot-outils.test.ts` and `src/ser
 | `src/e2e/personnages-monter-ecran.test.ts` | `E-45, le passage de niveau dans la fiche > listes étroites : aucun nom n’est coupé au milieu d’un mot, raisons, achats et « annuler » compris, rompu ou non` | affichage | — | gardé |
 | `src/e2e/personnages-monter-ecran.test.ts` | `E-45, le passage de niveau dans la fiche > listes étroites d’un psychique : disciplines, techniques et technique gratuite gardent les mots entiers` | affichage | — | gardé |
 | `src/e2e/personnages-monter-ecran.test.ts` | `E-45, le passage de niveau dans la fiche > « Relancer » suit les dés, sur leur rangée, au-dessus de « Saisir le maximum directement »` | affichage | — | gardé |
+| `src/e2e/personnages-monter-ecran.test.ts` | `E-45, le passage de niveau dans la fiche > entrée absente du catalogue : aucun dé offert que la route refuserait (B-177)` | affichage | — | gardé |

@@ -799,4 +799,24 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
       await ctx.close();
     }
   });
+
+  it('entrée absente du catalogue : aucun dé offert que la route refuserait (B-177)', async () => {
+    const id = poser([{ niveau: 2, talent: { id: 'sportif' }, achats: [{ type: 'competence', id: 'disparue' }] }], 2);
+    const { page, ctx } = await ouvre('Léa', id);
+    // The banner opens by itself on a step left, or by the header's button.
+    const rouvrir = bouton(page, 'Changer les choix du niveau 2');
+    await rouvrir.or(bandeau(page, 2)).first().waitFor();
+    if (await bandeau(page, 2).count() === 0) await rouvrir.click();
+    await bandeau(page, 2).waitFor();
+    await page.locator('.pj-pv-niveau').waitFor();
+    const lancer = bouton(page, 'Lancer pour moi');
+    await capture(page, 'entree-absente');
+    if (await lancer.count() && !(await lancer.isDisabled())) {
+      const reponse = page.waitForResponse((r: Any) => r.url().endsWith(`/personnages/${id}/actions`));
+      await lancer.click();
+      const r = await reponse;
+      assert.equal(r.status(), 200, `« Lancer pour moi » offered then refused: ${await r.text()}`);
+    }
+    await ctx.close();
+  });
 });
