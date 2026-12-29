@@ -45,7 +45,7 @@ const LONGUE: ElementCourse = {
   concurrents: [
     { cle: 'colibri', nom: 'Le Colibri', source: { participant: 'vaisseau.le-colibri' }, a_nous: true, ajustements: { equipiers: [{ participant: 'pj.ilse-varn', postes: ['passerelle', 'ingenierie'] }, { participant: 'pj.dorian-hale', postes: ['artillerie', 'capitaine'] }] } },
     { cle: 'mante', nom: 'La Mante', source: { combat: 'la-mante' }, bonus_course: 1, profil: 'champion' },
-    { cle: 'cormoran', nom: 'Le Cormoran', source: { combat: 'le-colibri' }, a_nous: true, ajustements: { equipiers: [{ participant: 'pj.mina-ostrow', postes: ['passerelle', 'comms'] }, { participant: 'pj.teo-brandt', postes: ['artillerie', 'ingenierie'] }] } },
+    { cle: 'pluvier', nom: 'Le Pluvier', source: { combat: 'le-colibri' }, a_nous: true, ajustements: { equipiers: [{ participant: 'pj.mina-ostrow', postes: ['passerelle', 'comms'] }, { participant: 'pj.teo-brandt', postes: ['artillerie', 'ingenierie'] }] } },
     { cle: 'butor', nom: 'Le Butor', source: { combat: 'le-butor' }, seul: true },
     { cle: 'heron', nom: 'Le Héron', source: { combat: 'le-butor' }, profil: 'favori' },
     { cle: 'luciole', nom: 'La Luciole', source: { combat: 'la-mante' }, profil: 'brute' },

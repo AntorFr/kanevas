@@ -406,10 +406,10 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await verifier(p);
     await capturer(p, 'longue-depart-sans-initiative');
     await p.getByRole('group', { name: 'Dé d’initiative du Colibri' }).getByRole('button', { name: '4', exact: true }).click();
-    await p.getByRole('button', { name: /^L’app lance l’initiative du Cormoran/ }).click();
-    await quand((e) => e.v.colibri.initiative !== null && e.v.cormoran.initiative !== null);
+    await p.getByRole('button', { name: /^L’app lance l’initiative du Pluvier/ }).click();
+    await quand((e) => e.v.colibri.initiative !== null && e.v.pluvier.initiative !== null);
     // Two of the others at the same initiative: the table separates them.
-    for (const [concurrent, valeur] of [['colibri', 6], ['mante', 5], ['cormoran', 4], ['butor', 2], ['heron', 2], ['luciole', 3]]) await faire('regler', { concurrent, champ: 'initiative', valeur });
+    for (const [concurrent, valeur] of [['colibri', 6], ['mante', 5], ['pluvier', 4], ['butor', 2], ['heron', 2], ['luciole', 3]]) await faire('regler', { concurrent, champ: 'initiative', valeur });
     const egalite = p.getByRole('region', { name: 'Égalité à 2, à départager' });
     await egalite.waitFor();
     await montrerEtape(p);
@@ -429,10 +429,10 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
       await faire('phase', { vers: 'jets' });
       for (const [concurrent, total] of Object.entries(totaux)) await faire('jeter', { concurrent, total });
     };
-    await courir({ colibri: 15, mante: 17, cormoran: 14, butor: 12, heron: 10, luciole: 13 });
+    await courir({ colibri: 15, mante: 17, pluvier: 14, butor: 12, heron: 10, luciole: 13 });
     await faire('valider');
     await faire('partir');
-    await courir({ colibri: 19, mante: 16, cormoran: 14, butor: 13, heron: 12, luciole: 15 });
+    await courir({ colibri: 19, mante: 16, pluvier: 14, butor: 13, heron: 12, luciole: 15 });
     await faire('valider');
     await touche(p, 'Partir : étape 3, Balises').click();
     await quand((e) => e.phase === 'caisses');
@@ -444,7 +444,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await verifier(p);
     await capturer(p, 'longue-caisses');
     await p.locator('.ts-crs-attendue .ts-nombre').filter({ hasText: '6' }).click();
-    await quand((e) => e.v.colibri.carte !== null || e.v.cormoran.carte !== null);
+    await quand((e) => e.v.colibri.carte !== null || e.v.pluvier.carte !== null);
     await verifier(p);
     await capturer(p, 'longue-caisse-ramassee');
 
@@ -487,7 +487,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
 
     await faire('route', { concurrent: 'colibri', route: 'dedans' });
     await faire('jets_lancer');
-    await p.waitForSelector('role=group[name="Total du Cormoran"]');
+    await p.waitForSelector('role=group[name="Total du Pluvier"]');
     assert.equal(await p.locator('.ts-crs-ordre').count(), 0);
     const rangee = await p.locator('.ts-crs-douze').first().boundingBox();
     assert.ok(rangee.height <= 52, 'les onze totaux et le dé sur une rangée');
@@ -497,7 +497,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await quand((e) => e.v.colibri.jet !== null);
     await verifier(p);
     await capturer(p, 'longue-jets-un-fait');
-    await p.getByRole('group', { name: 'Total du Cormoran' }).getByRole('button').nth(8).click();
+    await p.getByRole('group', { name: 'Total du Pluvier' }).getByRole('button').nth(8).click();
     await p.waitForSelector('role=list[name="Arrivée de l’étape"]');
     assert.equal(await p.locator('.ts-crs-ordre').count(), 0, 'pas de bande d’ordre au classement');
     assert.match(await p.locator('.ts-crs-ligne-arrivee').first().innerText(), /\+12[\s\S]*\d+ →[\s\S]*\d+/, 'les points d’avant et d’après');
@@ -515,7 +515,7 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await faire('valider');
     for (let n = 4; n <= 7; n += 1) {
       await faire('partir');
-      await courir({ colibri: 18 - (n % 3), mante: 17, cormoran: 12 + n, butor: 13, heron: 11, luciole: 14 });
+      await courir({ colibri: 18 - (n % 3), mante: 17, pluvier: 12 + n, butor: 13, heron: 11, luciole: 14 });
       await faire('valider');
     }
     await faire('partir');
