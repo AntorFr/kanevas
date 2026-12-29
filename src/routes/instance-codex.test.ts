@@ -178,7 +178,7 @@ test('fermeture de l’application tue le programme de connexion', async () => {
   const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { KANEVAS_STUB: '1' } as any;
-  regler(app, { programme: prog(`console.log('https://auth.openai.com/d'); console.log('ABCD-EFGH1'); require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); setInterval(()=>{},1000)`) });
+  regler(app, { programme: prog(`require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); console.log('https://auth.openai.com/d'); console.log('ABCD-EFGH1'); setInterval(()=>{},1000)`) });
   await app.inject({ method: 'POST', url: `${BASE}/connexion`, headers: admin });
   const pid = Number(lireTmp(join(home, 'pid')));
   await app.close();
