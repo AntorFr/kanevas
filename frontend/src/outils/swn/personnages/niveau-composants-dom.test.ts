@@ -39,6 +39,8 @@ const MONTES = [
   'frontend/src/cadre.css',
 ];
 
+// `DansLeCadre` is the documents frame around the banner (Cadre.tsx, CadreDocuments), shown under `?cadre`: the stub banner's height, a
+// sticky header holding the top bar and then the banners, and `--h-entete` written by the parent's observer, after the banner's own effect.
 // The style of the outer block stands for the frame's two bars (36 + 52 px) above the page, as in the application: at rest the banner is not pushed down.
 const ENTREE = `
 import { createElement as h, useEffect, useRef, useState } from 'react';
@@ -87,8 +89,6 @@ function Essai() {
       h(CaseValeur, { variante: 'attribut', abreviation: 'DEX', nom: 'Dextérité', valeur: 10, secondaire: '+0' }),
       h(Champ, { etiquette: 'Dé 1', libelleMasque: true, inputMode: 'numeric' })));
 }
-// The documents frame around the banner (Cadre.tsx, CadreDocuments): the stub banner's height, a sticky header holding the top bar and
-// then the banners, and --h-entete written by the parent's observer, after the banner's own effect has run.
 function DansLeCadre() {
   const [perdue, setPerdue] = useState(false);
   const racine = useRef(null);
