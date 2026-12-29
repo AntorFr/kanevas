@@ -127,7 +127,7 @@ export function FournisseurEnNiveau({ vue, n, actif, children }: { vue: VuePerso
       techniques: o.techniques.filter((t) => !vue.fiche.techniques.some((x) => x.id === t.id)),
       sante: pv ? (
         <PvDuNiveau
-          key={`${pv.niveau}:${pv.des?.join(',')}:${pv.pv}`} pv={pv} n={n} relancer={vue.droits.relancer}
+          key={`${pv.niveau}:${pv.des?.join(',')}:${pv.pv}`} pv={pv} n={n} relancer={vue.droits.relancer} rompu={rompu}
           fait={(vue.fiche.etapes ?? []).some((e) => e.nom === 'Points de vie' && e.fait)}
         />
       ) : null,

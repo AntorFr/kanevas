@@ -258,6 +258,17 @@ button.case-jet { display: block; text-align: inherit; }
 /* « Talents et classe » at a level: the cards, their filters, the free techniques under them. */
 /* A long reason wraps beside the name, never squeezing it. */
 .bloc-famille .ligne-valeur-action { max-width: 60%; }
+/* A narrow list (three columns, a phone): what would squeeze the name takes its own line under it, the dots and the « ? » —
+   a written reason first, the buttons alone in a narrower list still. */
+.bloc-famille .liste-valeurs { container: pj-liste / inline-size; }
+@container pj-liste (max-width: 520px) {
+  .ligne-valeur-tete:has(.ligne-valeur-action .pj-raison) { flex-wrap: wrap; row-gap: 2px; }
+  .ligne-valeur-tete .ligne-valeur-action:has(.pj-raison) { order: 1; flex-basis: 100%; max-width: none; padding-bottom: var(--e-2); }
+}
+@container pj-liste (max-width: 389px) {
+  .ligne-valeur-tete:has(.ligne-valeur-action) { flex-wrap: wrap; row-gap: 2px; }
+  .ligne-valeur-tete .ligne-valeur-action { order: 1; flex-basis: 100%; max-width: none; padding-bottom: var(--e-2); }
+}
 .pj-talents { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); align-items: start; }
 @media (min-width: 1200px) { .pj-talents { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 .pj-filtres { margin-bottom: var(--e-2); }

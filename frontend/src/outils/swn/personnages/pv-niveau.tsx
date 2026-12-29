@@ -18,19 +18,20 @@ function calcul(p: PvNiveau): string | null {
   const bonus = p.par_niveau.reduce((s, b) => s + b.valeur, 0) * p.niveau;
   const detail = p.par_niveau.map((b) => `+${b.valeur} par niveau : ${b.nom}`).join(', ');
   const issue = p.total + bonus > p.ancien ? passe : `pas plus que ${p.ancien}, le maximum gagne 1 → ${p.nouveau}`;
-  return `${p.des.join(' + ')}, CON ${signe(p.con)} = ${p.total} : ${issue}${detail ? ` (${detail})` : ''}`;
+  return `${p.des.join(' + ')}, CON ${p.con === 0 ? '+0' : signe(p.con)} = ${p.total} : ${issue}${detail ? ` (${detail})` : ''}`;
 }
 
 /**
  * The dashed box « Points de vie du niveau N » of Health: one field per die, « Lancer pour moi » while they have no value, or the
- * maximum typed; the GM's « Relancer » once they are known. The dice go when all are filled and the row is left.
+ * maximum typed; the GM's « Relancer » once they are known. The dice go when all are filled and the row is left. On a broken
+ * level (`rompu`, its problem's line) the module refuses any die: nothing is offered and the line says why (B-177).
  */
-export function PvDuNiveau({ pv, fait, relancer, n }: { pv: PvNiveau; fait: boolean; relancer: boolean; n: Niveau }) {
+export function PvDuNiveau({ pv, fait, relancer, rompu, n }: { pv: PvNiveau; fait: boolean; relancer: boolean; rompu?: string; n: Niveau }) {
   const [des, setDes] = useState<string[]>(() => Array.from({ length: pv.niveau }, (_, i) => (pv.des ? String(pv.des[i]) : '')));
   const [direct, setDirect] = useState(pv.pv !== null);
   const [maximum, setMaximum] = useState(pv.pv === null ? '' : String(pv.pv));
   const idErreur = useId();
-  const fige = n.perdue;
+  const fige = n.perdue || rompu !== undefined;
   const deInvalide = des.some((d) => d.trim() !== '' && !unDe.test(d.trim()));
   const maxInvalide = maximum.trim() !== '' && !(ENTIER.test(maximum.trim()) && Number(maximum) >= 1);
   const connu = pv.des !== null || pv.pv !== null;
@@ -57,46 +58,37 @@ export function PvDuNiveau({ pv, fait, relancer, n }: { pv: PvNiveau; fait: bool
   return (
     <div className="pj-pv-niveau">
       <h3>Points de vie du niveau {pv.niveau}{fait ? ' ✓' : ''}</h3>
-      {direct ? (
-        <div className="pj-pv-des">
+      <div className="pj-pv-des">
+        {direct ? (
           <Champ
             etiquette="Maximum" inputMode="numeric" autoComplete="off" value={maximum} disabled={fige}
             aria-invalid={maxInvalide || undefined} aria-describedby={maxInvalide ? idErreur : undefined}
             onChange={(e: { target: { value: string } }) => setMaximum(e.target.value)}
             onBlur={envoyerMax} onKeyDown={entree(envoyerMax)}
           />
-        </div>
-      ) : (
-        <div className="pj-pv-des">
-          <div className="pj-pv-des" onBlur={quitte}>
-            {des.map((d, i) => (
-              <Champ
-                key={i} etiquette={`Dé ${i + 1}`} libelleMasque inputMode="numeric" autoComplete="off" value={d} disabled={fige}
-                aria-invalid={(d.trim() !== '' && !unDe.test(d.trim())) || undefined} aria-describedby={deInvalide ? idErreur : undefined}
-                onChange={(e: { target: { value: string } }) => setDes((x) => x.map((v, k) => (k === i ? e.target.value : v)))}
-                onKeyDown={entree(envoyerDes)}
-              />
-            ))}
-          </div>
-          {!connu && (
-            <Bouton
-              variante="achat" petit ecrit icone={Dices} enCours={n.enCours === 'poser_des_pv'} disabled={n.inerte}
-              onClick={() => void n.agir({ geste: 'poser_des_pv', niveau: pv.niveau, des: jet() })}
-            >
-              Lancer pour moi
-            </Bouton>
-          )}
-        </div>
-      )}
-      {(direct ? maxInvalide : deInvalide) && (
-        <p id={idErreur} className="pj-pv-erreur" role="alert">{direct ? 'Saisissez un nombre entier.' : 'Un dé va de 1 à 6.'}</p>
-      )}
-      {texte && <p className="pj-pv-calcul">{texte}</p>}
-      <div className="pj-pv-actions">
-        <Bouton variante="fantome" petit className="pj-lien" onClick={() => setDirect((d) => !d)}>
-          {direct ? 'Revenir aux dés' : 'Saisir le maximum directement'}
-        </Bouton>
-        {relancer && connu && (
+        ) : (
+          <>
+            <div className="pj-pv-des" onBlur={quitte}>
+              {des.map((d, i) => (
+                <Champ
+                  key={i} etiquette={`Dé ${i + 1}`} libelleMasque inputMode="numeric" autoComplete="off" value={d} disabled={fige}
+                  aria-invalid={(d.trim() !== '' && !unDe.test(d.trim())) || undefined} aria-describedby={deInvalide ? idErreur : undefined}
+                  onChange={(e: { target: { value: string } }) => setDes((x) => x.map((v, k) => (k === i ? e.target.value : v)))}
+                  onKeyDown={entree(envoyerDes)}
+                />
+              ))}
+            </div>
+            {!connu && rompu === undefined && (
+              <Bouton
+                variante="achat" petit ecrit icone={Dices} enCours={n.enCours === 'poser_des_pv'} disabled={n.inerte}
+                onClick={() => void n.agir({ geste: 'poser_des_pv', niveau: pv.niveau, des: jet() })}
+              >
+                Lancer pour moi
+              </Bouton>
+            )}
+          </>
+        )}
+        {relancer && connu && rompu === undefined && (
           <Bouton
             variante="mj" petit ecrit icone={Dices} enCours={n.enCours === 'relancer'} disabled={n.inerte}
             onClick={() => void n.agir({ geste: 'relancer', jet: { type: 'pv_niveau', niveau: pv.niveau }, des: jet() })}
@@ -105,7 +97,17 @@ export function PvDuNiveau({ pv, fait, relancer, n }: { pv: PvNiveau; fait: bool
           </Bouton>
         )}
       </div>
-      {pv.des !== null && !direct && <p className="personnage-notes">Les dés restent modifiables ; chaque changement va au journal.</p>}
+      {(direct ? maxInvalide : deInvalide) && (
+        <p id={idErreur} className="pj-pv-erreur" role="alert">{direct ? 'Saisissez un nombre entier.' : 'Un dé va de 1 à 6.'}</p>
+      )}
+      {texte && <p className="pj-pv-calcul">{texte}</p>}
+      <div className="pj-pv-actions">
+        <Bouton variante="fantome" petit className="pj-lien" onClick={() => setDirect((d) => !d)}>
+          {direct ? 'Revenir aux dés' : 'Saisir le maximum directement'}
+        </Bouton>
+      </div>
+      {rompu !== undefined && <p className="pj-raison">{rompu}</p>}
+      {pv.des !== null && !direct && rompu === undefined && <p className="personnage-notes">Les dés restent modifiables ; chaque changement va au journal.</p>}
     </div>
   );
 }
