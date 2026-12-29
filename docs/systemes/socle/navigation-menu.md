@@ -44,7 +44,7 @@ A server entry whose client declares `ligne` (AD-menu-2: « Galaxie », the batt
 | | « Mes jetons d'API » (`KeyRound`) | `/compte/jetons` | everyone |
 | | « Se déconnecter » (`LogOut`) | today's sign-out | everyone |
 
-Right-column lines have **no sentence** (rare functions: a name is enough). The links of the tool lines keep `?mode=joueur` while the GM is in Player mode (today's `garderMode`); the other lines do not (as today). A line enters the menu by registration — a tool entry with its `groupe`, or a line of `menu.ts` with its condition (AD-navigation-univers-2).
+Right-column lines have **no sentence** (rare functions: a name is enough). The links of the tool lines and of « Sons » (like the bar's search) keep `?mode=joueur` while the GM is in Player mode (today's `garderMode`); the other lines do not (as today). A line enters the menu by registration — a tool entry with its `groupe`, or a line of `menu.ts` with its condition (AD-navigation-univers-2).
 
 **« Changer d'univers »** is a disclosure (`aria-expanded`): opened, it lists under itself the account's universes as today's selector did (seal, name truncated with « … » and its tooltip, role pill, a check on the current one; the list scrolls inside its own box, 320 px high (about 8 lines), so 100 universes never push the account block away), then « Mes univers » (`Library`, `/`). Loading: one line « … »; error: « Impossible de charger vos univers. » and « Réessayer » (`Bouton petit`), the rest of the menu works.
 
