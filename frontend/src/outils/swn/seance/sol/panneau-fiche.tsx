@@ -1,6 +1,7 @@
 import { Plus, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { pnjEnCombat } from '../../../../../../src/outils/swn/seance/sol';
 import { debout, profilEnJeu } from '../../../../../../src/outils/swn/seance/pnj';
 import { surEntite } from '../entites/gestes';
@@ -27,7 +28,7 @@ export function PanneauFiche({ c, onFermer, qui }: PropsDuCombat & { qui: string
   const prises = Object.keys({ ...e.profil.actions, ...e.armes });
   const regler = (champ: Champ) => (n: number) => void c.pas(surEntite('swn/pnj', 'regler', qui, { [champ]: n }));
   const chiffre = (champ: Champ, nom: string, valeur: number, minimum: number, maximum: number) => (
-    <div className="ts-sol-reglages-deux"><b>{nom}</b><Reglage nom={`${nom} de ${e.nom}`} valeur={valeur} minimum={minimum} maximum={maximum} desactive={!c.ouvert} onChange={regler(champ)} /></div>
+    <div className="ts-sol-reglages-deux"><b>{nom}</b><Reglage nom={`${nom} ${deNom(e.nom)}`} valeur={valeur} minimum={minimum} maximum={maximum} desactive={!c.ouvert} onChange={regler(champ)} /></div>
   );
   const pose = (champ: 'nombre' | 'bonus' | 'fois', nom: string, minimum: number, maximum: number) => (
     <div className="ts-sol-reglages-deux"><b>{nom}</b><Reglage nom={nom} valeur={ecrit[champ]} minimum={minimum} maximum={maximum} onChange={(n) => setEcrit((x) => ({ ...x, [champ]: n }))} /></div>

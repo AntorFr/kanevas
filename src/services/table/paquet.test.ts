@@ -73,8 +73,8 @@ test('le paquet porte tout ce qu’il faut pour jouer, et passe son schéma', as
   const [quai] = p.scenes;
   const media = (s: string) => p.medias.find((x) => x.sha256 === s);
   assert.deepEqual(quai!.sons, [
-    { cle: foule.cle, media: sha(corpsSon(1)), lecture: 'fond', boucle: true, gain_db: -6 },
-    { cle: sirene.cle, media: sha(corpsSon(2)), lecture: 'bruitage', boucle: false, gain_db: 0 },
+    { cle: foule.cle, nom: 'Foule', media: sha(corpsSon(1)), lecture: 'fond', boucle: true, gain_db: -6 },
+    { cle: sirene.cle, nom: 'Sirène', media: sha(corpsSon(2)), lecture: 'bruitage', boucle: false, gain_db: 0 },
   ], 'un son joué par le texte part avec la scène');
   assert.deepEqual(media(sha(corpsSon(1))), { sha256: sha(corpsSon(1)), taille: 43, type: 'audio/mpeg', extension: 'mp3', adresse: `/api/v1/univers/${m.u}/sons/${foule.cle}/fichier` });
   assert.ok(quai!.html.includes(`src="${ADRESSE_MEDIA_LOCALE}${sha(octets('plan.png'))}"`), quai!.html);
@@ -120,7 +120,7 @@ test('une scène d’un scénario annexe porte dans le paquet la section que nom
   const p = schemaPaquet.parse(await lire());
   assert.deepEqual(p.scenes.map((s) => s.section), ['le-quai', 'dette.le-comptoir']);
   assert.equal(p.elements.find((e) => e.cle === 'dette.creancier')!.section, p.scenes[1]!.section);
-  assert.ok(p.scenes.every((s) => s.sons.every((x) => !('nom' in x))));
+  assert.ok(p.scenes.every((s) => s.sons.every((x) => x.nom !== undefined && x.nom !== x.cle)), 'chaque son porte son nom');
 });
 
 test('l’empreinte est celle du paquet sans elle-même ni la version du site, la même tant que rien ne change', async () => {

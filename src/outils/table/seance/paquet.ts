@@ -98,7 +98,8 @@ export type FichierPaquet = z.infer<typeof schemaFichierPaquet>;
 /**
  * A scene of the package (§ 11.2 `scenes`): the rendered HTML for the GM, its links, images and rights already resolved
  * by the server and its media addresses rewritten as local ones; the links `jet:` and `action:` are buttons carrying their
- * key. `media` is the print of the file's bytes, found in `medias`.
+ * key. `media` is the print of the file's bytes, found in `medias`. `nom` is the name of a sound, which the journal says; optional, so
+ * that a package already on a device still reads (its sound is then named from its key); the server always writes it.
  */
 export const schemaScenePaquet = z.strictObject({
   cle: cleCourte,
@@ -107,7 +108,7 @@ export const schemaScenePaquet = z.strictObject({
   section: cleFiche.nullable(),
   html: z.string(),
   sons: z.array(z.strictObject({
-    cle: cleFiche, media: schemaSha256, lecture: z.enum(LECTURES_SON), boucle: z.boolean(), gain_db: schemaGainDb,
+    cle: cleFiche, nom: z.string().optional(), media: schemaSha256, lecture: z.enum(LECTURES_SON), boucle: z.boolean(), gain_db: schemaGainDb,
   })),
   fichiers: z.array(schemaFichierPaquet),
 });

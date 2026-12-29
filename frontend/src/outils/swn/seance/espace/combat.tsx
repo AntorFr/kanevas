@@ -1,6 +1,7 @@
 import { EyeOff, HeartCrack, Hourglass, Rocket, Settings2, Sparkles, Swords, UserRound, type LucideIcon } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import type { Lecture } from '../../../../../../src/outils/table/seance/contrat';
 import { espace, type ContexteEspace } from '../../../../../../src/outils/swn/seance/espace';
 import type { Poste } from '../../../../../../src/outils/swn/seance/vaisseau';
@@ -54,7 +55,7 @@ function tetesDuCombat({ c, gestes, ouvrir }: Scene): (TeteOrdre | SeparateurOrd
     return {
       cle: v, nom, image: <Image c={c} v={v} />, hors: horsJeu(c, v), ...(x.vue === 'portrait' || x.fixe ? {} : { marque: MARQUES[x.vue] }),
       ...(f.pv === null || n === null ? { phrase: fin ?? (x.duree > 0 ? `Encore ${x.duree} ${x.duree > 1 ? 'tours' : 'tour'}` : 'Installation') }
-        : { chiffre: <><span className="ts-ordre-ligne ts-esp-classe">{NOMS_CLASSES[n.combat.classe]}</span><CaseTable famille="sante" seule nom={`PV de ${nom}`} valeur={f.pv} etat={f.pv === 0 ? 'zero' : undefined} disabled={!gestes.ouvert} geste="régler" onToucher={() => ouvrir({ genre: 'coque', v })} /></> }),
+        : { chiffre: <><span className="ts-ordre-ligne ts-esp-classe">{NOMS_CLASSES[n.combat.classe]}</span><CaseTable famille="sante" seule nom={`PV ${deNom(nom)}`} valeur={f.pv} etat={f.pv === 0 ? 'zero' : undefined} disabled={!gestes.ouvert} geste="régler" onToucher={() => ouvrir({ genre: 'coque', v })} /></> }),
       ligne: fin ?? (f.ca === null ? undefined : <>CA <b>{f.ca}</b></>),
     };
   };
@@ -166,7 +167,7 @@ function Carte({ s, v }: { s: Scene; v: string }) {
   const improvise = etat !== null && etat.source === null;
   const garde = improvise ? gardeDe(gestes.journal, v) : null;
   return (
-    <article className={`ts-esp-carte${c.e.courant === v ? ' ts-esp-tour' : ''}`} aria-label={`Carte de combat de ${nom}`}>
+    <article className={`ts-esp-carte${c.e.courant === v ? ' ts-esp-tour' : ''}`} aria-label={`Carte de combat ${deNom(nom)}`}>
       <header>
         <div className="ts-esp-image"><Image c={c} v={v} eteint={fin !== null} /></div>
         <div className="ts-esp-qui">

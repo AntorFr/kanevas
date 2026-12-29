@@ -1,4 +1,5 @@
 import type { Noms } from './contrat.js';
+import { nomDeCle } from './nommer.js';
 import { MODULE_FIL, MODULE_SOCLE, type Dit, type Entree, type Jet } from './entree.js';
 
 /**
@@ -57,7 +58,7 @@ const PHRASES_FIL: Readonly<Record<string, (d: Record<string, unknown>, noms: No
   'fil.masquer': () => 'L’écran des joueurs est masqué.',
   'fil.remettre_ecran': () => 'L’écran d’avant est remis.',
   'fil.calque': (d) => (d.pose === true ? `${majuscule(texte(d.nom) || texte(d.calque))} : montré aux joueurs.` : `${majuscule(texte(d.nom) || texte(d.calque))} : retiré de l’écran des joueurs.`),
-  'fil.son': (d) => `${LECTURES[texte(d.lecture)] ?? 'Son'}${d.actif === false ? ' arrêté' : ''} : ${texte(d.nom) || texte(d.son)}.`,
+  'fil.son': (d) => `${LECTURES[texte(d.lecture)] ?? 'Son'}${d.actif === false ? ' arrêté' : ''} : ${texte(d.nom) || nomDeCle(texte(d.son))}.`,
   'fil.sons_couper': (d) => {
     const l = Array.isArray(d.lectures) ? d.lectures : [];
     return l.length === 1 ? (l[0] === 'musique' ? 'Musique coupée.' : 'Fonds sonores coupés.') : 'Musique et fonds sonores coupés.';

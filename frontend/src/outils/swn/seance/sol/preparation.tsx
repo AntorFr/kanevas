@@ -61,17 +61,17 @@ export function Preparation({ c, onListe }: { c: CombatOuvert; onListe: () => vo
                   <Coche nom={`${x.nom} participe`} cochee={la} disabled={!c.ouvert} onChange={(present) => void c.faire(c.sur('presence', { qui: x.cle, present }))} />
                   <span className="ts-sol-tete"><VisageDe de={{ ...x, hors: !la || x.hors }} /></span>
                   <span className="ts-sol-nom"><b>{x.nom}</b><small>{la ? x.initDite : 'ne participe pas'}</small></span>
-                  <CaseTable seule famille="ident" nom={`Initiative de ${x.nom}`} valeur={x.init ?? '–'} geste="saisir" disabled={!la || !c.ouvert} onToucher={() => tenue.changer({ saisie: x.cle })} />
+                  <CaseTable seule famille="ident" nom={`Initiative ${deNom(x.nom)}`} valeur={x.init ?? '–'} geste="saisir" disabled={!la || !c.ouvert} onToucher={() => tenue.changer({ saisie: x.cle })} />
                 </li>
               ))}
             </ul>
           </BlocTable>
           {entre && (
-            <section className="ts-sol-saisie" aria-label={`Initiative de ${entre.nom}`}>
+            <section className="ts-sol-saisie" aria-label={`Initiative ${deNom(entre.nom)}`}>
               <b>Initiative {deNom(entre.nom)}</b>
               <ToucheTable jet="comp" large taille="grande" icone={Dices} disabled={!c.ouvert} onClick={() => poser({ lancer: true })}>Lancer 1d8{plus}</ToucheTable>
               <span className="ts-petit">Ou le dé lancé à la table{plus !== '' && ` (${plus.trim()} s’ajoute tout seul)`} :</span>
-              <ClavierNombre nom={`Dé d’initiative de ${entre.nom}`} a={8} colonnes={4} hauteur={48} disabled={!c.ouvert} onChoisir={(de) => poser({ de })} />
+              <ClavierNombre nom={`Dé d’initiative ${deNom(entre.nom)}`} a={8} colonnes={4} hauteur={48} disabled={!c.ouvert} onChoisir={(de) => poser({ de })} />
             </section>
           )}
           {egalites(l, etat).map((g) => (

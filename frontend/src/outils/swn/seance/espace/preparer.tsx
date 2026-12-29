@@ -1,6 +1,7 @@
 import { ArrowLeft, Dices, Plus, Settings2, X } from 'lucide-react';
 import { useState } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { bonusInitiative } from '../../../../../../src/outils/swn/seance/espace-regles';
 import { espace } from '../../../../../../src/outils/swn/seance/espace';
 import { POSTES, equipageEnJeu, titulaire } from '../../../../../../src/outils/swn/seance/vaisseau';
@@ -25,7 +26,7 @@ function Equipage({ s, v }: { s: Scene; v: string }) {
   const gens = [...new Set([...abord, ...Object.entries(fil.participants).filter(([, p]) => p.genre === PJ && !p.retire).map(([cle]) => cle)])];
   const nom = (cle: string): string => fil.participants[cle]?.nom ?? cle;
   return (
-    <div className="ts-esp-postes" role="group" aria-label={`Postes de ${nomDe(s.c, v)}`}>
+    <div className="ts-esp-postes" role="group" aria-label={`Postes ${deNom(nomDe(s.c, v))}`}>
       {gens.flatMap((cle) => [
         <span key={cle}><PortraitDe personne={{ nom: nom(cle), portrait: portraitDe(monde, cle) }} taille="s" />{nom(cle)}</span>,
         ...POSTES.map((p) => {
@@ -43,8 +44,8 @@ function Initiative({ s, v }: { s: Scene; v: string }) {
   const nom = nomDe(c, v);
   return (
     <span className="ts-esp-initiative">
-      <ToucheTable jet="combat" icone={Dices} marge="etroite" disabled={!gestes.ouvert} nom={`Lancer l’initiative de ${nom}`} onClick={() => void gestes.jouer(surCombat(episode, 'initiative', nommer(v, estInstallation(c, v))))}>1d8 {signe(bonusInitiative(c, v))}</ToucheTable>
-      {init === null ? <small>Pas encore d’initiative</small> : <Reglage famille="combat" saisie nom={`Initiative de ${nom}`} valeur={init} maximum={99} desactive={!gestes.ouvert} onChange={(valeur) => void gestes.jouer(surCombat(episode, 'regler_tour', { ...nommer(v, estInstallation(c, v)), champ: 'initiative', valeur }))} />}
+      <ToucheTable jet="combat" icone={Dices} marge="etroite" disabled={!gestes.ouvert} nom={`Lancer l’initiative ${deNom(nom)}`} onClick={() => void gestes.jouer(surCombat(episode, 'initiative', nommer(v, estInstallation(c, v))))}>1d8 {signe(bonusInitiative(c, v))}</ToucheTable>
+      {init === null ? <small>Pas encore d’initiative</small> : <Reglage famille="combat" saisie nom={`Initiative ${deNom(nom)}`} valeur={init} maximum={99} desactive={!gestes.ouvert} onChange={(valeur) => void gestes.jouer(surCombat(episode, 'regler_tour', { ...nommer(v, estInstallation(c, v)), champ: 'initiative', valeur }))} />}
     </span>
   );
 }
@@ -84,7 +85,7 @@ export function PreparerCombat({ episode, c, onListe }: { episode: string; c: Co
                   <span className="ts-esp-vignette"><Image c={c} v={v} /></span>
                   <span className="ts-esp-mots"><small>{ditNavire(n)}</small><small>PC à son tour : {f.pc_base}</small></span>
                 </div>
-                <ClavierNombre nom={`Le d8 de ${nomDe(c, v)}`} de={1} a={8} colonnes={8} hauteur={48} disabled={!gestes.ouvert} dit={(d) => `Dé ${d}`} onChoisir={(d) => void gestes.jouer(surCombat(episode, 'initiative', { vaisseau: v, de: d }))} />
+                <ClavierNombre nom={`Le d8 ${deNom(nomDe(c, v))}`} de={1} a={8} colonnes={8} hauteur={48} disabled={!gestes.ouvert} dit={(d) => `Dé ${d}`} onChoisir={(d) => void gestes.jouer(surCombat(episode, 'initiative', { vaisseau: v, de: d }))} />
                 <Initiative s={s} v={v} />
                 <Equipage s={s} v={v} />
                 <PostesInconnus />

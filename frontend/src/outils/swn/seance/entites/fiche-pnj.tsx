@@ -1,6 +1,7 @@
 import { ChevronRight, Lock } from 'lucide-react';
 import { useId, useRef, type ReactNode } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { membresDe, profilEnJeu, type EtatPnj } from '../../../../../../src/outils/swn/seance/pnj';
 import { useCoquille } from '../../../table/seance/coquille/etat';
 import type { PropsPanneau } from '../../../table/seance/modules';
@@ -39,7 +40,7 @@ function EnCombat({ participant, nom, etat }: { participant: string; nom: string
             return (
               <div key={m}>
                 <Reglee nom={membres.length > 1 ? `N° ${i + 1}` : 'PV'} sur={`sur ${etat.derive.pv_max}`}>
-                  <Reglage famille="sante" saisie gris nom={`PV de ${qui}`} valeur={reste} maximum={etat.derive.pv_max} desactive={!ouvert} onChange={(n) => pv.pnj(participant, qui, m, reste, n)} />
+                  <Reglage famille="sante" saisie gris nom={`PV ${deNom(qui)}`} valeur={reste} maximum={etat.derive.pv_max} desactive={!ouvert} onChange={(n) => pv.pnj(participant, qui, m, reste, n)} />
                 </Reglee>
                 {reste > 0 && <ToucheTable large marge="serree" choisie={fuite} disabled={!ouvert} nom={`${qui} : en fuite`} onClick={() => void faire(`${qui} ${fuite ? 'revient' : 's’enfuit'}`, surEntite('swn/pnj', 'fuite', participant, { membre: m, en_fuite: !fuite }))}>{fuite ? 'En fuite' : 'Le faire fuir'}</ToucheTable>}
               </div>
@@ -70,7 +71,7 @@ function EnCombat({ participant, nom, etat }: { participant: string; nom: string
         {p.tactique && <p className="ts-ent-fait"><b>Tactique</b> : {p.tactique}</p>}
         {p.note && <p className="ts-ent-fait">{p.note}</p>}
         {Object.keys(etat.objets).length > 0 && <p className="ts-ent-fait"><b>Porte</b> : {Object.values(etat.objets).map((o) => (o.qte > 1 ? `${o.nom} × ${o.qte}` : o.nom)).join(', ')}</p>}
-        <SegmentsTable large nom={`Camp de ${nom}`} options={CAMPS} valeur={etat.camp} disabled={!ouvert}
+        <SegmentsTable large nom={`Camp ${deNom(nom)}`} options={CAMPS} valeur={etat.camp} disabled={!ouvert}
           onChange={(camp) => { if (camp !== etat.camp) void faire(`${nom} : ${CAMPS.find((c) => c.valeur === camp)!.libelle.toLowerCase()}`, surEntite('swn/pnj', 'camp', participant, { camp })); }} />
       </div>
     </BlocTable>
@@ -138,7 +139,7 @@ export function FichePnj({ personne: x }: { personne: Personne }) {
   const aller = (cible: string) => document.getElementById(cible)?.scrollIntoView({ block: 'start' });
   const camp = etat?.camp ?? 'neutre';
   return (
-    <article className="ts-ent-fiche ts-ent-pnj" aria-label={`Fiche de ${x.nom}`} ref={page}>
+    <article className="ts-ent-fiche ts-ent-pnj" aria-label={`Fiche ${deNom(x.nom)}`} ref={page}>
       <div className="ts-ent-gauche">
         <div className="ts-ent-portrait">{etat ? <Camp camp={camp}><PortraitDe personne={x} taille="plein" eteint={x.hors} /></Camp> : <PortraitDe personne={x} taille="plein" />}</div>
         <MontrerPortrait personne={x} large />

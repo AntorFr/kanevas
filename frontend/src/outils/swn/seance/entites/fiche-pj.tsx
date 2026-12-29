@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, FileText } from 'lucide-react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { CAPACITES, type EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import type { Fiche } from '../../../../../../src/outils/swn/personnages/types';
 import { useQuitterSurface } from '../../../../cadre/retour';
@@ -29,10 +30,10 @@ function Sante({ participant, nom, etat }: PropsBloc) {
     <BlocTable famille="sante" titre="Santé">
       <div className="ts-ent-reglees">
         <Reglee nom="Points de vie" sur={`sur ${etat.derive.pv_max}`}>
-          <Reglage famille="sante" saisie gris nom={`PV de ${nom}`} valeur={pv_actuels} maximum={etat.derive.pv_max} desactive={!ouvert} onChange={(n) => pv.pj(participant, nom, pv_actuels, n)} />
+          <Reglage famille="sante" saisie gris nom={`PV ${deNom(nom)}`} valeur={pv_actuels} maximum={etat.derive.pv_max} desactive={!ouvert} onChange={(n) => pv.pj(participant, nom, pv_actuels, n)} />
         </Reglee>
         <Reglee nom="Tension" sur={`sur ${etat.derive.tension_max}`}>
-          <Reglage famille="sante" nom={`Tension de ${nom}`} valeur={tension} maximum={etat.derive.tension_max} desactive={!ouvert}
+          <Reglage famille="sante" nom={`Tension ${deNom(nom)}`} valeur={tension} maximum={etat.derive.tension_max} desactive={!ouvert}
             onChange={(n) => { if (n !== tension) void faire(`${nom} : ${signe(n - tension)} tension`, surEntite('swn/pj', 'tension', participant, { delta: n - tension })); }} />
         </Reglee>
       </div>
@@ -208,7 +209,7 @@ export function FichePj({ participant }: { participant: string }) {
   const fiche = ficheDe(etat, monde.ctx);
   const bloc = { participant, nom, etat };
   return (
-    <article className="ts-ent-fiche" aria-label={`Fiche de ${nom}`}>
+    <article className="ts-ent-fiche" aria-label={`Fiche ${deNom(nom)}`}>
       <Tete {...bloc} fiche={fiche} />
       <PropreA participant={participant} nom={nom} />
       <Inventaire {...bloc} />

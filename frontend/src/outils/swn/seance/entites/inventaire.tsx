@@ -1,6 +1,7 @@
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { LIEUX, type EtatPj, type Lieu, type ObjetPj } from '../../../../../../src/outils/swn/seance/pj';
 import { BlocTable, ChampTable, JetonsTable, PanneauTable, Reglage, SegmentsTable, ToucheTable } from '../../../table/seance/ui';
 import { JETONS_MAX } from './commun';
@@ -65,7 +66,7 @@ export function Inventaire({ participant, nom, etat }: { participant: string; no
         )}
         <div className="ts-ent-credits">
           <b>Crédits</b>
-          <Reglage famille="objet" saisie nom={`Crédits de ${nom}`} valeur={credits} maximum={1_000_000_000} desactive={!ouvert}
+          <Reglage famille="objet" saisie nom={`Crédits ${deNom(nom)}`} valeur={credits} maximum={1_000_000_000} desactive={!ouvert}
             onChange={(n) => { if (n !== credits) void faire(`${nom} : ${signe(n - credits)} crédits`, surEntite('swn/pj', 'credits', participant, { delta: n - credits })); }} />
         </div>
       </BlocTable>
@@ -86,7 +87,7 @@ function Ranger({ participant, objet: o, onFermer }: { participant: string; obje
   return (
     <PanneauTable titre={o.nom} sousTitre={NOMS_LIEUX[o.lieu]} largeur={520} onFermer={onFermer}>
       <div className="ts-ent-panneau">
-        {o.qte > 1 && <div className="ts-ent-ligne"><span>Combien</span><Reglage famille="objet" nom={`Combien de ${o.nom}`} valeur={n} minimum={1} maximum={o.qte} onChange={setN} /></div>}
+        {o.qte > 1 && <div className="ts-ent-ligne"><span>Combien</span><Reglage famille="objet" nom={`Combien ${deNom(o.nom)}`} valeur={n} minimum={1} maximum={o.qte} onChange={setN} /></div>}
         {LIEUX.filter((l) => l !== o.lieu).map((l) => <ToucheTable key={l} taille="grande" large onClick={() => partir(l)}>{l === 'pret' ? 'Prendre sur soi' : l === 'range' ? 'Mettre dans le sac' : 'Laisser à bord'}</ToucheTable>)}
         <ToucheTable variante="fantome" large onClick={() => { onFermer(); void faire(`${o.nom} : retiré`, surEntite('swn/pj', 'objet_retirer', participant, { ligne: o.ligne })); }}>Retirer de l’inventaire</ToucheTable>
       </div>

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { armesEnJeu, chiffres, parEquipiers, type ArmeEnJeu, type EtatVaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
 import { ChampTable, Coche, PanneauTable, Reglage, ToucheTable } from '../../../table/seance/ui';
 import { Reglee } from './commun';
@@ -34,7 +35,7 @@ export function PanneauChiffres({ e, nom, ouvert, envoyer, equipage = !parEquipi
   const change = Object.fromEntries(Object.entries(pose).filter(([k, v]) => v !== depart[k as Champ]));
   const reglage = (champ: Champ, dit: string, bornes: { minimum?: number; maximum?: number; sur?: string } = {}): ReactNode => (depart[champ] === undefined ? null : (
     <Reglee nom={dit} sur={bornes.sur}>
-      <Reglage saisie nom={`${dit} de ${nom}`} valeur={pose[champ] ?? depart[champ]} minimum={bornes.minimum ?? 0} maximum={bornes.maximum ?? 99} desactive={!ouvert} onChange={(v) => setPose({ ...pose, [champ]: v })} />
+      <Reglage saisie nom={`${dit} ${deNom(nom)}`} valeur={pose[champ] ?? depart[champ]} minimum={bornes.minimum ?? 0} maximum={bornes.maximum ?? 99} desactive={!ouvert} onChange={(v) => setPose({ ...pose, [champ]: v })} />
     </Reglee>
   ));
   return (
@@ -66,7 +67,7 @@ export function ListeArmes({ e, nom, ouvert, envoyer, onArme }: AReglerVaisseau 
       </ul>
       <div className="ts-ent-touches">
         <ToucheTable onClick={() => onArme(null)}>Ajouter une arme</ToucheTable>
-        <ToucheTable disabled={!ouvert} nom={`Chiffres et armes de ${nom} comme au départ`} onClick={() => envoyer('comme_au_depart', {}, 'chiffres et armes comme au départ')}>Chiffres et armes comme au départ</ToucheTable>
+        <ToucheTable disabled={!ouvert} nom={`Chiffres et armes ${deNom(nom)} comme au départ`} onClick={() => envoyer('comme_au_depart', {}, 'chiffres et armes comme au départ')}>Chiffres et armes comme au départ</ToucheTable>
       </div>
     </>
   );

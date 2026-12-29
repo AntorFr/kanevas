@@ -12,6 +12,7 @@ import { SEANCE_EXEMPLE as S } from '../../../../../../src/outils/swn/seance/exe
 import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import type { EtatPnj } from '../../../../../../src/outils/swn/seance/pnj';
 import type { EtatVaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/contrat';
 import type { AccesSeance, EtatAcces } from '../../../table/seance/donnees/port';
 import type { MondeLu } from './monde';
@@ -128,7 +129,7 @@ test('les points de vie sont une case, jamais une jauge : galerie, fiche d’un 
     for (const [jauge] of html.matchAll(/<span class="ts-jauge">.*?<\/span><\/button><\/span>/g)) assert.doesNotMatch(jauge, /PV|vie|coque/i);
     assert.match(html, /<input class="compteur-saisie"[^>]* aria-label="(PV|Coque)[^"]*"/);
   }
-  assert.match(await rendre(a, { ouverte: ILSE }), /PV de Ilse Varn/);
+  assert.match(await rendre(a, { ouverte: ILSE }), /PV d’Ilse Varn/);
   assert.equal((await rendre(a, { ouverte: GARDES })).match(/<input[^>]*aria-label="PV de Gardes du relais, n° \d"/g)!.length, 4);
 });
 
@@ -197,14 +198,14 @@ test('tablette tournée vers les joueurs : la CA et les PV de chacun, − et + ;
     }
     assert.doesNotMatch(mots(html), /Rhea|Gardes|Osric|Pell|MJ|Sa dette|Réserve d’air|Fiche complète/);
     // The only keys are − and +, two for each character; nothing is typed, nothing opens.
-    assert.deepEqual([...html.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]), joueurs.flatMap((n) => [`Retirer un : PV de ${n}`, `Ajouter un : PV de ${n}`]));
+    assert.deepEqual([...html.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]), joueurs.flatMap((n) => [`Retirer un : PV ${deNom(n)}`, `Ajouter un : PV ${deNom(n)}`]));
     assert.equal(html.match(/<button/g)!.length, 8);
     assert.doesNotMatch(html, /<input|<a |Ouvrir la fiche/);
   }
   // Without the catalogue the armour class is unknown: it is left out, the hit points stay.
   const sans = await rendre(a, { montrable: true, monde: { ctx: null, catalogue: 'absent' } });
   assert.doesNotMatch(mots(sans), /CA|NaN|undefined/);
-  assert.match(sans, /Retirer un : PV de Ilse Varn/);
+  assert.match(sans, /Retirer un : PV d’Ilse Varn/);
   for (const panneau of [ILSE, RHEA, COLIBRI]) assert.equal(await rendre(a, { panneau, montrable: true }), '');
 });
 

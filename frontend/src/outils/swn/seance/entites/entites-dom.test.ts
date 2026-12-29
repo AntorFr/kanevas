@@ -14,6 +14,7 @@ import react from '@vitejs/plugin-react';
 import { createServer, type ViteDevServer } from 'vite';
 
 import { SEANCE_EXEMPLE } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { CLE_SEANCE_EXEMPLE, UNIVERS_EXEMPLE } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
 import { CONTEXTE_ESSAI } from './essai-entites';
 
@@ -134,7 +135,7 @@ async function page(options: { onglet?: string; attendre?: string; catalogue?: b
 const fermerPage = (p: Any): Promise<void> => p.context().close();
 const touche = (p: Any, nom: string | RegExp) => p.getByRole('button', { name: nom, ...(typeof nom === 'string' ? { exact: true } : {}) });
 const etatDe = (p: Any, qui: string): Promise<Any> => p.evaluate(`window.__acces.lireEtats(['entite:${qui}']).then((e) => e['entite:${qui}'].etat)`);
-const ouvrir = async (p: Any, nom: string): Promise<void> => { await touche(p, `Ouvrir la fiche de ${nom}`).click(); await p.waitForSelector(`article[aria-label="Fiche de ${nom}"]`); };
+const ouvrir = async (p: Any, nom: string): Promise<void> => { await touche(p, `Ouvrir la fiche ${deNom(nom)}`).click(); await p.waitForSelector(`article[aria-label="Fiche ${deNom(nom)}"]`); };
 const capturer = async (p: Any, nom: string): Promise<void> => {
   if (!CAPTURES) return;
   mkdirSync(CAPTURES, { recursive: true });
@@ -262,9 +263,9 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     await balayer(x + 140, x - 20, y);
     await p.waitForSelector('article[aria-label="Fiche de Dorian Hale"]');
     await balayer(x - 20, x + 140, y);
-    await p.waitForSelector('article[aria-label="Fiche de Ilse Varn"]');
+    await p.waitForSelector('article[aria-label="Fiche d’Ilse Varn"]');
     await balayer(x - 20, x + 140, y);
-    await p.waitForFunction("!document.querySelector('article[aria-label=\"Fiche de Ilse Varn\"]')");
+    await p.waitForFunction("!document.querySelector('article[aria-label=\"Fiche d’Ilse Varn\"]')");
     // A short one does nothing; the strip goes straight to someone.
     await p.locator('.ts-ent-ruban button[aria-label^="Rhea Maddox"], .ts-ent-ruban button:has-text("Rhea Maddox")').first().click();
     await p.waitForSelector('article[aria-label="Fiche de Rhea Maddox"]');
@@ -281,7 +282,7 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     const dans = async (nom: string, image?: string): Promise<void> => {
       await touche(p, 'Tous les personnages').click();
       await p.locator(`.ts-ent-tuile:has-text("${nom}")`).click();
-      await p.waitForSelector(`article[aria-label="Fiche de ${nom}"]`);
+      await p.waitForSelector(`article[aria-label="Fiche ${deNom(nom)}"]`);
       await verifier(p);
       if (image) await capturer(p, image);
     };
@@ -297,7 +298,7 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     await dans('Osric Tallow', 'pnj-sans-stats');
     await dans('Garrick Pell', 'pnj-sans-portrait');
     await touche(p, 'Tous les personnages').click();
-    const pv = p.getByRole('textbox', { name: 'PV de Ilse Varn' });
+    const pv = p.getByRole('textbox', { name: 'PV d’Ilse Varn' });
     await pv.fill('0');
     await pv.press('Enter');
     await p.waitForSelector('.ts-ent-carte:has-text("Hors de combat")');
@@ -308,11 +309,11 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
   });
 
   test('la fiche d’un vaisseau tient, et quelqu’un change de poste', async () => {
-    const p = await page({ onglet: 'vaisseaux', attendre: 'article[aria-label="Fiche de Le Colibri"]' });
+    const p = await page({ onglet: 'vaisseaux', attendre: 'article[aria-label="Fiche du Colibri"]' });
     await verifier(p);
     await capturer(p, 'vaisseau');
     // The space fight of the example names its captain: the post changes hands, and comes back.
-    await touche(p, 'Changer les postes de Le Colibri').click();
+    await touche(p, 'Changer les postes du Colibri').click();
     await p.waitForSelector('button[aria-label="Ilse Varn, Capitaine"][aria-pressed="true"]');
     await verifier(p);
     await touche(p, 'Dorian Hale, Capitaine').click();

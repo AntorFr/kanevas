@@ -14,6 +14,7 @@ import react from '@vitejs/plugin-react';
 import { createServer, type ViteDevServer } from 'vite';
 
 import { SEANCE_EXEMPLE } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
+import { deNom } from '../../../../../../src/outils/table/seance/nommer';
 import { CLE_SEANCE_EXEMPLE, UNIVERS_EXEMPLE } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
 import type { VueTable } from '../../../../../../src/outils/table/seance/types-fil';
 import { CONTEXTE_ESSAI } from './essai-espace';
@@ -153,7 +154,7 @@ const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibl
 /** A roll of the fight in the engine, where the screen has just written: a die is never what an assertion rests on. */
 const etatCombat = (p: Any, ep = EP): Promise<Any> => p.evaluate(`window.__acces.lireEtats(['episode:${ep}']).then((e) => e['episode:${ep}'].etat)`);
 const commander = (p: Any, nom: string, donnees: Record<string, unknown>): Promise<void> => p.evaluate(([n, d, ep]: [string, unknown, string]) => (window as Any).__acces.commander([{ sorte: `swn/espace:${n}`, forme: 1, espace: `episode:${ep}`, donnees: d }]).then(() => undefined), [nom, donnees, EP]);
-const carte = (p: Any, nom: string): Promise<void> => p.waitForSelector(`article[aria-label="Carte de combat de ${nom}"]`);
+const carte = (p: Any, nom: string): Promise<void> => p.waitForSelector(`article[aria-label="Carte de combat ${deNom(nom)}"]`);
 /** The prepared fight, played again from the list, the players first, and begun from its screen. */
 async function combat(): Promise<Any> {
   const p = await page();
@@ -235,7 +236,7 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await touche(p, 'Rejouer : Accrochage dans le sillage').click();
     await p.waitForSelector('.ts-esp-preparer');
     await touche(p, 'Dé 5').click();
-    await p.waitForSelector('input[aria-label="Initiative de Le Colibri"]');
+    await p.waitForSelector('input[aria-label="Initiative du Colibri"]');
     await capturer(p, 'preparer');
     await verifier(p);
     assert.ok(await p.evaluate("[...document.querySelectorAll('.ts-esp-mots')].every((e) => e.getBoundingClientRect().width > 150)"), 'aucun nom écrasé par ses touches');
@@ -357,9 +358,9 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     const p = await combat();
     await touche(p, 'Ajouter').click();
     await dialogue(p, 'ajouter');
-    await touche(p, 'Ajouter un : Combien de Le Butor').click();
+    await touche(p, 'Ajouter un : Combien du Butor').click();
     await touche(p, 'Ajouter 2 fois Le Butor').click();
-    await p.waitForFunction("document.querySelectorAll('button[aria-label^=\"PV de \"]').length === 4");
+    await p.waitForFunction("document.querySelectorAll('button[aria-label^=\"PV d\"]').length === 4");
     await touche(p, 'Ajouter').click();
     await touche(p, 'Improviser un vaisseau').click();
     await p.getByRole('textbox', { name: 'Nom du vaisseau' }).fill('Le Tadorne');
@@ -367,7 +368,7 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await p.getByRole('textbox', { name: 'Coque', exact: true }).press('Enter');
     await dialogue(p, 'improviser');
     await touche(p, 'Le faire entrer').click();
-    await p.waitForSelector('button[aria-label^="PV de Le Tadorne"]:has-text("17")');
+    await p.waitForSelector('button[aria-label^="PV du Tadorne"]:has-text("17")');
     await capturer(p, 'combat-cinq');
     await verifier(p);
     await p.locator('.ts-ordre-qui', { hasText: 'Le Tadorne' }).click();
@@ -376,9 +377,9 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await touche(p, 'Ne plus la garder').waitFor();
     await touche(p, 'Régler Le Tadorne dans ce combat').click();
     await dialogue(p, 'reglages');
-    await touche(p, 'Changer les chiffres de Le Tadorne').click();
+    await touche(p, 'Changer les chiffres du Tadorne').click();
     await dialogue(p, 'chiffres');
-    await regler(p, 'PC par tour de Le Tadorne', 6);
+    await regler(p, 'PC par tour du Tadorne', 6);
     await touche(p, 'Valider').click();
     await p.waitForSelector('.ts-panneau-corps [role="group"][aria-label="PC 6 par tour"]');
     await touche(p, 'Ajouter une arme').click();
@@ -396,16 +397,16 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
   test('les chiffres et une arme se changent sur la fiche, d’un geste ; un chasseur visé dit ce qu’il change au tir', async () => {
     const p = await combat();
     await touche(p, 'Fiche').click();
-    await p.waitForSelector('article[aria-label="Fiche de Le Colibri"]');
-    await touche(p, 'Changer les chiffres de Le Colibri').click();
+    await p.waitForSelector('article[aria-label="Fiche du Colibri"]');
+    await touche(p, 'Changer les chiffres du Colibri').click();
     assert.equal(await touche(p, 'Valider').isDisabled(), true, 'rien n’a changé');
-    await regler(p, 'CA de Le Colibri', 18);
-    await regler(p, 'Coque au plus de Le Colibri', 24);
+    await regler(p, 'CA du Colibri', 18);
+    await regler(p, 'Coque au plus du Colibri', 24);
     await dialogue(p, 'fiche-chiffres');
     await touche(p, 'Valider').click();
     await p.waitForFunction("!document.querySelector('[role=dialog]')");
     assert.deepEqual((await etatNavire(p, 'vaisseau.le-colibri')).reglages, { ca: 18, bonus: {} });
-    await touche(p, 'Changer les armes de Le Colibri').click();
+    await touche(p, 'Changer les armes du Colibri').click();
     await dialogue(p, 'fiche-armes');
     await touche(p, 'Changer Canon jumelé').click();
     await p.getByRole('checkbox', { name: /^Flak/ }).click();
@@ -435,7 +436,7 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
   test('la fiche d’un vaisseau s’ouvre du combat et de la liste ; la tablette montrable ne garde aucun chiffre', async () => {
     const p = await combat();
     await touche(p, 'Fiche').click();
-    await p.waitForSelector('article[aria-label="Fiche de Le Colibri"]');
+    await p.waitForSelector('article[aria-label="Fiche du Colibri"]');
     await capturer(p, 'fiche');
     await verifier(p);
     await touche(p, 'Revenir au combat').click();
@@ -460,13 +461,13 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await onglet(p, 'Vaisseaux');
     await touche(p, 'Tous les vaisseaux').click();
     await p.waitForSelector('.ts-esp-tuile strong:text("17")');
-    await touche(p, 'Ouvrir la fiche de Le Butor').click();
-    await p.waitForSelector('article[aria-label="Fiche de Le Butor"]');
+    await touche(p, 'Ouvrir la fiche du Butor').click();
+    await p.waitForSelector('article[aria-label="Fiche du Butor"]');
     await capturer(p, 'fiche-catalogue');
     await verifier(p);
     // Someone aboard opens their own sheet.
     await p.locator('.ts-ruban-visage', { hasText: 'Le Colibri' }).click();
-    await touche(p, 'Changer les postes de Le Colibri').click();
+    await touche(p, 'Changer les postes du Colibri').click();
     await dialogue(p, 'fiche-postes');
     await touche(p, 'Fermer').click();
     await touche(p, 'Ouvrir la fiche de Teo Brandt').click();
