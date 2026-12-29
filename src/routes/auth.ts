@@ -174,11 +174,15 @@ function enregistrerFournisseur(app: FastifyInstance, fournisseur: Fournisseur, 
         const v = source[settings.cle.claim];
         return typeof v === 'string' ? v.trim() : '';
       };
-      const enUserinfo = lire(userInfo);
-      const source: Record<string, unknown> = enUserinfo ? userInfo : (claims as Record<string, unknown>);
-      let valeur = enUserinfo || lire(claims as Record<string, unknown>);
-      // Some providers send the flag as text: "false" refuses like false.
-      const nonVerifie = String(source.email_verified).trim().toLowerCase() === 'false';
+      const sources: Record<string, unknown>[] = [userInfo, claims as Record<string, unknown>];
+      let valeur = lire(userInfo) || lire(claims as Record<string, unknown>);
+      // AD-connexion-3: either source saying "not verified" refuses the address, wherever it was read, unless that
+      // source names another address. Some providers send the flag as text: "false" refuses like false.
+      const nonVerifie = sources.some((source) => {
+        const nommee = lire(source).toLowerCase();
+        if (nommee && nommee !== valeur.toLowerCase()) return false;
+        return String(source.email_verified).trim().toLowerCase() === 'false';
+      });
       if (valeur && settings.cle.champ === 'mail' && nonVerifie) valeur = '';
       if (!valeur) {
         request.log.error({ claim: settings.cle.claim }, 'Missing identity claim.');
