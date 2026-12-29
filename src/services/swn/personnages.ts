@@ -87,6 +87,7 @@ interface LignePersonnage {
   id: number; univers_id: number; cle: string; fiche_id: number | null; compte_id: number | null; libre: number;
   histoire: string; etat_jeu: string; xp: number; credits: number;
   version_reglages: string | null; version_catalogue: string | null; resultat: string | null; version: number; version_jeu: number;
+  portrait_import: number | null; fiche_import: number | null;
 }
 
 const ligneDe = (db: Db, universId: number, id: number): LignePersonnage | undefined =>
@@ -206,6 +207,8 @@ export interface EntreePersonnage {
   xp?: number;
   credits?: number;
   compteId?: number | null;
+  /** The import's portrait and sheet, already resolved (AD-import-portrait-1): laid down, and traced as laid down. */
+  liens?: LiensImport;
   /** The gesture of the journal line: `creer` (default) or `import` (kanevas-personnages-import, AD-personnages-import-5). */
   geste?: 'creer' | 'import';
 }
@@ -247,7 +250,8 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
 
     // xp, credits and « modification libre » are columns, never part of the stored history.
     const { xp: _xp, credits: _credits, libre: _libre, ...histoireStockee } = h;
-    const histoire: Histoire = { ...histoireStockee, identite: { ...h.identite, nom } };
+    const { portrait, fiche } = entree.liens ?? {};
+    const histoire: Histoire = { ...histoireStockee, identite: { ...h.identite, nom, ...(portrait === undefined ? {} : { portrait }) } };
     const jeu = entree.etat_jeu ?? {};
     const catalogue = catalogueResolu(db, universId);
     const reglages = reglagesDe(db, universId);
@@ -255,10 +259,11 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
     if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
     const versions = versionsDe(db, universId);
     const id = Number(db.prepare(`INSERT INTO swn_personnages
-      (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat,
+        fiche_id, portrait_import, fiche_import)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(universId, cle, compteId, JSON.stringify(histoire), JSON.stringify(jeu), xp, credits, versions.reglages, versions.catalogue,
-        JSON.stringify(resultat)).lastInsertRowid);
+        JSON.stringify(resultat), fiche ?? null, portrait ?? null, fiche ?? null).lastInsertRowid);
     return { id, cle };
   }, entree.geste ?? 'creer');
 }
@@ -283,27 +288,105 @@ export function erreurDeHistoire(db: Db, universId: number, histoire: Histoire, 
   return r.erreurs[0] ?? null;
 }
 
+// ---- the portrait and the sheet of an import (kanevas-personnage-import-portrait, AD-import-portrait-1) ----
+
+export type ChampImport = 'portrait' | 'fiche';
+/** The values an element names, already resolved in the universe; an absent one leaves the stored value without a word. */
+export interface LiensImport { portrait?: number; fiche?: number }
+export interface AvertissementImport { champ: ChampImport; raison: string }
+
+const GARDE: Record<ChampImport, { choisi: string; retire: string }> = {
+  portrait: { choisi: "Portrait gardé : il a été choisi à l'écran.", retire: "Portrait laissé vide : il a été retiré à l'écran." },
+  fiche: {
+    choisi: "Fiche de la base gardée : elle a été reliée à l'écran.",
+    retire: "Fiche de la base laissée vide : elle a été déliée à l'écran.",
+  },
+};
+
+/** Whether another character than `saufId` holds the sheet (one character per sheet), for the import's check of an element. */
+export function ficheDunAutrePersonnage(db: Db, ficheId: number, saufId: number | null): boolean {
+  return db.prepare('SELECT 1 FROM swn_personnages WHERE fiche_id = ? AND id IS NOT ?').get(ficheId, saufId) !== undefined;
+}
+
+/**
+ * What the import makes of a row for the values it asks: the screen's choice is what differs from the trace of the last
+ * import (both empty included), and is kept with a warning. A portrait whose file no longer exists counts as none.
+ */
+function arbitrerLiens(db: Db, l: LignePersonnage, liens: LiensImport) {
+  const avertissements: AvertissementImport[] = [];
+  const arbitrer = (champ: ChampImport, garde: number | null, trace: number | null, voulu: number | undefined) => {
+    if (voulu === undefined) return { pose: false, trace };
+    if (garde === voulu) return { pose: false, trace: voulu };
+    if (garde === trace) return { pose: true, trace: voulu };
+    avertissements.push({ champ, raison: GARDE[champ][garde === null ? 'retire' : 'choisi'] });
+    return { pose: false, trace };
+  };
+  const histoire = parse<Histoire>(l.histoire, {} as Histoire);
+  const stocke = histoire.identite?.portrait;
+  const existe = typeof stocke === 'number'
+    && db.prepare('SELECT 1 FROM fichiers WHERE id = ? AND univers_id = ?').get(stocke, l.univers_id) !== undefined;
+  const portrait = arbitrer('portrait', existe ? stocke as number : null, l.portrait_import, liens.portrait);
+  const fiche = arbitrer('fiche', l.fiche_id, l.fiche_import, liens.fiche);
+  return {
+    /** The portrait of the history after the import: the asked one when laid down, else the stored one as it stands. */
+    portrait: portrait.pose ? liens.portrait : stocke,
+    ficheId: fiche.pose ? liens.fiche! : l.fiche_id,
+    traces: { portrait: portrait.trace, fiche: fiche.trace },
+    posePortrait: portrait.pose,
+    pose: portrait.pose || fiche.pose,
+    avertissements,
+  };
+}
+
+const ligneAImporter = (db: Db, acteur: Acteur, personnageId: number): LignePersonnage => {
+  const l = db.prepare('SELECT * FROM swn_personnages WHERE id = ?').get(personnageId) as LignePersonnage | undefined;
+  if (!l) throw introuvable();
+  if (!peut(db, acteur, refDe(l), 'importer')) throw refuse();
+  return l;
+};
+
+/**
+ * The import's replay of an unchanged character: only the portrait and the sheet, nothing computed, the cache untouched.
+ * `version` moves with the portrait (it is in the history), not for the sheet alone. `pose` says whether a value was laid down;
+ * a trace alone writes no line of the history.
+ */
+export function poserLiensImport(db: Db, acteur: Acteur, personnageId: number, liens: LiensImport):
+  { pose: boolean; avertissements: AvertissementImport[] } {
+  return ecrire(db, acteur.compteId, () => {
+    const l = ligneAImporter(db, acteur, personnageId);
+    const a = arbitrerLiens(db, l, liens);
+    let histoire = l.histoire;
+    if (a.posePortrait) {
+      const h = parse<Histoire>(l.histoire, {} as Histoire);
+      histoire = JSON.stringify({ ...h, identite: { ...h.identite, portrait: a.portrait } });
+    }
+    db.prepare('UPDATE swn_personnages SET histoire = ?, fiche_id = ?, portrait_import = ?, fiche_import = ?, version = version + ? WHERE id = ?')
+      .run(histoire, a.ficheId, a.traces.portrait, a.traces.fiche, a.posePortrait ? 1 : 0, personnageId);
+    return { pose: a.pose, avertissements: a.avertissements };
+  }, 'import');
+}
+
 /**
  * The import's replay of a character that differs (the caller checked the advancement is kept): history, `xp` and `credits`
- * written, the stored portrait kept, `version` bumped, the cache and the versions recomputed; `etat_jeu`, the player, the sheet
- * and « libre » are never touched. The gesture is `import`.
+ * written with the portrait and the sheet in one write, `version` bumped, the cache and the versions recomputed; the stored
+ * portrait is kept unless the file's is laid down; `etat_jeu`, the player and « libre » are never touched. The gesture is `import`.
  */
 export function remplacerParImport(db: Db, acteur: Acteur, personnageId: number,
-  entree: { histoire: Histoire; xp: number; credits: number }): void {
-  ecrire(db, acteur.compteId, () => {
-    const l = db.prepare('SELECT * FROM swn_personnages WHERE id = ?').get(personnageId) as LignePersonnage | undefined;
-    if (!l) throw introuvable();
-    if (!peut(db, acteur, refDe(l), 'importer')) throw refuse();
+  entree: { histoire: Histoire; xp: number; credits: number; liens?: LiensImport }): { avertissements: AvertissementImport[] } {
+  return ecrire(db, acteur.compteId, () => {
+    const l = ligneAImporter(db, acteur, personnageId);
+    const a = arbitrerLiens(db, l, entree.liens ?? {});
     const { xp: _xp, credits: _credits, libre: _libre, ...fichier } = entree.histoire;
-    const portrait = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
-    const histoire: Histoire = { ...fichier, identite: { ...fichier.identite, ...(portrait === undefined ? {} : { portrait }) } };
+    const histoire: Histoire = { ...fichier, identite: { ...fichier.identite, ...(a.portrait === undefined ? {} : { portrait: a.portrait }) } };
     const resultat = calculer({ ...histoire, xp: entree.xp, credits: entree.credits, libre: l.libre === 1 }, catalogueResolu(db, l.univers_id),
       reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}));
     if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
     const versions = versionsDe(db, l.univers_id);
     db.prepare(`UPDATE swn_personnages SET histoire = ?, xp = ?, credits = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
-      version = version + 1 WHERE id = ?`)
-      .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, JSON.stringify(resultat), personnageId);
+      fiche_id = ?, portrait_import = ?, fiche_import = ?, version = version + 1 WHERE id = ?`)
+      .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, JSON.stringify(resultat),
+        a.ficheId, a.traces.portrait, a.traces.fiche, personnageId);
+    return { avertissements: a.avertissements };
   }, 'import');
 }
 
