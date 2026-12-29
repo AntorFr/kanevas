@@ -60,7 +60,7 @@ Léa, a child, plays Marta, an invented Adventurer (Expert / partial Psychic) pi
 
 - **Step 1** — The Éneria script sends, with a GM's token of the tool, the system's catalogue, **the level progression with it** (B-217), then the campaign's objects; the preview counts what would change (K-6).
 - **Step 2** *(the strong moment)* — It sends the two reference characters, experience included, with no player (the GM links it, P-55), with their portrait and their sheet when the file names them; in the pods their computed figures equal the prototype's frozen ones.
-- **Failure paths.** A catalogue missing an entry the character uses: the character is refused with the entry named, nothing is written; a catalogue without a progression: refused « La progression n'est pas au catalogue. »; a character built on another progression than the one loaded: refused with the module's reason; a player's token is refused (the import is the GM's). *(B-185, B-186, B-188, B-217)*
+- **Failure paths.** A catalogue missing an entry the character uses: the character is refused with the entry named, nothing is written; a catalogue without a progression: refused « La progression n'est pas au catalogue. »; a character built on another progression than the one loaded: refused with the module's reason; an unknown key of a portrait or of a sheet: refused with the key named; a portrait or a sheet chosen on the screen since the last import: kept, and the batch warns (E-18); a player's token is refused (the import is the GM's). *(B-185, B-186, B-188, B-217)*
 
 ### P-57 — Reach the character from the base and ask the assistant (the player, or the GM)
 
@@ -84,6 +84,10 @@ The character sheet of the tool `swn/personnages` (B-175 to B-196). **One new en
 - The assistant and the MCP door have exactly the rights of the account (rule 5).
 - The universe's history (`historique`, AD-147) is written by triggers on the sheets, sections, relations, aliases, labels and files joined to a section — no table of a tool —, read by the GMs alone, kept 90 days, its previous values 30 days.
 - A player adds a file to the media library only where he writes (a section of his, AD-117); `{ou:'mediatheque'}` is the GM's.
+
+### Need added
+
+- **B-import-portrait-1** — A character without a portrait of its own shows the illustration of its linked sheet, in the list, on its page and at the session table, and only to who may see it (request of Monsieur, 2026-12-29). Screens: [personnages-ecrans.md](personnages-ecrans.md), « The character's picture »; [seance-ecrans.md](seance-ecrans.md).
 
 ### Conceptual
 

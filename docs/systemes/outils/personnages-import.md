@@ -26,7 +26,7 @@ Create an API token for the universe as the GM, in the « Créer un jeton » box
 - `portrait` — optional, the **key of a file** of the media library (the `:cle` it was pushed under by `PUT /fichiers/:cle`, for example `img:_images/maelle.png`), an image;
 - `fiche` — optional, the reference of a **sheet of type `personnage`** of the universe: its key, a former key, or its id, resolved like every sheet reference of the API.
 
-Push the images and the sheets **before** the characters, with a token that has the content permission: an unknown reference is refused, never kept waiting. The import does not change the file's visibility: push the image with the visibility `joueurs`, or the players see the initials.
+Push the images and the sheets **before** the characters, with a token that has the content permission: an unknown reference is refused, never kept waiting. The import does not change the file's visibility: push the image with the visibility `joueurs`, or a player sees the initials in the list and on the character's page (the session table shows the character's own portrait to everyone, whatever the file's visibility).
 
 Inside `histoire`, a prototype file's `identite.joueur`, `espece`, `monde`, `employeur`, `historique_libelle` and `portrait` are **ignored**, not refused: that `portrait` is a path of the prototype, the one the import reads is the element's own `portrait`, beside `cle`. Any other unknown field is refused with its name.
 
@@ -36,7 +36,7 @@ Inside `histoire`, a prototype file's `identite.joueur`, `espece`, `monde`, `emp
 | no file of the universe has this key | `portrait` | « Fichier inconnu : « img:_images/maelle.png ». » |
 | the file is not an image | `portrait` | « Ce fichier n'est pas une image : « … ». » |
 | a `fiche` that is not a non-empty text | `fiche` | « Une clé de fiche est attendue. » |
-| no sheet of the universe answers this reference | `fiche` | « Fiche inconnue : « maelle ». » |
+| no sheet of the universe answers this reference | `fiche` | « Fiche de la base inconnue : « maelle ». » |
 | the sheet has another type | `fiche` | « Cette fiche n'est pas une fiche de personnage : « … ». » |
 | another character already holds the sheet | `fiche` | « Cette fiche est déjà reliée à un autre personnage : « … ». » |
 
@@ -44,7 +44,7 @@ A character is created « without player »; without `fiche` it has no sheet. Li
 
 ## Counters and refusals
 
-The answer is `{ natures: { personnages: { creees, mises_a_jour, inchangees, refusees } }, refus: [{ cle, champ, raison }], avertissements: [{ cle, champ, raison }] }`; with a batch the same counters, one entry per refusal and one per warning enter the batch's report (the screen of the batches shows them). An element is checked whole, the calculation included, before anything is written: a refused one leaves nothing (for example an unknown skill of the catalogue is refused with its path under `histoire`), and the others of the request go through.
+The answer is `{ natures: { personnages: { creees, mises_a_jour, inchangees, refusees } }, refus: [{ cle, champ, raison }], refusTotal, avertissements: [{ cle, champ, raison }] }`; with a batch the same counters, one entry per refusal and one per warning enter the batch's report (« Accès par API », E-18, lists it among the warnings: the character's key, « personnages », then « champ `portrait` : Portrait gardé : il a été choisi à l'écran. »; a warning changes no counter). An element is checked whole, the calculation included, before anything is written: a refused one leaves nothing (for example an unknown skill of the catalogue is refused with its path under `histoire`), and the others of the request go through.
 
 ## Replaying
 
@@ -55,12 +55,12 @@ The key finds the character. Equal history, `xp` and `credits`: nothing is compu
 | The character holds | The import | The report |
 |---|---|---|
 | the file's value already | writes nothing | nothing |
-| nothing, and nothing was taken off on the screen | lays it down | counted `mises_a_jour` |
+| nothing, and the last import laid nothing down either | lays it down | counted `mises_a_jour` |
 | what the last import laid down | replaces it | counted `mises_a_jour` |
-| something else, chosen on the screen | **keeps it** | warning « Portrait gardé : il a été choisi à l'écran. » / « Fiche gardée : elle a été reliée à l'écran. » |
-| nothing, because it was taken off on the screen | **keeps it empty** | warning « Portrait laissé vide : il a été retiré à l'écran. » / « Fiche laissée vide : elle a été déliée à l'écran. » |
+| something else, chosen on the screen | **keeps it** | warning « Portrait gardé : il a été choisi à l'écran. » / « Fiche de la base gardée : elle a été reliée à l'écran. » |
+| nothing, though the last import had laid one down: it was taken off on the screen | **keeps it empty** | warning « Portrait laissé vide : il a été retiré à l'écran. » / « Fiche de la base laissée vide : elle a été déliée à l'écran. » |
 
-The warning (`champ` `portrait` or `fiche`) comes back at each replay as long as the two differ; the rest of the element goes through. To hand the choice back to the script, put on the screen the image (or the sheet) the file names. A file or a sheet deleted from the universe counts as « nothing, and nothing was taken off ». A character that already had a portrait before this field existed counts as chosen on the screen. An element whose history is refused is refused whole: its portrait is not laid down either.
+The warning (`champ` `portrait` or `fiche`) comes back at each replay as long as the two differ; the rest of the element goes through. To hand the choice back to the script, put on the screen the image (or the sheet) the file names. A file or a sheet deleted from the universe counts as the second line of the table. A character that already had a portrait before this field existed counts as chosen on the screen. An element whose history is refused is refused whole: its portrait is not laid down either.
 
 ## Example
 
