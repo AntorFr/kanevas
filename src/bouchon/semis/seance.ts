@@ -261,21 +261,22 @@ const CATALOGUE_SEANCE = {
 
 // ───────────────────────────────────────────────────────────── the characters
 
-const PERSONNAGES = [
-  { nom: 'Ilse Varn', classe: 'lame', couleur: [200, 120, 90] as Rvb, joueuse: true, loisir: 'pilotage' },
-  { nom: 'Dorian Hale', classe: 'lame', couleur: [110, 150, 200] as Rvb, joueuse: false, loisir: 'tir' },
-  { nom: 'Mina Ostrow', classe: 'lame', couleur: [150, 190, 110] as Rvb, joueuse: false, loisir: 'furtivite' },
-  { nom: 'Teo Brandt', classe: 'lame', couleur: [190, 160, 210] as Rvb, joueuse: false, loisir: 'reparation' },
+const PERSONNAGES: readonly { nom: string; classe: string; couleur: Rvb; joueuse: boolean; formation: Record<string, number> }[] = [
+  { nom: 'Ilse Varn', classe: 'lame', couleur: [200, 120, 90], joueuse: true, formation: { pilotage: 1, commandement: 1 } },
+  { nom: 'Dorian Hale', classe: 'lame', couleur: [110, 150, 200], joueuse: false, formation: { tir: 1, visee: 1 } },
+  { nom: 'Mina Ostrow', classe: 'lame', couleur: [150, 190, 110], joueuse: false, formation: { furtivite: 1, programmation: 1 } },
+  { nom: 'Teo Brandt', classe: 'lame', couleur: [190, 160, 210], joueuse: false, formation: { reparation: 1, bricolage: 1 } },
 ];
 
-const histoire = (classe: string, competence: string) => ({
+/** Imported as they stand: a crew that has played a while, each trained for a post. A skill at 0 gives no command point and lays no effect. */
+const histoire = (classe: string, formation: Record<string, number>) => ({
   classe,
   creation: {
-    methode: 'repartition', attributs: { FOR: 14, DEX: 12, CON: 11, INT: 10, SAG: 9, CHA: 7 },
-    espece: 'humain', historique: 'vagabond', mode_historique: 'rapide',
-    gains_historique: [{ table: 'rapide', code: 'conduite' }, { table: 'rapide', code: 'bricolage' }],
-    talents: [{ id: 'coriace' }, { id: 'tireur-d-elite', competence_bonus: 'visee', source: 'guerrier' }],
-    loisir: competence, de_pv: 4, pv: 7,
+    methode: 'import',
+    instantane: {
+      niveau: 2, attributs: { FOR: 14, DEX: 12, CON: 11, INT: 10, SAG: 9, CHA: 7 }, competences: { conduite: 0, bricolage: 0, visee: 0, ...formation },
+      talents: [{ id: 'coriace' }, { id: 'tireur-d-elite' }], techniques: [], pv_max: 13, ameliorations_attributs: 0, points_gardes: 0,
+    },
   },
   equipement: [{ ligne: 1, id: 'pistolet-d-essai' }, { ligne: 2, id: 'lame-d-essai' }, { ligne: 3, id: 'cuirasse-d-essai' }],
 });
@@ -488,7 +489,7 @@ export async function semerSeance(db: Db, racine: string = attachmentsDir): Prom
   const sources: string[] = [];
   for (const p of PERSONNAGES) {
     const { id, cle } = poserPersonnage(db, antor, u, {
-      nom: p.nom, xp: 1, credits: 100, compteId: p.joueuse ? leaId : null, histoire: { ...histoire(p.classe, p.loisir ?? 'visee'), identite: { nom: p.nom } },
+      nom: p.nom, xp: 3, credits: 100, compteId: p.joueuse ? leaId : null, histoire: { ...histoire(p.classe, p.formation), identite: { nom: p.nom } },
     });
     const posee = await ajouterFichier(db, antor, u, flux(portrait(p.couleur)), `${p.nom}.png`, { ou: 'mediatheque' }, racine);
     changerIdentite(db, antor, u, id, { portrait: posee.id, version: 1 });
