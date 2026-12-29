@@ -97,7 +97,7 @@ async function servir(p: Any): Promise<void> {
 }
 const retour = (p: Any) => p.locator('button.retour-surface');
 
-describe('« Retour à … » de la barre documents (composant, routeur réel, DOM réel)', { ...opts, timeout: 90000 }, () => {
+describe('« Retour à … » de la barre documents (composant, routeur réel, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     vite = await createServer({

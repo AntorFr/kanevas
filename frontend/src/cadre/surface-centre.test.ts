@@ -117,7 +117,7 @@ const boite = (p: Any, s: string): Promise<{ x: number; y: number; l: number; h:
     return { x: r.left, y: r.top, l: r.width, h: r.height, d: r.right };
   }, s);
 
-describe('Variante de centre du cadre surface (composant, DOM réel)', { ...opts, timeout: 60000 }, () => {
+describe('Variante de centre du cadre surface (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-centre-'));

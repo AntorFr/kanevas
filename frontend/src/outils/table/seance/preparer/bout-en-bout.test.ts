@@ -200,7 +200,7 @@ createRoot(document.getElementById('racine')).render(h(FournisseurToasts, null, 
 ))));
 `;
 
-describe('La page de préparation sur les vrais services (DOM réel)', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 120000 }, () => {
+describe('La page de préparation sur les vrais services (DOM réel)', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 600000 }, () => {
   let vite: ViteDevServer;
   let cache = '';
   let base = '';

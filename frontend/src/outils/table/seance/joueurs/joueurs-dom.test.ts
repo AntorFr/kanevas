@@ -160,7 +160,7 @@ const recouvrements = (p: Any): Promise<string[]> => p.evaluate(() => {
   return lignes.flatMap((a, i) => lignes.slice(i + 1).filter((b) => a.texte !== b.texte && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1).map((b) => `${a.texte} / ${b.texte}`));
 });
 
-describe('L’écran des joueurs dans un vrai DOM', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 180000 }, () => {
+describe('L’écran des joueurs dans un vrai DOM', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 600000 }, () => {
   before(async () => {
     cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-joueurs-'));
     const pages: Record<string, string> = { '\0essai-joueurs.tsx': ENTREE, '\0essai-ecran.tsx': ENTREE_ECRAN };

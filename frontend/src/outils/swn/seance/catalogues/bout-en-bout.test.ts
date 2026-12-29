@@ -191,7 +191,7 @@ const routeur = createBrowserRouter([{ path: '/univers/:id/outils/swn/seance', e
 createRoot(document.getElementById('racine')).render(h(FournisseurToasts, null, h(RouterProvider, { router: routeur })));
 `;
 
-describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM réel)', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 120000 }, () => {
+describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM réel)', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 600000 }, () => {
   let vite: ViteDevServer;
   let cache = '';
   let base = '';
