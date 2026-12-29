@@ -238,3 +238,6 @@ Continuation of [lot-ecrans.md](lot-ecrans.md): same form, same lot, the lines f
 | `src/e2e/menu-univers-besoin.test.ts` | `B-162 : le nom de l’outil dans la barre mène à sa ligne ; « Médiathèque », « Membres » et « Paramètres » n’ont pas d’arbre` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-172 : au téléphone, le tiroir de l’arbre prend le focus, et le rend à son bouton après Échap et après le voile` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-159 : une joueuse MJ nulle part voit « Systèmes » avec « Systèmes de jeu » seul, sans « Sonothèque » ni « Pour l’instance »` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159/B-174 : l’administrateur membre a « Bibliothèque agentique » dans le bloc de l’instance, comme dans la barre latérale d’avant ; le MJ non administrateur ne l’a pas` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159/P-43 : un outil caché aux joueurs manque à la joueuse et au MJ en Mode Joueur ; en Mode Joueur les lignes d’outil gardent le mode` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : un clic sur un contrôle ou un champ hors du menu le ferme et lui laisse le focus ; Échap replie d’abord « Changer d’univers »` | affichage | — | gardé |

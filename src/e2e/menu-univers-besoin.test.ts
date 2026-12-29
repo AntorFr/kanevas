@@ -27,6 +27,10 @@
 //   E-42 behaviour       : the focus goes to the current line at opening; choosing a line, or a click outside, closes and gives the focus back to the button
 //   B-172 / tree drawer  : focus goes in; back to the tree button after Escape and after the veil
 //   B-162                : the tool's name in the bar leads to its line; « Médiathèque », « Membres », « Paramètres » have no tree
+// Fourth pass:
+//   B-159 / B-174        : the agentic library, in main's sidebar for an instance admin, is a line of the instance block; not for a plain GM
+//   B-159 / P-43         : a tool hidden from players is absent for Léa and for the GM in Player mode; tool lines keep « ?mode=joueur »
+//   E-42 behaviour       : Escape folds « Changer d'univers » first; a control or field clicked outside closes the menu and keeps the focus
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -679,6 +683,117 @@ describe('E-42 compléments, dans le monde de départ du bouchon', { skip: skipB
     await menu.waitFor({ state: 'hidden' });
     assert.equal(new URL(antor.url()).pathname.endsWith('/membres'), true, 'le clic hors du menu n’a pas navigué');
     await focusSurBouton('après un clic hors du menu');
+  });
+
+  test('B-159/B-174 : l’administrateur membre a « Bibliothèque agentique » dans le bloc de l’instance, comme dans la barre latérale d’avant ; le MJ non administrateur ne l’a pas', async () => {
+    const { ctx, page } = await connecte(browser, srv.base, 'Admin');
+    const membre = await antor.request.post(`/api/univers/${uid}/membres`, { data: { username: 'admin', role: 'joueur' } });
+    assert.ok(membre.status() < 300 || membre.status() === 409, `${membre.status()} ${await membre.text()}`);
+    await page.goto(`/univers/${uid}`);
+    await attendre(page);
+    const menu = await ouvrirMenuUnivers(page);
+    await ligne(menu, 'Administration').waitFor();
+    assert.equal(await ligne(menu, 'Bibliothèque agentique').count(), 1, 'la ligne « Bibliothèque agentique » est au menu');
+    assert.equal(await ligne(menu, 'Bibliothèque agentique').getAttribute('href'), '/administration/bibliotheque');
+    await ctx.close();
+    assert.equal(await ligne(await menuCharge(), 'Bibliothèque agentique').count(), 0, 'un MJ non administrateur ne l’a pas');
+  });
+
+  /** A new sheet of the seeded universe: a screen where the GM has the « Mode » toggle. */
+  const ficheDuMonde = async (titre: string) => {
+    const r = await antor.request.post(`/api/univers/${uid}/fiches`, { data: { type: 'personnage', titre, charge: { pj: false } } });
+    assert.equal(r.status(), 201, await r.text());
+    return `/univers/${uid}/fiche/${((await r.json()) as { id: number }).id}`;
+  };
+
+  test('B-159/P-43 : un outil caché aux joueurs manque à la joueuse et au MJ en Mode Joueur ; en Mode Joueur les lignes d’outil gardent le mode', async () => {
+    const visibilite = async (joueur: boolean) => {
+      const r = await antor.request.put(`/api/systemes/${sid}/outils/swn/vaisseaux/visibilite`, { data: { mj: true, joueur } });
+      assert.equal(r.status(), 204, await r.text());
+    };
+    const { ctx, page } = await connecte(browser, srv.base, 'Léa');
+    /** The menu of a freshly loaded overview, once the server has listed the tools. */
+    const outilsListes = async (p: Any, url: string) => {
+      const reponse = p.waitForResponse((r: Any) => r.url().includes('/outils/entrees'));
+      await p.goto(url);
+      await reponse;
+      await attendre(p);
+      return ouvrirMenuUnivers(p);
+    };
+    try {
+      let menu = await outilsListes(page, `/univers/${uid}`);
+      await ligne(menu, 'Concepteur de vaisseaux').waitFor();
+      await visibilite(false);
+      menu = await outilsListes(page, `/univers/${uid}`);
+      await ligne(menu, 'Cartes').waitFor();
+      assert.equal(await ligne(menu, 'Concepteur de vaisseaux').count(), 0, 'caché aux joueurs : absent du menu de Léa');
+
+      await menuCharge(); // the GM, in GM mode, keeps it
+      await antor.keyboard.press('Escape');
+      await aller(await ficheDuMonde('Sœur Ysolde'));
+      await antor.getByRole('radio', { name: 'Mode Joueur' }).click();
+      await antor.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+      menu = await ouvrirMenuUnivers(antor);
+      await ligne(menu, 'Cartes').waitFor();
+      await attendre(antor);
+      await ligne(menu, 'Concepteur de vaisseaux').waitFor({ state: 'detached' });
+
+      await visibilite(true);
+      await aller(await ficheDuMonde('Dame Ermengarde')); // reloaded: the tools are listed anew
+      await antor.getByRole('radio', { name: 'Mode Joueur' }).click();
+      await antor.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+      menu = await ouvrirMenuUnivers(antor);
+      await ligne(menu, 'Concepteur de vaisseaux').waitFor();
+      assert.match((await ligne(menu, 'Concepteur de vaisseaux').getAttribute('href'))!, /[?&]mode=joueur/, 'la ligne d’outil garde le Mode Joueur');
+      await ligne(menu, 'Concepteur de vaisseaux').click();
+      await antor.waitForURL((u: URL) => u.pathname.endsWith('/outils/swn/vaisseaux'));
+      assert.equal(new URL(antor.url()).searchParams.get('mode'), 'joueur');
+    } finally {
+      await visibilite(true);
+      await ctx.close();
+    }
+  });
+
+  test('E-42 : un clic sur un contrôle ou un champ hors du menu le ferme et lui laisse le focus ; Échap replie d’abord « Changer d’univers »', async () => {
+    const menu = await menuCharge();
+    const bascule = menu.getByRole('button', { name: /Changer d.univers/ });
+    await bascule.click();
+    await antor.keyboard.press('Escape');
+    assert.equal(await bascule.getAttribute('aria-expanded'), 'false', 'le premier Échap replie la liste');
+    assert.equal(await menu.isVisible(), true, 'et laisse le menu ouvert');
+    await antor.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+
+    // a control of the bar, outside the menu
+    await aller(await ficheDuMonde('Frère Odon'));
+    await ouvrirMenuUnivers(antor);
+    await antor.waitForFunction("document.activeElement?.getAttribute('aria-current') === 'page'");
+    const bascule2 = antor.locator('header').getByRole('radio', { name: 'Mode Joueur' });
+    await bascule2.click();
+    await antor.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+    await dialogue().waitFor({ state: 'hidden' });
+    assert.equal(await bascule2.evaluate((e: Any) => e === e.ownerDocument.activeElement), true, 'le contrôle cliqué garde le focus');
+
+    // a field of the page under the menu
+    await aller(`/univers/${uid}/parametres`);
+    await antor.getByRole('heading', { name: 'Paramètres', level: 1 }).waitFor();
+    await ouvrirMenuUnivers(antor);
+    await antor.waitForFunction("document.activeElement?.getAttribute('aria-current') === 'page'");
+    const panneau = (await dialogue().boundingBox())!;
+    const champs = antor.locator('main.principal').locator('input[type="text"], input:not([type]), textarea');
+    let champ: Any;
+    for (const c of await champs.all()) {
+      const b = await c.boundingBox();
+      if (b && (b.x > panneau.x + panneau.width || b.y > panneau.y + panneau.height || b.x + b.width - 5 > panneau.x + panneau.width)) {
+        champ = c;
+        break;
+      }
+    }
+    assert.ok(champ, 'un champ de « Paramètres » hors du panneau');
+    const b = (await champ.boundingBox())!;
+    await antor.mouse.click(b.x + b.width - 5, b.y + b.height / 2);
+    await dialogue().waitFor({ state: 'hidden' });
+    assert.equal(await champ.evaluate((e: Any) => e === e.ownerDocument.activeElement), true, 'le champ cliqué garde le focus');
   });
 
   test('B-162 : le nom de l’outil dans la barre mène à sa ligne ; « Médiathèque », « Membres » et « Paramètres » n’ont pas d’arbre', async () => {
