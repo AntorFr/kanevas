@@ -1,6 +1,6 @@
 import type { Db } from '../../db/db.js';
 import {
-  POSTES_VAISSEAU, pointsDeCommandement, REGLES_DE_POSTE, valeursEquipier,
+  pointsDeCommandement, postesSansCompetence, REGLES_DE_POSTE, valeursEquipier,
   type PosteVaisseau, type PresenceABord, type RegleDePoste, type ValeursEquipier,
 } from '../../outils/swn/seance/equipage-joueurs.js';
 import { ErreurService } from '../erreurs.js';
@@ -37,10 +37,9 @@ export function lireEquipageJoueurs(db: Db, acteur: Acteur, universId: number, m
     for (const c of [...vue.fiche.competences, ...vue.non_apprises]) connues.add(c.cle);
     equipiers.push({ personnage: vue.cle, nom: vue.nom, postes: m.postes, valeurs: valeursEquipier(vue.fiche, regles) });
   }
-  const demandees = [...new Set(POSTES_VAISSEAU.map((p) => regles[p].competence))];
   return {
     pc: pointsDeCommandement(membres), equipiers, introuvables,
-    competencesInconnues: equipiers.length === 0 ? [] : demandees.filter((c) => !connues.has(c)),
+    competencesInconnues: equipiers.length === 0 ? [] : [...new Set(postesSansCompetence(connues, regles).map((x) => x.competence))],
   };
 }
 
