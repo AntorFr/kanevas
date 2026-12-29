@@ -24,7 +24,7 @@ export function Caisses() {
         return (
           <li key={cle} className={`ts-crs-ligne ts-crs-ligne-caisse${v.joueurs ? ' ts-crs-nous' : ''}${premier ? ' ts-crs-attendue' : ''}`}>
             <b className="ts-crs-place-ligne">{i + 1}</b>
-            <span className="ts-crs-vignette"><ImageVaisseau cle={cle} /></span>
+            <span className="ts-crs-vignette"><ImageVaisseau cle={cle} nue /></span>
             <span className="ts-crs-mots"><b>{v.nom}</b><small>{enPoints(pointsDe(v, e))}</small></span>
             <span className="ts-crs-de">
               {v.joueurs && carte ? <CarteTenue cle={cle} />

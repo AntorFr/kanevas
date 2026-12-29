@@ -9,11 +9,11 @@ import { campDe } from './lecture';
 import { nomDe, type Course } from './modele';
 import './course.css';
 
-/** The picture of a competitor, lying down, whole in its box; its initials when there is none. A ship of the players has their white frame. */
-export function ImageVaisseau({ cle, tour, eteint }: { cle: string; tour?: boolean; eteint?: boolean }) {
+/** The picture of a competitor, lying down, whole in its box; its initials when there is none. A ship of the players has their white frame, unless the line it stands in says so (`nue`). */
+export function ImageVaisseau({ cle, tour, eteint, nue }: { cle: string; tour?: boolean; eteint?: boolean; nue?: boolean }) {
   const c = useCourse();
   const image = <Portrait nom={nomDe(c, cle)} src={c.image(cle)} taille="plein" cadrage={50} tour={tour} eteint={eteint} />;
-  return c.etat.v[cle]?.joueurs ? <span className="ts-crs-cadre"><Camp camp="joueurs" mot={false}>{image}</Camp></span> : image;
+  return !nue && c.etat.v[cle]?.joueurs ? <span className="ts-crs-cadre"><Camp camp="joueurs" mot={false}>{image}</Camp></span> : image;
 }
 
 /** A figure in its box, its name at its right; touched, it is set. */

@@ -26,7 +26,7 @@ export function Classement() {
         return (
           <li key={x.cle} className={`ts-crs-ligne ts-crs-ligne-arrivee${v.joueurs ? ' ts-crs-nous' : ''}`}>
             <b className="ts-crs-place-ligne">{x.place}</b>
-            <span className="ts-crs-vignette"><ImageVaisseau cle={x.cle} /></span>
+            <span className="ts-crs-vignette"><ImageVaisseau cle={x.cle} nue /></span>
             <span className="ts-crs-mots">
               <b>{x.nom}</b>
               <small>{x.bloque ? 'Moteurs bloqués, pas de jet' : x.jet === null ? 'Sans jet' : `Jet ${x.jet}${egal && v.initiative !== null ? `, initiative ${v.initiative}` : ''}`}</small>
