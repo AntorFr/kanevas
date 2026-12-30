@@ -69,7 +69,7 @@ export function Compte() {
       options: THEMES.map((t) => ({ libelle: t.libelle, icone: t.icone, actif: theme === t.choix, onChoisir: () => setTheme(t.choix) })),
     },
     { separateur: true },
-    { libelle: 'Mon compte', icone: UserRound, onChoisir: () => navigate('/compte') },
+    { libelle: 'Mon compte', icone: UserRound, onChoisir: () => navigate(LIGNES_COMPTE.find((l) => l.cle === 'compte')!.chemin(0)) },
     { libelle: 'Mes jetons d’API', icone: KeyRound, onChoisir: () => navigate(LIGNES_COMPTE[0]!.chemin(0)) },
     {
       libelle: 'Se déconnecter',
