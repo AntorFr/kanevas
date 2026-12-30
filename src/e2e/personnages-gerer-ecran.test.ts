@@ -134,6 +134,41 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     await lien.click();
     await page.waitForURL(/\/univers\/\d+\/fiche\/\d+/);
     await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
+
+    // P-55, AD-import-portrait-2 : la fiche reliée est illustrée ; Marta, sans portrait, montre cette illustration.
+    const liste = (await (await page.request.get(`${srv.base}/api/univers/${univers}/fiches?type=personnage`)).json()) as Any;
+    const fiche = liste.fiches.find((f: Any) => f.titre === 'Marta Venn').id;
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
+    const pose = await page.request.put(`${srv.base}/api/univers/${univers}/fiches/${fiche}/illustration`,
+      { multipart: { fichier: { name: 'illu.png', mimeType: 'image/png', buffer: png } } });
+    assert.equal(pose.status(), 200, await pose.text());
+    const illustration = `/api/univers/${univers}/fichiers/${((await pose.json()) as Any).illustration.id}`;
+
+    await page.goto(`${base()}/${marta}`);
+    await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
+    await page.locator(`img[src^="${illustration}"]`).first().waitFor();
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('menuitem', { name: /Modifier l’identité/ }).click();
+    const dialogue = page.getByRole('dialog');
+    const note = dialogue.getByText('Illustration de la fiche de la base', { exact: true });
+    const retirer = dialogue.getByRole('button', { name: 'Retirer le portrait' });
+    const indication = dialogue.getByText('L’image ajoutée sera visible des joueurs', { exact: true });
+    await note.waitFor();
+    await indication.waitFor();
+    await dialogue.locator(`img[src^="${illustration}"]`).waitFor();
+    assert.equal(await retirer.count(), 0);
+
+    // un portrait ajouté remplace l'illustration ; « Retirer le portrait » la montre en aperçu, sans enregistrer
+    await dialogue.locator('input[type="file"]').setInputFiles({ name: 'moi.png', mimeType: 'image/png', buffer: png });
+    await retirer.waitFor();
+    await dialogue.getByText('Visible des joueurs', { exact: true }).waitFor();
+    assert.equal(await note.count(), 0);
+    assert.equal(await dialogue.locator(`img[src^="${illustration}"]`).count(), 0);
+    await retirer.click();
+    await note.waitFor();
+    await indication.waitFor();
+    await dialogue.locator(`img[src^="${illustration}"]`).waitFor();
+    assert.equal(await retirer.count(), 0);
     await ctx.close();
   });
 });
