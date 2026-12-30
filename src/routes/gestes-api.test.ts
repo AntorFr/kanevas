@@ -180,6 +180,17 @@ describe('the guard of the screen gestures', () => {
     uneFaute(fautes([bonne, ligne('POST /api/essai-disparue', 'exception', 'stub: gone')]), /does not exist/, 'POST /api/essai-disparue');
   });
 
+  test('a door list is only as good as each of its doors, and a gap taken back leaves the closed list', () => {
+    uneFaute(fautes([ligne(ESSAI, 'door', 'MCP `creer_fiche` ; MCP `outil_absent`')]), /no tool `outil_absent`/);
+    uneFaute(fautes([ligne(ESSAI, 'door', 'API `GET /api/v1/univers/:id/fiches/:cle`')]), /no write route/);
+    uneFaute(fautes([ligne(ESSAI, 'door', 'MCP `creer_fiche`')], [ESSAI]), /no « missing » line/);
+  });
+
+  test('only the token prefixes themselves are left out, not an address that merely starts like one', () => {
+    for (const a of ['/api/v10/x', '/mcpx', '/api/import/v10']) assert.equal(gestes.ecritureDEcran('POST', a), true, a);
+    for (const a of ['/api/v1/x', '/api/import/v1/x', '/mcp', '/mcp/:univers']) assert.equal(gestes.ecritureDEcran('POST', a), false, a);
+  });
+
   test('a route with a pattern reads without it', () => {
     assert.equal(gestes.ecritureDe('put', '/api/c/:cid(^[0-9]+$)/e/:eid(^(a|b)$)'), 'PUT /api/c/:cid/e/:eid');
     assert.equal(gestes.lignesRecensement(ligne('PUT /api/c/:cid(^[0-9]+$)', 'missing', 'no door'))[0].route, 'PUT /api/c/:cid');
