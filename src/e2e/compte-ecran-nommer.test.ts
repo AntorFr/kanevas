@@ -26,7 +26,7 @@ after(async () => {
   srv?.stop();
 });
 
-const boutonCompte = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' }).getByRole('button', { name: /compte|lea|léa/i }).last();
+const boutonCompte = (p: Any) => p.locator('header.haute .compte-haut .menu-declencheur');
 
 async function ouvrirMonCompte(p: Any) {
   await p.goto('/');

@@ -397,8 +397,7 @@ test('E-connexion-1 · un invité choisit « Code par email », lit son accueil 
     assert.ok(corps.includes('Donnez votre identifiant à votre MJ'), corps);
     assert.equal(await page.getByRole('button', { name: /Créer un univers/ }).count(), 0);
 
-    const barre = page.getByRole('complementary', { name: 'Barre latérale' });
-    const compte = () => barre.getByRole('button', { name: /compte|zoe|zoé|lea/i }).last();
+    const compte = () => page.locator('header.haute .compte-haut .menu-declencheur');
     await compte().click();
     await page.getByRole('menuitem', { name: 'Mon compte' }).click();
     await page.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();

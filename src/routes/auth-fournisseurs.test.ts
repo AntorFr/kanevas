@@ -320,3 +320,40 @@ test('(n) email_verified en texte "false" vaut false : 401, aucune session, aucu
   assert.equal(ok.cb.statusCode, 302);
   await app.close();
 });
+
+test('(o) un « non vérifiée » dans l’une des deux réponses suffit : 401, aucune session, aucun compte créé', async () => {
+  const app = await monter();
+  app.db.prepare("INSERT INTO comptes (username, email, cree_le) VALUES ('olga', 'o@x.org', '2026-01-01')").run();
+  for (const faux of [false, 'false']) {
+    const cas: Array<[string, Info, Info]> = [
+      ['userinfo sans drapeau, jeton faux', { email: 'o@x.org' }, { email: 'o@x.org', email_verified: faux }],
+      ['userinfo vrai, jeton faux', { email: 'o@x.org', email_verified: true }, { email: 'o@x.org', email_verified: faux }],
+      ['userinfo faux, jeton vrai', { email: 'o@x.org', email_verified: faux }, { email: 'o@x.org', email_verified: true }],
+      ['mail du seul jeton, userinfo faux sans mail', { email_verified: faux }, { email: 'o@x.org' }],
+      ['même adresse à la casse près', { email: 'o@x.org' }, { email: 'O@X.ORG', email_verified: faux }],
+      ['jeton faux sans nommer d’adresse', { email: 'o@x.org' }, { email_verified: faux }],
+    ];
+    for (const [nom, info, jeton] of cas) {
+      const { cb, cookie } = await connecter(app, 'second', info, jeton);
+      assert.equal(cb.statusCode, 401, `${nom} (${JSON.stringify(faux)})`);
+      assert.equal(cookie, '', `${nom} (${JSON.stringify(faux)})`);
+      assert.equal(nbComptes(app), 1, `${nom} (${JSON.stringify(faux)})`);
+    }
+  }
+  await app.close();
+});
+
+test('(p) sans drapeau, ou avec un « false » qui porte sur une autre adresse ou sur la clé login : la session s’ouvre', async () => {
+  const app = await monter();
+  app.db.prepare("INSERT INTO comptes (username, email, cree_le) VALUES ('paul', 'p@x.org', '2026-01-01')").run();
+  const sans = await connecter(app, 'second', { email: 'p@x.org' }, { email: 'p@x.org' });
+  assert.equal(sans.cb.statusCode, 302);
+  const autre = await connecter(app, 'second', { email: 'p@x.org' }, { email: 'autre@x.org', email_verified: false });
+  assert.equal(autre.cb.statusCode, 302);
+  assert.equal((await app.inject({ url: '/api/moi', headers: { cookie: autre.cookie } })).json().identifiant, 'paul');
+  const login = await connecter(app, 'principal', { preferred_username: 'paul', email_verified: false }, { email_verified: 'false' });
+  assert.equal(login.cb.statusCode, 302);
+  assert.equal((await app.inject({ url: '/api/moi', headers: { cookie: login.cookie } })).json().identifiant, 'paul');
+  assert.equal(nbComptes(app), 1);
+  await app.close();
+});

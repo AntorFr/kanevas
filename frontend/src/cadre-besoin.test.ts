@@ -30,6 +30,8 @@ const CHEMINS_DE_MAIN = [
   '/univers/:id/recherche', '/univers/:id/systeme', '/univers/nouveau',
   // Added by `main` after the epic's start (kanevas-sons): the sound libraries and the table of a sheet.
   '/sons', '/sons/:cle', '/systemes/:sid/sons', '/systemes/:sid/sons/:cle', '/univers/:id/fiches/:fid/table', '/univers/:id/sons', '/univers/:id/sons/:cle',
+  // Added by the second provider's feature: « Mon compte » (E-connexion-2, AD-menu-6).
+  '/compte',
   // Added by the session of play (epic kanevas-table): the game screen and the players' screen of a session.
   '/univers/:id/outils/table/seance/:cible/affichage', '/univers/:id/outils/table/seance/:cible/jeu',
 ];
