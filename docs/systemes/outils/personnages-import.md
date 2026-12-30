@@ -10,8 +10,9 @@ Create an API token for the universe as the GM, in the « Créer un jeton » box
 
 1. Open a batch: `POST /api/v1/univers/:id/lots?outil=swn/personnages`.
 2. Push the catalogue, **before** the characters: `PUT /api/v1/univers/:id/outils/swn/personnages/catalogue?niveau=univers&lot=N` with a file `{ "catalogue": "swn/personnages", "version": "…", "<nature>": [ … ] }`. Nine natures: `competences`, `origines`, `classes`, `talents`, `disciplines`, `techniques`, `equipement`, `especes`, `progression`. The last has one element, `{ "cle": "progression", "nom": "…", "donnees": { "table_xp": […], "xp_par_niveau_suivant": …, "cout_competence": […], "cout_attribut_table": […], "niveaux_talents": […] } }`, all five fields required ([personnages.md](personnages.md), « The level progression »); without it at the system's or the universe's level, every character is refused. The answer counts `ajoutes`, `modifies`, `inchanges`, `refuses` per nature; a faulty element is refused with its key and its field. Pushed again, a catalogue counts « 0 ajouté, 0 modifié ».
-3. Push the characters: `PUT /api/v1/univers/:id/outils/swn/personnages/personnages?lot=N`.
-4. Close the batch: `POST …/lots/N/clore`.
+3. Only if the characters name a `portrait` or a `fiche`: push those images and sheets first (« An element » below).
+4. Push the characters: `PUT /api/v1/univers/:id/outils/swn/personnages/personnages?lot=N`.
+5. Close the batch: `POST …/lots/N/clore`.
 
 `/api/import/v1` is an alias of `/api/v1`: same handlers. `?lot=` is optional; without it the refusals leave no trace. A closed batch answers 409 `lot_clos`; a batch opened for another tool, 400 `invalide`. A disabled tool answers like an unknown path (404).
 
