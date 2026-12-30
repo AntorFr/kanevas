@@ -245,7 +245,7 @@ describe('sans progression au catalogue', () => {
   for (const [quoi, natures] of [['nature absente', sans], ['nature vide', { ...sans, progression: [] }], ['entrée d\'une autre clé', { ...sans, progression: [{ ...PROGRESSION_ESSAI, cle: 'autre' }] }], ['catalogue vide', {}]] as const) {
     test(`${quoi} : une seule erreur nommée, aucune fiche, aucun chiffre inventé, pas d'exception`, () => {
       const r = calculer(HIST_1, { version: 1, natures } as Catalogue, null)
-      assert.deepEqual(r, { fiche: {}, options: null, erreurs: ['La progression n\'est pas au catalogue.'], avertissements: [], manque: 'progression' })
+      assert.deepEqual(r, { fiche: {}, options: null, erreurs: ['La progression n\'est pas au catalogue.'], avertissements: [], problemes: null, manque: 'progression' })
       assert.equal(r.erreurs[0], SANS_PROGRESSION)
     })
   }

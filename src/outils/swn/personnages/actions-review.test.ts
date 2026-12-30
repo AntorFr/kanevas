@@ -3,7 +3,7 @@
 // expected figure is written by hand.
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { appliquerAction, calculer, marcheurAleatoire, type ActionNiveau, type Catalogue, type Histoire } from './index.js'
+import { appliquerAction, calculer, marcheurAleatoire, problemesDe, type ActionNiveau, type Catalogue, type Histoire } from './index.js'
 import { PROGRESSION_ESSAI } from '../exemples/progression-essai.js'
 
 const e = (cle: string, nom: string, donnees: Record<string, any> = {}) => ({ cle, nom, donnees })
@@ -178,5 +178,25 @@ describe('AD-personnages-monter-1 : une technique non répétable déjà connue'
     assert.match(raison(h, gratuite('surface')), /déjà connue/)
     const offres = lire(h).options!.gratuites.choix.filter((x: any) => x.ok).map((x: any) => x.id)
     assert.deepEqual(offres.sort(), ['echo', 'profonde'])
+  })
+})
+
+// AD-personnages-progression-2: each entry point answers for itself when the catalogue has no progression.
+describe('sans progression au catalogue : marque, marcheur et action', () => {
+  const sans: Catalogue = { version: CATALOGUE.version, natures: { ...CATALOGUE.natures, progression: [] } }
+  const histoire = { classe: 'guerrier', niveaux: [] } as unknown as Histoire
+  const phrase = "La progression n'est pas au catalogue."
+  test('la marque des règles ne juge pas', () => {
+    assert.equal(calculer(histoire, sans, null).problemes, null)
+    assert.equal(problemesDe(histoire, sans, null), null)
+  })
+  test('le marcheur, outil de preuve, lève la phrase', () => {
+    assert.throws(() => marcheurAleatoire(sans, 1, { pas: 1 }), { message: phrase })
+  })
+  test('une action est refusée action_refusee et l’histoire reçue reste intacte', () => {
+    const avant = JSON.stringify(histoire)
+    const r = appliquerAction(histoire, { geste: 'passer_niveau' }, { catalogue: sans, reglages: null, xp: 0, libre: true })
+    assert.deepEqual(r, { refus: { code: 'action_refusee', raison: phrase } })
+    assert.equal(JSON.stringify(histoire), avant)
   })
 })
