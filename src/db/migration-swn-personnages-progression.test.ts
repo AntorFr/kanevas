@@ -41,8 +41,10 @@ test('montée 0071 d’une base peuplée : personnages, catalogue, retraits et l
   `, (db) => {
     const avant = TABLES.map((t) => tout(db, `SELECT * FROM ${t}`));
     assert.equal(avant[2]!.length, 1); assert.equal(avant[3]!.length, 2);
-    assert.deepEqual(migrate(db), [71]);
-    TABLES.forEach((t, i) => assert.deepEqual(tout(db, `SELECT * FROM ${t}`), avant[i], t));
+    assert.deepEqual(migrate(db), [71, 72]);
+    // 0072 adds two empty columns to the characters; every value of before stays.
+    const attendu = (t: string, i: number) => (t === 'swn_personnages' ? avant[i]!.map((l: Any) => ({ ...l, portrait_import: null, fiche_import: null })) : avant[i]);
+    TABLES.forEach((t, i) => assert.deepEqual(tout(db, `SELECT * FROM ${t}`), attendu(t, i), t));
     assert.deepEqual(tout(db, 'SELECT * FROM swn_catalogue_progression'), []);
     db.exec("INSERT INTO swn_personnages_retraits (univers_id, nature, cle) VALUES (1, 'progression', 'progression')");
     assert.throws(() => db.exec("INSERT INTO swn_personnages_retraits (univers_id, nature, cle) VALUES (1, 'inconnue', 'x')"), /CHECK/);
@@ -56,7 +58,7 @@ test('montée 0071 d’une base peuplée : personnages, catalogue, retraits et l
 
 test('montée 0071 d’une base sans aucun personnage ni catalogue : elle passe, et la nature nouvelle s’écrit', () => {
   monter('', (db) => {
-    assert.deepEqual(migrate(db), [71]);
+    assert.deepEqual(migrate(db), [71, 72]);
     for (const t of [...TABLES, 'swn_catalogue_progression']) assert.deepEqual(tout(db, `SELECT * FROM ${t}`), [], t);
     const ajouter = () => db.exec("INSERT INTO swn_catalogue_progression (proprietaire, systeme_id, cle, nom, version_catalogue) VALUES ('systeme', 1, 'progression', 'Progression', 'a')");
     ajouter();
