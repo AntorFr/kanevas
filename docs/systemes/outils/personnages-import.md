@@ -4,7 +4,7 @@ A GM's script brings a catalogue, then characters, into an universe through the 
 
 ## Token
 
-Create an API token for the universe as the GM, in the « Créer un jeton » box of the tokens screen (E-23): tick the tool `swn/personnages` and leave the content permission off. In stub mode the tool is already on for « Éneria d'essai » (universe 5), but no stub token is seeded for it: create one there as `mira` or `antor`; the `$B` of the example then reads `http://localhost:3001/api/v1/univers/5` (the port of « Without Authelia: stub mode »). The token's access is the lesser of its own and the account's **current** role: if the account is no longer a GM when the request arrives, the answer is 403 `refuse` and nothing is written or counted. A content token or a token of another tool (`swn/vaisseaux`) gets 401 `jeton_invalide` and opens no batch. Another universe is 404.
+Create an API token for the universe as the GM, in the « Créer un jeton » box of the tokens screen (E-23): tick the tool `swn/personnages` and leave the content permission off (tick it too, or make a second token, if the script also pushes the images and the sheets; one token may carry both). In stub mode the tool is already on for « Éneria d'essai » (universe 5), but no stub token is seeded for it: create one there as `mira` or `antor`; the `$B` of the example then reads `http://localhost:3001/api/v1/univers/5` (the port of « Without Authelia: stub mode »). The token's access is the lesser of its own and the account's **current** role: if the account is no longer a GM when the request arrives, the answer is 403 `refuse` and nothing is written or counted. A content token or a token of another tool (`swn/vaisseaux`) gets 401 `jeton_invalide` and opens no batch. Another universe is 404.
 
 ## Order
 
@@ -26,7 +26,7 @@ Create an API token for the universe as the GM, in the « Créer un jeton » box
 - `portrait` — optional, the **key of a file** of the media library (the `:cle` it was pushed under by `PUT /fichiers/:cle`, for example `img:_images/maelle.png`), an image;
 - `fiche` — optional, the reference of a **sheet of type `personnage`** of the universe: its key, a former key, or its id, resolved like every sheet reference of the API.
 
-Push the images and the sheets **before** the characters, with a token that has the content permission: an unknown reference is refused, never kept waiting. The import does not change the file's visibility: push the image with the visibility `joueurs`, or a player sees the initials in the list and on the character's page (the session table shows the character's own portrait to everyone, whatever the file's visibility).
+Push the images (`PUT /api/v1/univers/:id/fichiers/:cle`) and the sheets (`PUT …/fiches/:cle`) **before** the characters, with a token that has the content permission ([api/import.md](../api/import.md), « Files »), outside the characters' batch: an unknown reference is refused, never kept waiting. The import does not change the file's visibility: push the image with the visibility `joueurs`, or a player sees the initials in the list and on the character's page (the session table shows the character's own portrait to everyone, whatever the file's visibility).
 
 Inside `histoire`, a prototype file's `identite.joueur`, `espece`, `monde`, `employeur`, `historique_libelle` and `portrait` are **ignored**, not refused: that `portrait` is a path of the prototype, the one the import reads is the element's own `portrait`, beside `cle`. Any other unknown field is refused with its name.
 
@@ -54,13 +54,13 @@ The key finds the character. Equal history, `xp` and `credits`: nothing is compu
 
 | The character holds | The import | The report |
 |---|---|---|
-| the file's value already | writes nothing | nothing |
+| the file's value already | changes nothing, but records it as laid down by the import: a later value of the file replaces it | nothing |
 | nothing, and the last import laid nothing down either | lays it down | counted `mises_a_jour` |
 | what the last import laid down | replaces it | counted `mises_a_jour` |
 | something else, chosen on the screen | **keeps it** | warning « Portrait gardé : il a été choisi à l'écran. » / « Fiche de la base gardée : elle a été reliée à l'écran. » |
 | nothing, though the last import had laid one down: it was taken off on the screen | **keeps it empty** | warning « Portrait laissé vide : il a été retiré à l'écran. » / « Fiche de la base laissée vide : elle a été déliée à l'écran. » |
 
-The warning (`champ` `portrait` or `fiche`) comes back at each replay as long as the two differ; the rest of the element goes through. To hand the choice back to the script, put on the screen the image (or the sheet) the file names. A file or a sheet deleted from the universe counts as none, and what the last import laid down goes with it if it was the deleted one: the next replay lays the file's value down again (second line). If instead the deleted one had been chosen on the screen over a value the import laid down, which still exists, the character reads as emptied on the screen (last line). A character that already had a portrait before this field existed counts as chosen on the screen. An element whose history is refused is refused whole: its portrait is not laid down either.
+The warning (`champ` `portrait` or `fiche`) comes back at each replay as long as the two differ; the rest of the element goes through. To hand the choice back to the script, put on the screen the image (or the sheet) the file names. A file or a sheet deleted from the universe counts as none, and what the last import laid down goes with it if it was the deleted one: once the file names a key that exists (the image or the sheet pushed again, or another one), the replay lays it down (second line); a file that still names the deleted key has its whole element refused (« Fichier inconnu », « Fiche de la base inconnue »). If instead the deleted one had been chosen on the screen over a value the import laid down, which still exists, the character reads as emptied on the screen (last line). A character that already had a portrait before this field existed counts as chosen on the screen. An element whose history is refused is refused whole: its portrait is not laid down either.
 
 ## Example
 

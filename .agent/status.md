@@ -16,18 +16,17 @@ Releases ; le plan et le différé, dans le magasin.
   commit poussé. Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie, `ffmpeg`/`ffprobe`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement : un changement de `k8s-home-lab`.
-- **Navigation de l'univers** (epic `kanevas-navigation-univers`, pas dans `main`) : menu E-42, cadres par nature d'écran,
+- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
   ouverture rapide E-44, annexe E-43, galaxie E-21 et système E-23 en surface ; doc : `socle/navigation.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
   correspondance de `kanevas-docs-regime`.
 - **`kanevas-personnages`** : fiche SWN, E-45, import, `-gerer`,
-  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page), portrait et fiche liée posés par
-  l'import (AD-import-portrait-1 à 3 ; `portrait_import` / `fiche_import` disent ce que l'import a posé, jamais écrits
-  par l'écran ; sans portrait, l'illustration de la fiche, à la table seulement si les joueurs la voient).
+  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page), portrait et fiche liée à
+  l'import (AD-import-portrait-1 à 3).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
   Progression des niveaux : donnée du catalogue (0071), l'importer avant les personnages, sinon aucun ne se calcule.
   Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
-- **Séance de jeu** (`epic/kanevas-table`, pas dans `main`) : page de préparation, écran de jeu aux six onglets
+- **Séance de jeu** (`epic/kanevas-table`) : page de préparation, écran de jeu aux six onglets
   (Notes, Personnages, Combat, Vaisseaux, Course, Carte), régie (colonne, son, ouvrir et clore), écran des joueurs,
   affichages animés (AD-seance-5), report, emporter et rapporter, accueil de l'app (`/table`), règles pures côté page.
   Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).
