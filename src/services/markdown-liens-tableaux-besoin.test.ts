@@ -68,3 +68,15 @@ test('contenu public : aucun mot d’un bloc MJ collé à un tableau avec liens 
     assert.ok(!contenuPublic(source).includes('SECRET'), JSON.stringify(source));
   }
 });
+
+// A row is located once and reused by its cells: each row must keep its own place, whatever its indentation.
+test('place : plusieurs lignes aux retraits différents, en citation et liste avec CRLF', () => {
+  const source = '> - | [[1|a]] | b |\r\n>   |---|---|\r\n>    | [[2|c]] | [[3\\|d]] |\r\n>   |   [[4|e]] | [[5]] |';
+  assert.deepEqual(extraireLiens(source).map((l) => [source.slice(l.debut, l.fin), l.debut]), [
+    ['[[1|a]]', 6],
+    ['[[2|c]]', source.indexOf('[[2|c]]')],
+    ['[[3\\|d]]', source.indexOf('[[3\\|d]]')],
+    ['[[4|e]]', source.indexOf('[[4|e]]')],
+    ['[[5]]', source.indexOf('[[5]]')],
+  ]);
+});
