@@ -11,7 +11,7 @@ The systems, their attachment to a universe, their sheet types, their elements a
 | `PUT /api/systemes/:sid/types/:type` | enable or disable a sheet type in a system | missing | no door writes the types of a system |
 | `POST /api/instance/systemes/:sid/membres` | name a GM of a system (administrator) | missing | no instance door reaches the GMs of a system |
 | `DELETE /api/instance/systemes/:sid/membres/:compteId` | remove a GM of a system (administrator) | missing | no instance door reaches the GMs of a system |
-| `POST /api/systemes/:sys/fiches` | create a element | door | API `POST /api/v1/systemes/:sid/fiches` |
+| `POST /api/systemes/:sys/fiches` | create a element | missing | the screen refuses a type the system disables (`type_desactive`), which `POST /api/v1/systemes/:sid/fiches` creates with a warning; MCP `systeme_creer_fiche` is the nearest door that refuses it |
 | `PATCH /api/systemes/:sys/fiches/:fid` | edit the header of a element (title, sub-type, parent, status, gone mark, identifier) | missing | the identifier (`cle`) of a element cannot be changed by token; the other fields are written by `PATCH /api/v1/systemes/:sid/fiches/:fid` |
 | `DELETE /api/systemes/:sys/fiches/:fid` | delete a element | door | API `DELETE /api/v1/systemes/:sid/fiches/:fid` |
 | `POST /api/systemes/:sys/fiches/:fid/type` | change the type of a element | door | API `PATCH /api/v1/systemes/:sid/fiches/:fid` — fields `type`, `pj`, `sousType` |

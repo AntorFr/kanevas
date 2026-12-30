@@ -4,7 +4,7 @@ The sheets of a universe. A script addresses a sheet and a section by their key.
 
 | Route | Gesture | Verdict | Door or reason |
 |---|---|---|---|
-| `POST /api/univers/:id/fiches` | create a sheet | door | API `PUT /api/v1/univers/:id/fiches/:cle` — the script chooses the key; `sections` carries the first sections, `parent` is a key |
+| `POST /api/univers/:id/fiches` | create a sheet | missing | the screen refuses a disabled type (`type_desactive`), which `PUT /api/v1/univers/:id/fiches/:cle` creates with a warning; MCP `creer_fiche` refuses it but takes neither sections nor payload |
 | `PATCH /api/univers/:id/fiches/:fid` | edit the header of a sheet (title, sub-type, parent, status, gone mark, identifier, adventure of a report) | missing | the identifier (`cle`) of a sheet cannot be changed by token; the other fields are written by `PATCH /api/v1/univers/:id/fiches/:cle` |
 | `DELETE /api/univers/:id/fiches/:fid` | delete a sheet | door | API `DELETE /api/v1/univers/:id/fiches/:cle` |
 | `POST /api/univers/:id/fiches/:fid/type` | change the type of a sheet | door | API `PATCH /api/v1/univers/:id/fiches/:cle` — fields `type`, `pj`, `sousType` |

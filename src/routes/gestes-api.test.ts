@@ -41,6 +41,7 @@ const MANQUES_CONNUS: string[] = [
   'PATCH /api/instance/univers/:id/membres/:compteId',
   'DELETE /api/instance/univers/:id/membres/:compteId',
   'PUT /api/instance/reglages',
+  'POST /api/univers/:id/fiches',
   'PATCH /api/univers/:id/fiches/:fid',
   'PUT /api/univers/:id/fiches/:fid/ordre',
   'PATCH /api/univers/:id/fiches/:fid/sections/:sid',
@@ -71,6 +72,7 @@ const MANQUES_CONNUS: string[] = [
   'PUT /api/systemes/:sid/types/:type',
   'POST /api/instance/systemes/:sid/membres',
   'DELETE /api/instance/systemes/:sid/membres/:compteId',
+  'POST /api/systemes/:sys/fiches',
   'PATCH /api/systemes/:sys/fiches/:fid',
   'POST /api/systemes/:sys/fiches/:fid/sections/:sid/recalcul',
   'POST /api/systemes/:sys/fiches/:fid/sections/:sid/recalcul/proposition',
@@ -105,6 +107,8 @@ const MANQUES_CONNUS: string[] = [
   'POST /api/instance/image/codex/connexion',
   'DELETE /api/instance/image/codex/connexion',
   'DELETE /api/instance/image/codex',
+  'PATCH /api/sons/:cle',
+  'PUT /api/sons/:cle/fichier',
 ];
 
 
