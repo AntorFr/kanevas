@@ -5,7 +5,7 @@ Releases ; le plan et le différé, dans le magasin.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0070, AD-51) et frontend
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0072, AD-51) et frontend
   React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte ; chaque sous-système (`sous_systemes` de `.sdlc.yaml`) a sa
   page `docs/systemes/<nom>.md`, ses sous-pages, et ses ADR dans `docs/adr/` (un par `AD-n`, indexé dans `Decisions`).
@@ -20,8 +20,10 @@ Releases ; le plan et le différé, dans le magasin.
   ouverture rapide E-44, annexe E-43, galaxie E-21 et système E-23 en surface ; doc : `socle/navigation.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
   correspondance de `kanevas-docs-regime`.
-- **`kanevas-personnages`** (réunie ici avec la navigation, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
-  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
+- **`kanevas-personnages`** : fiche SWN, E-45, import, `-gerer`,
+  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page), portrait et fiche liée posés par
+  l'import (AD-import-portrait-1 à 3 ; `portrait_import` / `fiche_import` disent ce que l'import a posé, jamais écrits
+  par l'écran ; sans portrait, l'illustration de la fiche, à la table seulement si les joueurs la voient).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
   Progression des niveaux : donnée du catalogue (0071), l'importer avant les personnages, sinon aucun ne se calcule.
   Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
