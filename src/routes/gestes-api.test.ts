@@ -109,8 +109,29 @@ const MANQUES_CONNUS: string[] = [
   'DELETE /api/instance/image/codex',
   'PATCH /api/sons/:cle',
   'PUT /api/sons/:cle/fichier',
+  'POST /api/univers/:id/outils/swn/galaxie/galaxies',
+  'PATCH /api/univers/:id/outils/swn/galaxie/galaxies/:gid',
+  'PUT /api/univers/:id/outils/swn/galaxie/galaxies/:gid/graine',
+  'DELETE /api/univers/:id/outils/swn/galaxie/galaxies/:gid',
+  'POST /api/univers/:id/outils/swn/galaxie/galaxies/:gid/systemes',
+  'PATCH /api/univers/:id/outils/swn/galaxie/galaxies/:gid/systemes/:cle',
+  'DELETE /api/univers/:id/outils/swn/galaxie/galaxies/:gid/systemes/:cle',
+  'POST /api/univers/:id/outils/swn/galaxie/galaxies/:gid/routes',
+  'PATCH /api/univers/:id/outils/swn/galaxie/galaxies/:gid/routes/:rid',
+  'DELETE /api/univers/:id/outils/swn/galaxie/galaxies/:gid/routes/:rid',
+  'PATCH /api/univers/:id/outils/swn/galaxie/galaxies/:gid/zones/:cle',
+  'DELETE /api/univers/:id/outils/swn/galaxie/galaxies/:gid/zones/:cle',
+  'POST /api/univers/:id/outils/swn/galaxie/galaxies/:gid/interieur/:q/:r/astres/:cle/illustrer-fiche',
+  'PUT /api/univers/:id/outils/swn/galaxie/galaxies/:gid/interieur/:q/:r/zones/:cle/fiche',
+  'DELETE /api/univers/:id/outils/swn/galaxie/galaxies/:gid/interieur/:q/:r/zones/:cle/fiche',
+  'PUT /api/univers/:id/outils/swn/galaxie/galaxies/:gid/interieur/:q/:r/transition',
+  'PUT /api/univers/:id/outils/swn/galaxie/galaxies/:gid/reglages',
+  'PUT /api/univers/:id/outils/swn/galaxie/galaxies/:gid/aspects/:type',
+  'POST /api/univers/:id/outils/swn/galaxie/galaxies/:gid/document',
+  'POST /api/univers/:id/outils/swn/vaisseaux/fiches-regles',
+  'POST /api/univers/:id/outils/swn/vaisseaux/conceptions',
+  'PUT /api/univers/:id/outils/swn/vaisseaux/conceptions/:fid',
 ];
-
 
 const routes = new Set<string>();
 const routesJeton = new Set<string>();
@@ -280,25 +301,30 @@ describe('the guard of the screen gestures', () => {
   });
 });
 
-/** The perimeter of the census so far: every write route of the screens but those of these three tools. */
-const HORS_PERIMETRE = /\/outils\/(swn|battlemap|table)\//;
-
 /** The rows of the census, read from its lots. */
 const recensement = () =>
   (readdirSync(`${RACINE}docs/guides/gestes-api`) as string[])
     .filter((f) => f.startsWith('lot-') && f.endsWith('.md'))
     .flatMap((f) => gestes.lignesRecensement(readFileSync(`${RACINE}docs/guides/gestes-api/${f}`, 'utf8')));
 
-/** The faults of the given rows against the real routes of the perimeter. */
-const fautesDuRecensement = (lignes: unknown[]): string[] =>
+/** The faults of the given rows against every real write route, the trial one left out unless asked for. */
+const fautesDuRecensement = (lignes: unknown[], avecEssai = false): string[] =>
   gestes.controler(lignes, {
-    routes: new Set([...routes].filter((r) => r !== ESSAI && !HORS_PERIMETRE.test(r))),
+    routes: new Set([...routes].filter((r) => avecEssai || r !== ESSAI)),
     routesJeton, outils, manques: MANQUES_CONNUS, identifiants, pageExiste: (p: string) => existsSync(RACINE + p),
   });
 
 describe('the census of the screen gestures', () => {
-  test('every write route of the perimeter has its line, and every line holds', () => {
+  test('every write route of the screens has its line, and every line holds', () => {
     assert.deepEqual(fautesDuRecensement(recensement()), []);
+  });
+
+  test('a new write route is the one fault of the census, until it has a door or an exception', () => {
+    uneFaute(fautesDuRecensement(recensement(), true), /no line in the census/);
+    for (const [verdict, detail] of [['door', 'MCP `creer_fiche`'], ['exception', 'stub: a trial route']]) {
+      const donnee = gestes.lignesRecensement(ligne(ESSAI, verdict, detail));
+      assert.deepEqual(fautesDuRecensement([...recensement(), ...donnee], true), [], verdict);
+    }
   });
 
   test('a line taken out of a lot is a fault naming its route', () => {

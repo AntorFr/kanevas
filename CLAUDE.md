@@ -17,6 +17,10 @@
   test, neighbours included, no name filter; names `describe > test` as in `resultats.tap`, one argument per name, titles compared by their literal value, AD-rejeu-1 to 3; non-zero for a name no file declares as a literal test title). A screen test declares its screens on its first line (`// ecrans: a, b`);
   read a choice without playing it: `node scripts/niveaux-tests.mjs --liste ecrans|fiche|socle <base>`; durations measured in the README. The `tests-complets` status says its level (description starting with « niveau »), the tag build refuses one that does not. Test choice logic: `scripts/niveaux-tests.mjs`.
 - Before writing a screen test (`src/e2e/`): prove an effect (a row, a right, a status code, a count) through its door (`inject` in `src/routes/` or a service test), keep on screen only what the user sees; rule and inventory in `docs/guides/tests-ecran/README.md`, and every new screen test needs a line in a `docs/guides/tests-ecran/lot-*.md` or `src/scripts-tests/inventaire-ecrans.test.ts` fails.
+- A new write route of the screens (any method but `GET`/`HEAD`/`OPTIONS`, outside `/api/v1`, its alias and `/mcp`) writes its census
+  line in `docs/guides/gestes-api/lot-<name>.md` in the same commit, with its token door (`door`) or an `exception`, never
+  `missing`: the list of gaps is closed (`docs/systemes/api/gestes-ecran.md`, AD-gestes-ecran-1 and 2; `src/routes/gestes-api.test.ts`
+  names the route otherwise).
 - Commit messages in French: subject, then the *why*. Explicit paths
   (`git add <path>...`, never `git add -A`/`.`), no AI attribution trailers —
   same convention as `k8s-home-lab`.
