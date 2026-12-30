@@ -430,8 +430,12 @@ export function jouerPersonnage(db: Db, acteur: Acteur, universId: number, perso
 
 export interface PersonnageListe {
   id: number; cle: string; nom: string; niveau: number | null; classe: string | null;
-  joueur: { nom: string } | null; perime: boolean; portrait: { id: number; url: string } | null;
+  joueur: { nom: string } | null; perime: boolean; portrait: Portrait | null;
 }
+/** A picture of the library as a reader opens it. */
+export interface Image { id: number; url: string }
+/** The picture of a character; `deLaFiche` when it is the illustration of the linked sheet (AD-import-portrait-2). */
+export type Portrait = Image & { deLaFiche?: true };
 /** A skill of the catalogue the character has not learnt, rolled at −1 (B-178). */
 export interface CompetenceNonApprise {
   cle: string; nom: string; niveau: -1; attribut: string | null; psychique: false; resume: string | null; description: string | null;
@@ -443,7 +447,7 @@ export interface VuePersonnage {
   /** The catalogue has no level progression: `fiche` is empty (AD-personnages-progression-3); absent otherwise. */
   manque?: 'progression';
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
-  ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
+  ficheDeLaBase: { id: number; titre: string; illustration: Image | null } | null; portrait: Portrait | null;
   /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
   notes: string;
 }
@@ -474,12 +478,59 @@ export function listerPersonnages(db: Db, acteur: Acteur, universId: number): { 
   return { personnages };
 }
 
-/** The portrait of a character for a reader who may open the file (`fichierLisible`'s rule), else null. */
-function portraitDe(db: Db, acteur: Acteur, universId: number, l: LignePersonnage): { id: number; url: string } | null {
-  const portraitId = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
-  const fichier = typeof portraitId === 'number'
-    ? db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(portraitId, universId) as FichierRow | undefined : undefined;
-  return fichier && fichierLisible(db, acteur, fichier) ? { id: fichier.id, url: `/api/univers/${universId}/fichiers/${fichier.id}` } : null;
+/** The file of the portrait the history holds, `undefined` when it names none or the file is gone from the library. */
+function portraitPropre(db: Db, l: LignePersonnage): FichierRow | undefined {
+  const id = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
+  return typeof id === 'number' ? fichierDe(db, l.univers_id, id) : undefined;
+}
+
+const fichierDe = (db: Db, universId: number, id: number): FichierRow | undefined =>
+  db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(id, universId) as FichierRow | undefined;
+
+/** The illustration of a sheet of the universe, whoever reads; a live one (a drawn body) is no file and gives none. */
+function illustrationDe(db: Db, universId: number, ficheId: number): FichierRow | undefined {
+  const f = db.prepare('SELECT illustration_fichier_id AS id FROM fiches WHERE id = ? AND univers_id = ?').get(ficheId, universId) as
+    { id: number | null } | undefined;
+  return f?.id === null || f === undefined ? undefined : fichierDe(db, universId, f.id);
+}
+
+const imageDe = (universId: number, f: FichierRow): Image => ({ id: f.id, url: `/api/univers/${universId}/fichiers/${f.id}` });
+
+/** The illustration of a sheet for a reader who reads the sheet and opens the file, else null. */
+function illustrationLue(db: Db, acteur: Acteur, universId: number, ficheId: number): Image | null {
+  const role = roleDe(db, universId, acteur.compteId);
+  if (role === null || !peutVoirFiche(db, role, ficheId, acteur)) return null;
+  const f = illustrationDe(db, universId, ficheId);
+  return f && fichierLisible(db, acteur, f) ? imageDe(universId, f) : null;
+}
+
+/**
+ * The picture of a character, the one rule of the list and the sheet (AD-import-portrait-2): its own portrait when the file
+ * exists, for who may open it and nothing else; without one, the illustration of the linked sheet for who reads that sheet and
+ * opens the file.
+ */
+function portraitDe(db: Db, acteur: Acteur, universId: number, l: LignePersonnage): Portrait | null {
+  const propre = portraitPropre(db, l);
+  if (propre) return fichierLisible(db, acteur, propre) ? imageDe(universId, propre) : null;
+  const illustration = l.fiche_id === null ? null : illustrationLue(db, acteur, universId, l.fiche_id);
+  return illustration && { ...illustration, deLaFiche: true };
+}
+
+/** A player of the universe who wrote nothing: what « the players see » means (no account has this id). */
+const JOUEUR_SANS_PLUME: Acteur = { compteId: -1 };
+
+/**
+ * The file of a character's picture at the session table, one for every screen (AD-import-portrait-3): its own portrait when
+ * the file exists, else the illustration of its linked sheet only when the players may see it; `null` without either.
+ */
+export function imageDeTable(db: Db, universId: number, cle: string): number | null {
+  const l = db.prepare('SELECT * FROM swn_personnages WHERE univers_id = ? AND cle = ?').get(universId, cle) as LignePersonnage | undefined;
+  if (!l) return null;
+  const propre = portraitPropre(db, l);
+  if (propre) return propre.id;
+  if (l.fiche_id === null || !peutVoirFiche(db, 'joueur', l.fiche_id, JOUEUR_SANS_PLUME)) return null;
+  const f = illustrationDe(db, universId, l.fiche_id);
+  return f?.visibilite === 'joueurs' ? f.id : null;
 }
 
 /**
@@ -514,7 +565,8 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? identite?.nom ?? l.cle, joueur: joueurDe(db, l.compte_id),
     fiche: r.fiche, non_apprises, options, erreurs: r.erreurs, ...(r.manque ? { manque: r.manque } : {}), droits,
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
-    perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
+    perime: estPerime(db, l),
+    ficheDeLaBase: base ? { id: base.id, titre: base.titre, illustration: illustrationLue(db, acteur, universId, base.id) } : null, portrait,
     notes: identite?.notes ?? '',
   };
 }

@@ -27,7 +27,10 @@ export function Identite(c: {
   const annuler = useRef<(() => void) | null>(null);
   const dernier = useRef<File | null>(null);
 
-  const url = portrait.k === 'garde' ? vue.portrait?.url ?? null : portrait.k === 'fichier' ? portrait.url : null;
+  // What will show once saved: the kept picture, the picked one, or, the portrait taken off, the linked sheet's illustration.
+  const illustration = vue.ficheDeLaBase?.illustration?.url ?? null;
+  const url = portrait.k === 'garde' ? vue.portrait?.url ?? null : portrait.k === 'fichier' ? portrait.url : illustration;
+  const deLaFiche = url !== null && (portrait.k === 'retire' || (portrait.k === 'garde' && vue.portrait?.deLaFiche === true));
   const nomValide = nom.trim().length >= 1 && nom.trim().length <= 80;
   const notesValides = notes.length <= 10_000;
 
@@ -137,12 +140,14 @@ export function Identite(c: {
         <span className="lib-champ">Portrait</span>
         <div className="personnage-portrait-ligne">
           <Avatar nom={nom || vue.nom} taille="grand" image={url} />
-          {url && <Bouton petit ecrit onClick={() => setPortrait({ k: 'retire' })}>Retirer le portrait</Bouton>}
+          {deLaFiche
+            ? <small className="personnage-portrait-note">Illustration de la fiche de la base</small>
+            : url && <Bouton petit ecrit onClick={() => setPortrait({ k: 'retire' })}>Retirer le portrait</Bouton>}
         </div>
         <ZoneDepot libelle="Choisir un portrait…" texte="Déposez une image ici" accept="image/png, image/jpeg, image/gif, image/webp" desactive={envoi !== null} onFichiers={(f) => void deposer(f)}>
           <Bouton petit disabled={envoi !== null} onClick={() => setChoix(true)}>Choisir dans la médiathèque</Bouton>
         </ZoneDepot>
-        <small className="personnage-portrait-note">Visible des joueurs</small>
+        <small className="personnage-portrait-note">{deLaFiche ? 'L’image ajoutée sera visible des joueurs' : 'Visible des joueurs'}</small>
         {envoi && (
           <div role="status" className="envoi-fichier">
             Envoi… {envoi.pct} % <Bouton petit onClick={() => annuler.current?.()}>Annuler l’envoi</Bouton>

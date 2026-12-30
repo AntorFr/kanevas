@@ -2,7 +2,7 @@ import { natureVaisseauxCombat, stockageVaisseauxCombat, verifierElementCombat }
 import { composerCatalogue, natureProfils } from '../../../services/swn/catalogue-seance.js';
 import { paquetCarte } from '../../../services/swn/paquet-carte.js';
 import { proposerReportPersonnage, reporterPersonnage } from '../../../services/swn/report-personnages.js';
-import { amorcerPersonnage, descendrePersonnages, personnagesLies, reservePersonnages } from '../../../services/swn/table-personnages.js';
+import { amorcerPersonnage, descendrePersonnages, imagesPersonnages, personnagesLies, reservePersonnages } from '../../../services/swn/table-personnages.js';
 import { amorcerPnj, descendrePnj, donneesPnj, proposerReportPnj, reporterPnj, reservePnj } from '../../../services/swn/table-pnj.js';
 import {
   amorcerVaisseau, compterEtatsVaisseaux, compterRetraitsSeance, effacerEtatsVaisseaux, effacerRetraitsSeance, poserRetraitSeance,
@@ -116,7 +116,9 @@ export const swnSeance: DeclarationAide = {
     // `vaisseaux`: the start of every combat sheet that has its figures, by its key. The fight in space is born of them and the
     // race copies their figures; without them a line that names a combat sheet cannot come in. `carte`: the whole star map of the
     // universe, for the tab of the GM in the app; no module reads it.
-    descendre: (db, acteur, universId) => ({
+    descendre: (db, acteur, universId, participants) => ({
+      // First: a ship or an NPC of the same key must not lend a character its picture.
+      pj: imagesPersonnages(db, universId, participants),
       ...descendrePnj(db, acteur, universId), personnages: descendrePersonnages(db, acteur, universId),
       vaisseaux: Object.fromEntries(reserveVaisseaux(db, acteur, universId, combats).map((r) => [r.source, r.amorce])),
       carte: paquetCarte(db, acteur, universId),
