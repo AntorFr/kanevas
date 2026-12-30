@@ -327,6 +327,24 @@ describe('the census of the screen gestures', () => {
     }
   });
 
+  test('a gesture on a character without a whole token door awaits the personnages assistant, and none is a gap', () => {
+    const personnage = /^\S+ \/api\/univers\/:id\/outils\/swn\/personnages\//;
+    const gestesPersonnage = [...routes].filter((r) => personnage.test(r));
+    // The gestures of the screen, so that a pattern that matches nothing cannot pass.
+    for (const r of ['PUT /api/univers/:id/outils/swn/personnages/:pid/jeu', 'DELETE /api/univers/:id/outils/swn/personnages/:pid']) {
+      assert.ok(gestesPersonnage.includes(r), r);
+    }
+    const lignes = recensement() as { route: string; verdict: string; detail: string }[];
+    for (const route of gestesPersonnage) {
+      const ligne = lignes.find((l) => l.route === route);
+      assert.ok(ligne, route);
+      if (ligne.verdict === 'door') continue;
+      assert.equal(ligne.verdict, 'exception', route);
+      assert.match(ligne.detail, /^awaited: kanevas-personnages-assistant, /, route);
+    }
+    assert.deepEqual(MANQUES_CONNUS.filter((r) => personnage.test(r)), []);
+  });
+
   test('a line taken out of a lot is a fault naming its route', () => {
     const lignes = recensement();
     const route = 'DELETE /api/univers/:id/fiches/:fid';
