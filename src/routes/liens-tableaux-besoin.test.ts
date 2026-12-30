@@ -64,7 +64,7 @@ async function monter() {
     const jeton = creerJeton(app.db, idDe(compte), { nom: 'L', dureeJours: 30, acces: { tous: true, niveauTous: 'lecture' } } as never, app.horloge());
     const r = await app.inject({ method: 'GET', url: `/api/v1/univers/${u}/fiches/id/${fid}`, headers: { authorization: `Bearer ${jeton.valeur}` } });
     assert.equal(r.statusCode, 200, r.body);
-    return (r.json().sections as { titre: string; contenu: string }[]).find((s) => s.titre === 'Table')!.contenu;
+    return (r.json().sections as { titre: string; contenu: string; empreinte: string }[]).find((s) => s.titre === 'Table')!;
   };
   const assistant = async (compte: string, fid: number) => {
     const cat = catalogueDe(app.db, idDe(compte), u) as unknown as { outils?: unknown };
@@ -104,7 +104,7 @@ async function verifier(m: Monde, s: { fiche: number; section: number }, id: num
   for (const [porte, sortie] of [
     ['html', joueuse],
     ['assistant', await m.assistant('lea', s.fiche)],
-    ['api', await m.api('lea', s.fiche)],
+    ['api', (await m.api('lea', s.fiche)).contenu],
   ] as const) {
     assert.ok(sortie.includes(texte), `${porte}: ${sortie}`);
     assert.ok(!sortie.includes('[['), `${porte}: ${sortie}`);
@@ -168,13 +168,22 @@ test('tableau, saisie : clé en attente résolue à la création', () => attente
 test('tableau, import : clé en attente résolue à la création', () => attente('[[cle:faction:attendue|Jonas]]', true));
 test('tableau, saisie : clé en attente à barre échappée résolue à la création', () => attente('[[cle:faction:attendue\\|Jonas]]', false));
 
-// Its own test: at the starting commit the read of the API gives the stored id to a GM, in a paragraph too.
-test('tableau : la lecture en forme d’import de la section porte la clé', async () => {
+// The fingerprint is computed on the import form (AD-139): key and plain bar, whatever the stored form of the same link.
+// The content the read gives a GM stays the stored one, as for a paragraph.
+test('tableau : l’empreinte lue par l’API est calculée sur la forme d’import, avec la clé', async () => {
   const m = await monter();
   const id = m.cible('cible-jonas', 'Jonas');
   const s = m.source();
+  const lue = async (brut: string) => {
+    m.app.db.prepare('UPDATE sections SET contenu = ?, contenu_public = ? WHERE id = ?').run(brut, brut, s.section);
+    return m.api('antor', s.fiche);
+  };
   await m.ecrire(s, table(`[[${id}|Jonas]]`));
-  assert.equal(await m.api('antor', s.fiche), table('[[cle:cible-jonas|Jonas]]'));
+  const parId = await m.api('antor', s.fiche);
+  assert.equal(parId.contenu, table(`[[${id}|Jonas]]`));
+  assert.equal((await lue(table('[[cle:cible-jonas|Jonas]]'))).empreinte, parId.empreinte);
+  assert.equal((await lue(table(`[[${id}\\|Jonas]]`))).empreinte, parId.empreinte);
+  assert.notEqual((await lue(table(`[[${id}|Jonah]]`))).empreinte, parId.empreinte);
 });
 
 test('tableau : un lien dans l’en-tête', async () => {

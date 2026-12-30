@@ -36,7 +36,7 @@ test('place : barre échappée hors lien avant le lien, liste, bloc MJ et CRLF',
 });
 
 test('tableaux sans forme de lien : même HTML que la bibliothèque seule', () => {
-  const seule = new MarkdownIt({ html: false, breaks: true, linkify: false, typographer: false }).enable(['table', 'strikethrough']);
+  const seule = new MarkdownIt({ html: false, breaks: true, linkify: false, typographer: false });
   for (const source of [
     '| a | b |\n|---|:-:|\n| c \\| d | `e|f` |',
     'a | b\n--|--\n[[ | ]] | x',
@@ -46,6 +46,16 @@ test('tableaux sans forme de lien : même HTML que la bibliothèque seule', () =
   ]) {
     assert.equal(rendreMarkdown(source, { nature: 'section' }), seule.render(source), JSON.stringify(source));
   }
+});
+
+// AD-tableau-liens-1: the mask is computed once per parse, never once per line, let alone once per cell. A section
+// holds up to 100,000 characters, and the links of a text are extracted at each save and at each read.
+test('extraction : une ligne de 4 000 cases avec un lien ne bloque pas le serveur', () => {
+  const source = `|${'[[1|x]]|'.repeat(4000)}\n|${'-|'.repeat(4000)}`;
+  const depart = performance.now();
+  assert.equal(extraireLiens(source).length, 4000);
+  const duree = performance.now() - depart;
+  assert.ok(duree < 2000, `${Math.round(duree)} ms`);
 });
 
 test('contenu public : aucun mot d’un bloc MJ collé à un tableau avec liens ne sort', () => {
