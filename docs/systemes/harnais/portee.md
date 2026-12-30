@@ -171,6 +171,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/rejouer-titres-decodes.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/sdlc-declaration-socle-jouer.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/sdlc-niveaux-declares.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/serveurs-vite-cache.test.ts` | Scans every test source of `frontend/src/` for a Vite dev server without its own `cacheDir`. |
 | `src/scripts-tests/socle-choix.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/socle-jouer-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/socle-lecture-applicative-formes.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
