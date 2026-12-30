@@ -29,6 +29,7 @@
 //   B-162                : the tool's name in the bar leads to its line; « Médiathèque », « Membres », « Paramètres » have no tree
 // Fourth pass:
 //   B-159 / B-174        : the agentic library, in main's sidebar for an instance admin, is a line of the instance block; not for a plain GM
+//   B-159 nominal        : the instance block in the order of E-42's table; choosing the library line opens E-39
 //   B-159 / P-43         : a tool hidden from players is absent for Léa and for the GM in Player mode; tool lines keep « ?mode=joueur »
 //   E-42 behaviour       : Escape folds « Changer d'univers » first; a control or field clicked outside closes the menu and keeps the focus
 import assert from 'node:assert/strict';
@@ -697,6 +698,29 @@ describe('E-42 compléments, dans le monde de départ du bouchon', { skip: skipB
     assert.equal(await ligne(menu, 'Bibliothèque agentique').getAttribute('href'), '/administration/bibliotheque');
     await ctx.close();
     assert.equal(await ligne(await menuCharge(), 'Bibliothèque agentique').count(), 0, 'un MJ non administrateur ne l’a pas');
+  });
+
+  test('B-159 : chez l’administrateur MJ de l’univers, le bloc de l’instance suit l’ordre de E-42 et « Bibliothèque agentique » ouvre E-39', async () => {
+    const { ctx, page } = await connecte(browser, srv.base, 'Admin');
+    const cree = await page.request.post('/api/univers', { data: { nom: 'Atelier de l’administrateur' } });
+    assert.equal(cree.status(), 201, await cree.text());
+    const { id } = (await cree.json()) as { id: number };
+    await page.goto(`/univers/${id}`);
+    await attendre(page);
+    const menu = await ouvrirMenuUnivers(page);
+    await ligne(menu, 'Bibliothèque agentique').waitFor();
+    await ligne(menu, 'Sonothèque').waitFor();
+    // block titles may be drawn in capitals: compare without case
+    const l = ((await menu.innerText()) as string).split('\n').map((x) => x.trim().toLocaleLowerCase('fr')).filter(Boolean);
+    assert.deepEqual(
+      l.slice(l.indexOf('pour l’instance'), l.indexOf('compte')),
+      ['pour l’instance', 'systèmes de jeu', 'sonothèque', 'administration', 'bibliothèque agentique'],
+    );
+    await ligne(menu, 'Bibliothèque agentique').click();
+    await page.getByRole('heading', { name: 'Bibliothèque agentique', exact: true }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/administration/bibliotheque');
+    assert.equal(await page.getByText('Page introuvable.').count(), 0);
+    await ctx.close();
   });
 
   /** A new sheet of the seeded universe: a screen where the GM has the « Mode » toggle. */
