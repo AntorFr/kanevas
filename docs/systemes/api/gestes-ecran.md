@@ -36,7 +36,7 @@ It lives in `docs/guides/gestes-api/lot-<name>.md`, one page per subsystem or to
 |---|---|---|
 | `session` | the gesture exists only for a browser's session (sign out) | why |
 | `no-write` | the route stores nothing (a preview, a calculation) | what it answers |
-| `decision` | a written decision or need withholds the gesture from tokens | its identifier (`AD-…`, `B-…`), or, for a rule that has none, the page that states it (`docs/systemes/….md`) |
+| `decision` | a written decision or need withholds the gesture from tokens | its identifier (`AD-…`, `B-…`, written in `docs/` outside the census), or, for a rule that has none, the page that states it (`docs/systemes/….md`) |
 | `stub` | the route is for the stub or a trial tool, not offered in production | why |
 | `awaited` | a planned feature brings the door | the identifier of the feature, then the door it brings |
 
