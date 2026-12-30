@@ -1,6 +1,6 @@
 // The guard of the screen's write routes (B-gestes-ecran-2, AD-gestes-ecran-1, `docs/systemes/api/gestes-ecran.md`). The
 // whole application is its subject: its routes are those Fastify registers, its tools those the MCP door lists. The faults
-// are proven here on a trial census; the logic is `scripts/gestes-api.mjs`.
+// are proven here on a trial census, then the guard plays on the census itself; the logic is `scripts/gestes-api.mjs`.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
@@ -28,6 +28,85 @@ const gestes = await import('../../scripts/gestes-api.mjs');
 
 const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 const ESSAI = 'POST /api/essai-gestes';
+
+/** The gaps of the census (AD-gestes-ecran-2): the list only shrinks. A new route takes a door or an exception. */
+const MANQUES_CONNUS: string[] = [
+  'POST /api/univers',
+  'PATCH /api/univers/:id',
+  'DELETE /api/univers/:id',
+  'POST /api/univers/:id/membres',
+  'PATCH /api/univers/:id/membres/:compteId',
+  'DELETE /api/univers/:id/membres/:compteId',
+  'POST /api/instance/univers/:id/membres',
+  'PATCH /api/instance/univers/:id/membres/:compteId',
+  'DELETE /api/instance/univers/:id/membres/:compteId',
+  'PUT /api/instance/reglages',
+  'PATCH /api/univers/:id/fiches/:fid',
+  'PUT /api/univers/:id/fiches/:fid/ordre',
+  'PATCH /api/univers/:id/fiches/:fid/sections/:sid',
+  'DELETE /api/univers/:id/fiches/:fid/sections/:sid',
+  'POST /api/univers/:id/fiches/:fid/sections/:sid/recalcul',
+  'POST /api/univers/:id/fiches/:fid/sections/:sid/recalcul/proposition',
+  'POST /api/univers/:id/fiches/:fid/taches',
+  'PUT /api/taches/:tid',
+  'POST /api/univers/:id/comptes-rendus',
+  'POST /api/univers/:id/fichiers',
+  'PATCH /api/univers/:id/fichiers/:fid',
+  'POST /api/univers/:id/fiches/:fid/sections/:sid/fichiers',
+  'DELETE /api/univers/:id/fiches/:fid/sections/:sid/fichiers/:fichierId',
+  'PUT /api/univers/:id/fiches/:fid/illustration',
+  'POST /api/univers/:id/cartes',
+  'PATCH /api/univers/:id/cartes/:cid',
+  'PUT /api/univers/:id/cartes/:cid/fond',
+  'PUT /api/univers/:id/cartes/:cid/fiche',
+  'DELETE /api/univers/:id/cartes/:cid/fiche',
+  'PUT /api/univers/:id/cartes/:cid/texte',
+  'POST /api/univers/:id/cartes/:cid/elements',
+  'PATCH /api/univers/:id/cartes/:cid/elements/:eid',
+  'DELETE /api/univers/:id/cartes/:cid/elements/:eid',
+  'POST /api/systemes',
+  'PUT /api/univers/:id/systeme',
+  'POST /api/univers/:id/systeme-nouveau',
+  'PUT /api/univers/:id/types/:type',
+  'PUT /api/systemes/:sid/types/:type',
+  'POST /api/instance/systemes/:sid/membres',
+  'DELETE /api/instance/systemes/:sid/membres/:compteId',
+  'PATCH /api/systemes/:sys/fiches/:fid',
+  'POST /api/systemes/:sys/fiches/:fid/sections/:sid/recalcul',
+  'POST /api/systemes/:sys/fiches/:fid/sections/:sid/recalcul/proposition',
+  'POST /api/systemes/:sys/fiches/:fid/sections/:sid/relations',
+  'DELETE /api/systemes/:sys/fiches/relations/:rid',
+  'PUT /api/univers/:id/outils/:module/:outil/catalogue/:nature/:cle/masque',
+  'PUT /api/univers/:id/outils/:module/:outil/catalogue/:nature/:cle/retrait',
+  'POST /api/systemes/:id/outils/:module/:outil/catalogue/application',
+  'PUT /api/univers/:id/outils/:module/reglages',
+  'PUT /api/univers/:id/outils/:module/:outil/activation',
+  'PUT /api/univers/:id/outils/:module/:outil/visibilite',
+  'PUT /api/univers/:id/outils/:module/:outil/reglages',
+  'PUT /api/systemes/:id/outils/:module/reglages',
+  'PUT /api/systemes/:id/outils/:module/:outil/activation',
+  'PUT /api/systemes/:id/outils/:module/:outil/visibilite',
+  'PUT /api/systemes/:id/outils/:module/:outil/reglages',
+  'POST /api/univers/:id/outils/:module/:outil/cartes',
+  'PATCH /api/univers/:id/outils/:module/:outil/cartes/:cid',
+  'POST /api/systemes/:id/responsable',
+  'POST /api/compte/jetons',
+  'PATCH /api/compte/jetons/:jid',
+  'DELETE /api/compte/jetons/:jid',
+  'PATCH /api/instance/jetons/:jid',
+  'DELETE /api/instance/jetons/:jid',
+  'POST /api/univers/:id/historique/:hid/restaurer',
+  'POST /api/univers/:id/assistant/messages',
+  'POST /api/univers/:id/propositions/:pid/appliquer',
+  'POST /api/univers/:id/propositions/:pid/abandonner',
+  'POST /api/instance/assistant/jeton/connexion',
+  'POST /api/instance/assistant/jeton/code',
+  'DELETE /api/instance/assistant/jeton/connexion',
+  'POST /api/instance/image/codex/connexion',
+  'DELETE /api/instance/image/codex/connexion',
+  'DELETE /api/instance/image/codex',
+];
+
 
 const routes = new Set<string>();
 const routesJeton = new Set<string>();
@@ -194,5 +273,43 @@ describe('the guard of the screen gestures', () => {
   test('a route with a pattern reads without it', () => {
     assert.equal(gestes.ecritureDe('put', '/api/c/:cid(^[0-9]+$)/e/:eid(^(a|b)$)'), 'PUT /api/c/:cid/e/:eid');
     assert.equal(gestes.lignesRecensement(ligne('PUT /api/c/:cid(^[0-9]+$)', 'missing', 'no door'))[0].route, 'PUT /api/c/:cid');
+  });
+});
+
+/** The perimeter of the census so far: every write route of the screens but those of these three tools. */
+const HORS_PERIMETRE = /\/outils\/(swn|battlemap|table)\//;
+
+/** The rows of the census, read from its lots. */
+const recensement = () =>
+  (readdirSync(`${RACINE}docs/guides/gestes-api`) as string[])
+    .filter((f) => f.startsWith('lot-') && f.endsWith('.md'))
+    .flatMap((f) => gestes.lignesRecensement(readFileSync(`${RACINE}docs/guides/gestes-api/${f}`, 'utf8')));
+
+/** The faults of the given rows against the real routes of the perimeter. */
+const fautesDuRecensement = (lignes: unknown[]): string[] =>
+  gestes.controler(lignes, {
+    routes: new Set([...routes].filter((r) => r !== ESSAI && !HORS_PERIMETRE.test(r))),
+    routesJeton, outils, manques: MANQUES_CONNUS, identifiants, pageExiste: (p: string) => existsSync(RACINE + p),
+  });
+
+describe('the census of the screen gestures', () => {
+  test('every write route of the perimeter has its line, and every line holds', () => {
+    assert.deepEqual(fautesDuRecensement(recensement()), []);
+  });
+
+  test('a line taken out of a lot is a fault naming its route', () => {
+    const lignes = recensement();
+    const route = 'DELETE /api/univers/:id/fiches/:fid';
+    uneFaute(fautesDuRecensement(lignes.filter((l: { route: string }) => l.route !== route)), /no line in the census/, route);
+  });
+
+  test('the census says what the handlers do for a session, a sheet and a member', () => {
+    const lignes = new Map<string, { verdict: string; detail: string }>(recensement().map((l: { route: string; verdict: string; detail: string }) => [l.route, l]));
+    const ligneDe = (route: string) => lignes.get(route)!;
+    assert.equal(ligneDe('POST /api/auth/logout').verdict, 'exception');
+    assert.match(ligneDe('POST /api/auth/logout').detail, /^session:/);
+    assert.equal(ligneDe('DELETE /api/univers/:id/fiches/:fid').verdict, 'door');
+    assert.match(ligneDe('DELETE /api/univers/:id/fiches/:fid').detail, /^API `DELETE \/api\/v1\/univers\/:id\/fiches\/:cle`/);
+    assert.equal(ligneDe('POST /api/univers/:id/membres').verdict, 'missing');
   });
 });
