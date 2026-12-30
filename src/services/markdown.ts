@@ -79,12 +79,14 @@ function garderLesLiensDesTableaux(md: InstanceType<typeof MarkdownIt>): void {
   const masques = new WeakMap<object, string>();
   const regle: RegleBloc = (state, startLine, endLine, silent) => {
     const source = state.src;
+    // No link at all: the library's rule alone. A link with no bar to hide (escaped bar, bare link) still
+    // needs the place of its cell.
+    if (!source.includes('[[')) return tableau(state, startLine, endLine, silent);
     let masque = masques.get(state);
     if (masque === undefined) {
       masque = masquerBarres(source);
       masques.set(state, masque);
     }
-    if (masque === source) return tableau(state, startLine, endLine, silent);
     const avant = state.tokens.length;
     state.src = masque;
     try {
