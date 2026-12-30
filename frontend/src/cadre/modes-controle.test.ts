@@ -2,8 +2,10 @@
 // Playwright, comme toast-action.test.ts ; sans lui le fichier est sauté, la suite complète le joue). Un faux écran à deux modes
 // « A » (/u/1/a) et « B » (/u/1/b) ; l'API est interceptée, aucun serveur.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { createServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -74,6 +76,8 @@ createRoot(document.getElementById('racine')).render(
 `;
 
 let vite: ViteDevServer;
+// Own dependency cache: the default node_modules/.vite is rewritten by every other Vite server of the suite.
+let cacheDir = '';
 let base = '';
 let browser: Any;
 const erreurs: string[] = [];
@@ -98,7 +102,9 @@ const controle = (p: Any) => p.locator('[role=radiogroup][aria-label="Mode de l�
 describe('Contrôle de modes du cadre surface (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
+    cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-modes-controle-'));
     vite = await createServer({
+      cacheDir,
       configFile: false,
       root: `${import.meta.dirname}/../..`,
       plugins: [
@@ -129,6 +135,7 @@ describe('Contrôle de modes du cadre surface (composant, DOM réel)', { ...opts
   after(async () => {
     await browser?.close();
     await vite?.close();
+    if (cacheDir) rmSync(cacheDir, { recursive: true, force: true });
   });
 
   test('deux modes ouverts au MJ : le contrôle est dans .commandes, radiogroup nommé, « Préparer » coché', async () => {
