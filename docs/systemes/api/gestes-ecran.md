@@ -10,12 +10,12 @@ Part of [API](../api.md). What a GM does on the screen, a script holding the GM'
 ## What counts
 
 - **A write route of the screens** is a route of the whole application (`PARTIES` of `src/app.ts`) whose method is not `GET`, `HEAD` or `OPTIONS`, and whose address is neither under `/api/v1`, nor under its alias `/api/import/v1`, nor under `/mcp`. Session, sign-in and stub routes count: they are listed as exceptions, not left out in silence. The method decides, not the effect: a `POST` that stores nothing has its line too.
-- **A token door** is a write route of `/api/v1` (the alias is never cited), or a tool the MCP door lists.
+- **A token door** is a write route of `/api/v1` (the alias is never cited), or a tool the MCP door lists. The token routes are those mounted by the parts `api` and `instance` of `PARTIES` (mostly `src/routes/import*.ts`); the tools are what the MCP door answers to `tools/list`.
 - A route is written `METHOD address` as it is registered, each parameter without its pattern: `:cid(^[0-9]+$)` reads `:cid`. The token routes of a universe are registered with `:id`, under `/api/v1` as under the alias; the API pages write `:u` for a key or an id.
 
 ## The census
 
-It lives in `docs/guides/gestes-api/lot-<name>.md`, one page per subsystem or tool, each a table with one line per route. A page near 60,000 bytes continues in `lot-<name>-2.md`. Whoever adds a write route writes its line in the same commit ([AD-gestes-ecran-1](../../adr/ad-gestes-ecran-1-the-census-is-documentation-the-test-reads.md)).
+It lives in `docs/guides/gestes-api/lot-<name>.md`, one page per subsystem or tool, each a table with one line per route. A route goes in the lot that already holds its neighbours. A page near 60,000 bytes continues in `lot-<name>-2.md`. Whoever adds a write route writes its line in the same commit ([AD-gestes-ecran-1](../../adr/ad-gestes-ecran-1-the-census-is-documentation-the-test-reads.md)).
 
 ```
 | Route | Gesture | Verdict | Door or reason |
@@ -38,7 +38,9 @@ It lives in `docs/guides/gestes-api/lot-<name>.md`, one page per subsystem or to
 | `no-write` | the route stores nothing (a preview, a calculation) | what it answers |
 | `decision` | a written decision or need withholds the gesture from tokens | its identifier (`AD-…`, `B-…`, written in `docs/` outside the census), or, for a rule that has none, the page that states it (`docs/systemes/….md`) |
 | `stub` | the route is for the stub or a trial tool, not offered in production | why |
-| `awaited` | a planned feature brings the door | the identifier of the feature, then the door it brings |
+| `awaited` | a planned feature brings the door | the identifier of the feature (`kanevas-…`), then the door it brings |
+
+A new route cannot be `missing` (the list is closed): if no token door does its gesture, open one in the same change, or first have the exception decided (a written decision, or a planned feature that brings the door). A gesture on a character (`…/outils/swn/personnages/…`) takes `door` or `awaited: kanevas-personnages-assistant, …` only.
 
 Between `exception` and `missing`, the default is `missing`: « we would rather not » is an exception only once it is decided and written. Before writing `door`, read both handlers: the same service or the same rule must stand behind them, with the same role required.
 
