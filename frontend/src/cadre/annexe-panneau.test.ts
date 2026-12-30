@@ -1,8 +1,10 @@
 // Review tests of kanevas-navigation-univers-annexe-panneau (E-43): the real CadreSurface frame with its AnnexeFournisseur, the
 // real PanneauAnnexe and the real `lire` (fetch), in Chromium of Playwright (skipped without it). The API is intercepted, no server.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { createServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -67,6 +69,8 @@ createRoot(document.getElementById('racine')).render(h(RouterProvider, { router:
 `;
 
 let vite: ViteDevServer;
+// Own dependency cache: the default node_modules/.vite is rewritten by every other Vite server of the suite.
+let cacheDir = '';
 let base = '';
 let browser: Any;
 
@@ -121,7 +125,9 @@ const URL_E9 = '/api/univers/u1/fiches/5';
 describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
+    cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-annexe-panneau-'));
     vite = await createServer({
+      cacheDir,
       configFile: false,
       root: `${import.meta.dirname}/../..`,
       plugins: [
@@ -151,6 +157,7 @@ describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ..
   after(async () => {
     await browser?.close();
     await vite?.close();
+    if (cacheDir) rmSync(cacheDir, { recursive: true, force: true });
   });
 
   test('URL lue : celle d’E-9 pour le MJ, ?mode=joueur pour le MJ en Mode Joueur, rien pour la joueuse', async () => {

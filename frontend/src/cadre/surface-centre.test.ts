@@ -37,12 +37,14 @@ test('hors cadre surface, CentreSurface rend ses enfants sur place', async () =>
   const require = createRequire(import.meta.url);
   const { createElement: h } = require('react') as typeof import('react');
   const { renderToStaticMarkup } = require('react-dom/server') as typeof import('react-dom/server');
-  const vite = await createServer({ configFile: false, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  const cacheRendu = mkdtempSync(join(tmpdir(), 'kanevas-vite-centre-rendu-'));
+  const vite = await createServer({ configFile: false, cacheDir: cacheRendu, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   try {
     const { CentreSurface } = (await vite.ssrLoadModule('./surface.tsx')) as typeof import('./surface');
     assert.equal(renderToStaticMarkup(h('header', null, h(CentreSurface, { classe: 'peau' }, h('nav', null, 'la barre')))), '<header><nav>la barre</nav></header>');
   } finally {
     await vite.close();
+    rmSync(cacheRendu, { recursive: true, force: true });
   }
 });
 
