@@ -59,6 +59,7 @@ One guard (AD-personnages-5); a control is never shown greyed to whom has not th
 
 | State | Text and behaviour |
 |---|---|
+| no progression in the catalogue | the sheet's error state, no header, banner nor mark; a level action refused for it (400 `progression_absente`) makes the page read the view again ([personnages-progression.md](personnages-progression.md)) |
 | loading | the page's own (« Chargement du personnage… »); the banner comes with the view |
 | saving | the button pressed is busy; the other writes of the level wait: one action at a time |
 | server error (500) | at the top of the banner (of the page when it is closed): « Impossible d'enregistrer ce choix. » + « Réessayer », which sends the same action again; nothing written |
