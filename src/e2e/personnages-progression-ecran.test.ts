@@ -207,4 +207,68 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     assert.equal(await page.getByText(/Importez-la/).count(), 0);
     await ctx.close();
   });
+
+  it('retirée pendant que la fiche est ouverte : Mira bascule « Modification libre », la page dit la cause et rien n’est écrit', async () => {
+    const { page, ctx } = await ouvrir('Mira');
+    await pv(page).waitFor();
+    const avant = ligne();
+    await page.getByRole('button', { name: 'Menu du MJ' }).click();
+    retirer();
+    await page.getByRole('menuitemcheckbox', { name: /Modification libre/ }).click();
+    await page.getByText(CAUSE).waitFor();
+    await page.getByRole('heading', { name: TITRE }).waitFor();
+    assert.equal(await page.getByRole('menu').count(), 0);
+    assert.deepEqual(ligne(), avant);
+    await ctx.close();
+  });
+
+  it('retirée pendant que Léa modifie l’identité : « Enregistrer » ferme la boîte, la page dit la cause et le nom reste', async () => {
+    const { page, ctx } = await ouvrir('Léa');
+    await pv(page).waitFor();
+    const avant = ligne();
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('menuitem', { name: /Modifier l’identité/ }).click();
+    const boite = page.getByRole('dialog');
+    await boite.getByLabel('Nom', { exact: true }).fill('Marta Autre');
+    retirer();
+    await boite.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByText(CAUSE).waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.equal(await page.getByText("Impossible d'enregistrer.").count(), 0);
+    assert.equal(await page.getByText('Impossible d’enregistrer.').count(), 0);
+    assert.deepEqual(ligne(), avant);
+    await ctx.close();
+  });
+
+  it('retirée pendant que Léa choisit un portrait sur son appareil : la boîte se ferme, la page dit la cause et rien n’est écrit', async () => {
+    const { page, ctx } = await ouvrir('Léa');
+    await pv(page).waitFor();
+    const avant = ligne();
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('menuitem', { name: /Modifier l’identité/ }).click();
+    const boite = page.getByRole('dialog');
+    await boite.getByLabel('Nom', { exact: true }).waitFor();
+    retirer();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await boite.locator('input[type=file]').setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: png });
+    await page.getByText(CAUSE).waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.deepEqual(ligne(), avant);
+    await ctx.close();
+  });
+
+  it('un geste accepté sans calcul répond une vue sans fiche : « Qui joue ce personnage ? » enregistré montre la cause', async () => {
+    const { page, ctx } = await ouvrir('Mira');
+    await pv(page).waitFor();
+    await page.getByRole('button', { name: 'Menu du MJ' }).click();
+    await page.getByRole('menuitem', { name: /Qui joue ce personnage/ }).click();
+    const boite = page.getByRole('dialog');
+    await boite.getByText('MJ de l’univers').first().waitFor();
+    retirer();
+    await boite.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByText(CAUSE).waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.equal(await page.getByRole('tab').count(), 0);
+    await ctx.close();
+  });
 });
