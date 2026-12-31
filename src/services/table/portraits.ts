@@ -44,6 +44,16 @@ function luOuRien(lire: () => unknown): unknown {
 }
 
 /**
+ * A tool's share as a participant of `genre` reads it for a picture: without the fields another kind reserves (`images`), whose
+ * entries are keyed by source and would answer for a namesake of that kind.
+ */
+function partDuGenre(v: unknown, genre: string, outil: OutilContribuant): unknown {
+  if (typeof v !== 'object' || v === null) return v;
+  const autres = new Set(outil.seance.genresParticipant.flatMap((g) => (g.genre !== genre && g.images !== undefined ? [g.images] : [])));
+  return Object.fromEntries(Object.entries(v).filter(([champ]) => !autres.has(champ)));
+}
+
+/**
  * The picture of each participant that has one: the key of its file, by the key of the participant. What the play holds of
  * them speaks first; before the play, the start their tool reads today; then what that tool brings for them to a session.
  */
@@ -72,7 +82,7 @@ export function portraitsDesParticipants(
     const trouve = (etat === undefined ? null : image(imagesDe(JSON.parse(etat))))
       ?? (outil && source !== null
         ? (etat === undefined ? image(imagesDe(luOuRien(() => outil.seance.amorcer(db, acteur, universId, { genre, source })))) : null)
-          ?? image(imagesDe(part(outil), new Set([source])))
+          ?? image(imagesDe(partDuGenre(part(outil), genre, outil), new Set([source])))
         : null);
     if (trouve !== null) portraits.set(cle, trouve);
   }

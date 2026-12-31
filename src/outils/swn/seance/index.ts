@@ -83,7 +83,7 @@ export const swnSeance: DeclarationAide = {
     mesures: [...MESURES_PJ, ...MESURES_VAISSEAU, ...MESURES_COURSE],
     // Only the characters are the players' own kind: a ship is theirs or their opponents', which its state says, not its kind.
     genresParticipant: [
-      { genre: CLE_PJ, module: CLE_PJ, libelle: 'Personnage', joueurs: true },
+      { genre: CLE_PJ, module: CLE_PJ, libelle: 'Personnage', joueurs: true, images: 'pj' },
       { genre: MODULE_PNJ, module: MODULE_PNJ, libelle: 'PNJ' },
       { genre: MODULE_VAISSEAU, module: MODULE_VAISSEAU, libelle: 'Vaisseau' },
     ],
@@ -117,7 +117,7 @@ export const swnSeance: DeclarationAide = {
     // race copies their figures; without them a line that names a combat sheet cannot come in. `carte`: the whole star map of the
     // universe, for the tab of the GM in the app; no module reads it.
     descendre: (db, acteur, universId, participants) => ({
-      // First: a ship or an NPC of the same key must not lend a character its picture.
+      // First: a ship or an NPC of the same key must not lend a character its picture. Its kind alone reads it (`images`).
       pj: imagesPersonnages(db, universId, participants),
       ...descendrePnj(db, acteur, universId), personnages: descendrePersonnages(db, acteur, universId),
       vaisseaux: Object.fromEntries(reserveVaisseaux(db, acteur, universId, combats).map((r) => [r.source, r.amorce])),

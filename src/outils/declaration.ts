@@ -119,8 +119,10 @@ export interface ContributionSeance {
    * The kinds of participant it brings, each owned by one of its entity modules: `swn/pj` -> module `swn/pj`.
    * `joueurs: true`: the players play this kind. The thread then names its participants to the table (a roll, a find), gives
    * them a line in the directory and a counter of their own; without the mark it says nothing of them.
+   * `images`: the field of `descendre`'s share that holds pictures, by source, for the participants of this kind ALONE: two
+   * kinds may share a source key, and the core shows no other kind what that field holds.
    */
-  genresParticipant: { genre: string; module: string; libelle: string; joueurs?: true }[];
+  genresParticipant: { genre: string; module: string; libelle: string; joueurs?: true; images?: string }[];
   /**
    * Whether the players play THIS participant, for a kind both sides use: a ship is the players' or their opponents', which
    * its state says, not its kind. `etat` is the state of its entity, `undefined` before it is born. A boolean wins over the
@@ -311,7 +313,7 @@ const schemaStrict = z.instanceof(z.ZodObject).refine((s) => s._zod.def.catchall
 const seance = z.strictObject({
   modules: fonction,
   mesures: z.array(z.strictObject({ nom: z.string().regex(MOTIF_NOM_POINTE), libelle: z.string().min(1), unite: z.string() })),
-  genresParticipant: z.array(z.strictObject({ genre: z.string().regex(MOTIF_CLE_MODULE), module: z.string().regex(MOTIF_CLE_MODULE), libelle: z.string().min(1), joueurs: z.literal(true).optional() })),
+  genresParticipant: z.array(z.strictObject({ genre: z.string().regex(MOTIF_CLE_MODULE), module: z.string().regex(MOTIF_CLE_MODULE), libelle: z.string().min(1), joueurs: z.literal(true).optional(), images: z.string().min(1).optional() })),
   genresElement: z.array(z.strictObject({
     genre: z.string().regex(MOTIF_CLE_MODULE), libelle: z.string().min(1), forme: z.number().int().min(1),
     schema: schemaStrict, migrer: fonction, verifier: fonction.optional(),
