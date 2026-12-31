@@ -62,6 +62,9 @@ The volume `/data` holds the database, `session.key`, `claude/oauth-token` and `
 - **B-89** — The largest file is an instance setting changed on E-5. *(`socle/acces.md`; the identifier also numbers a modification target in `../vaisseaux.md` and the body illustrations in `../carte-spatiale.md`)*
 - **B-156** — The three « add an account » fields suggest existing accounts. *(P-42)*
 - **B-connexion-8** — No account can take another's login or pseudo, whatever the case. *(`socle/acces.md`)*
+- **B-connexion-9** — A login or mail that signed someone in stays reserved for their account 30 days after they leave it. *(`socle/acces.md`)*
+- **B-connexion-10** — The instance admin releases a former login or mail at once. *(`socle/acces.md`)*
+- **B-connexion-11** — A pseudo holds no line break nor control character. *(`socle/acces.md`)*
 
 Each need is stated in full in the page that serves it.
 
@@ -79,13 +82,13 @@ Each need is stated in full in the page that serves it.
 - **E-1 Home** — the account's universes as cards, with its role in each; « Créer un univers » for who may. [acces.md](socle/acces.md) (the card illustration: `../mediatheque/illustrations.md`)
 - **E-2 Create a universe** — name and description; the creator becomes GM. [acces.md](socle/acces.md)
 - **E-4 Members (GM)** — list, add by login, mail or displayed name with suggestion, change role, remove. [acces.md](socle/acces.md)
-- **E-5 Administration** — the instance's universes and their members, the assistant token, the image engine, API tokens, the file size limit; instance admin only. [acces.md](socle/acces.md)
+- **E-5 Administration** — the instance's universes and their members, the assistant token, the image engine, API tokens, the file size limit, the former logins and mails; instance admin only. [acces.md](socle/acces.md)
 - **E-14 Universe settings (GM)** — identity, game system, sheet types, tools, deletion. [acces.md](socle/acces.md)
 - The sidebar, the top bar, the account menu and the shell states: [interface.md](socle/interface.md).
 
 ## Data
 
-The socle owns `comptes`, `univers`, `membres` and `reglages_instance`; the entities every subsystem shares and the rules of right are in [donnees.md](socle/donnees.md).
+The socle owns `comptes`, `cles_connexion`, `univers`, `membres` and `reglages_instance`; the entities every subsystem shares and the rules of right are in [donnees.md](socle/donnees.md).
 
 ## Invariants
 
@@ -141,6 +144,7 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-connexion-7 | **Finding an account to add: by login, mail or displayed name, never when the text names two accounts** | `adr/ad-connexion-7-finding-an-account-to-add.md` | in force |
 | AD-connexion-8 | **A login or mail written by its owner is trusted (accepted risk)** | `adr/ad-connexion-8-a-written-login-or-mail-is-trusted.md` | in force |
 | AD-connexion-9 | **A login or a pseudo designates one account, whatever its case** | `adr/ad-connexion-9-a-name-designates-one-account.md` | in force |
+| AD-connexion-10 | **A value that signed someone in stays reserved for their account, 30 days after its last use** | `adr/ad-connexion-10-a-value-that-signed-in-stays-reserved.md` | in force |
 | AD-rust-1 | **One Cargo workspace in `rust/`, one crate per module** | `adr/ad-rust-1-one-cargo-workspace-in-rust-one-crate.md` | in force |
 | AD-rust-2 | **`wasm-bindgen --target web`, one artefact shared by both sides** | `adr/ad-rust-2-wasm-bindgen-target-web-one.md` | in force |
 | AD-rust-3 | **`npm run build:wasm` is the only way Rust gets compiled** | `adr/ad-rust-3-npm-run-build.md` | in force |
