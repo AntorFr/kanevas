@@ -16,18 +16,18 @@ Releases ; le plan et le différé, dans le magasin.
   commit poussé. Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie, `ffmpeg`/`ffprobe`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement : un changement de `k8s-home-lab`.
-- **Navigation de l'univers** (epic `kanevas-navigation-univers`, pas dans `main`) : menu E-42, cadres par nature d'écran,
+- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
   ouverture rapide E-44, annexe E-43, galaxie E-21 et système E-23 en surface ; doc : `socle/navigation.md`.
+- **Gestes de l'écran** : une route d'écriture neuve écrit sa ligne dans `docs/guides/gestes-api/` (branche d'avant
+  la garde : à son rattrapage). Doc : `api/gestes-ecran.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
   correspondance de `kanevas-docs-regime`.
-- **`kanevas-personnages`** (réunie ici avec la navigation, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
-  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`).
-  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre ; `resultat` s'écrit par `enCache` seul.
+- **`kanevas-personnages`** (dans `main` jusqu'à `-jouer` ; `-monter` sur la seule epic) : fiche SWN,
+  E-45, import, `-gerer`, `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`).
+  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre ; `resultat` : par `enCache` seul.
   Progression des niveaux : donnée du catalogue (0071), l'importer avant les personnages, sinon aucun ne se calcule.
   Reste : `creer`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
-- **Séance de jeu** (`epic/kanevas-table`, pas dans `main`) : page de préparation, écran de jeu aux six onglets
-  (Notes, Personnages, Combat, Vaisseaux, Course, Carte), régie (colonne, son, ouvrir et clore), écran des joueurs,
-  affichages animés (AD-seance-5), report, emporter et rapporter, accueil de l'app (`/table`), règles pures côté page.
+- **Séance de jeu** (epic `kanevas-table`) : préparation, écran de jeu, régie, écran des joueurs, accueil `/table`.
   Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).
   À vérifier : la carte sur l'iPad.
   Manque : « une fiche a changé » dans l'app. Doc : `outils/seance.md`, `outils/seance-ecrans.md`.
@@ -38,6 +38,7 @@ Releases ; le plan et le différé, dans le magasin.
 
 ## Reste
 
+- Gestes sans porte à jeton (`missing`) : à décider un à un. Les personnages sont `awaited` : `kanevas-personnages-assistant`.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
   reprendre au fil des changements, la correspondance donne la page.

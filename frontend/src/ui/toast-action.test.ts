@@ -3,8 +3,10 @@
 // image, like the screen tests) with a fake clock: pointer/focus holding and the 4 s are read without waiting.
 // Without Playwright or its Chromium the file is skipped (the local level plays no browser); the full suite plays it.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { createServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -43,6 +45,8 @@ createRoot(document.getElementById('racine')).render(h(FournisseurToasts, null, 
 `;
 
 let vite: ViteDevServer;
+// Own dependency cache: the default node_modules/.vite is rewritten by every other Vite server of the suite.
+let cacheDir = '';
 let url = '';
 let browser: Any;
 
@@ -59,7 +63,9 @@ const MS = 4000;
 describe('Toast avec action (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
+    cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-toast-action-'));
     vite = await createServer({
+      cacheDir,
       configFile: false,
       root: `${import.meta.dirname}/../..`,
       plugins: [
@@ -87,6 +93,7 @@ describe('Toast avec action (composant, DOM réel)', { ...opts, timeout: 600000 
   after(async () => {
     await browser?.close();
     await vite?.close();
+    if (cacheDir) rmSync(cacheDir, { recursive: true, force: true });
   });
 
   test('un toast sans action est inchangé : ni lien ni bouton d’action, retiré à 4 s même sous le pointeur', async () => {
