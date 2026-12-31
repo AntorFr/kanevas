@@ -50,7 +50,6 @@ Releases ; le plan et le différé, dans le magasin.
 ## Pièges encore vrais
 
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (« retour » du navigateur ok).
-- Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
 - À la souris entre 761 et 900 px, le titre d'une fiche passe sous les boutons de la barre haute.
 - **`systeme_id` NULL = univers sans système, ou espace d'un système** : écarter l'espace d'abord (`systemeDeCible`).
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables. Chaque sous-système nomme ses
