@@ -251,27 +251,29 @@ test('E-connexion-2 : tant que le compte n’est pas lu, des champs d’attente 
   await ctx.close();
 });
 
-for (const [largeur, hauteur] of [[1280, 800], [390, 844]] as const) {
-  // Named failure: the universe menu lacks « Mon compte », puts it under the tokens, stays open or goes elsewhere.
-  test(`(e) menu d’univers à ${largeur} px : « Mon compte » au-dessus de « Mes jetons d’API », le choisir ferme le menu et ouvre /compte`, opts, async () => {
-    const { page: p, ctx } = await connecte(browser, srv.base, 'Antor');
-    await creerUnivers(p, `Univers du menu ${largeur}`);
-    await p.waitForURL(/\/univers\/[^/]+$/);
-    await p.setViewportSize({ width: largeur, height: hauteur });
-    const menu = await ouvrirMenuUnivers(p);
-    const bloc = menu.getByRole('region', { name: 'Compte' });
-    const compte = bloc.getByRole('link', { name: rxExact('Mon compte') });
-    const jetons = bloc.getByRole('link', { name: rxExact('Mes jetons d’API') });
-    assert.equal(await compte.locator('svg.lucide-user-round').count(), 1);
-    await compte.scrollIntoViewIfNeeded();
-    const c = await compte.boundingBox();
-    const j = await jetons.boundingBox();
-    assert.ok(c.y + c.height <= j.y + 1, `« Mon compte » (${c.y}) au-dessus de « Mes jetons d’API » (${j.y})`);
-    await p.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/menu-univers-mon-compte-${largeur}.png` });
-    await compte.click();
-    await menu.waitFor({ state: 'hidden' });
-    await p.waitForURL((u: URL) => u.pathname === '/compte');
-    await p.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
-    await ctx.close();
-  });
+// Named failure: the universe menu lacks « Mon compte », puts it under the tokens, stays open or goes elsewhere.
+async function monCompteDepuisLeMenuUnivers(largeur: number, hauteur: number) {
+  const { page: p, ctx } = await connecte(browser, srv.base, 'Antor');
+  await creerUnivers(p, `Univers du menu ${largeur}`);
+  await p.waitForURL(/\/univers\/[^/]+$/);
+  await p.setViewportSize({ width: largeur, height: hauteur });
+  const menu = await ouvrirMenuUnivers(p);
+  const bloc = menu.getByRole('region', { name: 'Compte' });
+  const compte = bloc.getByRole('link', { name: rxExact('Mon compte') });
+  const jetons = bloc.getByRole('link', { name: rxExact('Mes jetons d’API') });
+  assert.equal(await compte.locator('svg.lucide-user-round').count(), 1);
+  await compte.scrollIntoViewIfNeeded();
+  const c = await compte.boundingBox();
+  const j = await jetons.boundingBox();
+  assert.ok(c.y + c.height <= j.y + 1, `« Mon compte » (${c.y}) au-dessus de « Mes jetons d’API » (${j.y})`);
+  await p.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/menu-univers-mon-compte-${largeur}.png` });
+  await compte.click();
+  await menu.waitFor({ state: 'hidden' });
+  await p.waitForURL((u: URL) => u.pathname === '/compte');
+  await p.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  await ctx.close();
 }
+
+test('(e) menu d’univers au bureau (1280 px) : « Mon compte » au-dessus des jetons, le choisir ferme le menu et ouvre /compte', opts, () => monCompteDepuisLeMenuUnivers(1280, 800));
+
+test('(e) menu d’univers au téléphone (390 px) : « Mon compte » au-dessus des jetons, le choisir ferme le menu et ouvre /compte', opts, () => monCompteDepuisLeMenuUnivers(390, 844));
