@@ -14,9 +14,10 @@ const { encoderSession, SESSION_COOKIE } = await import('../services/session.js'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const T = 'swn/personnages';
-const lire = (url: URL) => JSON.parse(readFileSync(url, 'utf8'));
-const personnagesEssai = () => lire(new URL('../outils/swn/exemples/personnages-essai.json', import.meta.url)).personnages;
-const catalogueEssai = () => lire(new URL('../outils/swn/exemples/catalogue-essai-personnages.json', import.meta.url));
+const PERSONNAGES = readFileSync(new URL('../outils/swn/exemples/personnages-essai.json', import.meta.url), 'utf8');
+const CATALOGUE = readFileSync(new URL('../outils/swn/exemples/catalogue-essai-personnages.json', import.meta.url), 'utf8');
+const personnagesEssai = () => JSON.parse(PERSONNAGES).personnages;
+const catalogueEssai = () => JSON.parse(CATALOGUE);
 
 const AUTRE = {
   table_xp: [{ niveau: 1, xp: 0 }, { niveau: 2, xp: 3 }, { niveau: 3, xp: 6 }, { niveau: 4, xp: 11 }, { niveau: 5, xp: 77 }],
