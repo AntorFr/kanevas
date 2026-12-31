@@ -158,7 +158,7 @@ A panel titled « Éléments · <tool> » under the card, loaded when opened, li
 
 The tools a token may carry are checkboxes of the token box (E-23 and E-5, « Ce que le jeton peut faire »): which boxes, their labels, the greyed ones and their reasons, the refusals and the lost connection are said once, in [../api/jetons.md](../api/jetons.md). The script's import receives 401 once the token lacks the tool.
 
-A **tool batch** (E-18's batches panel, [../api/import.md](../api/import.md)) is titled with its tool — « Essai G » — instead of the date alone, and its counters read by the tool's natures: « Coques : 4 créés · Armes : 7 créés, 1 refusé ». Like a content batch, the line closes with the pending and warning counts when nonzero (« 1 avertissement »). Its refusals expand like the others (nature, key, reason with the field: « armes · laser-lourd : champ `masse` : nombre attendu »), 200 shown then « … et N autres ». Content batches are unchanged. A GM in Player mode is treated as a player on E-18 (absent from the sidebar, « Page introuvable. » by address).
+A **tool batch** (E-18's batches panel, [../api/import.md](../api/import.md)) is titled with its tool — « Essai G » — instead of the date alone, and its counters read by the tool's natures: « Coques : 4 créés · Armes : 7 créés, 1 refusé ». Like a content batch, the line closes with the pending and warning counts when nonzero (« 1 avertissement »). Its warnings and refusals expand like the others, each key preceded by its nature; the refusals' group is titled « 1 refusé », « 3 refusés » (nature, key, reason with the field: « armes · laser-lourd : champ `masse` : nombre attendu »), 200 shown then « … et N autres ». Content batches are unchanged. A GM in Player mode is treated as a player on E-18 (absent from the sidebar, « Page introuvable. » by address).
 
 ## P-20 — Migrate Éneria's current tools
 
@@ -168,4 +168,4 @@ A **tool batch** (E-18's batches panel, [../api/import.md](../api/import.md)) is
 2. With an API token carrying the tools `swn/galaxie` then `swn/vaisseaux` (E-23), he pushes batches; E-18 shows created, updated and refused counts, each refusal with its field.
 3. He replays: no duplicates. Tests on real data (every route and every example ship of the sources) run in pods, which read `eneria`; the public CI stays synthetic. The replay is green only with no gap left open: when the data says something the format cannot, the format grows before the conversion.
 
-*Failure*: a malformed element is refused with its field and the rest goes through; a token lacking the tool's permission is refused (401 or 403 depending on the import API) and nothing is written.
+*Failure*: a malformed element is refused with its field and the rest goes through; a token lacking the tool's permission is refused (401 `jeton_invalide`, K-6) and nothing is written.
