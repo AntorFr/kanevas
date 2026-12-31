@@ -1,4 +1,4 @@
-import { monterApp } from './app-socle.js';
+import { monterApp, type PartiesApp } from './app-socle.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerBouchonRoutes } from './routes/bouchon.js';
 import { registerAccesApiRoutes } from './routes/acces-api.js';
@@ -30,42 +30,45 @@ import { registerUniversRoutes } from './routes/univers.js';
 import { TOUS_LES_MODULES } from './outils/modules.js';
 import { registerAffichagesRoutes } from './outils/table/routes-artefacts.js';
 
+/** Every part of the whole application, in the order of the routes of production and of the stub. */
+export const PARTIES = {
+  modules: TOUS_LES_MODULES,
+  ouvertes: [registerAuthRoutes, registerBouchonRoutes, registerInstanceSonsJeton, registerMcpRoutes, registerAffichagesRoutes],
+  api: [
+    (scope, app) => enregistrerRoutesSystemes(scope, app),
+    enregistrerImportBattlemap,
+    enregistrerImportSons,
+    enregistrerImportContenu,
+    enregistrerImportOutils,
+    enregistrerImportCarteSpatiale,
+    enregistrerImportPersonnages,
+    enregistrerImportTable,
+    enregistrerImportSeanceSwn,
+  ],
+  instance: [(scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } })],
+  gardees: [
+    registerUniversRoutes,
+    registerInstanceRoutes,
+    registerInstanceSonsRoutes,
+    registerFichesRoutes,
+    registerFichiersRoutes,
+    registerSystemesRoutes,
+    registerSuiviRoutes,
+    registerCartesRoutes,
+    registerSonsRoutes,
+    registerAssistantRoutes,
+    registerPropositionsRoutes,
+    registerAccesApiRoutes,
+    registerJetonsRoutes,
+    registerHistoriqueRoutes,
+    registerOutilsRoutes,
+  ],
+} satisfies PartiesApp;
+
 /**
- * The whole application: `monterApp` with every part, in the order of the routes of production and of the stub — the only
- * mount of `server.ts` (AD-sous-systeme-3). A test mounts `monterApp` with the registrars of its own subsystem instead.
+ * The whole application: `monterApp` with `PARTIES` — the only mount of `server.ts` (AD-sous-systeme-3). A test mounts
+ * `monterApp` with the registrars of its own subsystem instead.
  */
 export async function buildApp() {
-  return monterApp({
-    modules: TOUS_LES_MODULES,
-    ouvertes: [registerAuthRoutes, registerBouchonRoutes, registerInstanceSonsJeton, registerMcpRoutes, registerAffichagesRoutes],
-    api: [
-      (scope, app) => enregistrerRoutesSystemes(scope, app),
-      enregistrerImportBattlemap,
-      enregistrerImportSons,
-      enregistrerImportContenu,
-      enregistrerImportOutils,
-      enregistrerImportCarteSpatiale,
-      enregistrerImportPersonnages,
-      enregistrerImportTable,
-      enregistrerImportSeanceSwn,
-    ],
-    instance: [(scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } })],
-    gardees: [
-      registerUniversRoutes,
-      registerInstanceRoutes,
-      registerInstanceSonsRoutes,
-      registerFichesRoutes,
-      registerFichiersRoutes,
-      registerSystemesRoutes,
-      registerSuiviRoutes,
-      registerCartesRoutes,
-      registerSonsRoutes,
-      registerAssistantRoutes,
-      registerPropositionsRoutes,
-      registerAccesApiRoutes,
-      registerJetonsRoutes,
-      registerHistoriqueRoutes,
-      registerOutilsRoutes,
-    ],
-  });
+  return monterApp(PARTIES);
 }

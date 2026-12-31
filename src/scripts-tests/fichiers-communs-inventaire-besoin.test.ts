@@ -34,7 +34,8 @@ const covers = (entries: string[], path: string) =>
 // The chain's own list, used when `.sdlc.yaml` declares none.
 const DEFAULT_COMMON = ['README*', 'ARCHITECTURE*', 'CHANGELOG*', 'docs/', '.agent/status.md'];
 const isCommon = (path: string) => covers(list('fichiers_communs', '') ?? DEFAULT_COMMON, path);
-const isLot = (path: string) => /^docs\/guides\/tests-ecran\/lot-[^/]*\.md$/.test(path);
+// The gesture census (docs/guides/gestes-api/lot-*.md) follows the same rule (AD-gestes-ecran-1).
+const isLot = (path: string) => /^docs\/guides\/(tests-ecran|gestes-api)\/lot-[^/]*\.md$/.test(path);
 const docs = execFileSync('git', ['ls-files', '-z', 'docs'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
 
 describe('inventory lots and common docs', () => {
@@ -45,7 +46,7 @@ describe('inventory lots and common docs', () => {
   });
 
   test('a lot that does not exist yet is not common either', () => {
-    for (const p of ['docs/guides/tests-ecran/lot-nouveau.md', 'docs/guides/tests-ecran/lot-cartes-12.md']) {
+    for (const p of ['docs/guides/tests-ecran/lot-nouveau.md', 'docs/guides/tests-ecran/lot-cartes-12.md', 'docs/guides/gestes-api/lot-nouveau.md']) {
       assert.equal(isCommon(p), false, p);
     }
   });
@@ -76,7 +77,7 @@ describe('inventory lots and common docs', () => {
 
   test('the product declares that it reads the lots, and not the design docs', () => {
     const read = list('lus_par_le_produit', '  ') ?? [];
-    for (const p of [...docs.filter(isLot), 'docs/guides/tests-ecran/lot-nouveau.md']) {
+    for (const p of [...docs.filter(isLot), 'docs/guides/tests-ecran/lot-nouveau.md', 'docs/guides/gestes-api/lot-nouveau.md']) {
       assert.equal(covers(read, p), true, p);
     }
     for (const p of ['docs/adr/ad-nouveau-1.md', 'docs/systemes/harnais.md', 'docs/parcours.md', 'docs/maquettes/x.html']) {

@@ -116,8 +116,10 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 
 - **Browser ↔ server**: JSON over `/api`, the session cookie, and the built application served behind the session guard.
 - **Token doors** (`/api/v1`, alias `/api/import/v1`, and `/mcp`): a Bearer `kvs_…` token whose access is the lesser of the
-  token's and the account's current role (`niveauEffectif`); a refusal is always the same 401 and opens no batch. Instance
-  routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator.
+  token's and the account's current role (`niveauEffectif`); a refused token always gets the same 401 and opens no batch (under `/api/v1`, a level too low is a 403 and a universe out of reach a 404; an MCP tool answers with an error result). Instance
+  routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator. Every
+  write route of the screens is listed in `docs/guides/gestes-api/` with its token door, its exception or its gap, and a
+  test fails on a route with no line ([gestes-ecran.md](docs/systemes/api/gestes-ecran.md)).
 - **Identity provider**: OIDC login and callback only; an identity, never a role.
 - **Model and image engine**: reached through ports (`AgentTransport`, the image adapters), each with a stub for tests and
   an explicit « unavailable » state — never a silent fallback to the stub.
