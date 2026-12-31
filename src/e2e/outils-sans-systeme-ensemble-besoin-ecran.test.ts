@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, allerMenu, attendre, connecte, launch, rx, rxExact, startServer, type Server } from './harnais.test.js';
+import { allerMenu, type Any, attendre, connecte, launch, rx, rxExact, startServer, type Server } from './harnais.test.js';
 
 const opts = { timeout: 180000 };
 const CAP = join(tmpdir(), 'captures-outils-sans-systeme');

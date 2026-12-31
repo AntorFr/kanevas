@@ -1,0 +1,165 @@
+/* What the players see. ONE sheet for the television, the preview of the column and the enlarged view of the GM.
+   Every size is in cqh: 1cqh is 1 % of the height of the screen (7.2 px at 1280 x 720). No text under 4.5cqh; 5cqh of margin on the
+   four edges, some televisions crop. No colour here: ui/palette.css holds them all (`.ts-vue-joueurs`). */
+.ts-vue-joueurs { container-type: size; position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; background: var(--j-fond); color: var(--j-encre); font-family: var(--police-texte); text-align: left; user-select: none; -webkit-user-select: none; }
+.ts-vue-joueurs :where(*) { box-sizing: border-box; margin: 0; }
+/* The size is set on the planes, never on the root: a container does not measure itself, its own cqh would be those of the window.
+   The optical size of the titles is fixed and the letters keep their exact widths: left to the browser, the small preview would have
+   other letters, and wider ones, than the television. */
+.tsj-plan { position: absolute; inset: 0; font: 500 4.5cqh/1.2 var(--police-texte); text-rendering: geometricPrecision; }
+/* `font` puts it back to its default: this rule weighs more than any that sets a font. */
+.ts-vue-joueurs .tsj-plan * { font-variation-settings: "opsz" 72; }
+.tsj-piece { position: absolute; inset: 0; }
+.tsj-plan > :where(.tsj-piece) { pointer-events: none; }
+.ts-vue-joueurs img { display: block; max-width: none; }
+
+/* ---- Passages: a new picture is laid over the old one, never black between two; a layer comes and goes ---- */
+.tsj-vient { animation: tsj-vient .4s ease both; }
+.tsj-part { animation: tsj-part .3s ease both; }
+.tsj-fond > .tsj-vient { animation-duration: 1.2s; }
+.tsj-fond > .tsj-part { animation: none; }
+@keyframes tsj-vient { from { opacity: 0; } }
+@keyframes tsj-part { to { opacity: 0; } }
+
+/* ---- Pictures ---- */
+.tsj-floue { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(3.4cqh) brightness(.38) saturate(1.1); }
+.tsj-nette { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tsj-portrait .tsj-nette { width: auto; margin: 0 auto; -webkit-mask: var(--j-masque-cotes); mask: var(--j-masque-cotes); }
+
+/* ---- The sky: the waiting screen, and the ground of what brings no picture ---- */
+.tsj-ciel { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--j-ciel); }
+.tsj-ciel circle { fill: var(--j-astre); }
+.tsj-ciel :where(.tsj-froid) { fill: var(--j-astre-froid); }
+
+/* The waiting screen: a picture under a shade, a name spaced out, a title. */
+.tsj-attente { position: absolute; inset: 0; }
+.tsj-attente > img + .tsj-attente-mots { background: var(--j-attente); }
+.tsj-attente > :where(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.tsj-attente-mots { position: absolute; inset: 0; padding: 5cqh; display: grid; align-content: center; justify-items: center; gap: 1.4cqh; text-align: center; text-shadow: var(--j-texte-ombre); }
+.tsj-attente-mots > :where(b) { font: 600 var(--tsj-corps)/1.18 var(--police-texte); letter-spacing: .2em; text-indent: .2em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+.tsj-long > :where(b) { letter-spacing: .08em; text-indent: .08em; }
+.tsj-attente-mots > :where(span) { color: var(--j-clair); font-size: 4.8cqh; letter-spacing: .1em; text-wrap: balance; }
+
+/* ---- A title; a counter alone ---- */
+.tsj-centre { position: absolute; inset: 5cqh; display: grid; align-content: center; justify-items: center; gap: 2.4cqh; text-align: center; text-shadow: var(--j-texte-ombre); }
+.tsj-centre > :where(b) { font: 600 var(--tsj-corps, 13cqh)/1.08 var(--police-titre); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.tsj-centre > :where(span) { color: var(--j-clair); font-size: 5.4cqh; text-wrap: balance; }
+.tsj-centre > :where(.tsj-nombre) { color: var(--j-encre); font: 600 30cqh/1 var(--police-titre); font-variant-numeric: tabular-nums; }
+.tsj-rangee { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.4cqh; padding-top: 2cqh; }
+.tsj-rangee > :where(i) { width: 14cqh; height: 7cqh; }
+.tsj-personnes { display: grid; grid-template-columns: repeat(var(--tsj-colonnes, 2), auto); gap: 3cqh 8cqh; padding-top: 3cqh; font-size: 5.4cqh; }
+.tsj-personnes > :where(li) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2cqh; text-align: left; }
+.tsj-personnes :where(b) { padding-left: 3cqh; font: 600 9cqh/1 var(--police-titre); font-variant-numeric: tabular-nums; }
+.tsj-personnes :where(.tsj-visage) { width: 11cqh; height: 11cqh; border-radius: 1.6cqh; }
+.ts-vue-joueurs ul { padding: 0; list-style: none; }
+
+/* A face, or the shape of someone when the view gives no picture. */
+.tsj-visage { display: grid; place-items: center; overflow: hidden; flex: none; background: var(--j-silhouette); color: var(--j-clair); }
+.tsj-visage > :where(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.tsj-visage > :where(svg) { width: 56%; height: 56%; }
+
+/* ---- Top left: the trackers, a medallion laid in the light, no box ---- */
+.tsj-suivis::before { content: ""; position: absolute; left: 0; top: 0; width: 62cqw; height: var(--tsj-coin, 42cqh); background: var(--j-coin); }
+.tsj-suivis > :where(ul) { position: absolute; left: 5cqh; top: 5cqh; display: grid; gap: 3cqh; }
+.tsj-suivi { display: flex; align-items: center; gap: 3cqh; }
+.tsj-suivi > :where(img) { flex: none; width: 19cqh; height: 19cqh; border-radius: 1.6cqh; object-fit: cover; box-shadow: 0 0 0 .5cqh var(--j-lisere), 0 0 6cqh var(--j-halo); }
+.tsj-suivi > :where(b) { max-width: 78cqh; font: 600 var(--tsj-corps, 9.4cqh)/1.04 var(--police-titre); letter-spacing: -.01em; text-shadow: var(--j-texte-ombre); text-wrap: balance; }
+.tsj-vient .tsj-suivi > :where(img) { animation: tsj-pose .55s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes tsj-pose { from { transform: scale(.6); } }
+
+/* ---- Top right: the counters that say a number ---- */
+.tsj-releves > :where(ul) { position: absolute; right: 5cqh; top: var(--tsj-haut, 5cqh); display: grid; justify-items: end; gap: 1.6cqh; transition: top .4s ease; }
+.tsj-releve { display: grid; gap: 1cqh; max-width: 62cqh; padding: 1.6cqh 2.4cqh; border-radius: 1.6cqh; background: var(--j-plaque); box-shadow: inset 0 0 0 .2cqh var(--j-plaque-bord); }
+.tsj-releve > :where(p) { display: flex; align-items: center; justify-content: space-between; gap: 3cqh; font-weight: 600; }
+.tsj-releve > :where(p) > :where(b) { font: 600 8cqh/1 var(--police-titre); font-variant-numeric: tabular-nums; }
+.tsj-cases { display: flex; flex-wrap: wrap; gap: .8cqh; }
+.tsj-cases > :where(i) { width: 4.5cqh; height: 4.5cqh; border-radius: .8cqh; background: var(--j-clair); }
+.tsj-chacun { display: flex; flex-wrap: wrap; gap: .6cqh 3cqh; }
+.tsj-chacun > :where(li) { display: flex; gap: 1.4cqh; color: var(--j-gris); }
+.tsj-chacun :where(b) { color: var(--j-encre); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- Bottom right: a gauge, one brick a point; neither figure, nor mark, nor maximum ---- */
+.tsj-jauges > :where(ul) { position: absolute; right: 5cqh; bottom: var(--tsj-bas, 5cqh); display: flex; align-items: flex-end; gap: 3cqh; transition: bottom .4s ease; }
+.tsj-jauge { display: flex; flex-direction: column-reverse; align-items: flex-end; }
+.tsj-jauge > :where(span) { margin-top: 1.4cqh; padding: .6cqh 1.6cqh; border-radius: 1.2cqh; background: var(--j-plaque); font-weight: 600; max-width: 42cqh; text-align: right; text-wrap: balance; overflow-wrap: anywhere; }
+.ts-brique-joueurs { position: relative; display: block; flex: none; width: 14cqh; height: var(--tsj-h, 5.4cqh); margin-top: .25cqh; border-radius: .5cqh; background: var(--j-brique-relief), var(--j-b); box-shadow: 0 0 0 .22cqh var(--j-brique-bord), 0 0 2.6cqh var(--j-b-lueur); }
+.ts-brique-joueurs:where(.tsj-neuve) { animation: tsj-tombe .42s cubic-bezier(.3, 0, .5, 1) both; }
+.tsj-rouges .ts-brique-joueurs { --j-b: var(--j-brique-rouge); --j-b-lueur: var(--j-brique-lueur-rouge); }
+@keyframes tsj-tombe { 0% { transform: translateY(-34cqh); opacity: 0; } 30% { opacity: 1; } 72% { transform: none; } 84% { transform: translateY(-1cqh); } }
+
+/* ---- The alert: the light of the room changes, then the word goes to its place ----
+   One layer takes the picture its colours, the next one darkens it from the edges. The tint multiplies the picture: IT appears, never its container (a container that fades would isolate it, and hide the picture). */
+.tsj-alertes > .tsj-vient, .tsj-alertes > .tsj-part { animation: none; }
+.tsj-alerte-rouge { position: absolute; inset: 0; mix-blend-mode: color; background: var(--j-alerte-rouge); }
+.tsj-alerte-teinte { position: absolute; inset: 0; mix-blend-mode: multiply; background: var(--j-alerte-teinte); }
+.tsj-faisceau { position: absolute; top: -6cqh; left: 0; width: 4cqh; height: 4cqh; mix-blend-mode: screen; }
+.tsj-faisceau::before { content: ""; position: absolute; left: 0; top: 0; width: 190cqh; height: 190cqh; margin: -95cqh; border-radius: 50%; background: var(--j-alerte-faisceau); -webkit-mask: var(--j-masque-rond); mask: var(--j-masque-rond); animation: tsj-gyro 9s linear infinite; }
+.tsj-faisceau + .tsj-faisceau { left: auto; right: 0; }
+.tsj-faisceau + .tsj-faisceau::before { animation-direction: reverse; animation-delay: -2s; }
+@keyframes tsj-gyro { from { transform: rotate(-20deg); } to { transform: rotate(340deg); } }
+.tsj-alerte-haut { position: absolute; inset: 0 0 auto; height: 30cqh; background: var(--j-alerte-haut); }
+.tsj-alerte-mot { position: absolute; left: 0; right: 0; top: 5cqh; color: var(--j-blanc); font: 700 9cqh/1.1 var(--police-pj-titre); letter-spacing: .09em; text-align: center; text-indent: .09em; text-transform: uppercase; text-shadow: var(--j-alerte-mot); white-space: nowrap; }
+.tsj-alertes > .tsj-vient > :where(.tsj-alerte-rouge, .tsj-alerte-teinte, .tsj-faisceau) { animation: tsj-vient .6s ease both; }
+.tsj-alertes > .tsj-vient > :where(.tsj-alerte-haut) { animation: tsj-vient .6s 1.6s ease both; }
+.tsj-alertes > .tsj-vient > :where(.tsj-alerte-mot) { animation: tsj-mot 2.4s cubic-bezier(.6, 0, .2, 1) both; }
+.tsj-alertes > .tsj-part > :where(*) { animation: tsj-part .3s ease both; }
+@keyframes tsj-mot { 0% { opacity: 0; transform: translateY(36cqh) scale(.98); } 12%, 68% { opacity: 1; transform: translateY(36cqh) scale(1.1); } 100% { transform: none; } }
+
+/* ---- An announcement ---- */
+.tsj-annonce { position: absolute; left: 0; bottom: var(--tsj-bas-annonce, 10cqh); max-width: var(--tsj-large-annonce, 150cqh); padding: 4.6cqh 14cqh 4.6cqh 6cqh; background: var(--j-annonce); font: 600 var(--tsj-corps, 8cqh)/1.14 var(--police-titre); overflow-wrap: anywhere; }
+.tsj-annonce::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1.4cqh; background: var(--j-clair); }
+.tsj-annonce + :where(.tsj-annonce) { margin-bottom: 26cqh; }
+.tsj-vient > :where(.tsj-annonce) { animation: tsj-glisse .6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tsj-glisse { from { transform: translateX(-100%); } }
+
+/* ---- An order: who plays, large; who follows, in a row. Drawn by the module of a fight through `OrdreJoueurs` ---- */
+.tsj-ordre::before { content: ""; position: absolute; inset: auto 0 0; height: 56cqh; background: var(--j-pied); }
+.tsj-ordre { position: absolute; inset: 0; }
+.tsj-ordre-ligne { position: absolute; left: 5cqh; right: 5cqh; bottom: 5cqh; display: flex; align-items: flex-end; gap: 4.5cqh; }
+.tsj-tete { position: relative; width: 34.5cqh; height: 46cqh; border-radius: 3cqh; box-shadow: 0 0 0 .9cqh var(--j-clair), 0 0 9cqh var(--j-halo-fort); }
+.tsj-tete:where(.tsj-nous) { width: 46cqh; }
+.tsj-ordre-large :where(.tsj-tete) { width: 46cqh; }
+.tsj-ordre-large :where(.tsj-visage) > :where(img) { object-position: 50% 50%; }
+.tsj-ordre-droite { flex: 1; min-width: 0; display: grid; gap: 3cqh; }
+.tsj-ordre-nom { text-shadow: var(--j-texte-ombre); white-space: nowrap; }
+.tsj-ordre-nom > :where(b) { display: block; font: 600 var(--tsj-corps, 13cqh)/1.05 var(--police-titre); }
+.tsj-ordre-nom > :where(small) { display: block; color: var(--j-clair); font-size: 5.4cqh; }
+.tsj-file { display: flex; align-items: flex-start; gap: 1.9cqh; min-width: 0; min-height: 18cqh; }
+.tsj-file > :where(li) { position: relative; flex: none; display: grid; justify-items: center; gap: .7cqh; font: 600 4.5cqh/1.15 var(--police-texte); text-shadow: var(--j-texte-ombre); white-space: nowrap; }
+.tsj-file > :where(li) > :where(b) { max-width: 18cqh; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.tsj-file :where(.tsj-visage) { width: calc(var(--tsj-s) * .75); height: var(--tsj-s); border-radius: 1.2cqh; box-shadow: 0 0 0 .3cqh var(--j-lisere-file); }
+.tsj-file :where(.tsj-nous) { width: var(--tsj-s); box-shadow: 0 0 0 .4cqh var(--j-lisere); }
+.tsj-ordre-large :where(.tsj-file) :where(.tsj-nous) { box-shadow: 0 0 0 .3cqh var(--j-lisere-file); }
+.tsj-ordre-large :where(.tsj-file) :where(.tsj-visage) { width: var(--tsj-s); }
+.tsj-file > :where(.tsj-reprise) { flex: none; width: .5cqh; height: var(--tsj-s); margin: 0 .4cqh; border-radius: 1cqh; background: var(--j-clair); opacity: .8; }
+.tsj-hors { filter: grayscale(1) brightness(.42); }
+.tsj-serree { gap: 1.05cqh; min-height: 0; }
+
+/* ---- A display: its frame fills the screen; nothing in it is touched from here ---- */
+.tsj-artefact { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--j-fond); }
+
+/* ---- Without animation: everything changes at once, and everything is readable at rest ---- */
+.tsj-calme *, .tsj-calme *::before, .tsj-calme *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ts-vue-joueurs *, .ts-vue-joueurs *::before, .ts-vue-joueurs *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- The television: the whole window, the picture as large as its shape allows ---- */
+.ts-affichage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: var(--j-fond); }
+.ts-affichage > :where(.ts-vue-joueurs) { width: min(100vw, 177.778vh); }
+.ts-affichage:where(.tsj-sans-pointeur) { cursor: none; }
+.tsj-perdue { position: absolute; right: 5cqh; bottom: 5cqh; padding: 1.2cqh 2.4cqh; border-radius: 1.6cqh; background: var(--j-plaque); box-shadow: inset 0 0 0 .2cqh var(--j-plaque-bord); }
+
+/* ---- The enlarged view of the GM: one row a layer (`ts-` components inside) ---- */
+.ts-ecran-agrandi { overflow: hidden; border-radius: var(--rayon-champ); }
+.ts-calques { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ts-calque { display: grid; grid-template-columns: minmax(0, 1fr) auto 148px; align-items: center; gap: var(--e-4); min-height: 56px; padding: 6px 6px 6px var(--e-4); border-radius: var(--rayon-champ); background: var(--surface-2); }
+.ts-calque:where(.ts-calque-large) { grid-template-columns: auto minmax(0, 1fr); }
+.ts-calque-nom { display: grid; gap: 1px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ts-calque-nom > :where(small) { display: flex; align-items: center; gap: 6px; color: var(--texte-2); font-size: var(--t-14); font-weight: 400; }
+.ts-calque-nom :where(svg) { flex: none; }
+.ts-calque-reglage { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--ecart-h); min-width: 0; }
+.ts-calque-reglage > :where(b) { min-width: 110px; text-align: center; font-weight: 600; }
+.ts-calque-reglage > :where(.ts-champ) { flex: 1 1 220px; }
+.ts-ecran-dit { margin: 0; color: var(--texte-2); }
+.ts-ecran-echec { margin: 0; color: var(--danger-texte); font-size: var(--t-14); }

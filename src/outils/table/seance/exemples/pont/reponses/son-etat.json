@@ -1,0 +1,19 @@
+{
+  "sons": [
+    {
+      "id": "moteurs",
+      "media": "000c000c000c000c000c000c000c000c000c000c000c000c000c000c000c000c",
+      "nom": "Moteurs",
+      "lecture": "fond",
+      "boucle": true,
+      "gain_db": -9.5
+    }
+  ],
+  "volumes": {
+    "general": 1,
+    "fond": 0.75,
+    "musique": 0.5,
+    "bruitage": 1
+  },
+  "interrompu": false
+}

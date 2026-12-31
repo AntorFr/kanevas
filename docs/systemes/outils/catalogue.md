@@ -19,7 +19,7 @@ StockageCatalogue    { lister(db, cible, nature?, page?), lirePar(db, cible, nat
 LigneCatalogue       { nature, cle, nom, donnees, masque, version }      // cible = { systemeId } | { universId }
 ```
 
-The module owns its tables and every SQL statement on them (AD-123 (tool data in the database)); the core owns the algorithm. `verifier` is a cross-element check run after the nature's schema (an element may rely on the valid ones of the same file declared before it); `conserve` names the part of an element the storage keeps (the replay compares that form); `preparer` reads a file's element as the schema reads it. A tool without `catalogue` answers `introuvable` on every catalogue route, like an absent route.
+The module owns its tables and every SQL statement on them (AD-123 (tool data in the database)); the core owns the algorithm. `verifier` is a cross-element check run after the nature's schema (an element may rely on the valid ones of the same file declared before it; `ctx` also carries the `cle` of the element being checked); `conserve` names the part of an element the storage keeps (the replay compares that form); `preparer` reads a file's element as the schema reads it. A tool without `catalogue` answers `introuvable` on every catalogue route, like an absent route.
 
 ## K-2 — The core resolves, once
 
@@ -39,7 +39,9 @@ One file per tool, one section per nature, each element carrying a `cle` (`^[a-z
 
 **An invalid file** is `invalide`, message « Ce fichier n'est pas un catalogue valide. », code `catalogue_invalide`, plus a `cause` (and a `champ` when it names one): `pas_un_objet`; `mauvais_outil` (`catalogue` is not the tool's key; the body carries `attendu` and `recu`); `version` (not a text of 1 to 40 characters); `section_inconnue` (a top-level key that is neither `catalogue`, `version` nor a declared nature); `section_non_liste`; `catalogue_trop_grand` beyond 5 000 elements in total (« Ce catalogue dépasse 5 000 éléments. »). Above 8 MiB the body limit answers 413 `fichier_trop_gros` (« Ce fichier est trop volumineux (8 Mio au plus). ») on every route that takes a file, session and token alike.
 
-**An element** is checked alone: `cle`, then the nature's schema, then the tool's `verifier`. An element that fails is refused with `{ nature, cle, champ, raison }` and the rest goes through; a repeated key refuses its second occurrence (`champ: 'cle'`, « clé en double dans le fichier »). The reason is built from the schema issue: `nombre attendu` / `texte attendu` / `oui ou non attendu` (also for a missing field), `entier attendu`, `au moins N`, `au plus N`, `valeur attendue : a, b`, `champ inconnu`. For each valid element, `lirePar` on the **target level** decides `ajoute` (no row at that level), `modifie` (the canonical JSON of `donnees` or `nom` differs) or `inchange`.
+**An element** is checked alone: `cle`, then the nature's schema, then the tool's `verifier`. An element that fails is refused with `{ nature, cle, champ, raison }` and the rest goes through; a repeated key refuses its second occurrence (`champ: 'cle'`, « clé en double dans le fichier »). The reason is built from the schema issue: `nombre attendu` / `texte attendu` / `oui ou non attendu` / `liste attendue` / `objet attendu` (also for a missing field), `entier attendu`, `au moins N`, `au plus N`, `valeur attendue : a, b`, `champ inconnu`. For each valid element, `lirePar` on the **target level** decides `ajoute` (no row at that level), `modifie` (the canonical JSON of `donnees` or `nom` differs) or `inchange`.
+
+**Two passes.** An import reads the shapes of the whole file, then its references (the tool's `verifier`, which receives the elements of the file that passed the first pass), whatever their order. An element refused takes with it those that name it; the field of an unknown key is its full path (`donnees.coque.pv`). `signalements` (absent when empty) says what was noticed without being refused.
 
 The result:
 

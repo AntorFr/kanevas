@@ -9,7 +9,7 @@ import { Sceau } from '../Barre';
 import { useSysteme } from '../systeme-contexte';
 import { iconeDuType, useTypes } from '../types-contexte';
 import { Menu } from '../ui';
-import { maillons, pageDeSysteme } from './ariane';
+import { maillons, pageDeSysteme } from './maillons';
 import { useMedia } from './media';
 import { retourDeEntree } from './retour';
 

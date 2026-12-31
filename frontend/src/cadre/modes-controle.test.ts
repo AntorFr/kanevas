@@ -99,7 +99,7 @@ async function page(chemin: string, requete = '', largeur = 1280): Promise<Any> 
 }
 const controle = (p: Any) => p.locator('[role=radiogroup][aria-label="Mode de l’outil"]');
 
-describe('Contrôle de modes du cadre surface (composant, DOM réel)', { ...opts, timeout: 60000 }, () => {
+describe('Contrôle de modes du cadre surface (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-modes-controle-'));

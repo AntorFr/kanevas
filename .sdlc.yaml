@@ -46,7 +46,7 @@ fichiers_communs: ["README*", "ARCHITECTURE*", "CHANGELOG*", ".agent/status.md",
 # docs.plafonds_octets: size ceilings in bytes, read on the base branch; a page at its ceiling is split.
 # docs.lus_par_le_produit: paths the product reads, a change there plays tests (never "docs only").
 docs:
-  lus_par_le_produit: ["docs/guides/tests-ecran/"]
+  lus_par_le_produit: ["docs/guides/tests-ecran/", "docs/guides/gestes-api/"]
   plafonds_octets:
     ARCHITECTURE.md: 25000
     docs/systemes/**: 60000

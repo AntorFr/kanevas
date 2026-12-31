@@ -75,7 +75,7 @@ The columns of each nature, their ranges and the storage procedure are in [forma
 
 ## Invariants
 
-1. **One calculation.** `calculer` is pure; `POST calcul`, the section, the rule-sheet examples and the assistant all go through `calculerDepuisChoix`. The browser carries no rule: it displays what the server returns.
+1. **One calculation.** `calculer` is pure; `POST calcul`, the section, the rule-sheet examples and the assistant all go through `calculerDepuisChoix`. The browser carries no rule: it displays what the server returns. One exception, outside this tool: in the app, the page runs the pure rules of a session of play, AD-seance-4 ([ad-seance-4](../adr/ad-seance-4-the-page-runs-the-pure-rules-of-the-session.md)); a design is still computed by the server.
 2. **Two rows, one truth.** The managed section and `swn_conceptions` are written together, in one transaction, by every write of the section; the state of a design (up to date, stale, disabled) is computed at each read, never stored.
 3. **The catalogue states what an element does, the design states what it aims at.** No target in the catalogue; effects and capacities come from closed lists in code.
 4. **Optional means absent-as-before.** A catalogue or a stored design without an optional field gives a result equal key for key to the plain one; nothing is rewritten before a save.

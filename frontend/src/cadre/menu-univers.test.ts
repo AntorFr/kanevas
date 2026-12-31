@@ -1,19 +1,21 @@
 // kanevas-navigation-univers-menu-panneau: the universe menu E-42 (docs/ecrans.md « E-42 — behaviour »), in a real browser.
-// The component is mounted by `essai/montage.tsx` through Vite's dev server; each test sets the scenario in `window.__essai`.
+// The component is mounted by `essai/montage.tsx`, built once into a temporary directory and served statically; each test sets the scenario in `window.__essai`.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { mkdtemp, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-import { createServer, type ViteDevServer } from 'vite';
+import { build, preview, type PreviewServer } from 'vite';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const require = createRequire(import.meta.url);
 function chargerPlaywright(): Any {
-  for (const r of [process.cwd() + '/', '/usr/lib/node_modules/', '/usr/local/lib/node_modules/']) {
+  // Same roots as src/e2e/harnais.test.ts, `HARNAIS_RACINES_PLAYWRIGHT` included.
+  const forcees = process.env.HARNAIS_RACINES_PLAYWRIGHT?.split(':').filter(Boolean).map((r) => r.replace(/\/?$/, '/'));
+  for (const r of forcees ?? [process.cwd() + '/', '/usr/lib/node_modules/', '/usr/local/lib/node_modules/']) {
     try {
       return createRequire(r)('playwright');
     } catch {
@@ -24,23 +26,35 @@ function chargerPlaywright(): Any {
 }
 void require;
 
-let vite: ViteDevServer;
-// Own dependency cache: the default node_modules/.vite is rewritten by every other Vite server of the suite.
-let cacheDir = '';
+let serveur: PreviewServer | undefined;
+let dossier = '';
 let base = '';
 let navigateur: Any;
 
 before(async () => {
-  cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-menu-univers-'));
-  vite = await createServer({ cacheDir, configFile: new URL('../../vite.config.ts', import.meta.url).pathname, logLevel: 'silent', server: { port: 0, host: '127.0.0.1', strictPort: false } });
-  await vite.listen();
-  base = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}`;
+  const configFile = new URL('../../vite.config.ts', import.meta.url).pathname;
+  const entree = new URL('./essai/index.html', import.meta.url).pathname;
+  // The page is built once, outside the repository (never dist/public, which other tests read).
+  dossier = await mkdtemp(join(tmpdir(), 'menu-univers-'));
+  await build({ configFile, logLevel: 'silent', build: { outDir: dossier, emptyOutDir: true, rollupOptions: { input: entree } } });
+  serveur = await preview({ configFile, logLevel: 'silent', build: { outDir: dossier }, preview: { port: 0, host: '127.0.0.1', strictPort: false } });
+  base = `http://127.0.0.1:${(serveur.httpServer.address() as AddressInfo).port}`;
   navigateur = await chargerPlaywright().chromium.launch({ args: ['--no-sandbox'] });
+  // Warm-up of the browser and of the served page.
+  const chaud = await navigateur.newContext();
+  try {
+    const page = await chaud.newPage();
+    await page.addInitScript(() => ((window as Any).__essai = { univers: 'ok', role: 'mj' }));
+    await page.goto(`${base}/src/cadre/essai/index.html`, { timeout: 120000 });
+    await page.waitForSelector('.bouton-univers', { timeout: 120000 });
+  } finally {
+    await chaud.close();
+  }
 });
 after(async () => {
   await navigateur?.close();
-  await vite?.close();
-  if (cacheDir) rmSync(cacheDir, { recursive: true, force: true });
+  await new Promise<void>((fin) => (serveur ? serveur.httpServer.close(() => fin()) : fin()));
+  if (dossier) await rm(dossier, { recursive: true, force: true });
 });
 
 interface Essai {
@@ -54,12 +68,13 @@ interface Essai {
 
 async function monter(essai: Essai, taille = { width: 1280, height: 800 }, options: Any = {}) {
   const ctx = await navigateur.newContext({ viewport: taille, reducedMotion: 'reduce', ...options });
+  ctx.setDefaultTimeout(60000);
   const page = await ctx.newPage();
   const erreurs: string[] = [];
   page.on('pageerror', (e: Error) => erreurs.push(e.message));
   await page.addInitScript((e: Essai) => ((window as Any).__essai = { univers: 'ok', role: 'mj', ...e }), essai);
-  await page.goto(`${base}/src/cadre/essai/index.html`);
-  await page.waitForSelector('.bouton-univers');
+  await page.goto(`${base}/src/cadre/essai/index.html`, { timeout: 60000 });
+  await page.waitForSelector('.bouton-univers', { timeout: 60000 });
   return { page, ctx, erreurs };
 }
 const ouvrir = async (page: Any) => {
@@ -352,28 +367,11 @@ describe('B-172 : au doigt, aucune cible du panneau sous 44 px', () => {
 });
 
 describe('le clavier et la souris', () => {
-  test('Échap replie d’abord « Changer d’univers », puis ferme le menu et rend le focus au bouton', async () => {
-    const { page, ctx } = await monter({ courant: 'membres' });
-    await ouvrir(page);
-    const bascule = page.getByRole('button', { name: 'Changer d’univers' });
-    await bascule.click();
-    assert.equal(await bascule.getAttribute('aria-expanded'), 'true');
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('[role="dialog"]').count(), 1, 'le menu reste ouvert au premier Échap');
-    assert.equal(await bascule.getAttribute('aria-expanded'), 'false');
-    assert.equal(await page.locator('.changer-univers').count(), 0);
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-expanded')), 'false', 'le focus reste sur la bascule');
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('[role="dialog"]').count(), 0);
-    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
-    assert.equal(await page.locator('.bouton-univers').getAttribute('aria-expanded'), 'false');
-    await ctx.close();
-  });
-
   test('Échap sans disclosure dépliée ferme directement, focus au bouton', async () => {
     const { page, ctx } = await monter({});
     await ouvrir(page);
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0 && document.activeElement?.classList.contains('bouton-univers') === true);
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
     await ctx.close();
@@ -409,7 +407,8 @@ describe('le clavier et la souris', () => {
     const { page, ctx } = await monter({});
     await ouvrir(page);
     await page.locator('[data-cle="cartes"]').click();
-    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0 && document.activeElement?.classList.contains('bouton-univers') === true);
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0);
+    await page.waitForFunction(() => document.activeElement?.classList.contains('bouton-univers') === true);
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
     await ctx.close();

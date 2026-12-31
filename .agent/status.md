@@ -1,38 +1,50 @@
 # Status — kanevas
 
-Un état, pas un journal : l'historique est dans `git log`, le plan dans le magasin.
+Un état, pas un journal. L'historique est dans `git log` et les
+Releases ; le plan et le différé, dans le magasin.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0068) et
-  frontend React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
-- **Doc au régime des docs** : `ARCHITECTURE.md` est la carte (modules, quatorze sous-systèmes, invariants
-  transverses) ; chaque sous-système a sa page `docs/systemes/<nom>.md` et ses sous-pages, ses ADR sont dans `docs/adr/`
-  (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de
-  leur sous-système (`socle`, `fiches`, `aventures`, `mediatheque`, `cartes`, `assistant`, `api`, `outils`, `systemes-jeu`,
-  `carte-spatiale`, `vaisseaux`, `battlemap`, `sons`, `harnais`). Les maquettes sont `docs/maquettes/`, la charte `docs/charte.md`,
-  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Les lots ne sont pas communs (AD-inventaire-1) : qui ajoute un test d'écran écrit sa ligne dans son commit. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
-- **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
-  `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
-  Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
-- **Rust → Wasm** : `rust/modules/`, compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
-- **Livraison** : tag `v*` → `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
-- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ;
-  `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
-- **Doc à l'ancienne sur les branches `kanevas-personnages` et `kanevas-factions`** : à ranger au rattrapage de `main`
-  (correspondance dans la discussion de `kanevas-docs-regime`).
-- **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance.
-- **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`.
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0071, AD-51) et frontend
+  React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
+- **Doc au régime des docs** : `ARCHITECTURE.md` est la carte ; chaque sous-système (`sous_systemes` de `.sdlc.yaml`) a sa
+  page `docs/systemes/<nom>.md`, ses sous-pages, et ses ADR dans `docs/adr/` (un par `AD-n`, indexé dans `Decisions`).
+  Maquettes : `docs/maquettes/` ; charte : `docs/charte.md` ; tests d'écran : `docs/guides/tests-ecran/` (lots `lot-*.md`
+  sous 60 000 octets, sept lots nommés exigés par `inventaire-ecrans.test.ts`) ; un test d'écran neuf y écrit sa ligne
+  dans son commit (AD-inventaire-1). Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
+- **Tests** : suite attestée et niveaux dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose `tests-complets` sur le
+  commit poussé. Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie, `ffmpeg`/`ffprobe`.
+- **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
+- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement : un changement de `k8s-home-lab`.
+- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
+  ouverture rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface ;
+  doc : `socle/navigation.md`.
+- **Gestes de l'écran** : une route d'écriture neuve écrit sa ligne dans `docs/guides/gestes-api/` (branche antérieure à
+  la garde : à son rattrapage de `main`). Doc : `api/gestes-ecran.md`.
+- **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
+  correspondance de `kanevas-docs-regime`.
+- **`kanevas-personnages`** (dans `main`) : fiche SWN, E-45, import, `-gerer`,
+  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
+  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
+  Progression des niveaux : donnée du catalogue (0071), l'importer avant les personnages, sinon aucun ne se calcule.
+  Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
+- **Séance de jeu** (epic `kanevas-table`)  : préparation, écran de jeu, régie, écran des joueurs, accueil `/table`.
+  Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).
+  À vérifier : la carte sur l'iPad.
+  Manque : « une fiche a changé » dans l'app. Doc : `outils/seance.md`, `outils/seance-ecrans.md`.
+- **Doc de navigation en double** : `outils/navigation*.md` (copie de `kanevas-personnages`) est à retirer ; `socle/navigation*.md` fait foi.
+- **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance, ce n'est pas un rouge.
+- **Pellicule** : `mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique,
+  vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
 ## Reste
 
+- Gestes sans porte à jeton (`missing`) : à décider un à un. Les personnages sont `awaited` : `kanevas-personnages-assistant`.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
-- Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
-  la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
-- Doc française d'avant la règle « anglais » : non traduite, par décision.
-- Mineurs connus : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px (nom
-  de 80 caractères sans espace) ; refus de dépendance d'E-20 affiché jusqu'au geste suivant.
+- Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
+  reprendre au fil des changements, la correspondance donne la page.
+- Doc française d'avant la règle « anglais » : non traduite, par décision (une feature à part).
+- Mineurs : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px ; refus de dépendance d'E-20 affiché jusqu'au geste suivant.
 - Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
 ## Pièges encore vrais
@@ -41,40 +53,35 @@ Un état, pas un journal : l'historique est dans `git log`, le plan dans le maga
 - Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
 - À la souris entre 761 et 900 px, le titre d'une fiche passe sous les boutons de la barre haute.
 - **`systeme_id` NULL = univers sans système, ou espace d'un système** : écarter l'espace d'abord (`systemeDeCible`).
-- **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
-  SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
-  de lecture du source échoue sur tout autre.
-- **Sections** : `insererSection` et `poserContenu` écrivent seuls `contenu` ; une section gérée (`gere_par`) ne s'écrit que par
-  `services/sections-gerees.ts`. Le contenu public (`contenu_public`) est calculé, jamais écrit à la main.
-- **Recherche et relations** : `listerFiches({recherche})` seule (AD-63) ; ne jamais écrire dans `recherche_*`. Une relation se
-  lit sous deux gardes (AD-64), sans compteur ni indication de ce qui est caché.
-- **Fichiers** : le type vient de la signature des octets ; PNG, JPEG, GIF, WebP seuls sont servis en ligne ; un refus de lecture
-  répond 404 comme un id inconnu. Les octets passent par `services/stockage.ts`.
-- **Suivi** : les tâches de préparation prennent l'id d'une **fiche aventure**, jamais d'un univers ; la garde MJ se calcule sur
-  l'univers de la fiche (AD-47) ; un refus répond 404.
-- **Assistant** : `repondre` est l'unique entrée ; la disponibilité se vérifie d'abord (jamais de repli silencieux sur le bouchon) ;
-  le jeton ne sort jamais (retour, journal, relais). Les outils composent des services, sans SQL.
-- **Propositions** : lues, appliquées et abandonnées par leur seul demandeur, encore MJ ; tout autre compte reçoit 404.
-- **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; aucun chiffre de lune ou
-  d'anneau en double dans le GLSL, tout vient des constantes de `vue-3d.ts` : changer une constante, c'est refaire la planche
-  (`scripts/planche-vue3d.mjs`), un test les garde.
-  `LUNES_MAX` = 24 (cartes en deux tableaux de textures, AD-vue3d-lunes-1) : un test
-  compte les uniformes du shader (224 vecteurs garantis), à surveiller si on relève `LUNES_MAX`.
-- **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` travaille sur les unités UTF-16.
+- **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables. Chaque sous-système nomme ses
+  écrivains ; un test du source refuse tout autre.
+- **Sections** : `insererSection` et `poserContenu` écrivent seuls `contenu` ; une section gérée (`gere_par`) ne s'écrit que
+  par `services/sections-gerees.ts`. `contenu_public` est calculé, jamais écrit à la main.
+- **Recherche et relations** : `listerFiches({recherche})` seule (AD-63) ; jamais d'écriture dans `recherche_*`. Une
+  relation se lit sous deux gardes (AD-64), sans rien dire de ce qui est caché.
+- **Fichiers** : type lu dans la signature des octets ; PNG, JPEG, GIF, WebP seuls servis en ligne ; un refus de lecture
+  répond 404. Les octets passent par `services/stockage.ts`.
+- **Suivi** : une tâche de préparation prend l'id d'une **fiche aventure**, jamais d'un univers ; garde MJ sur l'univers de
+  la fiche (AD-47) ; un refus répond 404.
+- **Assistant** : `repondre` est l'unique entrée ; la disponibilité se vérifie d'abord (jamais de repli silencieux sur le bouchon) ; le jeton ne sort jamais.
+- **Propositions** : lues, appliquées, abandonnées par leur seul demandeur, encore MJ ; tout autre : 404.
+- **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; les chiffres
+  de lune et d'anneau du GLSL viennent des constantes de `vue-3d.ts` : en changer une refait la planche
+  (`scripts/planche-vue3d.mjs`). `LUNES_MAX` = 24 : un test compte les uniformes du shader (224 vecteurs).
+- **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` lit des unités UTF-16.
 - **Migrations** : un numéro se prend à la fusion de sa tranche (AD-51) ; `rm -rf dist` après un renumérotage.
-- **Node** : 20 est la cible (Dockerfile) ; `better-sqlite3` est épinglé en `^12` (la 13 exige Node ≥ 22). Les pods de la chaîne
-  jouent sous Node 22 sans Docker ; ne lancer qu'un seul `npm ci` à la fois dans un dossier.
-- **Suite attestée en pod** : lire le message d'un rouge avant de relancer. « server did not start » avec « /healthz not ready »
-  veut dire un serveur resté sans CPU : ne pas allonger le délai, chercher ce qui le bloque. Les attentes d'un test d'écran se font
-  sur des éléments, jamais `networkidle`. Les boutons du cadre suivent d'un rendu.
-- **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `src/bouchon/semis/`), lit le dépôt par un
-  littéral. `socle-portee-lisible.test.ts` juge la portée (doute, imports globaux sans ligne, plafonds) : `portee.md`.
-  Les tests des branches d'epic suivent cette règle à leur rattrapage de `main` (AD-sous-systeme-8).
-- **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette (Lame d'Ébène, Landes grises, CoF Mini,
-  Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
-- **Production sans `/data`** : base en mémoire (avertissement) ; la clé de session vient de `SESSION_SECRET`, sinon de
-  `<data>/session.key`.
-- **Scripts qui jugent** : la chaîne prend ceux d'`origin/main` (`tests.outillage`, AD-outillage-1) ; les tests d'une branche qui
-  change leur comportement peuvent y être rouges et verts en local : les rejouer sur les scripts de la branche avant de conclure.
-- **Régime des docs** : un texte neuf s'écrit en anglais, au présent, dans la page de son sous-système, sans historique ni date ;
-  le pourquoi va dans un ADR ; `.agent/status.md` reste sous 8 000 octets et ne reçoit pas de chronique.
+- **Node** : 20 est la cible (Dockerfile) ; `better-sqlite3` épinglé en `^12` (la 13 exige Node ≥ 22). Les pods de la
+  chaîne jouent sous Node 22 ; un seul `npm ci` à la fois dans un dossier.
+- **Suite attestée en pod** : lire le rouge avant de relancer. « server did not start » avec « /healthz not ready » =
+  serveur sans CPU : chercher ce qui le bloque, pas allonger le délai. Un test d'écran attend des éléments, jamais
+  `networkidle`. Les boutons du cadre suivent d'un rendu.
+- **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `bouchon/semis/`) et lit le dépôt
+  par un littéral. `socle-portee-lisible.test.ts` juge la portée : `portee.md`. Les branches d'epic suivent cette règle à
+  leur rattrapage de `main` (AD-sous-systeme-8).
+- **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette ; `KANEVAS_SANS_SEMIS=1` le coupe.
+  Jamais hors bouchon.
+- **Production sans `/data`** : base en mémoire ; clé de session : `SESSION_SECRET`, sinon `<data>/session.key`.
+- **Scripts qui jugent** : la chaîne prend ceux d'`origin/main` (`tests.outillage`, AD-outillage-1) ; une branche qui les
+  change peut y être rouge et verte en local : rejouer sur ses scripts avant de conclure.
+- **Régime des docs** : un texte neuf s'écrit en anglais, au présent, dans la page de son sous-système, sans historique ni
+  date ; le pourquoi va dans un ADR ; ce fichier reste sous 8 000 octets, sans chronique.

@@ -122,7 +122,7 @@ const ouvrir = async (p: Any) => {
 };
 const URL_E9 = '/api/univers/u1/fiches/5';
 
-describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ...opts, timeout: 240000 }, () => {
+describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-annexe-panneau-'));

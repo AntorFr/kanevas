@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { verifierDeclaration, type DeclarationModule } from './declaration.js';
+import { poserFournisseurDeCrochets } from '../services/crochets-depart.js';
 
 /** The modules laid so far (`poserModules`); empty until something lays them. */
 const poses: DeclarationModule[] = [];
@@ -29,3 +30,6 @@ export function verifierRegistre(modules: DeclarationModule[] = modulesActifs())
     verifierDeclaration(module);
   }
 }
+
+// The core's departure hooks (AD-personnages-gerer-4) list the tools through the registry, registered here to avoid a cycle.
+poserFournisseurDeCrochets(() => modulesActifs().flatMap((m) => m.outils));

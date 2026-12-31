@@ -1,5 +1,7 @@
 import './tokens.css';
 import './ui.css';
+import './jeux.css';
+import './compteur.css';
 import './jetons.css';
 import './champ-pastilles.css';
 import './historique.css';
@@ -53,3 +55,10 @@ export * from './touche';
 export * from './ouverture-rapide';
 export * from './bloc-categorie';
 export * from './liste-cochable';
+export * from './case-valeur';
+export * from './ligne-valeur';
+export * from './aide-depliable';
+export * from './compteur';
+export * from './entree-jet';
+export * from './panneau-jets';
+export * from './jetons-points';

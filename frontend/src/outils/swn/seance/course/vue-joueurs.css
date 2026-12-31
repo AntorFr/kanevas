@@ -1,0 +1,105 @@
+/* The race on the players' screen. Every size is in cqh, none under 4.5; 5cqh of margin. No colour here: ui/palette.css holds them. */
+
+/* The lines of the ranking, wherever they are laid (the tablet turned to the players gives them its own look: course.css). */
+.tsj-crs-rangs { padding: 0; list-style: none; }
+.tsj-crs-place { font-weight: 700; text-align: center; }
+.tsj-crs-nom { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; overflow-wrap: anywhere; }
+.tsj-crs-points { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.tsj-crs-gain { color: var(--j-clair); font-weight: 600; }
+.tsj-crs-tour > :where(.tsj-crs-nom)::after { content: "◂"; margin-left: .4em; color: var(--j-clair); }
+
+/* ---- The measures the other layers read: how wide the ranking is, and where it starts under the word of the alert ---- */
+.ts-vue-joueurs:has(.tsj-crs-cote) { --tsj-crs-panneau: 76cqh; --tsj-crs-haut: 5cqh; }
+.ts-vue-joueurs:has(.tsj-crs-longs) { --tsj-crs-panneau: 92cqh; }
+.ts-vue-joueurs:has(.tsj-crs-cote):has(.tsj-alerte-mot) { --tsj-crs-haut: 22cqh; }
+
+.tsj-crs { position: absolute; inset: 0; }
+.tsj-crs-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tsj-crs-tableau::before { content: ""; position: absolute; inset: 0; background: var(--j-voile-etape); }
+.tsj-crs .tsj-visage { border-radius: 50%; }
+.tsj-crs .tsj-visage > :where(img) { object-position: 50% 50%; }
+
+/* ---- Top left: the stage ---- */
+.tsj-crs-etape { position: absolute; left: 5cqh; top: var(--tsj-crs-haut); width: min(92cqh, calc(100cqw - var(--tsj-crs-panneau) - 5cqh)); text-shadow: var(--j-texte-ombre); }
+.tsj-crs-etape > :where(small), .tsj-crs-quoi { display: block; color: var(--j-clair); font: 600 5cqh/1.2 var(--police-texte); }
+.tsj-crs-etape > :where(b) { display: block; margin-top: 1cqh; font: 600 var(--tsj-corps)/1.06 var(--police-titre); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.tsj-crs-quoi { position: absolute; left: 5cqh; top: var(--tsj-crs-haut); text-shadow: var(--j-texte-ombre); }
+
+/* ---- Bottom left: the track ---- */
+.tsj-crs-trace { position: absolute; left: 5cqh; bottom: 4cqh; width: min(92cqh, calc(100cqw - var(--tsj-crs-panneau) - 5cqh)); aspect-ratio: 4.6; overflow: visible; transition: opacity .3s; }
+.tsj-crs-trace :where(path) { fill: none; stroke-linecap: round; }
+.tsj-crs-reste { stroke: var(--j-trace); stroke-width: 4; stroke-dasharray: 3 13; }
+.tsj-crs-couru { stroke: var(--j-clair); stroke-width: 7; }
+.tsj-crs-courue { fill: var(--j-clair); }
+.tsj-crs-devant { fill: var(--j-plaque); stroke: var(--j-clair); stroke-width: 4; }
+.tsj-crs-ici > :where(circle:first-child) { fill: var(--j-trace); opacity: .5; }
+.tsj-crs-ici > :where(circle) { fill: var(--j-blanc); }
+.tsj-crs-ici > :where(text) { fill: var(--j-sombre); font: 700 48px var(--police-texte); text-anchor: middle; }
+
+/* ---- Right: the ranking. Six lines fill the height; more are thinner, never under the floor of the text ---- */
+.tsj-crs-droite { position: absolute; inset: 0 0 0 auto; width: var(--tsj-crs-panneau); padding: var(--tsj-crs-haut) 5cqh 5cqh 9cqh; background: var(--j-voile-rangs); }
+.tsj-crs .tsj-crs-rangs { --rang: min(14cqh, calc((95cqh - var(--tsj-crs-haut) - (var(--tsj-crs-n) - 1) * 1.2cqh) / var(--tsj-crs-n))); display: grid; align-content: center; gap: 1.2cqh; height: 100%; }
+.tsj-crs .tsj-crs-rangs > :where(li) { position: relative; display: grid; grid-template: "place image nom points" "place image gain points" / 5cqh calc(var(--rang) * .814) minmax(0, 1fr) auto; align-content: center; align-items: center; column-gap: 2.2cqh; height: var(--rang); }
+.tsj-crs .tsj-crs-rangs > :where(li) > * { position: relative; }
+.tsj-crs .tsj-crs-rangs > .tsj-crs-nous::before { content: ""; position: absolute; inset: -.4cqh -2cqh -.4cqh -1.4cqh; border-radius: 7.4cqh; background: var(--j-nous); box-shadow: inset 0 0 0 .3cqh var(--j-nous-bord); }
+.tsj-crs .tsj-crs-place { grid-area: place; font: 600 max(4.5cqh, min(6.4cqh, calc(var(--rang) * .56)))/1 var(--police-titre); }
+.tsj-crs .tsj-crs-image { grid-area: image; }
+.tsj-crs .tsj-crs-image > :where(.tsj-visage) { width: calc(var(--rang) * .814); height: calc(var(--rang) * .814); box-shadow: 0 0 0 .7cqh var(--j-coque); }
+.tsj-crs .tsj-crs-nom { grid-area: nom; font-size: max(4.5cqh, min(5.1cqh, calc(var(--rang) * .42))); line-height: 1.2; white-space: nowrap; }
+.tsj-crs .tsj-crs-gain { grid-area: gain; margin-top: .4cqh; font-size: 4.6cqh; line-height: 1; }
+.tsj-crs .tsj-crs-points { grid-area: points; font-size: max(4.5cqh, min(7.4cqh, calc(var(--rang) * .6))); line-height: 1; }
+/* A long name takes two lines while a line is tall enough for them, and what the stage gave goes under the points; else beside. */
+.tsj-crs-longs .tsj-crs-rangs > :where(li) { grid-template: "place image nom points" "place image nom gain" / 5cqh calc(var(--rang) * .814) minmax(0, 1fr) auto; }
+.tsj-crs-longs .tsj-crs-gain { text-align: right; }
+.tsj-crs-longs .tsj-crs-gain + .tsj-crs-points { font-size: max(4.5cqh, min(6cqh, calc(var(--rang) * .5))); }
+.tsj-crs-longs .tsj-crs-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+.tsj-crs-longs .tsj-crs-rangs:has(> :nth-child(8)) > :where(li) { grid-template: "place image nom gain points" / 5cqh calc(var(--rang) * .814) minmax(0, 1fr) auto auto; }
+.tsj-crs-longs .tsj-crs-rangs:has(> :nth-child(8)) .tsj-crs-nom { -webkit-line-clamp: 1; line-clamp: 1; }
+
+/* Nothing given yet: one row, the name level with the points. */
+.tsj-crs .tsj-crs-rangs > li:not(:has(> .tsj-crs-gain)) { grid-template: "place image nom points" / 5cqh calc(var(--rang) * .814) minmax(0, 1fr) auto; }
+
+/* ---- A stage is run: who won it ---- */
+.tsj-crs-medaille { position: relative; display: block; }
+.tsj-crs-medaille > :where(.tsj-visage) { width: 100%; height: 100%; }
+.tsj-crs-vainqueur { position: absolute; z-index: 0; left: 5cqh; top: var(--tsj-crs-haut); bottom: 0; width: calc(100cqw - var(--tsj-crs-panneau) - 8cqh); display: grid; align-content: center; justify-items: center; gap: 1cqh; text-align: center; text-shadow: var(--j-texte-ombre); }
+.tsj-crs-vainqueur::before { content: ""; position: absolute; z-index: -1; inset: 0 -10cqh 0 -5cqh; background: var(--j-voile-vainqueur); -webkit-mask: var(--j-masque-vainqueur); mask: var(--j-masque-vainqueur); }
+.tsj-crs-vainqueur > :where(.tsj-crs-medaille) { --d: min(50cqh, calc(64cqh - var(--tsj-crs-haut))); width: var(--d); height: var(--d); margin-bottom: 3cqh; }
+.tsj-crs-vainqueur .tsj-visage { box-shadow: 0 0 0 1.1cqh var(--j-coque), 0 0 7cqh var(--j-coque); }
+.tsj-crs-vainqueur > :where(b) { font: 600 var(--tsj-corps)/1.04 var(--police-titre); text-wrap: balance; overflow-wrap: anywhere; }
+.tsj-crs-vainqueur > :where(span:last-child) { color: var(--j-clair); font: 600 5.4cqh/1.2 var(--police-texte); }
+
+/* ---- The podium: three medallions, the first in the middle, larger ---- */
+.tsj-crs-podium { position: absolute; inset: auto 0 0; display: grid; align-content: end; justify-items: center; gap: 3cqh; min-height: 58cqh; padding: 0 5cqh 6cqh; background: var(--j-voile-podium); text-shadow: var(--j-texte-ombre); }
+.tsj-crs-marches { display: flex; justify-content: center; align-items: flex-end; gap: 5cqh; padding: 0; list-style: none; }
+.tsj-crs-marches > :where(li) { display: grid; justify-items: center; gap: 3.4cqh; width: 44cqh; text-align: center; }
+.tsj-crs-marches > :where(li) > :where(b) { font: 600 var(--tsj-corps)/1.12 var(--police-titre); text-wrap: balance; overflow-wrap: anywhere; }
+.tsj-crs-marches :where(.tsj-crs-medaille) { width: var(--d); height: var(--d); }
+.tsj-crs-marches .tsj-visage { box-shadow: 0 0 0 .8cqh var(--j-coque), 0 0 7cqh var(--j-coque); }
+.tsj-crs-marches :where(em) { position: absolute; left: 50%; bottom: -1.4cqh; display: grid; place-items: center; width: 9cqh; height: 9cqh; translate: -50% 0; border-radius: 50%; background: var(--j-coque); color: var(--j-sombre); font: 700 6.4cqh/1 var(--police-texte); text-shadow: none; }
+.tsj-crs-marche-1 { --d: 35cqh; }
+.tsj-crs-marche-2 { --d: 27cqh; }
+.tsj-crs-marche-3 { --d: 22cqh; }
+.tsj-crs-suite { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqh 4cqh; color: var(--j-gris); font-size: 4.5cqh; }
+.tsj-crs-suite > :where(.tsj-crs-nous) { color: var(--j-encre); font-weight: 700; }
+
+/* ---- What the GM lays over the race keeps clear of the ranking: it goes to the left, under the title and above the track ---- */
+.ts-vue-joueurs:has(.tsj-crs-cote) .tsj-jauges > ul { right: calc(var(--tsj-crs-panneau) + 2cqh); }
+.ts-vue-joueurs:has(.tsj-crs-cote) .tsj-releves > ul { right: calc(var(--tsj-crs-panneau) + 2cqh); }
+.ts-vue-joueurs:has(.tsj-crs-tableau) .tsj-jauges > ul { bottom: 27cqh; }
+.ts-vue-joueurs:has(.tsj-crs-tableau) .tsj-jauge > span { max-width: 24cqh; }
+.ts-vue-joueurs:has(.tsj-crs-tableau) .tsj-releves > ul { top: 38cqh; }
+.ts-vue-joueurs:has(.tsj-crs-tableau) .tsj-suivis > ul { top: 38cqh; }
+.ts-vue-joueurs:has(.tsj-crs-tableau) .tsj-suivis::before { content: none; }
+.ts-vue-joueurs:has(.tsj-crs-cote) .tsj-annonce { max-width: calc(100cqw - var(--tsj-crs-panneau)); padding-right: 9cqh; font-size: min(var(--tsj-corps), 6.4cqh); }
+.ts-vue-joueurs:has(.tsj-annonce) .tsj-crs-trace { opacity: 0; }
+/* The podium has the foot of the screen: a gauge and an announcement stand above it. */
+.ts-vue-joueurs:has(.tsj-crs-fin) .tsj-jauges > ul { bottom: 60cqh; }
+.ts-vue-joueurs:has(.tsj-crs-fin) .tsj-annonce { bottom: 60cqh; max-width: 120cqh; font-size: min(var(--tsj-corps), 6.4cqh); }
+/* The winner gives way: to the side for a gauge; without the medallion, which the ranking shows too, for what needs the height. */
+.ts-vue-joueurs:has(.tsj-crs-vainqueur) .tsj-jauges > ul { bottom: 5cqh; }
+.ts-vue-joueurs:has(.tsj-jauge) .tsj-crs-vainqueur { width: calc(100cqw - var(--tsj-crs-panneau) - 34cqh); }
+.ts-vue-joueurs:has(.tsj-crs-vainqueur) :is(.tsj-suivis, .tsj-releves) > ul { top: calc(var(--tsj-crs-haut) + 9cqh); }
+.ts-vue-joueurs:has(.tsj-suivi, .tsj-releve, .tsj-annonce) .tsj-crs-vainqueur { align-content: end; padding-bottom: 6cqh; }
+.ts-vue-joueurs:has(.tsj-suivi, .tsj-releve, .tsj-annonce) .tsj-crs-vainqueur > .tsj-crs-medaille { display: none; }
+.ts-vue-joueurs:has(.tsj-annonce) .tsj-crs-vainqueur { align-content: start; padding-top: 12cqh; }

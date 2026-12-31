@@ -19,6 +19,8 @@ export type TypeEvenement =
   | 'relation_retiree'
   | 'systeme_modifie'
   | 'son_ecrit'
+  // The preparation of a session of play (AD-seance-1)
+  | 'seance_ecrite'
   // Battle map (AD-battlemap-assistant-6)
   | 'direction_ecrite'
   | 'lot_prepare'
@@ -27,7 +29,7 @@ export type TypeEvenement =
 export interface Evenement {
   type: TypeEvenement;
   libelle: string;
-  cible: { type: 'fiche' | 'proposition' | 'systeme' | 'direction' | 'lot' | 'carte' | 'son'; [id: string]: string | number };
+  cible: { type: 'fiche' | 'proposition' | 'systeme' | 'direction' | 'lot' | 'carte' | 'son' | 'seance'; [id: string]: string | number };
 }
 
 /**

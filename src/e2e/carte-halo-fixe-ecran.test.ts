@@ -34,7 +34,7 @@ describe('E-21 : le halo de la grille est de 2 anneaux, sans réglage', { skip: 
     // `?systeme=` centres the map on the isolated system and chooses it: leave the choice (the panel and the « depuis » of the
     // status line), the map stays where it is.
     // The anchored panel covers the map on a phone (the epic's layout): leave the choice by its « Fermer » button, not by a click on the map.
-    await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
+    await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer', exact: true }).click();
     await page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
     return { page, ctx };
   };

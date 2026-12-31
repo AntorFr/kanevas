@@ -22,7 +22,7 @@ import { BarreLecteur } from './ui/barre-lecteur';
 import './cadre.css';
 
 // The crumbs and the keyboard rules moved to `cadre/`; these names stay importable from the frame.
-export { maillons } from './cadre/ariane';
+export { maillons } from './cadre/maillons';
 export { saisieEnCours, useRaccourciRecherche };
 
 const bouchon = typeof document !== 'undefined' && document.querySelector('meta[name="kanevas-bouchon"]') !== null;

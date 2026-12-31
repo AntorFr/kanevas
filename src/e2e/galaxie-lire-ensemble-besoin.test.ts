@@ -314,7 +314,7 @@ test('P-18 / B-73 : Antor passe en mode Joueur : plus de système secret, de rou
   const s = await session(m, 'antor', 1200, 800);
   await ouvrirGalaxie(s, m);
   await s.page.getByText('Mode Joueur', { exact: true }).click();
-  await s.page.waitForFunction(() => !document.querySelector('main')?.textContent?.includes('Station fantôme'));
+  await s.page.waitForFunction(() => !document.body.textContent?.includes('Station fantôme'));
   const t = await texteDe(s.page);
   for (const mot of ['Station fantôme', 'Marches', 'Privée', 'Secret']) assert.ok(!t.includes(mot), mot);
   assert.equal(await s.page.getByLabel('Routes').count(), 0);

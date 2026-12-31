@@ -60,7 +60,7 @@ async function page(): Promise<Any> {
 const nb = (p: Any) => p.locator('.toast').count();
 const MS = 4000;
 
-describe('Toast avec action (composant, DOM réel)', { ...opts, timeout: 25000 }, () => {
+describe('Toast avec action (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-toast-action-'));

@@ -7,7 +7,7 @@ import { CommandesSurface, PanneauSurface } from '../../../cadre/surface';
 
 import { appeler, ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
-import { Bouton, BoiteDialogue, Chargement, ErreurChargement, PageIntrouvable, Pastille } from '../../../ui';
+import { Bouton, BoiteDialogue, Chargement, Compteur, ErreurChargement, PageIntrouvable, Pastille } from '../../../ui';
 import { Equipage } from './Equipage';
 import { bornesEquipage, brouillonDe, choixDe, credits, estAutomatisation, exigeReparation, legende, ligneAjuste, memeBrouillon, motifDe, nombre, requete, entierSigne } from './format';
 import { Effets } from './Effets';
@@ -86,6 +86,8 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const [brouillon, setBrouillon] = useState<Brouillon>(() => brouillonDe(saved));
   const [calcul, setCalcul] = useState<Calcul>({ resultat: saved.resultat, alertes: saved.alertes });
   const [etatCalcul, setEtatCalcul] = useState<'ok' | 'calcul' | 'erreur'>('ok');
+  /** The draft the calculation has taken: until the effect sees a change, `etatCalcul` still speaks of the draft before it. */
+  const [brouillonVu, setBrouillonVu] = useState(brouillon);
   const [ouvert, setOuvert] = useState<Ouvert>(null);
   const [enregistrement, setEnregistrement] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -140,6 +142,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   useTitreAriane(monte ? saved.titre : undefined, 'Outils');
 
   const modifie = !memeBrouillon(brouillon, brouillonDe(saved));
+  const calculAJour = etatCalcul === 'ok' && brouillonVu === brouillon;
 
   // Every change recalculates: debounced 250 ms, the last answer wins, an older one is dropped.
   useEffect(() => {
@@ -148,6 +151,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
       if (essaiCalcul === 0) return;
     }
     const numero = ++dernier.current;
+    setBrouillonVu(brouillon);
     setEtatCalcul('calcul');
     const minuterie = setTimeout(() => {
       appeler<Calcul>('POST', `${base}/calcul${requete(suffixe)}`, { ...choixDe(brouillon), ficheId: saved.ficheId }).then(
@@ -240,7 +244,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const invalide = equipageInvalide || Object.values(invalides).some(Boolean);
 
   async function enregistrer() {
-    if (enregistrement || bloquante || invalide || etatCalcul !== 'ok' || perdue) return;
+    if (enregistrement || bloquante || invalide || !calculAJour || perdue) return;
     setEnregistrement(true);
     setMessage(null);
     setRefus(null);
@@ -325,7 +329,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   }
 
   const raison = bloquante ? `Enregistrement refusé : ${motifDe(bloquante)}.` : null;
-  const peutEnregistrer = ecriture && !perdue && !bloquante && !invalide && etatCalcul === 'ok' && !enregistrement;
+  const peutEnregistrer = ecriture && !perdue && !bloquante && !invalide && calculAJour && !enregistrement;
   const estompe = etatCalcul === 'erreur';
   const naviguer = useNavigate();
   const etroit = useEtroit();
@@ -495,11 +499,11 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
                           <span className="vx-quantite-lue">× {l.quantite}</span>
                         ) : (
                           <>
-                            <span className="vx-stepper" role="group" aria-label={`Quantité : ${l.nom}`}>
-                              <Bouton petit aria-label={`Diminuer la quantité : ${l.nom}`} disabled={verrou || l.quantite <= 1} icone={Minus} onClick={() => quantite(l, -1)} />
-                              <output aria-label={`Quantité de ${l.nom}`}>{l.quantite}</output>
-                              <Bouton petit aria-label={`Augmenter la quantité : ${l.nom}`} disabled={verrou || l.quantite >= 99} icone={Plus} onClick={() => quantite(l, 1)} />
-                            </span>
+                            <Compteur
+                              valeur={l.quantite} minimum={1} maximum={99} desactive={verrou} onChange={(n) => quantite(l, n - l.quantite)}
+                              etiquette={`Quantité : ${l.nom}`} etiquetteValeur={`Quantité de ${l.nom}`}
+                              diminuer={`Diminuer la quantité : ${l.nom}`} augmenter={`Augmenter la quantité : ${l.nom}`}
+                            />
                             <Bouton petit disabled={verrou} aria-label={`Retirer : ${l.nom}`} onClick={() => retirer(l)}>Retirer</Bouton>
                           </>
                         )}
