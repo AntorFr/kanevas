@@ -7,7 +7,10 @@ import { after, before, test } from 'node:test';
 import { type Any, attendre, connecte, creerUnivers, launch, ouvrirMenuUnivers, rxExact, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 120000 };
-const AVERT = 'Vous risquez de ne plus pouvoir vous connecter.';
+const AVERT_LOGIN =
+  'Votre ancien identifiant, s’il vous a déjà connecté, vous reconnaît encore 30 jours, prolongés à chaque connexion par lui. Ensuite il redevient libre, et vous risquez de ne plus retrouver ce compte.';
+const AVERT_MAIL =
+  'Votre ancienne adresse, si elle vous a déjà connecté, vous reconnaît encore 30 jours, prolongés à chaque connexion par elle. Ensuite elle redevient libre, et vous risquez de ne plus retrouver ce compte.';
 let srv: Awaited<ReturnType<typeof startServer>>;
 let browser: Any;
 let lea: Any;
@@ -71,29 +74,35 @@ test('(b) adresse vide remplie : aucun avertissement ; identifiant modifié : av
   const mail = lea.getByLabel('Adresse email');
   assert.equal(await mail.inputValue(), '');
   await mail.fill('lea@exemple.org');
-  assert.equal(await lea.getByText(AVERT).count(), 0);
+  assert.equal(await lea.getByText(AVERT_LOGIN).count() + await lea.getByText(AVERT_MAIL).count(), 0);
   await lea.getByRole('button', { name: rxExact('Enregistrer') }).click();
   await lea.getByText('Compte enregistré').first().waitFor();
-  assert.equal(await lea.getByText(AVERT).count(), 0);
+  assert.equal(await lea.getByText(AVERT_LOGIN).count() + await lea.getByText(AVERT_MAIL).count(), 0);
 
   const login = lea.getByLabel('Identifiant de connexion');
   const avant = await login.inputValue();
   assert.notEqual(avant, '');
   await login.fill(avant + 'x');
-  await lea.getByText(AVERT).waitFor();
+  await lea.getByText(AVERT_LOGIN).waitFor();
   // below the login field, not the mail one
   const yLogin = (await login.boundingBox()).y;
-  const yAvert = (await lea.getByText(AVERT).boundingBox()).y;
+  const yAvert = (await lea.getByText(AVERT_LOGIN).boundingBox()).y;
   const yMail = (await mail.boundingBox()).y;
   assert.ok(yAvert > yLogin && yAvert < yMail);
+  await lea.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/econnexion-2-avert-login.png`, fullPage: true });
+  await lea.setViewportSize({ width: 360, height: 800 });
+  await lea.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/econnexion-2-avert-login-360.png`, fullPage: true });
+  assert.equal(await lea.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await lea.setViewportSize({ width: 1280, height: 800 });
   await login.fill(avant);
-  await lea.getByText(AVERT).waitFor({ state: 'detached' });
+  await lea.getByText(AVERT_LOGIN).waitFor({ state: 'detached' });
   // a filled mail modified warns too
   await mail.fill('autre@exemple.org');
-  await lea.getByText(AVERT).waitFor();
+  await lea.getByText(AVERT_MAIL).waitFor();
+  await lea.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/econnexion-2-avert-mail.png`, fullPage: true });
   await lea.getByRole('button', { name: rxExact('Annuler') }).click();
   assert.equal(await mail.inputValue(), 'lea@exemple.org');
-  assert.equal(await lea.getByText(AVERT).count(), 0);
+  assert.equal(await lea.getByText(AVERT_LOGIN).count() + await lea.getByText(AVERT_MAIL).count(), 0);
 });
 
 test('(c) Teo saisit le mail de Léa : « Erreur : Cette adresse email est déjà prise. » sous le champ, la saisie reste', opts, async () => {
@@ -146,7 +155,8 @@ test('identifiant et mail vidés ensemble : refus hors champ « Gardez au moins 
   const l0 = await login.inputValue();
   await login.fill('');
   await mail.fill('');
-  assert.equal(await lea.getByText(AVERT).count(), 2, 'vider un champ déjà rempli avertit (un par champ)');
+  assert.equal(await lea.getByText(AVERT_LOGIN).count(), 1, 'vider l’identifiant avertit');
+  assert.equal(await lea.getByText(AVERT_MAIL).count(), 1, 'vider l’adresse avertit');
   await lea.getByRole('button', { name: rxExact('Enregistrer') }).click();
   await lea.getByText('Gardez au moins un identifiant ou une adresse email.').waitFor();
   assert.equal(await login.inputValue(), '');

@@ -404,7 +404,9 @@ test('E-connexion-1 · un invité choisit « Code par email », lit son accueil 
     await page.getByText('Connecté par : Code par email').waitFor();
     const mail = page.getByLabel('Adresse email');
     const identifiant = page.getByLabel('Identifiant de connexion');
-    const avertissement = page.getByText('Vous risquez de ne plus pouvoir vous connecter.');
+    const avertissement = page.getByText(
+      'Votre ancienne adresse, si elle vous a déjà connecté, vous reconnaît encore 30 jours, prolongés à chaque connexion par elle. Ensuite elle redevient libre, et vous risquez de ne plus retrouver ce compte.',
+    );
     assert.equal(await mail.inputValue(), 'zoe@invites.example');
     assert.equal(await identifiant.inputValue(), '');
 

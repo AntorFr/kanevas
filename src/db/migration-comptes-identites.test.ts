@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { modifierCompte } from '../services/comptes.js';
 import { migrate, openDb } from './db.js';
 
 const SRC = new URL('./migrations/', import.meta.url).pathname;
@@ -102,4 +103,31 @@ test('0072 : nom affiché = pseudo, sinon login, sinon mail', () => {
   assert.equal(nom(m), 'm@x.org');
   db.prepare("UPDATE comptes SET pseudo = 'Zed' WHERE id = ?").run(m);
   assert.equal(nom(m), 'Zed');
+});
+
+test('0072 : « Marie », « marie », « seb » : une clé login par compte à sa valeur exacte, sans date (AD-connexion-10)', () => {
+  const db = openDb(':memory:');
+  migrate(db, dossierJusqua(71));
+  const ins = db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (?, ?, ?)');
+  ins.run(1, 'Marie', D);
+  ins.run(2, 'marie', D);
+  ins.run(3, 'seb', D);
+  migrate(db);
+  assert.deepEqual(db.prepare('SELECT champ, valeur, compte_id, vue_le, quittee_le FROM cles_connexion ORDER BY compte_id').all(), [
+    { champ: 'login', valeur: 'Marie', compte_id: 1, vue_le: null, quittee_le: null },
+    { champ: 'login', valeur: 'marie', compte_id: 2, vue_le: null, quittee_le: null },
+    { champ: 'login', valeur: 'seb', compte_id: 3, vue_le: null, quittee_le: null },
+  ]);
+  assert.deepEqual(db.pragma('foreign_key_check'), []);
+  const cle = (champ: string, valeur: string) =>
+    db.prepare('INSERT INTO cles_connexion (champ, valeur, compte_id) VALUES (?, ?, 1)').run(champ, valeur);
+  assert.equal(refus(() => cle('login', 'seb'))?.code, 'SQLITE_CONSTRAINT_UNIQUE');
+  assert.equal(refus(() => cle('pseudo', 'x'))?.code, 'SQLITE_CONSTRAINT_CHECK');
+  assert.equal(refus(() => cle('mail', 'A@x.org'))?.code, 'SQLITE_CONSTRAINT_CHECK');
+
+  // « seb » never signed in again since the upgrade: his former login is still kept 30 days.
+  const le = (jours: number) => new Date(Date.parse(D) + jours * 86_400_000);
+  modifierCompte(db, 3, { login: 'seb2' }, le(100));
+  assert.throws(() => modifierCompte(db, 1, { login: 'seb' }, le(129)), { message: 'Cet identifiant est déjà pris.' });
+  modifierCompte(db, 1, { login: 'seb' }, le(131));
 });

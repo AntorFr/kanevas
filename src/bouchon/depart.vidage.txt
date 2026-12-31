@@ -8,6 +8,13 @@
 ## bm_tables (0)
 ## cartes (0)
 ## cles_anciennes (0)
+## cles_connexion (6)
+{"id":1,"champ":"login","valeur":"antor","compte_id":1,"vue_le":"<masque:horloge>","quittee_le":null}
+{"id":2,"champ":"login","valeur":"lea","compte_id":2,"vue_le":"<masque:horloge>","quittee_le":null}
+{"id":3,"champ":"login","valeur":"teo","compte_id":3,"vue_le":"<masque:horloge>","quittee_le":null}
+{"id":4,"champ":"login","valeur":"mira","compte_id":4,"vue_le":"<masque:horloge>","quittee_le":null}
+{"id":5,"champ":"login","valeur":"admin","compte_id":5,"vue_le":"<masque:horloge>","quittee_le":null}
+{"id":6,"champ":"login","valeur":"roxane","compte_id":6,"vue_le":"<masque:horloge>","quittee_le":null}
 ## comptes (6)
 {"id":1,"username":"antor","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":null,"nom_affiche":"antor"}
 {"id":2,"username":"lea","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":null,"nom_affiche":"lea"}

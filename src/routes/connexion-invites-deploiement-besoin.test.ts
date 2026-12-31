@@ -203,7 +203,7 @@ test('scopes : le second répond invalid_scope, la personne lit « La connexion 
   });
 });
 
-test('compte : après un identifiant changé, la session tient, Authelia retrouve le compte par le nouveau, l’ancien crée un compte vide', async () => {
+test('compte : après un identifiant changé, la session tient, Authelia retrouve le compte par le nouveau, l’ancien lui reste réservé (AD-connexion-10)', async () => {
   await avecMonde(async (m) => {
     const admin = await ouvrir(m, PRINCIPAL, { sub: 'a-0', preferred_username: 'maitre', groups: ['parents'] });
     assert.equal((await api(m, admin, 'POST', '/api/univers', { nom: 'Brume', description: '' })).status, 201);
@@ -219,7 +219,8 @@ test('compte : après un identifiant changé, la session tient, Authelia retrouv
     const retour = await ouvrir(m, PRINCIPAL, { sub: 'a-1', preferred_username: 'lea2' });
     assert.deepEqual(await noms(m, retour), ['Brume']);
     const ancien = await ouvrir(m, PRINCIPAL, { sub: 'a-9', preferred_username: 'lea' });
-    assert.deepEqual(await noms(m, ancien), []);
+    assert.deepEqual(await noms(m, ancien), ['Brume']);
+    assert.equal((await moi(m, ancien)).username, 'lea2');
   });
 });
 
