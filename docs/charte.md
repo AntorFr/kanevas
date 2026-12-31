@@ -124,7 +124,7 @@ toast and switch. No page entrance animation. Under `prefers-reduced-motion`,
 
 Those Kanevas follows:
 
-- **Account**: an avatar and displayed name at the top right of the bar, opening a menu —
+- **Account**: an avatar and displayed name at the top right of the bar (inside a universe, the « Compte » block of its menu), opening a menu —
   the name (« Votre nom affiché »), **theme** as a three-icon toggle (sun, moon,
   monitor), « Mon compte », « Mes jetons d’API », « Se déconnecter ». None of this is spread through navigation.
 - **Navigation**: universe selector at the top (seal, name, role badge, menu of the
@@ -320,7 +320,7 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   account on `--accent-fond` / `--accent-texte`; player author on `--table-fond` /
   `--table`.
 - C: decorative (`aria-hidden`): the name is always written beside it. The account button
-  (avatar, identifier, chevron) opens the account menu, `aria-haspopup="menu"`.
+  (avatar, displayed name, chevron) opens the account menu, `aria-haspopup="menu"`.
 
 **GM / Player mode toggle.**
 - V: two segments on a `--surface-2` background; « Mode MJ » (`lock-keyhole`) active in `--mj`
