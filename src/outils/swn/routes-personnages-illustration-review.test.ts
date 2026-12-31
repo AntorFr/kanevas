@@ -258,3 +258,22 @@ for (const [genre, source] of [['profile', 'rhea-maddox'], ['ship', 'le-butor']]
     assert.deepEqual(await images({ ...w, cle: source }), { preparation: fichier, paquet: fichier });
   });
 }
+
+// The session share files the characters' pictures under `pj`, by source key: a character whose key is that very word
+// (a character named « PJ ») must not be handed the whole field, hence another character's picture.
+test('table: a character keyed « pj » with a reserved illustration gets no picture of another character', async () => {
+  const w = await monde();
+  const { fiche } = await w.illustree({ visibilite: 'mj' });
+  await w.lier(fiche);
+  await w.identite(null);
+  w.app.db.prepare('UPDATE swn_personnages SET cle = ? WHERE univers_id = ? AND cle = ?').run('pj', w.E, w.cle);
+  w.app.db.prepare("UPDATE seance_participants SET source_cle = ? WHERE source_cle = ? AND genre = 'swn/pj'").run('pj', w.cle);
+  const renamed = { ...w, cle: 'pj' };
+  const { participant, paquet, prep } = await table_(renamed);
+  assert.ok(prep.participants.some((p: any) => p.genre === 'swn/pj' && p.cle !== participant.cle && p.portrait), 'another character has a picture');
+  const e = ecran(renamed);
+  await e.ouvrir();
+  assert.deepEqual(
+    { preparation: participant.portrait ?? null, paquet: paquet.portraits?.[participant.cle] ?? null, screenEmpty: (await e.vu()) === null },
+    { preparation: null, paquet: null, screenEmpty: true });
+});
