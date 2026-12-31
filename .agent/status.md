@@ -18,10 +18,8 @@ Releases ; le plan et le différé, dans le magasin.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement : un changement de `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
   ouverture rapide E-44, annexe E-43, galaxie E-21 et système E-23 en surface ; doc : `socle/navigation.md`.
-- **Gestes de l'écran et jeton** : `docs/guides/gestes-api/lot-*.md` recense chaque route d'écriture de l'écran (porte à
-  jeton, exception ou manque) ; `src/routes/gestes-api.test.ts` refuse une route sans ligne. Une route neuve écrit la sienne
-  dans le même commit, jamais `missing` (liste fermée `MANQUES_CONNUS`) ; une branche partie avant la garde écrit les
-  siennes quand elle prend `main`. Doc : `api/gestes-ecran.md`.
+- **Gestes de l'écran** : une route d'écriture neuve écrit sa ligne dans `docs/guides/gestes-api/` (branche antérieure à
+  la garde : à son rattrapage de `main`). Doc : `api/gestes-ecran.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
   correspondance de `kanevas-docs-regime`.
 - **`kanevas-personnages`** (dans `main`) : fiche SWN, E-45, import, `-gerer`,
@@ -29,9 +27,7 @@ Releases ; le plan et le différé, dans le magasin.
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
   Progression des niveaux : donnée du catalogue (0071), l'importer avant les personnages, sinon aucun ne se calcule.
   Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
-- **Séance de jeu** (epic `kanevas-table`) : page de préparation, écran de jeu aux six onglets
-  (Notes, Personnages, Combat, Vaisseaux, Course, Carte), régie (colonne, son, ouvrir et clore), écran des joueurs,
-  affichages animés (AD-seance-5), report, emporter et rapporter, accueil de l'app (`/table`), règles pures côté page.
+- **Séance de jeu** (epic `kanevas-table`)  : préparation, écran de jeu, régie, écran des joueurs, accueil `/table`.
   Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).
   À vérifier : la carte sur l'iPad.
   Manque : « une fiche a changé » dans l'app. Doc : `outils/seance.md`, `outils/seance-ecrans.md`.
@@ -42,8 +38,7 @@ Releases ; le plan et le différé, dans le magasin.
 
 ## Reste
 
-- Manques du recensement des gestes (`missing`) : chacun se décide à part. Les gestes sur un personnage attendent les
-  outils MCP de `kanevas-personnages-assistant` (exceptions `awaited`, à passer en `door` dans cette feature).
+- Gestes sans porte à jeton (`missing`) : à décider un à un ; ceux des personnages attendent `kanevas-personnages-assistant`.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
   reprendre au fil des changements, la correspondance donne la page.
