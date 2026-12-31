@@ -143,6 +143,8 @@ export interface Resultat {
   options: Options | null
   erreurs: string[]
   avertissements: string[]
+  /** The rules mark (B-197, `problemes.ts`): `null` when an entry of the catalogue is missing. */
+  problemes: string[] | null
   perime?: boolean
   /** The catalogue has no level progression: nothing was computed, `fiche` is empty (AD-personnages-progression-2). */
   manque?: 'progression'

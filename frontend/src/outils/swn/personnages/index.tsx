@@ -5,6 +5,7 @@ import type { PropsOutil } from '../../types';
 import { Liste } from './Liste';
 import { Page } from './Page';
 import './personnages.css';
+import './marque-regles.css';
 
 /**
  * E-45 in reading (AD-personnages-socle-9): the list at `…/outils/swn/personnages`, a character at `…/personnages/:id`. Each reads

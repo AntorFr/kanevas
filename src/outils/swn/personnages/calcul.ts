@@ -100,7 +100,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
       E.reserves[c] -= ligne.cout; E.competences[c] = vers
       if (suivi) {
         suivi.talent[c] = (suivi.talent[c] || 0) + ligne.cout
-        if (suivi.niveau < ligne.niveau_perso_min) suivi.exempt[c] = (suivi.exempt[c] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min]])
+        if (suivi.niveau < ligne.niveau_perso_min) suivi.exempt[c] = (suivi.exempt[c] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min, ligne.cout]])
       }
       E.journal.push(`${ou} : ${nom}-${vers} (talent ${T.nom})`)
     }
@@ -127,7 +127,8 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     if (d.psychique === 'interdit' && (K.psychique || K.psyPartiel)) err(`${T.nom} est interdit aux psychiques`, ou)
     if (contexte === 'combat' && d.type !== 'combat') err(`${T.nom} n'est pas un talent de combat`, ou)
     if (contexte === 'non_combat' && d.type !== 'non_combat') err(`${T.nom} n'est pas un talent hors combat`, ou)
-    E.talents[cle] = { ...(E.talents[cle] || {}), id: t.id, niveau: vers, competence: t.competence || null }
+    // `pris_au`: the level it was last taken at (1 at creation)
+    E.talents[cle] = { ...(E.talents[cle] || {}), id: t.id, niveau: vers, competence: t.competence || null, pris_au: suivi?.niveau ?? 1 }
     if (vers === 1 && bonusListe.length) {
       const c = d.repetable ? t.competence : (t.competence_bonus || (bonusListe.length === 1 ? bonusListe[0] : null))
       if (!c) { err(`${T.nom} : choisir la compétence bonus`, ou); return 0 }
@@ -409,6 +410,18 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
       if (!plusUn && !jet) err(`PV ${pvNiv} impossibles (jet ${minJet + dh} à ${maxJet + dh}${minJet + dh <= E.pv_max ? `, ou ancien maximum + 1 = ${E.pv_max + 1}` : ''})`, ou)
       else if (desValides && N.pv !== undefined && N.pv !== null && N.pv !== deDes) err(`PV ${N.pv} à recalculer : les dés ${N.des.join(', ')} donnent ${deDes}`, ou)
     }
+    // The level's hit points as the page writes them out, for the level in progress
+    if (L === niveau) {
+      const parNiveau = [
+        ...[P.classe, ...(P.partielles ?? [])].flatMap(c => (['guerrier', 'guerrier_partiel'].includes(ix.classes[c]?.donnees?.code) ? [{ nom: ix.classes[c]!.nom, valeur: 2 }] : [])),
+        ...Object.values<any>(E.talents).flatMap(t => { const v = Number(ix.tal[t.id]?.donnees?.effets_calc?.pv_par_niveau) || 0; return v ? [{ nom: ix.tal[t.id]!.nom, valeur: v }] : [] }),
+      ]
+      E.pv_niveau = {
+        niveau: L, des: desValides ? [...N.des] : null, pv: N.pv ?? null, con: conm, par_niveau: parNiveau,
+        total: desValides ? N.des.reduce((s: number, x: number) => s + Math.max(1, x + conm), 0) : null,
+        ancien: E.pv_max, nouveau: Number.isInteger(pvNiv) ? pvNiv : null,
+      }
+    }
     if (Number.isInteger(pvNiv)) E.pv_max = pvNiv
     // Purchases: each pays first with the points set by a talent (its skill) and those of psychic training (its
     // discipline); the rest is paid after the batch, whatever the order of the clicks (below).
@@ -424,7 +437,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
         const res = Math.min(E.reserves[a.id] || 0, ligne.cout)
         let cout = ligne.cout - res
         if (res) { E.reserves[a.id] -= res; suivi.talent[a.id] = (suivi.talent[a.id] || 0) + res }
-        if (L < ligne.niveau_perso_min) suivi.exempt[a.id] = (suivi.exempt[a.id] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min]])
+        if (L < ligne.niveau_perso_min) suivi.exempt[a.id] = (suivi.exempt[a.id] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min, res]])
         if (pf && pf.bonus === a.id) { const x = Math.min(formation, cout); formation -= x; cout -= x }
         du[estPsy(ix, a.id) ? 'psy' : ix.combat.includes(a.id) ? 'combat' : 'horsCombat'] += cout
         E.competences[a.id] = vers
@@ -457,8 +470,8 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     // Required level: the 3 points of a talent ignore it, the others do not. A level that asks a higher character level
     // must be paid whole by the talent's points set on that skill.
     for (const [c, liste] of Object.entries<any[]>(suivi.exempt)) {
-      const besoin = liste.reduce((s, [, cout]) => s + cout, 0)
-      if (besoin > (suivi.talent[c] || 0)) {
+      // Each locked rank counts the talent's points set on it, not those that paid an earlier rank
+      if (liste.some(([, cout, , paye]) => paye < cout)) {
         const [v, , min] = liste[liste.length - 1]
         err(`${nomComp(c)}-${v} demande le niveau de personnage ${min}${suivi.talent[c] ? ' (les points du talent ne paient pas ce niveau en entier)' : ''}`, ou)
       }

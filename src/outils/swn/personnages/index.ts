@@ -4,11 +4,17 @@
 // (AD-personnages-socle-2).
 import { calculerEtat, niveauDe, niveauDeBase } from './calcul.js'
 import { competenceDeDiscipline, indexer, SANS_PROGRESSION, type Index } from './indexation.js'
+import { etapesNiveau } from './etapes.js'
 import { possibilites } from './options.js'
+import { problemesDe } from './problemes.js'
 import type { Catalogue, Fiche, Histoire, Jeu, Reglages, Resultat } from './types.js'
 
 export * from './types.js'
 export { CLE_PROGRESSION, niveauPourXp, SANS_PROGRESSION, xpPourNiveau } from './indexation.js'
+export { fautes, problemesDe } from './problemes.js'
+export { appliquerAction, type ActionNiveau, type Contexte, type Refus } from './actions.js'
+export { etapesNiveau, type Etape } from './etapes.js'
+export { marcheurAleatoire, type Marche } from './marcheur.js'
 export * from './des.js'
 export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
 
@@ -46,7 +52,7 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
     const T = ix.tal[t.id], d = T?.donnees ?? {}
     return {
       cle, id: t.id, nom: T ? (t.competence ? `${T.nom} (${nomComp(t.competence)})` : T.nom) : t.id, niveau: t.niveau, competence: t.competence ?? null, bonus: t.bonus ?? null,
-      type: d.type ?? null, effets: effetsDes(d.effets_calc), resume: T?.resume ?? null, description: T?.description ?? null, texte: [d.niveau_1, t.niveau >= 2 ? d.niveau_2 : null].filter(Boolean),
+      type: d.type ?? null, effets: effetsDes(d.effets_calc), resume: T?.resume ?? null, description: T?.description ?? null, texte: [d.niveau_1, t.niveau >= 2 ? d.niveau_2 : null].filter(Boolean), pris_au: t.pris_au ?? null,
     }
   })
   const techniques = E.techniques.map((id: string) => {
@@ -73,7 +79,7 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
     ca: E.ca, ca_source: E.ca_source, reduction: E.reduction, notes_combat: E.notes_combat, malus_tests: E.malus_tests,
     armes: E.armes, enc: E.enc, equipement: E.equipement, entretien: E.entretien,
     talents, techniques, disciplines, points: E.points, reserves: E.reserves, techniques_dues: E.techniques_dues,
-    journal: E.journal, ameliorations: E.ameliorations,
+    journal: E.journal, ameliorations: E.ameliorations, pv_niveau: E.pv_niveau ?? null,
     creation: {
       methode: C.methode ?? null, attributs: C.attributs ?? null, des_attributs: C.des_attributs ?? null, historique: C.historique ?? null,
       mode_historique: C.mode_historique ?? null, loisir: C.loisir ?? null, de_pv: C.de_pv ?? null, instantane: C.methode === 'import' ? (C.instantane ?? null) : null,
@@ -89,20 +95,22 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
  * of the history is an error naming the key, never a silent default. A catalogue without a level progression computes nothing:
  * an empty sheet, the one sentence, `manque` (AD-personnages-progression-2).
  */
-export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Reglages | null, jeu?: Jeu): Resultat {
+export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Reglages | null, jeu?: Jeu,
+  bonusOffrables?: ReadonlySet<string>): Resultat {
   const ix = indexer(catalogue)
-  if (!ix.progression) return { fiche: {}, options: null, erreurs: [SANS_PROGRESSION], avertissements: [], manque: 'progression' }
+  if (!ix.progression) return { fiche: {}, options: null, erreurs: [SANS_PROGRESSION], avertissements: [], problemes: null, manque: 'progression' }
   let E: any
   try {
     E = calculerEtat(histoire, ix, reglages, jeu)
   } catch (e) {
-    return { fiche: {}, options: null, erreurs: [`Histoire illisible : ${e instanceof Error ? e.message : String(e)}`], avertissements: [] }
+    return { fiche: {}, options: null, erreurs: [`Histoire illisible : ${e instanceof Error ? e.message : String(e)}`], avertissements: [], problemes: null }
   }
+  const problemes = problemesDe(histoire, catalogue, reglages)
   let options = null
-  try { options = possibilites(histoire, ix, reglages, E) } catch { options = null }
+  try { options = possibilites(histoire, ix, reglages, E, problemes?.[0] ?? null, bonusOffrables) } catch { options = null }
   const v = jeu?.versions_enregistrees
   const perime = v ? (v.catalogue !== undefined && v.catalogue !== catalogue.version) || (v.reglages !== undefined && v.reglages !== reglages?.version) : undefined
-  const res: Resultat = { fiche: fiche(E, histoire, ix, jeu), options, erreurs: E.erreurs, avertissements: E.avertissements }
+  const res: Resultat = { fiche: { ...fiche(E, histoire, ix, jeu), etapes: etapesNiveau(histoire, options) }, options, erreurs: E.erreurs, avertissements: E.avertissements, problemes }
   if (perime !== undefined) res.perime = perime
   return res
 }

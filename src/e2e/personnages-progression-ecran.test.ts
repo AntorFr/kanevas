@@ -112,6 +112,28 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     await page.getByText(CAUSE).waitFor();
     assert.equal(await page.getByText(/Connexion perdue/).count(), 0);
     assert.deepEqual(ligne(), avant);
+    // The same while a level is about to be passed: the action is refused and the page reads the view again.
+    remettre();
+    db.prepare('UPDATE swn_personnages SET libre = 1 WHERE id = ?').run(marta);
+    try {
+      await page.reload();
+      const passer = page.getByRole('button', { name: 'Passer au niveau 2', exact: true });
+      await passer.waitFor();
+      const posee = ligne();
+      retirer();
+      await passer.click();
+      await page.getByText(TITRE).waitFor();
+      await page.getByText(CAUSE).waitFor();
+      assert.equal(await passer.count(), 0);
+      assert.deepEqual(ligne(), posee);
+      if (process.env.CAPTURES_PROGRESSION) {
+        await page.screenshot({ path: join(process.env.CAPTURES_PROGRESSION, 'niveau-sans-progression-clair.png'), fullPage: true });
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.screenshot({ path: join(process.env.CAPTURES_PROGRESSION, 'niveau-sans-progression-sombre.png'), fullPage: true });
+      }
+    } finally {
+      db.prepare('UPDATE swn_personnages SET libre = 0 WHERE id = ?').run(marta);
+    }
     await ctx.close();
   });
 

@@ -2,7 +2,7 @@ import type { Db } from '../../db/db.js';
 import { invalide } from '../erreurs.js';
 import { expiree, LIGNES_PAR_PAGE, SELECT_LIGNE, type LigneRow } from '../historique.js';
 import type { Acteur } from '../types.js';
-import { exigerPersonnageLisible } from './personnages.js';
+import { detailsDeNiveau, exigerPersonnageLisible, type DetailNiveau } from './personnages.js';
 
 // ---- the journal of a character (AD-personnages-socle-7) ----
 
@@ -14,6 +14,8 @@ export interface LigneJournalPersonnage {
   geste: string | null;
   /** The values before, kept 30 days; absent once purged or past the delay. */
   valeurAvant?: unknown;
+  /** What a level gesture named; absent with `valeurAvant`. */
+  detail?: DetailNiveau;
 }
 
 /**
@@ -35,6 +37,7 @@ export function lireJournalPersonnage(
   const rows = db.prepare(`${SELECT_LIGNE} WHERE h.personnage_id = ? AND h.univers_id = ?${avant === undefined ? '' : ' AND h.id < ?'}
     ORDER BY h.id DESC LIMIT ${LIGNES_PAR_PAGE}`)
     .all(...[personnageId, universId, ...(avant === undefined ? [] : [avant])]) as (LigneRow & { geste: string | null })[];
+  const details = detailsDeNiveau(db, universId, rows.filter((l) => !expiree(l, maintenant)));
   return rows.map((l): LigneJournalPersonnage => {
     const auteur: LigneJournalPersonnage['auteur'] = l.origine === 'assistant' ? 'assistant'
       : l.origine === 'import' && l.compte_id === null && l.jeton_id === null ? 'import'
@@ -42,6 +45,8 @@ export function lireJournalPersonnage(
       : { nom: l.compte_nom ?? '' };
     const ligne: LigneJournalPersonnage = { id: l.id, date: l.cree_le, auteur, geste: l.geste };
     if (!expiree(l, maintenant)) ligne.valeurAvant = JSON.parse(l.valeur_avant!);
+    const detail = details.get(l.id);
+    if (detail) ligne.detail = detail;
     return ligne;
   });
 }

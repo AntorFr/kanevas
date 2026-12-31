@@ -25,6 +25,8 @@ export interface ContexteJeu {
   reessayer: () => void;
   /** The view a gesture of the header's menus answered (kanevas-personnages-gerer): the page shows it at once. */
   adopter: (v: VuePersonnage) => void;
+  /** A write of the level met a conflict or a refusal: the page says it where the writes of play do. */
+  signaler: (a: Alea) => void;
 }
 
 const Ctx = createContext<ContexteJeu | null>(null);
@@ -56,12 +58,16 @@ export function useGestes(universId: number, initiale: VuePersonnage, suffixe: s
   };
   const versPage = useRef(page);
   versPage.current = page;
+  // Play and level writes are answered in any order: an older answer never takes back what a newer one wrote.
   /** False when the view has no sheet to show: the page has taken it. */
-  const prendre = (v: VuePersonnage): boolean => {
-    if (v.manque) {
-      versPage.current.onManque(v);
+  const prendre = (brute: VuePersonnage): boolean => {
+    if (brute.manque) {
+      versPage.current.onManque(brute);
       return false;
     }
+    const s = sauve.current;
+    const v = brute.version < s.version ? { ...s, version_jeu: brute.version_jeu, etat_jeu: brute.etat_jeu }
+      : brute.version_jeu < s.version_jeu ? { ...brute, version_jeu: s.version_jeu, etat_jeu: s.etat_jeu } : brute;
     sauve.current = v;
     setVue(v);
     return true;
@@ -132,8 +138,13 @@ export function useGestes(universId: number, initiale: VuePersonnage, suffixe: s
 
   /** The saved view is replaced; the state of play shown follows it unless gestures of play are still queued. */
   const adopter = useCallback((v: VuePersonnage) => {
-    if (prendre(v) && file.current.length === 0) montrer(v.etat_jeu);
+    if (prendre(v) && file.current.length === 0) montrer(sauve.current.etat_jeu);
   }, []);
 
-  return useMemo<ContexteJeu>(() => ({ vue, jeu, jouable, alea, geste, recharger, reessayer, adopter }), [vue, jeu, jouable, alea, geste, recharger, reessayer, adopter]);
+  const signaler = useCallback((a: Alea) => {
+    setAlea(a);
+    if (a.k === 'refus') setJouable(false);
+  }, []);
+
+  return useMemo<ContexteJeu>(() => ({ vue, jeu, jouable, alea, geste, recharger, reessayer, adopter, signaler }), [vue, jeu, jouable, alea, geste, recharger, reessayer, adopter, signaler]);
 }

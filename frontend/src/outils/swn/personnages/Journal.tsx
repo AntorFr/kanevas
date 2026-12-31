@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { lire } from '../../../api';
 import { dateLisible, origineDe } from '../../../ecrans/historique/format';
 import { Bouton, ChargementListe, Comparaison, ErreurChargement, EtatVide, LigneHistorique, ListeHistorique } from '../../../ui';
-import { auteurDe, motDuGeste, texteErreur } from './format';
+import { auteurDe, motDeLigne, texteErreur } from './format';
 import { changementsJeu, motsJeu } from './gestes-jeu';
 import type { FichePersonnage, Jeu, LigneJournal } from './types';
 
@@ -72,7 +72,7 @@ export function Journal({ universId, id, suffixe, fiche, jeuActuel }: { universI
             const c = l.geste === 'jeu' ? changeDe(lignes, i, fiche ?? null, jeuActuel) : [];
             return (
               <Fragment key={l.id}>
-                <LigneHistorique date={l.date} dateLisible={dateLisible(l.date)} contributeur={a.contributeur} origine={o} libelle={c.length > 0 ? motsJeu(c) : motDuGeste(l.geste)} />
+                <LigneHistorique date={l.date} dateLisible={dateLisible(l.date)} contributeur={a.contributeur} origine={o} libelle={c.length > 0 ? motsJeu(c) : motDeLigne(l.geste, l.detail)} />
                 {c.length > 0 && (
                   <li className="personnages-journal-detail">
                     {c.map((x, k) => <Comparaison key={k} avant={`${nomCourt(x.mot)} : ${x.avant}`} courante={`${nomCourt(x.mot)} : ${x.apres}`} />)}
