@@ -76,7 +76,7 @@ Each structural screen has the six states of B-29; they are described with the s
 | E-1 | own universes | own universes | own universes, create |
 | E-2 | refused (« Seul l’administrateur peut créer un univers. ») | refused (same) | create |
 | E-4 | everything | — | — (through E-5) |
-| E-5 | — | — | list universes and their members; add, change a role, remove; suggest accounts in the selected universe's field; set the file size limit; see and manage the instance's panels (assistant token, engine, API tokens) |
+| E-5 | — | — | list universes and their members; add, change a role, remove; suggest accounts in the selected universe's field; set the file size limit; see and manage the instance's panels (assistant token, engine, API tokens); see the former logins and mails still reserved, release one |
 | E-14 | everything, « Supprimer l'univers » | — (« Page introuvable. ») | « Page introuvable. » |
 
 Rules the matrices of every subsystem follow:
