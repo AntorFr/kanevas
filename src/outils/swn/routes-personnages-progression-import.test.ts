@@ -80,6 +80,35 @@ describe('the progression through the routes', () => {
     });
   }
 
+  // The bounds of AD-personnages-progression-1: what sits on each limit enters, one step beyond is refused.
+  const rangs = (n: number) => Array.from({ length: n }, (_, i) => ({ niveau: i + 1, xp: i * 10 }));
+  test('on the limits it enters: twenty levels, talents at 2 and 20', async () => {
+    const w = await monde();
+    const f = FICHIER();
+    Object.assign(f.progression[0].donnees, { table_xp: rangs(20), niveaux_talents: [2, 20], xp_par_niveau_suivant: 1 });
+    const r = await w.importer(f);
+    assert.deepEqual(r.refus, []);
+    assert.equal(w.nb(), 1);
+  });
+  const audela: [string, (d: any) => void, string, string][] = [
+    ['twenty-one levels', (d) => { d.table_xp = rangs(21); }, 'donnees.table_xp', 'au plus 20'],
+    ['a talent at level 21', (d) => { d.niveaux_talents = [2, 21]; }, 'donnees.niveaux_talents', "des niveaux de 2 à 20, dans l'ordre, sans doublon"],
+    ['a talent at level 1', (d) => { d.niveaux_talents = [1, 3]; }, 'donnees.niveaux_talents', "des niveaux de 2 à 20, dans l'ordre, sans doublon"],
+    ['a talent level twice', (d) => { d.niveaux_talents = [3, 3]; }, 'donnees.niveaux_talents', "des niveaux de 2 à 20, dans l'ordre, sans doublon"],
+    ['a null step beyond the table', (d) => { d.xp_par_niveau_suivant = 0; }, 'donnees.xp_par_niveau_suivant', 'au moins 1'],
+    ['a fault inside a row, its path in full', (d) => { d.table_xp[2].xp = 'x'; }, 'donnees.table_xp.2.xp', 'nombre attendu'],
+  ];
+  for (const [quoi, casser, champ, raison] of audela) {
+    test(`beyond the limits it is refused: ${quoi}`, async () => {
+      const w = await monde();
+      const f = FICHIER();
+      casser(f.progression[0].donnees);
+      const r = await w.importer(f);
+      assert.deepEqual(r.refus.map((x: any) => [x.nature, x.champ, x.raison]), [['progression', champ, raison]]);
+      assert.equal(w.nb(), 0);
+    });
+  }
+
   test("the universe's replaces the system's entirely; hidden, a player still receives it, not a hidden talent", async () => {
     const w = await monde();
     const systeme = FICHIER();

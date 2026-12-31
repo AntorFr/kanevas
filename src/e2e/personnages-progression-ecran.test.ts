@@ -79,7 +79,7 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     await boite.getByText(/Catalogue appliqué/).waitFor();
     await boite.getByRole('button', { name: 'Fermer' }).first().click();
     await carte.getByRole('button', { name: 'Voir les éléments' }).click();
-    await page.getByRole('tab', { name: /^Progression/ }).click();
+    await page.getByRole('tab', { name: 'Progression · 1', exact: true }).click();
     await page.getByText("Progression d'essai").waitFor();
     await page.getByText('niveaux 1 à 10 · talents aux niveaux 2, 4, 6 et 9').waitFor();
     await page.goto(page45());
