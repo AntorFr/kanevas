@@ -154,9 +154,9 @@ test('AD-personnages-monter-3 AD-personnages-17 : sur une autre progression (tal
   for (const g of ['passer_niveau', 'acheter', 'choisir_talent']) assert.ok(vus.has(g), `jamais joué ${g}`);
 });
 
-// Panne visée : une action jugée autrement aux niveaux hauts, où une histoire longue se rejoue (offre et refus divergeraient, B-177).
-// Le marcheur s'arrête par défaut avant ; ici assez de pas pour aller loin.
-test('B-177 : sur des histoires longues (au moins le niveau 12), ni option offerte puis refusée ni faute', () => {
+// Targeted failure: an action judged differently at high levels, where a long history is replayed (offer and refusal would diverge, B-177).
+// The walker stops before that by default; here there are enough steps to go far.
+test('B-177: on long histories (at least level 12), no option offered then refused and no fault', () => {
   let plusHaut = 0;
   for (const classe of ['lame', 'medium']) {
     const catalogue = riche(classe);

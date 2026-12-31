@@ -50,8 +50,8 @@ const histoire = () => jouer(depart,
   passer, { geste: 'choisir_talent', id: 'formation', competence_bonus: 'telepathie' }, gratuite('surface'),
   passer, acheter('telepathie'), gratuite('echo'))
 
-describe('rejeu repris : comme un rejeu entier', () => {
-  test('des contenus différents du niveau en cours, repris du même acquis, les uns après les autres', () => {
+describe('resumed replay: same as a whole replay', () => {
+  test('different contents of the level in progress, resumed from the same acquis, one after another', () => {
     const ix = indexer(CATALOGUE), P = histoire()
     const n2 = P.niveaux![0]!
     const avec = (n3: Record<string, unknown>): Histoire => ({ ...P, niveaux: [n2, { niveau: 3, ...n3 }] })
@@ -62,13 +62,13 @@ describe('rejeu repris : comme un rejeu entier', () => {
     ]
     const acquis: Acquis = {}
     for (const [i, Q] of variantes.entries()) {
-      assert.deepEqual(calculerEtat(Q, ix, null, undefined, acquis), calculerEtat(Q, ix, null), `variante ${i}`)
+      assert.deepEqual(calculerEtat(Q, ix, null, undefined, acquis), calculerEtat(Q, ix, null), `variant ${i}`)
     }
     assert.ok(acquis.avant, 'the replay was never resumed')
   })
 })
 
-describe('juger ne copie plus tout : l’histoire reçue reste la sienne', () => {
+describe('judging no longer copies everything: the given history stays untouched', () => {
   const gestes: ActionNiveau[] = [
     passer, { geste: 'annuler_niveau' }, acheter('tir'), acheter('telepathie'),
     { geste: 'annuler_achat', type: 'competence', id: 'telepathie' },
@@ -79,7 +79,7 @@ describe('juger ne copie plus tout : l’histoire reçue reste la sienne', () =>
     if (o && typeof o === 'object') { Object.values(o).forEach(geler); Object.freeze(o) }
     return o
   }
-  test('chaque geste, accepté ou refusé, et les options de la page, sur une histoire gelée', () => {
+  test('every gesture, accepted or refused, and the page options, on a frozen history', () => {
     const P = geler(histoire()), avant = JSON.stringify(P)
     let acceptes = 0
     for (const a of gestes) {
@@ -92,7 +92,7 @@ describe('juger ne copie plus tout : l’histoire reçue reste la sienne', () =>
     assert.ok(acceptes >= 5, `${acceptes} accepted`)
     assert.equal(JSON.stringify(P), avant)
   })
-  test('l’histoire rendue ne partage aucun objet avec celle reçue', () => {
+  test('the returned history shares no object with the given one', () => {
     const P = histoire()
     const r = appliquerAction(P, acheter('tir'), contexte)
     assert.ok('histoire' in r, 'refus' in r ? r.refus.raison : '')

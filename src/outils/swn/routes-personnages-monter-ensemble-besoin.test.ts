@@ -636,9 +636,9 @@ test('P-51 AD-personnages-17 : les niveaux à talent et les seuils viennent de l
   assert.deepEqual(etapes(v).map((e: any) => e.nom), ['Points de vie', 'Un talent', 'Les points de compétence']);
 });
 
-// Panne visée : juger une action sans revoir les niveaux sous le niveau en cours (ou avec ce qu'un jugement précédent en avait retenu) :
-// un achat, un talent ou des dés passeraient au niveau 4 alors que le niveau 2 ne tient plus (B-197, AD-personnages-monter-1).
-test('B-197 AD-personnages-monter-1 : un niveau rompu sous le niveau en cours ferme tout ajout du niveau 4 avec la ligne du niveau 2, et le catalogue rétabli le rouvre', async () => {
+// Targeted failure: judging an action without looking again at the levels below the one in progress (or with what an earlier judgement kept):
+// a purchase, a talent or dice would go through at level 4 although level 2 no longer holds (B-197, AD-personnages-monter-1).
+test('B-197 AD-personnages-monter-1: a broken level below the one in progress closes every addition at level 4 with the line of level 2, and the restored catalogue reopens it', async () => {
   const w = await monde();
   const h = lame({
     niveaux: [
