@@ -5,7 +5,7 @@ Releases ; le plan et le différé, dans le magasin.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0071, AD-51) et frontend
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0072, AD-51) et frontend
   React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte ; chaque sous-système (`sous_systemes` de `.sdlc.yaml`) a sa
   page `docs/systemes/<nom>.md`, ses sous-pages, et ses ADR dans `docs/adr/` (un par `AD-n`, indexé dans `Decisions`).
@@ -68,6 +68,7 @@ Releases ; le plan et le différé, dans le magasin.
   (`scripts/planche-vue3d.mjs`). `LUNES_MAX` = 24 : un test compte les uniformes du shader (224 vecteurs).
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` lit des unités UTF-16.
 - **Migrations** : un numéro se prend à la fusion de sa tranche (AD-51) ; `rm -rf dist` après un renumérotage.
+- **`markdown-it`** : le monter rejoue `*liens-tableaux-besoin*`.
 - **Node** : 20 est la cible (Dockerfile) ; `better-sqlite3` épinglé en `^12` (la 13 exige Node ≥ 22). Les pods de la
   chaîne jouent sous Node 22 ; un seul `npm ci` à la fois dans un dossier.
 - **Suite attestée en pod** : lire le rouge avant de relancer. « server did not start » avec « /healthz not ready » =
