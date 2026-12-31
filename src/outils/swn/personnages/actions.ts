@@ -1,7 +1,7 @@
 // The level actions of a character (AD-personnages-monter-1): a pure edit of a copy of the history, accepted only if no fault
 // is left on the replay. The offers of `options.ts` are judged by this same function, so an option offered and refused cannot
 // exist. Pure, like the whole folder.
-import { calculerEtat, classesEffectives, niveauDe, niveauDeBase, pluriel } from './calcul.js'
+import { calculerEtat, classesEffectives, niveauDe, niveauDeBase, pluriel, type Acquis } from './calcul.js'
 import { ATTRS, compBonusDe, estPsy, indexer, niveauPourXp, progressionDe, SANS_PROGRESSION, xpPourNiveau, type Index } from './indexation.js'
 import { fautes, problemesDe } from './problemes.js'
 import { MAX_NIVEAUX } from './lecture.js'
@@ -41,9 +41,14 @@ export interface Situation {
   etat: any
   /** The first line of `problemes` of a broken history, else `null`. */
   rompu: string | null
+  /** The replay before the level in progress, shared by every action judged on it. */
+  acquis: Acquis
 }
 
 const copie = <T>(o: T): T => JSON.parse(JSON.stringify(o))
+/** A history to edit: its own levels, the rest shared with the original. The edits below assign a level's fields, never change
+ *  their contents, so judging an action costs no deep copy; `appliquerAction` hands out a deep one. */
+const aEditer = (P: Histoire): Histoire => ({ ...P, ...(P.niveaux ? { niveaux: P.niveaux.map((n) => ({ ...n })) } : {}) })
 const non = (raison: string, code: Refus['code'] = 'action_refusee'): { refus: Refus } => ({ refus: { code, raison } })
 const sansPrefixe = (e: string) => e.replace(/^Niveau \d+ : /, '')
 const niveauEnCours = (P: Histoire): Niveau | undefined => {
@@ -63,11 +68,11 @@ export function appliquerAction(histoire: Histoire, action: ActionNiveau, contex
     const etat = calculerEtat(P, ix, reglages)
     // A replay without a fault has no problem: the level by level search is spared
     const rompu = fautes(etat).length ? problemesDe(P, catalogue, reglages)?.[0] ?? null : null
-    const s: Situation = { histoire: P, ix, reglages, etat, rompu }
+    const s: Situation = { histoire: P, ix, reglages, etat, rompu, acquis: {} }
     const r = juger(s, action)
     if ('refus' in r) return r
     // The context's columns are not part of the history: it comes back with its own.
-    const { xp: _x, libre: _l, ...rendue } = r.histoire
+    const { xp: _x, libre: _l, ...rendue } = copie(r.histoire)
     return { histoire: { ...rendue, ...('xp' in histoire ? { xp: histoire.xp } : {}), ...('libre' in histoire ? { libre: histoire.libre } : {}) } }
   } catch (e) {
     return non(`Histoire illisible : ${e instanceof Error ? e.message : String(e)}`)
@@ -116,14 +121,17 @@ function verrou(s: Situation, id: string): string | null {
   return ligne && niveauDe(s.histoire) < ligne.niveau_perso_min ? `le niveau ${vers} s'ouvre au niveau ${ligne.niveau_perso_min} du personnage` : null
 }
 
+/** The replay of an edit of the level in progress alone. */
+const rejouer = (s: Situation, Q: Histoire) => calculerEtat(Q, s.ix, s.reglages, undefined, s.acquis)
+
 /** Removes the level's free techniques it no longer gives: those of the discipline `disc` (a purchase of it was undone), or of
  *  any discipline without it (the talent changed). */
 function retirerGratuitesSansDroit(s: Situation, Q: Histoire, disc?: string): void {
   const N = niveauEnCours(Q)
   if (!N?.techniques_gratuites?.length) return
-  const sans = copie(Q)
+  const sans = aEditer(Q)
   delete niveauEnCours(sans)!.techniques_gratuites
-  const F = calculerEtat(sans, s.ix, s.reglages)
+  const F = rejouer(s, sans)
   const dues: Record<string, number> = F.techniques_dues?.par_discipline ?? {}
   if (dues['*'] !== undefined) return
   const gardees: Record<string, number> = {}
@@ -139,9 +147,10 @@ function retirerGratuitesSansDroit(s: Situation, Q: Histoire, disc?: string): vo
 
 /** Takes the purchase at `i` out of the level in progress, with what it alone gave. */
 function sansAchat(s: Situation, P: Histoire, i: number): Histoire {
-  const Q = copie(P), N = niveauEnCours(Q)!
-  const [a] = N.achats!.splice(i, 1)
-  if (a!.type === 'competence' && estPsy(s.ix, a!.id)) retirerGratuitesSansDroit(s, Q, a!.id)
+  const Q = aEditer(P), N = niveauEnCours(Q)!
+  const a = N.achats![i]!
+  N.achats = N.achats!.filter((_, k) => k !== i)
+  if (a.type === 'competence' && estPsy(s.ix, a.id)) retirerGratuitesSansDroit(s, Q, a.id)
   return Q
 }
 
@@ -150,7 +159,7 @@ const nomAchat = (ix: Index, a: Achat) => (a.type === 'attribut' ? ATTRIBUTS[a.i
 
 /** The purchases of the level to undo first: one alone when one is enough, else the latest ones until the level holds. */
 function dependants(s: Situation, Q: Histoire): string[] {
-  const tient = (H: Histoire) => fautes(calculerEtat(H, s.ix, s.reglages)).length === 0
+  const tient = (H: Histoire) => fautes(rejouer(s, H)).length === 0
   const achats = niveauEnCours(Q)!.achats ?? []
   for (let i = achats.length - 1; i >= 0; i--) if (tient(sansAchat(s, Q, i))) return [nomAchat(s.ix, achats[i]!)]
   const noms: string[] = []
@@ -170,7 +179,7 @@ export function juger(s: Situation, action: ActionNiveau): Issue {
   const { histoire: P, ix, rompu } = s
   const geste = action?.geste
   if (rompu !== null && AJOUTS.includes(geste)) return non(rompu)
-  const Q = copie(P)
+  const Q = aEditer(P)
   const L = niveauDe(P)
   const N = niveauEnCours(Q)
   /** Words of a friendlier refusal than the replay's first fault. */
@@ -202,11 +211,11 @@ export function juger(s: Situation, action: ActionNiveau): Issue {
       while (i >= 0 && !(achats[i]!.type === action.type && achats[i]!.id === action.id)) i--
       if (i < 0) return non('Cet achat n\'a pas été fait à ce niveau.', 'rien_a_annuler')
       const R = sansAchat(s, Q, i)
-      if (fautes(calculerEtat(R, ix, s.reglages)).length === 0) return { histoire: R }
+      if (fautes(rejouer(s, R)).length === 0) return { histoire: R }
       if (rompu !== null) return non(rompu)
       const noms = dependants(s, R)
       if (noms.length) return non(`d'abord annuler ${noms.join(', ')}`)
-      return non(sansPrefixe(fautes(calculerEtat(R, ix, s.reglages))[0]!))
+      return non(sansPrefixe(fautes(rejouer(s, R))[0]!))
     } else if (action.geste === 'choisir_talent') {
       const { id, niveau, competence, competence_bonus } = action
       if (typeof id !== 'string') return non('Talent inconnu.')
@@ -242,7 +251,8 @@ export function juger(s: Situation, action: ActionNiveau): Issue {
     }
   } else return non('Action inconnue.', 'action_inconnue')
 
-  const apres = calculerEtat(Q, ix, s.reglages)
+  // A new level moves what comes before it: it alone is replayed whole.
+  const apres = geste === 'passer_niveau' ? calculerEtat(Q, ix, s.reglages) : rejouer(s, Q)
   const restantes = fautes(apres)
   // A typed maximum out of its bounds is no fault of a stored history: the typing alone checks it.
   if (geste === 'poser_pv') restantes.push(...apres.erreurs.filter((e: string) => new RegExp(`^Niveau ${L} : PV -?\\d+ impossibles`).test(e)))

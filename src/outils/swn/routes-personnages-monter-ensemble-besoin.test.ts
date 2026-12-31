@@ -635,3 +635,60 @@ test('P-51 AD-personnages-17 : les niveaux à talent et les seuils viennent de l
   v = await w.ok('lea', w.marta, PASSER);
   assert.deepEqual(etapes(v).map((e: any) => e.nom), ['Points de vie', 'Un talent', 'Les points de compétence']);
 });
+
+// Targeted failure: judging an action without looking again at the levels below the one in progress (or with what an earlier judgement kept):
+// a purchase, a talent or dice would go through at level 4 although level 2 no longer holds (B-197, AD-personnages-monter-1).
+test('B-197 AD-personnages-monter-1: a broken level below the one in progress closes every addition at level 4 with the line of level 2, and the restored catalogue reopens it', async () => {
+  const w = await monde();
+  const h = lame({
+    niveaux: [
+      { niveau: 2, talent: { id: 'sportif' }, achats: [{ type: 'competence', id: 'bagarre' }], des: [3, 4] },
+      { niveau: 3, achats: [{ type: 'competence', id: 'conduite' }], des: [2, 5, 6] },
+      { niveau: 4, talent: { id: 'coriace' }, achats: [], des: [3, 3, 3, 3] },
+    ],
+  });
+  const id = w.poser('Rompu dessous', h);
+  // an accepted action first: whatever was judged before the catalogue moved must not be served again
+  assert.deepEqual((await w.ok('lea', id, acheter('competence', 'furtivite'))).problemes, []);
+  await w.ok('lea', id, annuler('competence', 'furtivite'));
+
+  w.catalogue(bagarrePsy);
+  const ligne = "Le niveau 2 achète Bagarre-0, qui n'est plus possible.";
+  await w.libre(id, true);
+  const v = await w.vue('mira', id);
+  assert.deepEqual(v.problemes, [ligne]);
+  assert.equal(v.fiche.niveau, 4);
+  const offres = [...v.options.competences, ...v.options.attributs];
+  assert.ok(offres.length > 5);
+  assert.deepEqual(offres.filter((o: any) => o.ok), []);
+  assert.deepEqual([...new Set(offres.map((o: any) => o.raison))], [ligne]);
+  assert.deepEqual(v.options.talents?.permis ?? [], []);
+  assert.deepEqual(v.gestes_niveau, { passer: false, refus_pv: ligne });
+  await w.refus('lea', id, PASSER, ligne);
+  await w.refus('lea', id, acheter('competence', 'furtivite'), ligne);
+  await w.refus('lea', id, acheter('attribut', 'FOR'), ligne);
+  await w.refus('lea', id, { geste: 'choisir_talent', id: 'sportif' }, ligne);
+  await w.refus('lea', id, des(4, [6, 6, 6, 6]), ligne);
+  await w.refus('lea', id, { geste: 'poser_pv', niveau: 4, pv: 30 }, ligne);
+  await w.refus('mira', id, { geste: 'relancer', jet: { type: 'pv_niveau', niveau: 4 }, des: [6, 6, 6, 6] }, ligne);
+
+  w.catalogue(() => {});
+  const retabli = await w.ok('lea', id, acheter('competence', 'furtivite'));
+  assert.deepEqual(retabli.problemes, []);
+  assert.equal(retabli.fiche.niveau, 4);
+});
+
+test('B-196 AD-personnages-5: a GM in Player mode on a character linked to them levels it as its player, and cannot reroll', async () => {
+  const w = await monde();
+  await w.libre(w.marta, true);
+  assert.equal((await w.send('PUT', 'mira', `/${w.marta}/joueur`, { compteId: w.cid('mira') })).statusCode, 200);
+  assert.equal((await w.agir('mira', w.marta, PASSER, '?mode=joueur')).statusCode, 200);
+  assert.equal((await w.agir('mira', w.marta, des(2, [3, 4]), '?mode=joueur')).statusCode, 200);
+  const avant = w.etat(w.marta), l = w.nbLignes(w.marta);
+  const relancer = { geste: 'relancer', jet: { type: 'pv_niveau', niveau: 2 }, des: [6, 6] };
+  const r = await w.agir('mira', w.marta, relancer, '?mode=joueur');
+  assert.equal(r.statusCode, 403, r.body);
+  assert.deepEqual(w.etat(w.marta), avant);
+  assert.equal(w.nbLignes(w.marta), l);
+  assert.equal((await w.ok('mira', w.marta, { ...relancer, des: [6, 5] })).fiche.pv.max, 17);
+});
