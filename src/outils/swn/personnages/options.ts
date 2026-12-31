@@ -19,7 +19,7 @@ export function possibilites(P: Histoire, ix: Index, reglages: Reglages | null |
   const i = (P.niveaux ?? []).findIndex(n => n.niveau === L)
   if (L <= niveauDeBase(P) || i < 0) return null
   const N = P.niveaux![i]!
-  const situation: Situation = { histoire: P, ix, reglages, etat: E, rompu }
+  const situation: Situation = { histoire: P, ix, reglages, etat: E, rompu, acquis: {} }
   const juge = (a: ActionNiveau): { ok: boolean; raison?: string } => {
     const r = juger(situation, a)
     return 'refus' in r ? { ok: false, raison: r.refus.raison } : { ok: true }
@@ -83,7 +83,7 @@ export function possibilites(P: Histoire, ix: Index, reglages: Reglages | null |
   if (prog.niveaux_talents.includes(L)) {
     // What the character held before this level's talent, to say the rank each offer would give
     const Q = copie(P); delete (Q.niveaux![i] as Niveau).talent; delete (Q.niveaux![i] as Niveau).techniques_gratuites
-    const S = calculerEtat(Q, ix, reglages)
+    const S = calculerEtat(Q, ix, reglages, undefined, situation.acquis)
     const permis: any[] = [], exclus: any[] = []
     for (const T of Object.values(ix.tal)) {
       const d = T.donnees ?? {}
