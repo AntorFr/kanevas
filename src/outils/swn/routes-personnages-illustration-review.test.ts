@@ -215,11 +215,46 @@ for (const [nom, options, visible] of [
     await w.identite(null);
     const e = ecran(w);
     await e.ouvrir();
-    assert.equal(await e.vu(), null, 'avant le lien : pas d’image');
+    // Never hand image bytes to assert: a failing diff of a large buffer runs the process out of memory.
+    assert.ok((await e.vu()) === null, 'avant le lien : pas d’image');
     const { fiche } = await w.illustree(options);
     await w.lier(fiche);
     const apres = await e.vu();
-    if (visible) assert.deepEqual(apres, PNG);
-    else assert.equal(apres, null);
+    assert.ok(visible ? apres?.equals(PNG) === true : apres === null, visible ? 'the illustration is shown' : 'no picture is shown');
+  });
+}
+
+// The other direction of the namesake: the character has no picture to give (its illustration is reserved), and a profile or a
+// combat sheet of the same key has one. The criterion says « no image » for the character.
+for (const [genre, source] of [['profile', 'rhea-maddox'], ['ship', 'le-butor']] as const) {
+  test(`table: a character with a reserved illustration does not borrow the picture of a namesake ${genre}`, async () => {
+    const w = await monde();
+    const { fiche } = await w.illustree({ visibilite: 'mj' });
+    await w.lier(fiche);
+    await w.identite(null);
+    assert.deepEqual(await images(w), { preparation: null, paquet: null }, 'before the namesake');
+    w.app.db.prepare('UPDATE swn_personnages SET cle = ? WHERE univers_id = ? AND cle = ?').run(source, w.E, w.cle);
+    w.app.db.prepare("UPDATE seance_participants SET source_cle = ? WHERE source_cle = ? AND genre = 'swn/pj'").run(source, w.cle);
+    const renamed = { ...w, cle: source };
+    const { participant, paquet } = await table_(renamed);
+    assert.equal(participant.genre, 'swn/pj');
+    const e = ecran(renamed);
+    await e.ouvrir();
+    assert.deepEqual(
+      { preparation: participant.portrait ?? null, paquet: paquet.portraits?.[participant.cle] ?? null, screenEmpty: (await e.vu()) === null },
+      { preparation: null, paquet: null, screenEmpty: true });
+  });
+}
+
+// « The character keeps its own »: the same file, not merely some picture, even when the namesake has one of its own.
+for (const [genre, source] of [['profile', 'rhea-maddox'], ['ship', 'le-butor']] as const) {
+  test(`table: a character with a visible illustration keeps that file beside a namesake ${genre}`, async () => {
+    const w = await monde();
+    const { fiche, fichier } = await w.illustree();
+    await w.lier(fiche);
+    await w.identite(null);
+    w.app.db.prepare('UPDATE swn_personnages SET cle = ? WHERE univers_id = ? AND cle = ?').run(source, w.E, w.cle);
+    w.app.db.prepare("UPDATE seance_participants SET source_cle = ? WHERE source_cle = ? AND genre = 'swn/pj'").run(source, w.cle);
+    assert.deepEqual(await images({ ...w, cle: source }), { preparation: fichier, paquet: fichier });
   });
 }
