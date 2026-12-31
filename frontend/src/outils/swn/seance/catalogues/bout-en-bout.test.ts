@@ -337,9 +337,8 @@ describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM ré
     assert.deepEqual(erreurs, []);
   });
 
-  /** A copy of « Gardes du relais » saved, the reads that follow the application of the catalogue held until `relacher`. */
-  async function enregistrerLecturesRetenues(m: Monde): Promise<{ p: Any; relacher: () => Promise<void> }> {
-    const p = await ouvrir(m);
+  /** Holds the reads that follow the application of the catalogue; what it returns lets them go and waits for the page. */
+  async function retenirRelecture(p: Any): Promise<() => Promise<void>> {
     let lacher = () => {};
     const porte = new Promise<void>((r) => { lacher = r; });
     let retient = false;
@@ -350,12 +349,7 @@ describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM ré
       else if (retient) { retenues.push(chemin); await porte; }
       return r.fallback();
     });
-    await bouton(p, 'Gestes sur « Gardes du relais »').click();
-    await p.getByRole('menuitem', { name: 'Dupliquer' }).click();
-    await section(p, 'Identité').getByLabel('Nom').fill('Gardes du quai');
-    await bouton(p, 'Enregistrer').click();
-    await dit(p, '« Gardes du quai » enregistré');
-    const relacher = async () => {
+    return async () => {
       assert.notEqual(retenues.length, 0, 'the page reads the catalogues again');
       const finies = retenues.map((chemin) => p.waitForResponse((x: Any) => new URL(x.url()).pathname === chemin));
       lacher();
@@ -363,6 +357,17 @@ describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM ré
       // What the page does once its reads are in is done by the next frames.
       await p.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 0)));
     };
+  }
+
+  /** A copy of « Gardes du relais » saved, the reads that follow held until `relacher`. */
+  async function enregistrerLecturesRetenues(m: Monde): Promise<{ p: Any; relacher: () => Promise<void> }> {
+    const p = await ouvrir(m);
+    const relacher = await retenirRelecture(p);
+    await bouton(p, 'Gestes sur « Gardes du relais »').click();
+    await p.getByRole('menuitem', { name: 'Dupliquer' }).click();
+    await section(p, 'Identité').getByLabel('Nom').fill('Gardes du quai');
+    await bouton(p, 'Enregistrer').click();
+    await dit(p, '« Gardes du quai » enregistré');
     return { p, relacher };
   }
 
@@ -396,6 +401,88 @@ describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM ré
   test('resté sur la création pendant la relecture, le MJ voit s’ouvrir le nouveau profil', async () => {
     const m = await monde();
     const { p, relacher } = await enregistrerLecturesRetenues(m);
+    await relacher();
+    await p.getByRole('heading', { level: 1, name: 'Gardes du quai' }).waitFor();
+    assert.equal(adresse(p).get('element'), 'gardes-du-quai');
+    assert.deepEqual(erreurs, []);
+  });
+
+  /** The same, from a creation whose address `suite` is opened directly: that history entry has no key. */
+  async function retenirPuisEnregistrer(m: Monde, suite: string, nom: string): Promise<{ p: Any; relacher: () => Promise<void> }> {
+    const p = await ouvrir(m, suite);
+    const relacher = await retenirRelecture(p);
+    await section(p, 'Identité').getByLabel('Nom').fill(nom);
+    await bouton(p, 'Enregistrer').click();
+    await dit(p, `« ${nom} » enregistré`);
+    return { p, relacher };
+  }
+  const COPIE_DIRECTE = '?onglet=profils&nouveau=1&copie=gardes-du-relais';
+  /** Another screen reached as the links of the assistant and of a rendered text do: an entry without state, then `popstate`. */
+  async function partirParUnLien(p: Any): Promise<void> {
+    await p.evaluate(() => { window.history.pushState(null, '', '/ailleurs'); window.dispatchEvent(new PopStateEvent('popstate')); });
+    await p.getByText('Ailleurs', { exact: true }).waitFor();
+  }
+
+  test('adresse de création ouverte directement, resté sur place : le nouveau profil s’ouvre', async () => {
+    const m = await monde();
+    const { p, relacher } = await retenirPuisEnregistrer(m, COPIE_DIRECTE, 'Gardes du môle');
+    await relacher();
+    await p.getByRole('heading', { level: 1, name: 'Gardes du môle' }).waitFor();
+    assert.equal(adresse(p).get('element'), 'gardes-du-mole');
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('adresse de création ouverte directement, revenu à la liste : le MJ y reste', async () => {
+    const m = await monde();
+    const { p, relacher } = await retenirPuisEnregistrer(m, COPIE_DIRECTE, 'Gardes du môle');
+    await bouton(p, 'Profils de PNJ').click();
+    await p.getByRole('heading', { level: 1, name: 'Règles de séance' }).waitFor();
+    await relacher();
+    await bouton(p, /^Gardes du môle/).waitFor();
+    assert.equal(adresse(p).get('element'), null);
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('parti vers un autre écran par un lien pendant la relecture, le MJ y reste', async () => {
+    const m = await monde();
+    const { p, relacher } = await enregistrerLecturesRetenues(m);
+    await partirParUnLien(p);
+    await relacher();
+    const ou = new URL(p.url());
+    assert.equal(ou.pathname + ou.search, '/ailleurs');
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('revenu à la liste par « Précédent » pendant la relecture, le MJ y reste', async () => {
+    const m = await monde();
+    const { p, relacher } = await enregistrerLecturesRetenues(m);
+    await p.goBack();
+    await p.getByRole('heading', { level: 1, name: 'Règles de séance' }).waitFor();
+    await relacher();
+    await bouton(p, /^Gardes du quai/).waitFor();
+    assert.equal(adresse(p).get('element'), null);
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('une nouvelle fiche de combat : revenu à la liste pendant la relecture, le MJ y reste et la fiche y est', async () => {
+    const m = await monde();
+    const { p, relacher } = await retenirPuisEnregistrer(m, '?onglet=vaisseaux&nouveau=1&copie=le-butor', 'La Gabare');
+    await bouton(p, 'Vaisseaux de combat').click();
+    await p.getByRole('heading', { level: 1, name: 'Règles de séance' }).waitFor();
+    await relacher();
+    await bouton(p, /^La Gabare/).waitFor();
+    assert.equal(adresse(p).get('element'), null);
+    assert.equal(adresse(p).get('onglet'), 'vaisseaux');
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('parti puis revenu par « Précédent » sur la création enregistrée, le nouveau profil s’ouvre', async () => {
+    const m = await monde();
+    const { p, relacher } = await enregistrerLecturesRetenues(m);
+    await bouton(p, 'Profils de PNJ').click();
+    await p.getByRole('heading', { level: 1, name: 'Règles de séance' }).waitFor();
+    await p.goBack();
+    await p.getByRole('heading', { level: 1, name: 'Nouveau profil de PNJ' }).waitFor();
     await relacher();
     await p.getByRole('heading', { level: 1, name: 'Gardes du quai' }).waitFor();
     assert.equal(adresse(p).get('element'), 'gardes-du-quai');
