@@ -134,3 +134,22 @@ test('AD-personnages-monter-3 : marcheurAleatoire, sur 50 graines et chaque clas
     for (const g of ['passer_niveau', 'acheter', 'choisir_talent', 'poser_des_pv']) assert.ok(vus.has(g), `${classe} : jamais joué ${g}`);
   }
 });
+
+test('AD-personnages-monter-3 AD-personnages-17 : sur une autre progression (talents, coûts, niveaux requis), ni option offerte puis refusée ni faute', () => {
+  const catalogue = riche('lame') as any;
+  const d = catalogue.natures.progression[0].donnees;
+  d.niveaux_talents = [3, 5, 7];
+  d.cout_competence = [
+    { vers_niveau: 0, cout: 2, niveau_perso_min: 1 }, { vers_niveau: 1, cout: 2, niveau_perso_min: 2 },
+    { vers_niveau: 2, cout: 6, niveau_perso_min: 6 }, { vers_niveau: 3, cout: 8, niveau_perso_min: 9 },
+  ];
+  d.cout_attribut_table = [{ amelioration: 1, cout: 2, niveau_perso_min: 3 }, { amelioration: 2, cout: 9, niveau_perso_min: 5 }];
+  const vus = new Set<string>();
+  for (let graine = 1; graine <= 50; graine++) {
+    const m = marcheurAleatoire(catalogue, graine);
+    assert.deepEqual(m.refus, [], `graine ${graine}`);
+    assert.deepEqual(m.erreurs, [], `graine ${graine}`);
+    for (const e of m.etapes) vus.add(e.action.geste);
+  }
+  for (const g of ['passer_niveau', 'acheter', 'choisir_talent']) assert.ok(vus.has(g), `jamais joué ${g}`);
+});

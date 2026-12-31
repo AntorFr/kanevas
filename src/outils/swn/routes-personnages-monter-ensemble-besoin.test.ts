@@ -571,3 +571,67 @@ test('R-13 : le journal garde le nom d’un élément acheté ou annulé que le 
   assert.equal(apres.statusCode, 404, apres.body);
   assert.doesNotMatch(apres.body, /Bagarre|Sportif/);
 });
+
+// AD-personnages-17 : la progression est une entrée du catalogue ; modifiée, elle rejoue les personnages. Niveaux posés d'avance, chiffres
+// inventés ici ; `progression` change les seuls champs donnés.
+const progression = (champs: (d: any) => void) => (c: any) => champs(c.progression[0].donnees);
+const deuxNiveaux = () => lame({
+  niveaux: [
+    { niveau: 2, talent: { id: 'sportif' }, achats: [{ type: 'competence', id: 'bagarre' }], des: [3, 4] },
+    { niveau: 3, achats: [{ type: 'competence', id: 'bagarre' }], des: [2, 5, 6] },
+  ],
+});
+
+test('B-197 AD-personnages-17 : une progression qui renchérit l’achat du niveau 3 nomme le niveau 3 ; le jeu s’écrit, l’ajout est refusé', async () => {
+  const w = await monde();
+  const id = w.poser('Renchéri', deuxNiveaux());
+  assert.deepEqual((await w.vue('lea', id)).problemes, []);
+  w.catalogue(progression((d) => { d.cout_competence[1].cout = 9; }));
+  const v = await w.vue('lea', id);
+  const ligne = "Le niveau 3 achète Bagarre-1, qui n'est plus possible.";
+  assert.deepEqual(v.problemes, [ligne]);
+  assert.equal((await w.send('PUT', 'lea', `/${id}/jeu`, { version_jeu: v.version_jeu, etat_jeu: { pv_actuels: 1 } })).statusCode, 200);
+  await w.refus('lea', id, des(3, [6, 6, 6]), ligne);
+  assert.deepEqual((await w.ok('lea', id, DEFAIRE)).problemes, []);
+});
+
+test('B-197 AD-personnages-17 : une progression qui ne donne plus de talent au niveau 2 nomme le niveau 2 et le talent', async () => {
+  const w = await monde();
+  const id = w.poser('Talent déplacé', deuxNiveaux());
+  w.catalogue(progression((d) => { d.niveaux_talents = [3, 6]; }));
+  assert.deepEqual((await w.vue('lea', id)).problemes, ["Le niveau 2 prend le talent Sportif, qui n'est plus possible."]);
+});
+
+test('B-197 AD-personnages-17 : un seuil d’XP relevé après coup n’est pas un problème ; seul le passage suivant le vérifie', async () => {
+  const w = await monde();
+  const id = w.poser('Seuils', deuxNiveaux(), { xp: 5 });
+  w.catalogue(progression((d) => { [50, 60, 70].forEach((xp, i) => { d.table_xp[i + 1].xp = xp; }); d.table_xp.length = 4; }));
+  assert.deepEqual((await w.vue('lea', id)).problemes, []);
+  await w.refus('lea', id, PASSER, 'Il manque 65 XP pour le niveau 4.');
+  await w.ok('lea', id, des(3, [6, 6, 6]));
+});
+
+test('B-197 AD-personnages-17 : un talent donné à un niveau déjà passé est une étape restée, jamais un problème, et se prend sur le dernier niveau', async () => {
+  const w = await monde();
+  const id = w.poser('Talent ajouté', deuxNiveaux());
+  w.catalogue(progression((d) => { d.niveaux_talents = [2, 3]; }));
+  let v = await w.vue('lea', id);
+  assert.deepEqual(v.problemes, []);
+  assert.equal(etapes(v).find((e: any) => e.nom === 'Un talent')?.fait, false);
+  v = await w.ok('lea', id, { geste: 'choisir_talent', id: 'coriace' });
+  assert.equal(v.fiche.talents.find((t: any) => t.id === 'coriace').pris_au, 3);
+  assert.equal(etapes(v).find((e: any) => e.nom === 'Un talent').fait, true);
+  assert.deepEqual(v.problemes, []);
+});
+
+test('P-51 AD-personnages-17 : les niveaux à talent et les seuils viennent de la progression du catalogue', async () => {
+  const w = await monde();
+  w.catalogue(progression((d) => { d.niveaux_talents = [3]; d.table_xp[1].xp = 4; }));
+  await w.refus('lea', w.marta, PASSER, 'Il manque 3 XP pour le niveau 2.');
+  await w.xp(w.marta, 4);
+  let v = await w.ok('lea', w.marta, PASSER);
+  assert.equal(v.options.talents, null);
+  assert.deepEqual(etapes(v).map((e: any) => e.nom), ['Points de vie', 'Les points de compétence']);
+  v = await w.ok('lea', w.marta, PASSER);
+  assert.deepEqual(etapes(v).map((e: any) => e.nom), ['Points de vie', 'Un talent', 'Les points de compétence']);
+});
