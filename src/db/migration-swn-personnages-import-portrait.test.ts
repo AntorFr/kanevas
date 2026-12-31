@@ -1,4 +1,4 @@
-// Upgrade through migration 0072 (AD-import-portrait-1): a base at the schema of 0071 holding a character with a portrait and a
+// Upgrade through migration 0073 (AD-import-portrait-1): a base at the schema of 0072 holding a character with a portrait and a
 // linked sheet keeps both, the two traces are empty, and an import that names others keeps them with a warning.
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -13,11 +13,11 @@ import { poserLiensImport } from '../services/swn/personnages.js';
 const COMPLET = fileURLToPath(new URL('./migrations/', import.meta.url));
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-test('montée 0072 : portrait et fiche liée restent, les deux colonnes sont vides, un import qui en nomme d’autres les garde en avertissant', () => {
+test('montée 0073 : portrait et fiche liée restent, les deux colonnes sont vides, un import qui en nomme d’autres les garde en avertissant', () => {
   const dir = mkdtempSync(join(tmpdir(), 'kanevas-montee-portrait-'));
   const precedent = join(dir, 'precedent');
   cpSync(COMPLET, precedent, { recursive: true });
-  for (const f of readdirSync(precedent)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) >= 72) rmSync(join(precedent, f));
+  for (const f of readdirSync(precedent)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) >= 73) rmSync(join(precedent, f));
   const db = openDb(join(dir, 'k.db'));
   try {
     migrate(db, precedent + '/');
@@ -27,7 +27,7 @@ test('montée 0072 : portrait et fiche liée restent, les deux colonnes sont vid
       INSERT INTO univers (id, nom, cree_le, cle, systeme_id) VALUES (1, 'Essai', '2026-01-01T00:00:00Z', 'essai', 1);
       INSERT INTO membres (univers_id, compte_id, role) VALUES (1, 1, 'mj');
       `);
-    // Every mandatory column of the two tables gets a value, whatever the schema of 0071 asks.
+    // Every mandatory column of the two tables gets a value, whatever the schema of 0072 asks.
     const poser = (table: string, donne: Record<string, unknown>) => {
       const obliges = (db.prepare(`SELECT name FROM pragma_table_info('${table}') WHERE "notnull" = 1 AND dflt_value IS NULL AND pk = 0`)
         .all() as any[]).map((c) => c.name as string);

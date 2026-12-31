@@ -1,4 +1,4 @@
--- Migration 0072 (kanevas-personnage-import-portrait, number taken at merge, AD-51; AD-import-portrait-1): what the last import
+-- Migration 0073 (kanevas-personnage-import-portrait, number taken at merge, AD-51; AD-import-portrait-1): what the last import
 -- laid down as a character's portrait and linked sheet, to tell a choice of the screen from the script's own. Never written by
 -- a screen gesture. Null on every existing row; the history's triggers do not watch these columns.
 
