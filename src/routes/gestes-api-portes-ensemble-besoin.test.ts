@@ -12,17 +12,33 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+// Only the subsystems the doors exercised here belong to (AD-sous-systeme-3).
+const { monterApp } = await import('../app-socle.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerMcpRoutes } = await import('./mcp.js');
+const { enregistrerImportContenu } = await import('./import-contenu.js');
+const { enregistrerImportSons } = await import('./import-sons-api.js');
+const { enregistrerImportCarteSpatiale } = await import('./import-carte-spatiale.js');
+const { enregistrerRoutesSystemes } = await import('./import-systemes.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerFichesRoutes } = await import('./fiches.js');
+const { registerFichiersRoutes } = await import('./fichiers.js');
+const { registerSystemesRoutes } = await import('./systemes.js');
+const { registerSonsRoutes } = await import('./sons.js');
+const { registerOutilsRoutes } = await import('./outils.js');
+const { swn } = await import('../outils/swn/index.js');
+const { battlemap } = await import('../outils/battlemap/index.js');
+const { table } = await import('../outils/table/index.js');
 const { cleDeUnivers } = await import('../services/cles.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { ajouterMJSysteme } = await import('../services/instance.js');
 const { poserActivation } = await import('../services/outils.js');
-const { TOUS_LES_MODULES } = await import('../outils/modules.js');
+const MODULES = [swn, battlemap, table];
 
 const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApp>>;
 let app: App;
 let cookie: string;
 let jeton: string;
@@ -80,7 +96,12 @@ async function outil(nom: string, args: Record<string, unknown>): Promise<any> {
 }
 
 before(async () => {
-  app = await buildApp();
+  app = await monterApp({
+    modules: MODULES,
+    ouvertes: [registerBouchonRoutes, registerMcpRoutes],
+    api: [(scope, racine) => enregistrerRoutesSystemes(scope, racine), enregistrerImportContenu, enregistrerImportSons, enregistrerImportCarteSpatiale],
+    gardees: [registerUniversRoutes, registerFichesRoutes, registerFichiersRoutes, registerSystemesRoutes, registerSonsRoutes, registerOutilsRoutes],
+  });
   await app.listen({ port: 0, host: '127.0.0.1' });
   const r = await app.inject({
     method: 'POST', url: '/connexion-bouchon',
@@ -92,7 +113,7 @@ before(async () => {
   systeme = (await ecran('POST', `/api/univers/${univers}/systeme-nouveau`, { nom: 'Système des portes' })).id;
   // The same GM also masters the game system: its elements are written on the screen and by the token.
   ajouterMJSysteme(app.db, { compteId: gm, admin: true }, systeme, 'antor');
-  let restants = TOUS_LES_MODULES.flatMap((m) => m.outils).map((o) => o.cle);
+  let restants = MODULES.flatMap((m) => m.outils).map((o) => o.cle);
   while (restants.length > 0) {
     const refuses = restants.filter((cle) => {
       try { poserActivation(app.db, gm, { niveau: 'univers', id: univers }, cle, true); return false; } catch { return true; }
