@@ -4,7 +4,7 @@
 // the refusal of a taken mail disappears or empties the input; the actions are not stacked at 360 px.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, attendre, connecte, launch, rxExact, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, attendre, connecte, creerUnivers, launch, ouvrirMenuUnivers, rxExact, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 120000 };
 const AVERT = 'Vous risquez de ne plus pouvoir vous connecter.';
@@ -250,3 +250,28 @@ test('E-connexion-2 : tant que le compte n’est pas lu, des champs d’attente 
   assert.equal(await p.getByLabel('Chargement de votre compte').count(), 0);
   await ctx.close();
 });
+
+for (const [largeur, hauteur] of [[1280, 800], [390, 844]] as const) {
+  // Named failure: the universe menu lacks « Mon compte », puts it under the tokens, stays open or goes elsewhere.
+  test(`(e) menu d’univers à ${largeur} px : « Mon compte » au-dessus de « Mes jetons d’API », le choisir ferme le menu et ouvre /compte`, opts, async () => {
+    const { page: p, ctx } = await connecte(browser, srv.base, 'Antor');
+    await creerUnivers(p, `Univers du menu ${largeur}`);
+    await p.waitForURL(/\/univers\/[^/]+$/);
+    await p.setViewportSize({ width: largeur, height: hauteur });
+    const menu = await ouvrirMenuUnivers(p);
+    const bloc = menu.getByRole('region', { name: 'Compte' });
+    const compte = bloc.getByRole('link', { name: rxExact('Mon compte') });
+    const jetons = bloc.getByRole('link', { name: rxExact('Mes jetons d’API') });
+    assert.equal(await compte.locator('svg.lucide-user-round').count(), 1);
+    await compte.scrollIntoViewIfNeeded();
+    const c = await compte.boundingBox();
+    const j = await jetons.boundingBox();
+    assert.ok(c.y + c.height <= j.y + 1, `« Mon compte » (${c.y}) au-dessus de « Mes jetons d’API » (${j.y})`);
+    await p.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/menu-univers-mon-compte-${largeur}.png` });
+    await compte.click();
+    await menu.waitFor({ state: 'hidden' });
+    await p.waitForURL((u: URL) => u.pathname === '/compte');
+    await p.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+    await ctx.close();
+  });
+}
