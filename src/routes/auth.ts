@@ -193,7 +193,7 @@ function enregistrerFournisseur(app: FastifyInstance, fournisseur: Fournisseur, 
       const groups = Array.isArray(userInfo.groups)
         ? userInfo.groups.filter((g): g is string => typeof g === 'string')
         : [];
-      const compte = assurerCompteOidc(app.db, { champ: settings.cle.champ, valeur });
+      const compte = assurerCompteOidc(app.db, { champ: settings.cle.champ, valeur }, app.horloge());
       ouvrirSession(app, reply, compte, groups, fournisseur);
       return reply.redirect('/');
     } catch (error) {

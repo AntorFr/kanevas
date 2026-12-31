@@ -67,7 +67,7 @@ export async function registerBouchonRoutes(app: FastifyInstance) {
     const choix = (request.body as { compte?: string } | undefined)?.compte;
     const compte = COMPTES.find((c) => c.username === choix);
     if (!compte) return reply.redirect('/connexion-bouchon');
-    ouvrirSession(app, reply, assurerCompte(app.db, compte.username), compte.groups, 'principal');
+    ouvrirSession(app, reply, assurerCompte(app.db, compte.username, app.horloge()), compte.groups, 'principal');
     return reply.redirect('/');
   });
 }

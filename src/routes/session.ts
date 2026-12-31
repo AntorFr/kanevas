@@ -212,7 +212,7 @@ function registerGuardedRoutes(app: FastifyInstance) {
       pseudo: corps.pseudo as string | null | undefined,
       login: corps.login as string | null | undefined,
       mail: corps.mail as string | null | undefined,
-    });
+    }, app.horloge());
     return vueMoi(request);
   });
 

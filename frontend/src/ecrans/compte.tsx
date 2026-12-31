@@ -11,7 +11,12 @@ import './ecrans.css';
 import './compte.css';
 
 const PSEUDO_MAX = 40;
-const AVERTISSEMENT = 'Vous risquez de ne plus pouvoir vous connecter.';
+/** A value that signed in stays reserved for the account for 30 days (AD-connexion-10): the warning under each field. */
+const AVERTISSEMENTS = {
+  login:
+    'Votre ancien identifiant, s’il vous a déjà connecté, vous reconnaît encore 30 jours, prolongés à chaque connexion par lui. Ensuite il redevient libre, et vous risquez de ne plus retrouver ce compte.',
+  mail: 'Votre ancienne adresse, si elle vous a déjà connecté, vous reconnaît encore 30 jours, prolongés à chaque connexion par elle. Ensuite elle redevient libre, et vous risquez de ne plus retrouver ce compte.',
+};
 /** The server's refusal that names no field alone: login and mail emptied together. */
 const REFUS_AUCUN = 'Gardez au moins un identifiant ou une adresse email.';
 
@@ -70,7 +75,7 @@ function MonCompte() {
 
   const changes = (Object.keys(valeurs) as Champs[]).filter((k) => valeurs[k] !== initial[k]);
   const trop = Array.from(valeurs.pseudo).length > PSEUDO_MAX;
-  // Changing a login or a mail already filled can lock the account out; filling an empty one cannot.
+  // Changing a login or a mail already filled can lose the account later; filling an empty one cannot.
   const risque = (k: 'login' | 'mail') => initial[k] !== '' && valeurs[k] !== initial[k];
 
   function poser(k: Champs, v: string) {
@@ -140,7 +145,7 @@ function MonCompte() {
           erreur={erreurs.login}
           autoComplete="off"
         />
-        {risque('login') && <Alerte sens="avertissement">{AVERTISSEMENT}</Alerte>}
+        {risque('login') && <Alerte sens="avertissement">{AVERTISSEMENTS.login}</Alerte>}
         <ChampCompte
           etiquette="Adresse email"
           type="email"
@@ -150,7 +155,7 @@ function MonCompte() {
           erreur={erreurs.mail}
           autoComplete="email"
         />
-        {risque('mail') && <Alerte sens="avertissement">{AVERTISSEMENT}</Alerte>}
+        {risque('mail') && <Alerte sens="avertissement">{AVERTISSEMENTS.mail}</Alerte>}
         {horsChamp && <Alerte>{horsChamp}</Alerte>}
         {lu.connexion && (
           <p className="connecte-par">

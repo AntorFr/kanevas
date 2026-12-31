@@ -42,8 +42,8 @@ export function lireCompte(db: Db, id: number): Compte | null {
 }
 
 /** First login creates the account with no access to any universe (B-1); later ones return it. */
-export function assurerCompte(db: Db, username: string): Compte {
-  return assurerCompteOidc(db, { champ: 'login', valeur: username });
+export function assurerCompte(db: Db, username: string, maintenant: Date = new Date()): Compte {
+  return assurerCompteOidc(db, { champ: 'login', valeur: username }, maintenant);
 }
 
 const normaliserMail = (v: string): string => v.trim().toLowerCase();
@@ -51,6 +51,67 @@ const normaliserMail = (v: string): string => v.trim().toLowerCase();
 const estUnique = (e: unknown) => (e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE';
 
 const lireTous = (db: Db) => db.prepare(`SELECT ${COLONNES} FROM comptes ORDER BY id`).all() as CompteRow[];
+
+// `cles_connexion` (AD-connexion-10), written here only. A base read before migration 0072 has no such table (a test that
+// serves an old schema): nothing is reserved there.
+
+type Champ = 'login' | 'mail';
+
+interface CleRow {
+  id: number;
+  champ: Champ;
+  valeur: string;
+  compte_id: number;
+}
+
+const RESERVATION_MS = 30 * 24 * 60 * 60 * 1000;
+
+const aLesCles = (db: Db) =>
+  db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cles_connexion'").get() !== undefined;
+
+/**
+ * Releases the values left and last used 30 days ago or more; a current value never goes. Every write transaction that
+ * reads reservations calls it first, so that a value is free at the hour; also run at startup and every 24 hours.
+ */
+export function purgerClesConnexion(db: Db, maintenant: Date): void {
+  if (!aLesCles(db)) return;
+  const limite = new Date(maintenant.getTime() - RESERVATION_MS).toISOString();
+  db.prepare(
+    'DELETE FROM cles_connexion WHERE quittee_le IS NOT NULL AND max(quittee_le, COALESCE(vue_le, quittee_le)) <= ?',
+  ).run(limite);
+}
+
+/** The former values still reserved, the oldest account first. To be read after `purgerClesConnexion`. */
+function clesReservees(db: Db): CleRow[] {
+  if (!aLesCles(db)) return [];
+  return db
+    .prepare('SELECT id, champ, valeur, compte_id FROM cles_connexion WHERE quittee_le IS NOT NULL ORDER BY compte_id, id')
+    .all() as CleRow[];
+}
+
+/** A sign-in by the account's own field: its row is written or renewed, with the account's spelling. */
+function noterConnexion(db: Db, champ: Champ, valeur: string, compteId: number, maintenant: Date): void {
+  if (!aLesCles(db)) return;
+  db.prepare(
+    `INSERT INTO cles_connexion (champ, valeur, compte_id, vue_le) VALUES (?, ?, ?, ?)
+     ON CONFLICT (champ, valeur) DO UPDATE SET compte_id = excluded.compte_id, vue_le = excluded.vue_le, quittee_le = NULL`,
+  ).run(champ, valeur, compteId, maintenant.toISOString());
+}
+
+/** A field changed: the value it leaves is left from now on, the one it takes back is current again. */
+function suivreValeur(
+  db: Db,
+  champ: Champ,
+  compteId: number,
+  avant: string | null,
+  apres: string | null,
+  maintenant: Date,
+): void {
+  if (avant === apres || !aLesCles(db)) return;
+  const poser = db.prepare('UPDATE cles_connexion SET quittee_le = ? WHERE champ = ? AND valeur = ? AND compte_id = ?');
+  if (avant !== null) poser.run(maintenant.toISOString(), champ, avant, compteId);
+  if (apres !== null) poser.run(null, champ, apres, compteId);
+}
 
 /** Every folded text that designates an account other than `sauf`: its login, pseudo and mail (AD-connexion-9). */
 function nomsDesAutres(db: Db, sauf: number | null): Set<string> {
@@ -65,6 +126,9 @@ function nomsDesAutres(db: Db, sauf: number | null): Set<string> {
 
 const PSEUDO_MAX = 40;
 
+/** Line breaks and control characters: a name holds on one line (AD-connexion-4). */
+const HORS_LIGNE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
+
 /** `<name> (2)`, or the first free number from 2, the name cut so that the whole holds in a pseudo. */
 function pseudoNumerote(nom: string, pris: Set<string>): string {
   const lettres = Array.from(nom);
@@ -77,38 +141,65 @@ function pseudoNumerote(nom: string, pris: Set<string>): string {
 
 /**
  * Finds or creates the account of a sign-in by its provider's key only (AD-connexion-3): `login` looks at `username`
- * (exactly, else folded, the oldest account first), `mail` at `email`; an unknown value creates an account with that
- * field alone, plus a numbered pseudo when the name is already another account's (AD-connexion-9): a sign-in is never
- * refused for its name. Never writes another account nor another field of a found one. A concurrent insert (unique
- * failure) reads the account again.
+ * exactly, then at the reserved logins exactly, then at `username` folded, then at the reserved logins folded (the oldest
+ * account first); `mail` at `email`, then at the reserved mails. The row of the value that opened the account is written or
+ * renewed (AD-connexion-10); signing in by a former value does not put it back. An unknown value creates an account with
+ * that field alone, plus a numbered pseudo when the name is already another account's or reserved for one
+ * (AD-connexion-9): a sign-in is never refused for its name. Never writes another account nor another field of a found
+ * one. A concurrent insert (unique failure) reads the account again.
  */
-export function assurerCompteOidc(db: Db, p: { champ: 'login' | 'mail'; valeur: string }): Compte {
+export function assurerCompteOidc(db: Db, p: { champ: Champ; valeur: string }, maintenant: Date = new Date()): Compte {
   const valeur = p.champ === 'mail' ? normaliserMail(p.valeur ?? '') : (p.valeur ?? '').trim();
   if (!valeur) throw invalide(p.champ === 'mail' ? "L'adresse email est vide." : "L'identifiant est vide.");
   const colonne = p.champ === 'mail' ? 'email' : 'username';
-  const lire = () => {
+
+  /** The account the value opens, its row noted; undefined when no account has it, field or reservation. */
+  const trouver = (): Compte | undefined => {
+    const parChamp = (c: CompteRow) => {
+      noterConnexion(db, p.champ, (p.champ === 'mail' ? c.email : c.username)!, c.id, maintenant);
+      return versCompte(c);
+    };
+    const parReservation = (cle: CleRow) => {
+      db.prepare('UPDATE cles_connexion SET vue_le = ? WHERE id = ?').run(maintenant.toISOString(), cle.id);
+      return lireCompte(db, cle.compte_id)!;
+    };
     const exact = db.prepare(`SELECT ${COLONNES} FROM comptes WHERE ${colonne} = ?`).get(valeur) as CompteRow | undefined;
-    if (exact || p.champ === 'mail') return exact;
+    if (exact) return parChamp(exact);
+    const reservees = clesReservees(db).filter((c) => c.champ === p.champ);
+    const reservee = reservees.find((c) => c.valeur === valeur);
+    if (reservee) return parReservation(reservee);
+    if (p.champ === 'mail') return undefined;
     const plie = plierNom(valeur);
-    return lireTous(db).find((c) => c.username != null && plierNom(c.username) === plie);
+    const approche = lireTous(db).find((c) => c.username != null && plierNom(c.username) === plie);
+    if (approche) return parChamp(approche);
+    const ancienne = reservees.find((c) => plierNom(c.valeur) === plie);
+    return ancienne && parReservation(ancienne);
   };
-  try {
-    return ecrire(db, null, () => {
-      const trouve = lire();
-      if (trouve) return versCompte(trouve);
+
+  const jouer = () =>
+    ecrire(db, null, () => {
+      purgerClesConnexion(db, maintenant);
+      const trouve = trouver();
+      if (trouve) return trouve;
       const pris = nomsDesAutres(db, null);
+      for (const c of clesReservees(db)) pris.add(plierNom(c.valeur));
       // `pseudo` is written only when a number is needed: a schema older than the identities has no such column.
-      const pseudo = pris.has(plierNom(valeur)) ? pseudoNumerote(valeur, pris) : null;
+      const pseudo = pris.has(plierNom(valeur))
+        ? pseudoNumerote(valeur.replace(new RegExp(HORS_LIGNE, 'gu'), ''), pris)
+        : null;
       const r = db
         .prepare(`INSERT INTO comptes (${colonne}, cree_le${pseudo ? ', pseudo' : ''}) VALUES (?, ?${pseudo ? ', ?' : ''})`)
-        .run(valeur, new Date().toISOString(), ...(pseudo ? [pseudo] : []));
-      return lireCompte(db, Number(r.lastInsertRowid))!;
+        .run(valeur, maintenant.toISOString(), ...(pseudo ? [pseudo] : []));
+      const id = Number(r.lastInsertRowid);
+      noterConnexion(db, p.champ, valeur, id, maintenant);
+      return lireCompte(db, id)!;
     });
+
+  try {
+    return jouer();
   } catch (e) {
     if (!estUnique(e)) throw e;
-    const trouve = lire();
-    if (trouve) return versCompte(trouve);
-    throw e;
+    return jouer();
   }
 }
 
@@ -124,7 +215,9 @@ const lireChamp = (v: unknown, nom: string): string | null | undefined => {
 };
 
 const REFUS_PSEUDO = 'Ce pseudo doit faire de 1 à 40 caractères.';
+const REFUS_PSEUDO_LIGNE = 'Ce pseudo doit tenir sur une ligne, sans caractère de contrôle.';
 const REFUS_LOGIN = 'Cet identifiant n’est pas valide.';
+const REFUS_MAIL = 'Cette adresse email n’est pas valide.';
 const PRIS = {
   pseudo: 'Ce pseudo est déjà pris.',
   login: 'Cet identifiant est déjà pris.',
@@ -141,12 +234,15 @@ const malForme = (champ: keyof typeof PRIS, message: string) =>
  * Writes the pseudo, login and mail of an account (AD-connexion-4), the only writer besides the sign-in's creation.
  * A field absent is untouched, and a field whose value does not change is never refused. A new login or pseudo must not
  * designate another account, nor the displayed name of an account left without a pseudo (AD-connexion-9); a new mail
- * only must not be another account's mail. Refusals carry `champ`. `admin_vu_le` is never touched.
+ * only must not be another account's mail. A value reserved for another account is refused with the same words, and the
+ * login or mail left is marked so in `cles_connexion` (AD-connexion-10). A new name holds on one line (AD-connexion-4).
+ * Refusals carry `champ`. `admin_vu_le` is never touched.
  */
 export function modifierCompte(
   db: Db,
   compteId: number,
   p: { pseudo?: string | null; login?: string | null; mail?: string | null },
+  maintenant: Date = new Date(),
 ): Compte {
   const pseudo = lireChamp(p.pseudo, 'pseudo');
   const login = lireChamp(p.login, 'login');
@@ -156,6 +252,7 @@ export function modifierCompte(
     return ecrire(db, compteId, () => {
       const actuel = db.prepare(`SELECT ${COLONNES} FROM comptes WHERE id = ?`).get(compteId) as CompteRow | undefined;
       if (!actuel) throw introuvable();
+      purgerClesConnexion(db, maintenant);
       const apres = {
         pseudo: pseudo === undefined ? (actuel.pseudo ?? null) : pseudo,
         username: login === undefined ? actuel.username : login,
@@ -165,22 +262,31 @@ export function modifierCompte(
       const loginNeuf = apres.username !== null && apres.username !== actuel.username ? apres.username : null;
       const mailNeuf = apres.email !== null && apres.email !== actuel.email ? apres.email : null;
 
+      if (pseudoNeuf !== null && HORS_LIGNE.test(pseudoNeuf)) throw malForme('pseudo', REFUS_PSEUDO_LIGNE);
       if (pseudoNeuf !== null && (Array.from(pseudoNeuf).length > PSEUDO_MAX || !plierNom(pseudoNeuf)))
         throw malForme('pseudo', REFUS_PSEUDO);
-      if (loginNeuf !== null && (loginNeuf.length > 80 || /\s/.test(loginNeuf) || !plierNom(loginNeuf)))
+      if (loginNeuf !== null && (loginNeuf.length > 80 || /\s/.test(loginNeuf) || HORS_LIGNE.test(loginNeuf) || !plierNom(loginNeuf)))
         throw malForme('login', REFUS_LOGIN);
       if (mailNeuf !== null) {
         const i = mailNeuf.indexOf('@');
-        if (mailNeuf.length > 254 || /\s/.test(mailNeuf) || i < 1 || i !== mailNeuf.lastIndexOf('@') || i === mailNeuf.length - 1)
-          throw malForme('mail', 'Cette adresse email n’est pas valide.');
+        if (mailNeuf.length > 254 || /\s/.test(mailNeuf) || HORS_LIGNE.test(mailNeuf) || i < 1 || i !== mailNeuf.lastIndexOf('@') || i === mailNeuf.length - 1)
+          throw malForme('mail', REFUS_MAIL);
       }
       if (apres.username === null && apres.email === null)
         throw new ErreurService('invalide', REFUS_AUCUN, undefined, login === null ? 'login' : 'mail');
 
       const autres = nomsDesAutres(db, compteId);
-      if (loginNeuf !== null && autres.has(plierNom(loginNeuf))) throw dejaPris('login');
-      if (pseudoNeuf !== null && autres.has(plierNom(pseudoNeuf))) throw dejaPris('pseudo');
-      if (mailNeuf !== null && db.prepare('SELECT id FROM comptes WHERE email = ? AND id <> ?').get(mailNeuf, compteId))
+      // A former value names nobody: it blocks a writing, never the displayed name checked below.
+      const reservees = clesReservees(db).filter((c) => c.compte_id !== compteId);
+      const anciennes = new Set(reservees.map((c) => plierNom(c.valeur)));
+      const pris = (v: string) => autres.has(plierNom(v)) || anciennes.has(plierNom(v));
+      if (loginNeuf !== null && pris(loginNeuf)) throw dejaPris('login');
+      if (pseudoNeuf !== null && pris(pseudoNeuf)) throw dejaPris('pseudo');
+      if (
+        mailNeuf !== null &&
+        (db.prepare('SELECT id FROM comptes WHERE email = ? AND id <> ?').get(mailNeuf, compteId) ||
+          reservees.some((c) => c.champ === 'mail' && c.valeur === mailNeuf))
+      )
         throw dejaPris('mail');
       // Without a pseudo the login, else the mail, is what every screen shows: it must not pass for someone else.
       const nom = apres.pseudo === null ? (apres.username ?? apres.email)! : null;
@@ -193,6 +299,8 @@ export function modifierCompte(
         apres.email,
         compteId,
       );
+      suivreValeur(db, 'login', compteId, actuel.username, apres.username, maintenant);
+      suivreValeur(db, 'mail', compteId, actuel.email ?? null, apres.email, maintenant);
       return lireCompte(db, compteId)!;
     });
   } catch (e) {
