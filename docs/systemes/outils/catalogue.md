@@ -158,7 +158,7 @@ A panel titled « Éléments · <tool> » under the card, loaded when opened, li
 
 The tools a token may carry are checkboxes of the token box (E-23 and E-5, « Ce que le jeton peut faire »): which boxes, their labels, the greyed ones and their reasons, the refusals and the lost connection are said once, in [../api/jetons.md](../api/jetons.md). The script's import receives 401 once the token lacks the tool.
 
-A **tool batch** (E-18's batches panel, [../api/import.md](../api/import.md)) is titled with its tool — « Essai G » — instead of the date alone, and its counters read by the tool's natures: « Coques : 4 créés · Armes : 7 créés, 1 refusé ». Its refusals expand like the others (nature, key, reason with the field: « armes · laser-lourd : champ `masse` : nombre attendu »), 200 shown then « … et N autres ». Content batches are unchanged. A GM in Player mode is treated as a player on E-18 (absent from the sidebar, « Page introuvable. » by address).
+A **tool batch** (E-18's batches panel, [../api/import.md](../api/import.md)) is titled with its tool — « Essai G » — instead of the date alone, and its counters read by the tool's natures: « Coques : 4 créés · Armes : 7 créés, 1 refusé ». Like a content batch, the line closes with the pending and warning counts when nonzero (« 1 avertissement »). Its refusals expand like the others (nature, key, reason with the field: « armes · laser-lourd : champ `masse` : nombre attendu »), 200 shown then « … et N autres ». Content batches are unchanged. A GM in Player mode is treated as a player on E-18 (absent from the sidebar, « Page introuvable. » by address).
 
 ## P-20 — Migrate Éneria's current tools
 

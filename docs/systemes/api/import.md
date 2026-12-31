@@ -56,7 +56,7 @@ A batch (`lots_import`, `services/lots.ts` the only writer, `noterDansLot` the o
 - `rapport` keeps at most 1,000 entries `{cle, objet, raison, gravite}`.
 - States: « En cours » (no `clos_le`), « Clos », « Abandonné » (open, with no write for more than 24 h; not stored, computed). A closed batch refuses writes (409 `lot_clos`).
 - A refused `PUT` with its batch counts one refusal and records its key and reason (« type « monstre » inconnu de Kanevas »); a write refused by its fingerprint reads « modifiée depuis la lecture ». Without a batch, a refusal leaves no trace.
-- A tool batch is titled with its tool and counts by the tool's natures (« Coques : 4 créés · Armes : 7 créés, 1 refusé »).
+- A tool batch is titled with its tool and counts by the tool's natures (« Coques : 4 créés · Armes : 7 créés, 1 refusé »); the pending and warning counts close the line as for a content batch (« 1 avertissement »).
 - A batch is never opened by an invalid token (401, no batch).
 
 ## Needs
