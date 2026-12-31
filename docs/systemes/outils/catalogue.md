@@ -1,6 +1,6 @@
 # Tool catalogues
 
-The catalogue a tool declares, its two levels (system, universe), the import (preview then application, by session and by token), the gestures on an element (hide, withdraw), the tool permission of an API token, the catalogue block of the E-20 card and its screens (import dialog, « Voir les éléments », the tool batches of E-18), and the journey P-20. Code: `services/catalogues.ts` (the only reader of a module's `StockageCatalogue`), `services/import-catalogue.ts`, `routes/outils.ts` (session routes), `routes/import.ts` (token routes), `frontend/src/ecrans/outils/catalogue/`.
+The catalogue a tool declares, its two levels (system, universe), the import (preview then application, by session and by token), the gestures on an element (hide, withdraw), the tool permission of an API token, the catalogue block of the E-20 card and its screens (import dialog, « Voir les éléments », the tool batches of E-18), and the journey P-20. Code: `services/catalogues.ts` (the only reader of a module's `StockageCatalogue`), `services/import-catalogue.ts`, `routes/outils.ts` (session routes), `routes/import-outils.ts` (token routes, guarded by `routes/import.ts`), `frontend/src/ecrans/outils/catalogue/`.
 
 ## K-1 — A catalogue belongs to a tool
 
@@ -69,7 +69,7 @@ The result:
 
 ## K-6 — Tool permission of an API token (B-65)
 
-A token carries the content permission (`jetons_api.contenu`) and zero or more tools (`jetons_outils (jeton_id, outil)`), cumulable; it carries at least one of the two (`invalide`, `champ: permissions`, « Cochez au moins une permission. »). In `routes/import.ts` each route declares `config: { portee: 'contenu' | 'outil' | … }`; after `verifierJeton`, the `onRequest` hook answers the usual 401 `jeton_invalide` (no batch, nothing else said) when a content route meets a token without the content permission, when a tool route meets a token without that tool, or when the tool key is unknown. Another universe is 404.
+A token carries the content permission (`jetons_api.contenu`) and zero or more tools (`jetons_outils (jeton_id, outil)`), cumulable; it carries at least one of the two (`invalide`, `champ: permissions`, « Cochez au moins une permission. »). In `routes/import.ts` each route declares `config: { portee: 'contenu' | 'outil' | … }`; after `verifierJeton`, the `onRequest` hook answers the usual 401 `jeton_invalide` (no batch, nothing else said) when a content route meets a token without the content permission, when a tool route meets a token without that tool, or when the tool key is unknown; `POST /lots` answers the same without the tool of `?outil=`, or without the content permission when `outil` is absent. Another universe is 404.
 
 - Catalogue routes: `PUT /api/v1/univers/:id/outils/:module/:outil/catalogue?niveau=univers|systeme&lot=` (the file as JSON body; default `niveau=univers`) and `POST …/catalogue/apercu` (same body, never writes); `/api/import/v1` is the same scope under its alias. `niveau=systeme` needs the token's account to be the responsible **at that moment** (read at every use): a GM who is not, 403 `refuse`; an account with no role left, 404.
 - Other tool routes of the scope (galaxies, atlases, designs) are documented by their tool.
