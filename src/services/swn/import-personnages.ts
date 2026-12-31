@@ -1,13 +1,18 @@
 import type { Db } from '../../db/db.js';
 import { lireEtatJeu, lireHistoire, type Histoire, type Jeu } from '../../outils/swn/personnages/index.js';
+import { resoudreFiche } from '../cles.js';
 import { cleFicheValide } from '../cles-forme.js';
 import { roleDe } from '../droits.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
 import { avecContexte } from '../historique.js';
+import { fichierDeCle } from '../fichiers.js';
+import { estImage } from '../fichiers-lecture.js';
 import type { JetonRequete } from '../jetons.js';
-import type { Issue } from '../lots.js';
 import type { Acteur } from '../types.js';
-import { erreurDeHistoire, peut, personnageParCle, poserPersonnage, remplacerParImport } from './personnages.js';
+import {
+  erreurDeHistoire, ficheDunAutrePersonnage, peut, personnageParCle, poserLiensImport, poserPersonnage, remplacerParImport,
+  type AvertissementImport, type LiensImport,
+} from './personnages.js';
 
 /**
  * Import of characters by the API (kanevas-personnages-import, AD-personnages-import-3 to 5): found by their key, created « sans
@@ -20,15 +25,18 @@ const MAX_REFUS = 1000;
 
 export interface Compteurs { creees: number; mises_a_jour: number; inchangees: number; refusees: number }
 export interface RefusPersonnage { cle: string; champ: string; raison: string }
+export interface AvertissementPersonnage extends AvertissementImport { cle: string }
 export interface RapportPersonnages {
   natures: { personnages: Compteurs };
   refus: RefusPersonnage[];
   refusTotal: number;
+  /** A portrait or a sheet chosen on the screen and kept (AD-import-portrait-1); the element still goes through. */
+  avertissements: AvertissementPersonnage[];
 }
 
 const invalideCorps = (champ: string, message: string) => new ErreurService('invalide', message, undefined, champ);
 const objet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
-const CHAMPS = ['cle', 'histoire', 'etat_jeu', 'xp', 'credits'];
+const CHAMPS = ['cle', 'histoire', 'etat_jeu', 'xp', 'credits', 'portrait', 'fiche'];
 
 /** The request as a whole: a shape or a size that is wrong makes the whole request `invalide`, before any write. */
 function lireFichier(corps: unknown): unknown[] {
@@ -46,7 +54,10 @@ class Refus extends Error {
   constructor(readonly champ: string | undefined, readonly raison: string) { super(raison); }
 }
 
-interface Voulu { cle: string; histoire: Histoire; jeu: Jeu | undefined; xp: number; credits: number }
+interface Voulu {
+  cle: string; histoire: Histoire; jeu: Jeu | undefined; xp: number; credits: number;
+  portrait: string | undefined; fiche: string | undefined;
+}
 
 function lireItem(brut: unknown): Voulu {
   if (!objet(brut)) throw new Refus(undefined, 'Un personnage est un objet.');
@@ -69,7 +80,40 @@ function lireItem(brut: unknown): Voulu {
     if ('erreur' in j) throw new Refus(j.erreur.chemin, j.erreur.raison);
     jeu = j.jeu;
   }
-  return { cle: brut.cle, histoire: h.histoire, jeu, xp, credits };
+  const reference = (champ: 'portrait' | 'fiche', raison: string) => {
+    const x = brut[champ];
+    if (x === undefined) return undefined;
+    if (typeof x !== 'string' || x === '') throw new Refus(champ, raison);
+    return x;
+  };
+  const portrait = reference('portrait', 'Une clé de fichier est attendue.');
+  const fiche = reference('fiche', 'Une clé de fiche de la base est attendue.');
+  return { cle: brut.cle, histoire: h.histoire, jeu, xp, credits, portrait, fiche };
+}
+
+/**
+ * The file and the sheet an element names, resolved in the universe before any write: a file by its origin key, an image; a
+ * sheet of the universe (never of the game system) of type `personnage` that no other character holds.
+ */
+function resoudreLiens(db: Db, universId: number, v: Voulu, personnageId: number | null): LiensImport {
+  const liens: LiensImport = {};
+  if (v.portrait !== undefined) {
+    const f = fichierDeCle(db, universId, v.portrait);
+    if (!f) throw new Refus('portrait', `Fichier inconnu : « ${v.portrait} ».`);
+    if (!estImage(f.type)) throw new Refus('portrait', `Ce fichier n'est pas une image : « ${v.portrait} ».`);
+    liens.portrait = f.id;
+  }
+  if (v.fiche !== undefined) {
+    const id = resoudreFiche(db, universId, v.fiche)?.id;
+    if (id === undefined) throw new Refus('fiche', `Fiche de la base inconnue : « ${v.fiche} ».`);
+    const { type } = db.prepare('SELECT type FROM fiches WHERE id = ?').get(id) as { type: string };
+    if (type !== 'personnage') throw new Refus('fiche', `Cette fiche de la base n'est pas un personnage : « ${v.fiche} ».`);
+    if (ficheDunAutrePersonnage(db, id, personnageId)) {
+      throw new Refus('fiche', `Cette fiche de la base est déjà reliée à un autre personnage : « ${v.fiche} ».`);
+    }
+    liens.fiche = id;
+  }
+  return liens;
 }
 
 /** Canonical JSON: keys sorted at every depth, so that the order of a file never changes equality. */
@@ -79,7 +123,7 @@ function canon(v: unknown): string {
   return JSON.stringify(v) ?? 'null';
 }
 
-/** The history compared: without the portrait (a file of the library, never the script's) and the columns. */
+/** The history compared: without the columns and the portrait (a file of the library, compared apart from the history). */
 function sansPortrait(h: Histoire): string {
   const { xp: _xp, credits: _credits, libre: _libre, identite, ...reste } = h;
   const { portrait: _portrait, ...id } = identite ?? {};
@@ -99,6 +143,7 @@ export function importerPersonnages(db: Db, acteur: Acteur, universId: number, c
     const compteurs: Compteurs = { creees: 0, mises_a_jour: 0, inchangees: 0, refusees: 0 };
     const refus: RefusPersonnage[] = [];
     let refusTotal = 0;
+    const avertissements: AvertissementPersonnage[] = [];
     const refuser = (cle: string, champ: string | undefined, raison: string) => {
       compteurs.refusees++;
       refusTotal++;
@@ -107,28 +152,37 @@ export function importerPersonnages(db: Db, acteur: Acteur, universId: number, c
     const vues = new Set<string>();
     for (const brut of items) {
       const cle = objet(brut) && typeof brut.cle === 'string' ? brut.cle : '';
-      let issue: Issue;
+      let applique: Applique;
       try {
         const v = lireItem(brut);
         if (vues.has(v.cle)) throw new Refus('cle', 'Clé en double dans le fichier.');
         vues.add(v.cle);
         // A savepoint per item: whatever it wrote before a refusal is undone.
-        issue = db.transaction(() => appliquerItem(db, acteur, universId, v))();
+        applique = db.transaction(() => appliquerItem(db, acteur, universId, v))();
       } catch (e) {
         if (e instanceof Refus) { refuser(cle, e.champ, e.raison); continue; }
         if (e instanceof ErreurService && (e.code === 'invalide' || e.code === 'conflit')) { refuser(cle, e.champ, e.message); continue; }
         throw e;
       }
-      compteurs[issue]++;
+      compteurs[applique.issue]++;
+      avertissements.push(...applique.avertissements.map((a) => ({ cle, ...a })));
     }
-    return { natures: { personnages: compteurs }, refus, refusTotal };
+    return { natures: { personnages: compteurs }, refus, refusTotal, avertissements };
   });
 }
 
-function appliquerItem(db: Db, acteur: Acteur, universId: number, v: Voulu): Issue {
+/** What one element did: its counter, and the warnings of a portrait or a sheet kept. */
+interface Applique { issue: keyof Compteurs; avertissements: AvertissementImport[] }
+
+function appliquerItem(db: Db, acteur: Acteur, universId: number, v: Voulu): Applique {
   const stocke = personnageParCle(db, universId, v.cle);
-  // Equal to what is stored: nothing to compute, nothing to write (I-3); a stale character stays stale.
-  if (stocke && sansPortrait(stocke.histoire) === sansPortrait(v.histoire) && stocke.xp === v.xp && stocke.credits === v.credits) return 'inchangees';
+  const liens = resoudreLiens(db, universId, v, stocke?.id ?? null);
+  // Equal to what is stored: nothing to compute (I-3), a stale character stays stale; only the portrait and the sheet may move.
+  if (stocke && sansPortrait(stocke.histoire) === sansPortrait(v.histoire) && stocke.xp === v.xp && stocke.credits === v.credits) {
+    if (liens.portrait === undefined && liens.fiche === undefined) return { issue: 'inchangees', avertissements: [] };
+    const { pose, avertissements } = poserLiensImport(db, acteur, stocke.id, liens);
+    return { issue: pose ? 'mises_a_jour' : 'inchangees', avertissements };
+  }
 
   const erreur = erreurDeHistoire(db, universId, v.histoire, v.xp, v.credits, v.jeu);
   if (erreur !== null) throw new Refus('histoire', erreur);
@@ -136,9 +190,9 @@ function appliquerItem(db: Db, acteur: Acteur, universId: number, v: Voulu): Iss
   if (!stocke) {
     poserPersonnage(db, acteur, universId, {
       cle: v.cle, nom: v.histoire.identite!.nom!, histoire: v.histoire, ...(v.jeu === undefined ? {} : { etat_jeu: v.jeu }),
-      xp: v.xp, credits: v.credits, compteId: null, geste: 'import',
+      xp: v.xp, credits: v.credits, compteId: null, liens, geste: 'import',
     });
-    return 'creees';
+    return { issue: 'creees', avertissements: [] };
   }
   // The file keeps what was gained: the stored levels are a prefix of its own, and the experience does not go down.
   const gardes = stocke.histoire.niveaux ?? [];
@@ -147,6 +201,6 @@ function appliquerItem(db: Db, acteur: Acteur, universId: number, v: Voulu): Iss
     throw new Refus('histoire.niveaux', "Ce personnage a gagné un niveau dans Kanevas que le fichier n'a pas : l'import ne le retire pas.");
   }
   if (v.xp < stocke.xp) throw new Refus('xp', "Ce personnage a de l'expérience que le fichier n'a pas : l'import ne la retire pas.");
-  remplacerParImport(db, acteur, stocke.id, { histoire: v.histoire, xp: v.xp, credits: v.credits });
-  return 'mises_a_jour';
+  const { avertissements } = remplacerParImport(db, acteur, stocke.id, { histoire: v.histoire, xp: v.xp, credits: v.credits, liens });
+  return { issue: 'mises_a_jour', avertissements };
 }

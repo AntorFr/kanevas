@@ -98,7 +98,7 @@ test('la montée donne à chaque forme de lien d’un tableau sa mention, sans t
     assert.deepEqual(m.mentions(parId), []);
     const avant = { textes: m.textes(), historique: m.historique(), dates: m.dates() };
 
-    assert.deepEqual(migrate(m.db), [72]);
+    assert.deepEqual(migrate(m.db), [72, 73]);
 
     assert.deepEqual(m.textes(), avant.textes);
     assert.deepEqual(m.historique(), avant.historique);
