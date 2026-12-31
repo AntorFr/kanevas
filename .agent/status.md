@@ -43,7 +43,6 @@ Releases ; le plan et le différé, dans le magasin.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
   reprendre au fil des changements, la correspondance donne la page.
-- Doc française d'avant la règle « anglais » : non traduite, par décision (une feature à part).
 - Mineurs : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px ; refus de dépendance d'E-20 affiché jusqu'au geste suivant.
 - Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
