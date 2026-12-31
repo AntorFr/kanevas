@@ -49,27 +49,15 @@ Releases ; le plan et le différé, dans le magasin.
 
 ## Pièges encore vrais
 
+- **Règles des données, du bouchon et des migrations** : dans `ARCHITECTURE.md` (« Invariants across the product »), puis la page du sous-système ; elles ne se recopient pas ici.
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (« retour » du navigateur ok).
 - Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
 - À la souris entre 761 et 900 px, le titre d'une fiche passe sous les boutons de la barre haute.
 - **`systeme_id` NULL = univers sans système, ou espace d'un système** : écarter l'espace d'abord (`systemeDeCible`).
-- **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables. Chaque sous-système nomme ses
-  écrivains ; un test du source refuse tout autre.
-- **Sections** : `insererSection` et `poserContenu` écrivent seuls `contenu` ; une section gérée (`gere_par`) ne s'écrit que
-  par `services/sections-gerees.ts`. `contenu_public` est calculé, jamais écrit à la main.
-- **Recherche et relations** : `listerFiches({recherche})` seule (AD-63) ; jamais d'écriture dans `recherche_*`. Une
-  relation se lit sous deux gardes (AD-64), sans rien dire de ce qui est caché.
-- **Fichiers** : type lu dans la signature des octets ; PNG, JPEG, GIF, WebP seuls servis en ligne ; un refus de lecture
-  répond 404. Les octets passent par `services/stockage.ts`.
-- **Suivi** : une tâche de préparation prend l'id d'une **fiche aventure**, jamais d'un univers ; garde MJ sur l'univers de
-  la fiche (AD-47) ; un refus répond 404.
-- **Assistant** : `repondre` est l'unique entrée ; la disponibilité se vérifie d'abord (jamais de repli silencieux sur le bouchon) ; le jeton ne sort jamais.
-- **Propositions** : lues, appliquées, abandonnées par leur seul demandeur, encore MJ ; tout autre : 404.
 - **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; les chiffres
   de lune et d'anneau du GLSL viennent des constantes de `vue-3d.ts` : en changer une refait la planche
   (`scripts/planche-vue3d.mjs`). `LUNES_MAX` = 24 : un test compte les uniformes du shader (224 vecteurs).
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` lit des unités UTF-16.
-- **Migrations** : un numéro se prend à la fusion de sa tranche (AD-51) ; `rm -rf dist` après un renumérotage.
 - **`markdown-it`** : le monter rejoue `*liens-tableaux-besoin*`.
 - **Node** : 20 est la cible (Dockerfile) ; `better-sqlite3` épinglé en `^12` (la 13 exige Node ≥ 22). Les pods de la
   chaîne jouent sous Node 22 ; un seul `npm ci` à la fois dans un dossier.
@@ -79,8 +67,6 @@ Releases ; le plan et le différé, dans le magasin.
 - **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `bouchon/semis/`) et lit le dépôt
   par un littéral. `socle-portee-lisible.test.ts` juge la portée : `portee.md`. Les branches d'epic suivent cette règle à
   leur rattrapage de `main` (AD-sous-systeme-8).
-- **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette ; `KANEVAS_SANS_SEMIS=1` le coupe.
-  Jamais hors bouchon.
 - **Production sans `/data`** : base en mémoire ; clé de session : `SESSION_SECRET`, sinon `<data>/session.key`.
 - **Scripts qui jugent** : la chaîne prend ceux d'`origin/main` (`tests.outillage`, AD-outillage-1) ; une branche qui les
   change peut y être rouge et verte en local : rejouer sur ses scripts avant de conclure.
