@@ -98,7 +98,11 @@ function noterConnexion(db: Db, champ: Champ, valeur: string, compteId: number, 
   ).run(champ, valeur, compteId, maintenant.toISOString());
 }
 
-/** A field changed: the value it leaves is left from now on, the one it takes back is current again. */
+/**
+ * A field changed: the value it leaves is left from now on, the one it takes back is current again. A login that only
+ * changes case is the same login (AD-connexion-9): nothing is left, and its row takes the new spelling, so that the day it
+ * is left is the one dated. A mail is already lowercase. An account thus has one row at most per folded login.
+ */
 function suivreValeur(
   db: Db,
   champ: Champ,
@@ -108,9 +112,16 @@ function suivreValeur(
   maintenant: Date,
 ): void {
   if (avant === apres || !aLesCles(db)) return;
-  const poser = db.prepare('UPDATE cles_connexion SET quittee_le = ? WHERE champ = ? AND valeur = ? AND compte_id = ?');
-  if (avant !== null) poser.run(maintenant.toISOString(), champ, avant, compteId);
-  if (apres !== null) poser.run(null, champ, apres, compteId);
+  const forme = (v: string) => (champ === 'login' ? plierNom(v) : v);
+  const miennes = db
+    .prepare('SELECT id, valeur FROM cles_connexion WHERE champ = ? AND compte_id = ?')
+    .all(champ, compteId) as Pick<CleRow, 'id' | 'valeur'>[];
+  const ligne = (v: string | null) => (v === null ? undefined : miennes.find((c) => forme(c.valeur) === forme(v)));
+  const quittee = ligne(avant);
+  const reprise = ligne(apres);
+  if (quittee && quittee.id !== reprise?.id)
+    db.prepare('UPDATE cles_connexion SET quittee_le = ? WHERE id = ?').run(maintenant.toISOString(), quittee.id);
+  if (reprise) db.prepare('UPDATE cles_connexion SET valeur = ?, quittee_le = NULL WHERE id = ?').run(apres, reprise.id);
 }
 
 /** Every folded text that designates an account other than `sauf`: its login, pseudo and mail (AD-connexion-9). */
