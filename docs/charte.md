@@ -124,7 +124,7 @@ toast and switch. No page entrance animation. Under `prefers-reduced-motion`,
 
 Those Kanevas follows:
 
-- **Account**: an avatar and displayed name at the bottom of the sidebar, opening a menu —
+- **Account**: an avatar and displayed name at the top right of the bar, opening a menu —
   the name (« Votre nom affiché »), **theme** as a three-icon toggle (sun, moon,
   monitor), « Mon compte », « Mes jetons d’API », « Se déconnecter ». None of this is spread through navigation.
 - **Navigation**: universe selector at the top (seal, name, role badge, menu of the

@@ -27,7 +27,7 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 - « Lore »: the types enabled for the universe, in the order of the product's list (« Personnages », « Lieux », « Factions », « Objets », « Événements », « Quêtes », « Créatures », « Races », « Vaisseaux », « Savoirs », « Récits », « Règles », « Notes ») (`../fiches.md`);
 - for a GM, « Univers » ▸ « Membres », « Paramètres », « Accès par API » (E-18) and « Historique » (E-24); for every account, in the account menu, « Mon compte » (E-connexion-2) and « Mes jetons d'API » (E-23);
 - for an instance admin, an « Instance » section holding « Administration »;
-- at the bottom, the **account**: the avatar and displayed name opening a menu with « Votre nom affiché », the theme (a three-icon toggle: « Clair », « Sombre », « Système »), « Mon compte », « Mes jetons d'API » and « Se déconnecter ». Theme and sign-out are nowhere else.
+- at the top right of the top bar (inside a universe, in the « Compte » block of the universe menu E-42 instead), the **account**: the avatar and displayed name opening a menu with « Votre nom affiché », the theme (a three-icon toggle: « Clair », « Sombre », « Système »), « Mon compte », « Mes jetons d'API » and « Se déconnecter ». Theme and sign-out are nowhere else.
 
 Each item has its icon (`docs/charte.md`) and the current item is marked. On phones (below 760 px) the sidebar is a drawer under a « Menu » button at the start of the top bar; Escape, the backdrop or an entry closes it.
 

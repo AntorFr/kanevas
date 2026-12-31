@@ -55,7 +55,7 @@ The sheet type list comes from the server; the frontend holds only the icon → 
 A screen is a `frontend/src/ecrans/<nom>.tsx` file registered by the registry
 (`frontend/src/registre.ts`); frontend colours come only from `frontend/src/ui/tokens.css` (the sole exception is the stub banner on server-rendered pages, `src/routes/pages.ts`)
 (`docs/charte.md`). The shell (`Cadre.tsx`, `Barre.tsx`, `cadre/`: the universe menu E-42 opened from the top bar, the knowledge-base tree, the phone drawer,
-avatar menu with theme and sign-out) and shared components (`frontend/src/ui/`: button, menu, toast,
+avatar menu: theme, account, sign-out) and shared components (`frontend/src/ui/`: button, menu, toast,
 dialog, switch, badge…) are common to all screens. Fonts (Fraunces, Newsreader, Inter, and Orbitron for the character sheet's block headers,
 `@fontsource`) and icons (`lucide-react`) are bundled, with no request to a third-party host (AD-92).
 
