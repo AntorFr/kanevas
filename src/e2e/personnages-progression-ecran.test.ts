@@ -174,4 +174,37 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });
+
+  it('sur un autre personnage, ouvert avant le retrait avec l’expérience du niveau suivant : « Passer au niveau 4 » montre la cause et rien n’est écrit', async () => {
+    // Orlan Pike, level 3, no player, out of free edit: 9 is the next level's experience in the trial's table, posed here and never in the seed.
+    const orlan = (db.prepare("SELECT id FROM swn_personnages WHERE univers_id = ? AND json_extract(histoire, '$.identite.nom') = 'Orlan Pike'").get(univers) as Any).id;
+    const lue = () => db.prepare('SELECT * FROM swn_personnages WHERE id = ?').get(orlan) as Any;
+    db.prepare('UPDATE swn_personnages SET xp = 9 WHERE id = ?').run(orlan);
+    const { page, ctx } = await connecte(browser, srv.base, 'Mira');
+    await page.goto(`/univers/${univers}/outils/swn/personnages/${orlan}`);
+    const passer = page.getByRole('button', { name: 'Passer au niveau 4', exact: true });
+    await passer.waitFor();
+    const avant = lue();
+    assert.equal(avant.libre, 0);
+    retirer();
+    await passer.click();
+    await page.getByText(CAUSE).waitFor();
+    await page.getByRole('heading', { name: TITRE }).waitFor();
+    assert.equal(await passer.count(), 0);
+    assert.equal(await page.getByText(/Connexion perdue/).count(), 0);
+    assert.deepEqual(lue(), avant);
+    await ctx.close();
+  });
+
+  it('une lecture en échec du serveur garde le texte d’aujourd’hui, sans cause ni lien', async () => {
+    const { page, ctx } = await connecte(browser, srv.base, 'Mira');
+    await page.route(`**/outils/swn/personnages/${marta}`, (route: Any) =>
+      route.request().resourceType() === 'document' ? route.continue() : route.fulfill({ status: 500, contentType: 'application/json', body: '{"erreur":"panne"}' }));
+    await page.goto(page45());
+    await page.getByRole('button', { name: 'Réessayer' }).waitFor();
+    await page.getByRole('heading', { name: TITRE }).waitFor();
+    assert.equal(await page.getByText(CAUSE).count(), 0);
+    assert.equal(await page.getByText(/Importez-la/).count(), 0);
+    await ctx.close();
+  });
 });
