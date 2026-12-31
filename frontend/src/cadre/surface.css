@@ -116,12 +116,12 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 }
 .panneau-surface > .onglets-liste { flex: none; }
 @media (max-width: 759px) {
-  .cadre-surface:has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px); }
-  .cadre-surface:has(.colonne-outils.flottante):has(.panneau-surface.droite) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px); }
+  .cadre-surface:has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px + var(--h-pied, 0px)); }
+  .cadre-surface:has(.colonne-outils.flottante):has(.panneau-surface.droite) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px + var(--h-pied, 0px)); }
 }
 @media (max-width: 759px) {
-  .cadre-surface:has(.panneau-surface.bas) .canevas-zoom { bottom: calc(var(--e-3) + 64px); }
-  .cadre-surface:has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px + 64px); }
+  .cadre-surface:has(.panneau-surface.bas) .canevas-zoom { bottom: calc(var(--e-3) + 64px + var(--h-pied, 0px)); }
+  .cadre-surface:has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px + 64px + var(--h-pied, 0px)); }
 }
 
 /* B-172: on a touch pointer every target of the pill and of the commands is at least 44 x 44, never by a width threshold */
