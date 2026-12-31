@@ -49,7 +49,26 @@ export const niveauDe = (P: Histoire) => niveauDeBase(P) + (P.niveaux ?? []).len
 
 
 /** Replays the whole history; returns the raw state (see `fiche.ts` for what leaves the module). */
-export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null | undefined, jeu?: Jeu): any {
+/** What a replay holds before the last level, kept to judge the actions of that level without replaying the others. */
+export interface Acquis {
+  avant?: { niveau: number; E: any; reste: number; resteExpert: number; restePsy: number; resteComp: number; formation: number }
+}
+
+/** A replayed state to resume from: its lists and maps are copied, their entries are replaced and never changed. */
+function figer(E: any): any {
+  const R: any = { ...E }
+  for (const k in R) {
+    const v = R[k]
+    if (v !== null && typeof v === 'object') R[k] = Array.isArray(v) ? v.slice() : { ...v }
+  }
+  return R
+}
+
+/**
+ * `acquis`: shared by replays of histories that differ only in the content of the level in progress (same creation, class,
+ * experience and earlier levels, same catalogue and settings). The first one fills it, the next ones start from it.
+ */
+export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null | undefined, jeu?: Jeu, acquis?: Acquis): any {
   const prog = progressionDe(ix)
   const E: any = {
     attributs: {}, competences: {}, talents: {}, techniques: [], pv_max: 0, ameliorations: 0,
@@ -365,7 +384,13 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   // Skill points set aside at import (never spent on the old sheet).
   let reste = C.methode === 'import' ? (C.instantane?.points_gardes || 0) : 0, resteExpert = 0, restePsy = 0, resteComp = 0, formation = 0
   E.techniques_dues = null
-  for (let L = premierNiveauRejoue; L <= niveau; L++) {
+  const repris = acquis?.avant?.niveau === niveau ? acquis.avant : undefined
+  if (repris) {
+    Object.assign(E, figer(repris.E))
+    ;({ reste, resteExpert, restePsy, resteComp, formation } = repris)
+  }
+  for (let L = repris ? niveau : premierNiveauRejoue; L <= niveau; L++) {
+    if (L === niveau && acquis && !repris) acquis.avant = { niveau, E: figer(E), reste, resteExpert, restePsy, resteComp, formation }
     const N: any = niveaux.find(n => n.niveau === L)
     const ou = `Niveau ${L}`
     if (!N) { err('choix de ce niveau manquants', ou); continue }

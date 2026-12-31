@@ -40,9 +40,12 @@ export function marcheurAleatoire(catalogue: Catalogue, graine: number, { pas = 
   const contexte = { catalogue, reglages, xp: 0, libre: true }
   const marche: Marche = { etapes: [], refus: [], erreurs: [] }
 
+  const situer = () => ({ ...histoire, xp: contexte.xp, libre: contexte.libre })
+  // The replay of the current history: it moves only when an action is accepted
+  let E = calculerEtat(situer(), ix, reglages)
+
   for (let etape = 0; etape < pas; etape++) {
-    const P = { ...histoire, xp: contexte.xp, libre: contexte.libre }
-    const E = calculerEtat(P, ix, reglages)
+    const P = situer()
     const o = possibilites(P, ix, reglages, E)
     const L = niveauDe(P)
     // The actions offered now, grouped by gesture so that a long list of skills does not crowd the others out.
@@ -74,7 +77,8 @@ export function marcheurAleatoire(catalogue: Catalogue, graine: number, { pas = 
     if ('refus' in r) { marche.refus.push({ etape, action, raison: r.refus.raison }); continue }
     histoire = r.histoire
     marche.etapes.push({ action, offerte: true })
-    marche.erreurs.push(...fautes(calculerEtat({ ...histoire, xp: contexte.xp, libre: contexte.libre }, ix, reglages)))
+    E = calculerEtat(situer(), ix, reglages)
+    marche.erreurs.push(...fautes(E))
   }
   return marche
 }

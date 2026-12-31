@@ -42,7 +42,8 @@ assistant's model (Claude, with the subscription token) and the image engine (`c
 | Stub | `src/bouchon/`, `routes/bouchon.ts` | a seeded instance without the identity provider, for tests and demos | everything above |
 | Harness | `scripts/`, `src/e2e/`, `.sdlc.yaml` | the attested suite and its levels | the whole repository |
 
-Dependencies point one way: routes → services → database; tools → services; frontend → HTTP. A service never imports a route;
+Dependencies point one way: routes → services → database; tools → services; frontend → HTTP. `src/db/db.ts` also imports
+from `services/` what the SQL functions of migrations are built on. A service never imports a route;
 a route never carries SQL; a tool never reaches a table except through a service. Two modules talk through their functions
 on the server and through the existing routes in the browser (AD-137), never through each other's tables.
 
@@ -115,8 +116,10 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 
 - **Browser ↔ server**: JSON over `/api`, the session cookie, and the built application served behind the session guard.
 - **Token doors** (`/api/v1`, alias `/api/import/v1`, and `/mcp`): a Bearer `kvs_…` token whose access is the lesser of the
-  token's and the account's current role (`niveauEffectif`); a refusal is always the same 401 and opens no batch. Instance
-  routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator.
+  token's and the account's current role (`niveauEffectif`); a refused token always gets the same 401 and opens no batch (under `/api/v1`, a level too low is a 403 and a universe out of reach a 404; an MCP tool answers with an error result). Instance
+  routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator. Every
+  write route of the screens is listed in `docs/guides/gestes-api/` with its token door, its exception or its gap, and a
+  test fails on a route with no line ([gestes-ecran.md](docs/systemes/api/gestes-ecran.md)).
 - **Identity provider**: OIDC login and callback only; an identity, never a role.
 - **Model and image engine**: reached through ports (`AgentTransport`, the image adapters), each with a stub for tests and
   an explicit « unavailable » state — never a silent fallback to the stub.

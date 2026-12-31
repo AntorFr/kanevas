@@ -153,3 +153,24 @@ test('AD-personnages-monter-3 AD-personnages-17 : sur une autre progression (tal
   }
   for (const g of ['passer_niveau', 'acheter', 'choisir_talent']) assert.ok(vus.has(g), `jamais joué ${g}`);
 });
+
+// Targeted failure: an action judged differently at high levels, where a long history is replayed (offer and refusal would diverge, B-177).
+// The walker stops before that by default; here there are enough steps to go far.
+test('B-177: on long histories (at least level 12), no option offered then refused and no fault', () => {
+  let plusHaut = 0;
+  for (const classe of ['lame', 'medium']) {
+    const catalogue = riche(classe);
+    for (let graine = 1; graine <= 4; graine++) {
+      const m = marcheurAleatoire(catalogue, graine, { pas: 600 });
+      assert.deepEqual(m.refus, [], `${classe} graine ${graine}`);
+      assert.deepEqual(m.erreurs, [], `${classe} graine ${graine}`);
+      let niveau = 1;
+      for (const e of m.etapes) {
+        if (e.action.geste === 'passer_niveau') niveau++;
+        if (e.action.geste === 'annuler_niveau') niveau--;
+        plusHaut = Math.max(plusHaut, niveau);
+      }
+    }
+  }
+  assert.ok(plusHaut >= 12, `plus haut niveau atteint : ${plusHaut}`);
+});

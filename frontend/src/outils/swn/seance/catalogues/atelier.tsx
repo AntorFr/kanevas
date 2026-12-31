@@ -37,6 +37,8 @@ export function useAtelier<N extends Nature>({ nature, acces, element, depart, p
   const [enCours, setEnCours] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
   const quitte = useRef(false);
+  /** The draft the last successful saving wrote: the page may not show the saved element yet, and `depart` lags behind it. */
+  const ecrit = useRef<Brouillon<DonneesDe<N>> | null>(null);
   const { toast } = useToasts();
   const nouveau = element === null;
   const modifie = !meme(b, depart);
@@ -45,7 +47,7 @@ export function useAtelier<N extends Nature>({ nature, acces, element, depart, p
 
   const changer = (f: (x: Brouillon<DonneesDe<N>>) => Brouillon<DonneesDe<N>>) => { setDuServeur(new Map()); setEchec(null); setB(f); };
 
-  const bloqueur = useBlocker(({ currentLocation: ici, nextLocation: la }) => !quitte.current && modifie && (ici.pathname !== la.pathname || ici.search !== la.search));
+  const bloqueur = useBlocker(({ currentLocation: ici, nextLocation: la }) => !quitte.current && modifie && !(ecrit.current !== null && meme(b, ecrit.current)) && (ici.pathname !== la.pathname || ici.search !== la.search));
   useEffect(() => {
     if (!modifie) return;
     const f = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -66,6 +68,7 @@ export function useAtelier<N extends Nature>({ nature, acces, element, depart, p
       setB(envoye);
       setEssaye(false);
       toast(`« ${envoye.nom} » enregistré`);
+      ecrit.current = envoye;
       quitte.current = true;
       await onEcrit(envoye.cle, r.signalements);
     } catch (e) {
