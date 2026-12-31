@@ -6,6 +6,14 @@
 // TEST PLAN
 //   nominal    : a script brings a character with a `fiche` whose sheet is illustrated and no `portrait` -> the illustration in the
 //                list, on the page, in the preparation and on the players' screen
+//   nominal 2  : a character already in play (state of play started, player linked) is replayed with `portrait` and `fiche`;
+//                the same file again writes nothing
+//   bords      : the screen's three gestes (portrait changed, portrait removed, sheet relinked or unlinked) each survive the
+//                replay; an untouched portrait follows the file; a former key and an id name the sheet
+//                no right on the sheet or on its file (player, GM in player mode): no illustration on the routes nor at the table;
+//                a session opened before the link shows it after
+//   échec      : unknown keys, not an image, wrong type of sheet, a value that is no key: refused, named in the answer and the
+//                batch, nothing written
 //   bords      : a portrait file reserved to the GM: the linked player gets no picture (never the sheet's), the GM does, the file's
 //                visibility is unchanged, the table shows it to everyone
 //                a replay without `portrait` / `fiche` keeps the screen's choices without a word; with them, the element counts
@@ -131,7 +139,9 @@ async function monde() {
   const preparation = async (cle: string) => (await ok('antor', 'GET', `${S}/preparation`)).participants.find((p: Any) => p.source === cle);
   const paquet = () => ok('antor', 'GET', `${S}/paquet`);
 
-  return { app, E, AUTRE, U, P, S, un, cid, req, ok, jeton, parJeton, fichier, fiche, illustrer, maelle, orsolya, lot, importer, rapport, pid, vue, enListe, lierJoueur, identite, relier, ligne, nb, inviter, preparation, paquet };
+  const image = (octets: Buffer) => multipart({}, octets);
+
+  return { app, multipart: image, E, AUTRE, U, P, S, un, cid, req, ok, jeton, parJeton, fichier, fiche, illustrer, maelle, orsolya, lot, importer, rapport, pid, vue, enListe, lierJoueur, identite, relier, ligne, nb, inviter, preparation, paquet };
 }
 
 const CLE = 'maelle-d-essai';
@@ -283,4 +293,211 @@ test('le jeton d’un MJ redevenu joueur ne pose ni portrait ni fiche : tout est
   const r = await w.parJeton(jeton, 'PUT', w.E, `/outils/${T}/personnages`, { personnages: [{ ...w.maelle, portrait: 'img:a.png', fiche: 'maelle-base' }] });
   assert.equal(r.statusCode, 403, r.body);
   assert.deepEqual(w.ligne(CLE), avant);
+});
+
+/** The ordinary gestures of the screen that several cases below need. */
+type Monde = Awaited<ReturnType<typeof monde>>;
+const sections = async (w: Monde, ficheId: number, joueursLisent: boolean) => {
+  const lue = await w.ok('antor', 'GET', `${w.U}/fiches/${ficheId}`);
+  for (const s of (lue.sections ?? lue.fiche.sections) as Any[]) await w.ok('antor', 'PATCH', `${w.U}/fiches/${ficheId}/sections/${s.id}`, { joueursLisent });
+};
+/** A batch of its own for one case: the report, then the batch closed (an open one would gather the next case too). */
+const rapportPuisClore = async (w: Monde, l: number) => {
+  const { rapport } = await w.rapport(l);
+  assert.equal((await w.parJeton(w.jeton(w.E, false), 'POST', w.E, `/lots/${l}/clore`)).statusCode, 200);
+  return rapport as Any[];
+};
+const commande = (w: Monde, sorte: string, donnees: object, n: number) =>
+  w.ok('antor', 'POST', `${w.S}/commandes`, { geste: `geste-10000${n}`, commandes: [{ sorte, forme: 1, donnees }] });
+
+test('un personnage en jeu, joueur relié, rejoué avec `portrait` et `fiche` : posés, rien d’autre ne bouge ; même fichier → inchangée, sans ligne de journal', async () => {
+  const w = await monde();
+  const img = await w.fichier('img:_images/maelle.png');
+  const f = await w.fiche('maelle-base');
+  await w.importer([w.maelle]);
+  await w.lierJoueur(CLE, 'lea');
+  const depart = await w.vue('antor', CLE);
+  await w.ok('antor', 'PUT', `${w.P}/${w.pid(CLE)}/jeu`, { version_jeu: depart.version_jeu, etat_jeu: { ...depart.etat_jeu, pv_actuels: 2 } });
+  const avant = w.ligne(CLE);
+  assert.equal(avant.version_jeu, depart.version_jeu + 1);
+  const n = w.nb('swn_personnages');
+
+  const element = { ...w.maelle, portrait: 'img:_images/maelle.png', fiche: 'maelle-base' };
+  const r = await w.importer([element], await w.lot());
+  assert.deepEqual([r.natures.personnages, r.refus, r.avertissements], [C(0, 1, 0, 0), [], []]);
+  const lu = await w.vue('antor', CLE);
+  assert.deepEqual([lu.portrait.id, lu.ficheDeLaBase.id], [img, f]);
+  const apres = w.ligne(CLE);
+  assert.deepEqual([apres.etat_jeu, apres.version_jeu, apres.compte_id, w.nb('swn_personnages')], [avant.etat_jeu, avant.version_jeu, w.cid('lea'), n]);
+
+  const lignes = w.nb('historique');
+  const s = await w.importer([element], await w.lot());
+  assert.deepEqual([s.natures.personnages, s.avertissements], [C(0, 0, 1, 0), []]);
+  assert.deepEqual([w.nb('historique'), w.ligne(CLE)], [lignes, apres]);
+});
+
+test('clé inconnue, fichier non image, fiche d’un autre type, valeur qui n’est pas une clé : refus nommé dans la réponse et le lot, rien d’écrit', async () => {
+  const w = await monde();
+  await w.fichier('img:a.png');
+  const lieu = await w.parJeton(w.jeton(w.E, true), 'PUT', w.E, '/fiches/un-lieu', { titre: 'Un lieu', type: 'lieu' });
+  assert.equal(lieu.statusCode, 200, lieu.body);
+  const pdf = Buffer.from('%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n');
+  const B = 'XB';
+  const depose = await w.parJeton(w.jeton(w.E, true), 'PUT', w.E, `/fichiers/${encodeURIComponent('doc:regle.pdf')}`, Buffer.concat([
+    Buffer.from(`--${B}\r\nContent-Disposition: form-data; name="nom"\r\n\r\nregle\r\n--${B}\r\nContent-Disposition: form-data; name="visibilite"\r\n\r\njoueurs\r\n`),
+    Buffer.from(`--${B}\r\nContent-Disposition: form-data; name="fichier"; filename="r.pdf"\r\nContent-Type: application/pdf\r\n\r\n`), pdf, Buffer.from(`\r\n--${B}--\r\n`),
+  ]), { 'content-type': `multipart/form-data; boundary=${B}` });
+  assert.equal(depose.statusCode, 200, depose.body);
+  await w.importer([w.maelle]);
+  const avant = w.ligne(CLE);
+  const lignes = w.nb('historique');
+  const cas: Array<[object, string, string]> = [
+    [{ portrait: 'img:absente.png' }, 'portrait', 'Fichier inconnu : « img:absente.png ».'],
+    [{ fiche: 'personne' }, 'fiche', 'Fiche de la base inconnue : « personne ».'],
+    [{ portrait: 'doc:regle.pdf' }, 'portrait', 'Ce fichier n\'est pas une image : « doc:regle.pdf ».'],
+    [{ fiche: 'un-lieu' }, 'fiche', 'Cette fiche de la base n\'est pas un personnage : « un-lieu ».'],
+    [{ portrait: null }, 'portrait', 'Une clé de fichier est attendue.'],
+    [{ portrait: '' }, 'portrait', 'Une clé de fichier est attendue.'],
+    [{ fiche: 12 }, 'fiche', 'Une clé de fiche de la base est attendue.'],
+  ];
+  for (const [valeurs, champ, raison] of cas) {
+    const l = await w.lot();
+    // The history also changes: a refused element writes nothing of itself.
+    const r = await w.importer([{ ...w.maelle, credits: (w.maelle.credits ?? 0) + 9, ...valeurs }], l);
+    assert.deepEqual([r.natures.personnages, r.refus], [C(0, 0, 0, 1), [{ cle: CLE, champ, raison }]], raison);
+    const rapport = await rapportPuisClore(w, l);
+    assert.deepEqual(rapport.map((e) => [e.cle, e.raison.includes(raison)]), [[CLE, true]], JSON.stringify(rapport));
+  }
+  assert.deepEqual([w.ligne(CLE), w.nb('historique')], [avant, lignes]);
+});
+
+test('portrait changé, puis retiré, puis fiche reliée autrement ou déliée : chacun survit au rejeu et le lot avertit ; un portrait intact suit le fichier', async () => {
+  const w = await monde();
+  const a = await w.fichier('img:a.png');
+  const b = await w.fichier('img:bb.png');
+  const ecran = await w.fichier('img:ecran.png');
+  const du = await w.fiche('du-script');
+  const autre = await w.fiche('de-l-ecran');
+  const element = (portrait: string) => ({ ...w.maelle, portrait, fiche: 'du-script' });
+  await w.importer([element('img:a.png')]);
+  const suit = await w.importer([element('img:bb.png')]);
+  assert.deepEqual([suit.natures.personnages, suit.avertissements, (await w.vue('antor', CLE)).portrait.id], [C(0, 1, 0, 0), [], b]);
+  assert.notEqual(a, b);
+
+  const rejeu = async (champ: string, raison: string) => {
+    const l = await w.lot();
+    const avant = w.ligne(CLE);
+    const r = await w.importer([element('img:bb.png')], l);
+    assert.deepEqual([r.natures.personnages, r.refus, r.avertissements], [C(0, 0, 1, 0), [], [{ cle: CLE, champ, raison }]], raison);
+    assert.deepEqual(w.ligne(CLE), avant, raison);
+    assert.deepEqual((await rapportPuisClore(w, l)).map((e) => [e.gravite, e.cle]), [['avertissement', CLE]], raison);
+  };
+  await w.identite(CLE, ecran);
+  await rejeu('portrait', "Portrait gardé : il a été choisi à l'écran.");
+  await w.identite(CLE, null);
+  await rejeu('portrait', "Portrait laissé vide : il a été retiré à l'écran.");
+  // The choice is handed back to the script by putting on the screen the image the file names.
+  await w.identite(CLE, b);
+  await w.relier(CLE, autre);
+  await rejeu('fiche', "Fiche de la base gardée : elle a été reliée à l'écran.");
+  await w.relier(CLE, null);
+  await rejeu('fiche', "Fiche de la base laissée vide : elle a été déliée à l'écran.");
+  await w.relier(CLE, du);
+  const rendu = await w.importer([element('img:a.png')]);
+  assert.deepEqual([rendu.natures.personnages, rendu.avertissements, (await w.vue('antor', CLE)).portrait.id], [C(0, 1, 0, 0), [], a]);
+});
+
+test('un portrait posé à l’écran avant tout import qui en nomme un est gardé et averti ; l’`identite.portrait` du prototype reste ignoré', async () => {
+  const w = await monde();
+  await w.fichier('img:a.png');
+  const ecran = await w.fichier('img:ecran.png');
+  const proto = { ...w.maelle, histoire: { ...w.maelle.histoire, identite: { ...w.maelle.histoire.identite, portrait: '_images/maelle.png' } } };
+  const cree = await w.importer([proto]);
+  assert.deepEqual([cree.natures.personnages, cree.refus, (await w.vue('antor', CLE)).portrait], [C(1, 0, 0, 0), [], null]);
+  await w.identite(CLE, ecran);
+  const r = await w.importer([{ ...proto, portrait: 'img:a.png' }]);
+  assert.deepEqual([r.avertissements, (await w.vue('antor', CLE)).portrait.id], [[{ cle: CLE, champ: 'portrait', raison: "Portrait gardé : il a été choisi à l'écran." }], ecran]);
+});
+
+test('la fiche se nomme aussi par son identifiant ou une ancienne clé', async () => {
+  const w = await monde();
+  const f = await w.fiche('ancienne-cle');
+  const g = await w.fiche('par-numero');
+  await w.ok('antor', 'PATCH', `${w.U}/fiches/${f}`, { cle: 'nouvelle-cle' });
+  const r = await w.importer([{ ...w.maelle, fiche: 'ancienne-cle' }, { ...w.orsolya, fiche: String(g) }]);
+  assert.deepEqual([r.natures.personnages, r.refus], [C(2, 0, 0, 0), []]);
+  assert.deepEqual([w.ligne(CLE).fiche_id, w.ligne('orsolya-d-essai').fiche_id], [f, g]);
+});
+
+test('sans droit sur la fiche ou sur son fichier, ni le joueur relié ni le MJ en mode joueur ne reçoivent l’illustration, et la table n’en montre aucune', async () => {
+  const w = await monde();
+  const f = await w.fiche('maelle-base');
+  await w.illustrer(f);
+  // Whoever added a file always sees it (B-55): another GM adds the illustration, so that Antor is judged on his role alone.
+  ajouterMembre(w.app.db, w.cid('antor'), w.E, 'mira', 'mj');
+  const m = w.multipart(png(9));
+  const illu = (await w.ok('mira', 'PUT', `${w.U}/fiches/${f}/illustration`, m.corps, m.headers)).illustration.id as number;
+  await w.importer([{ ...w.maelle, fiche: 'maelle-base' }]);
+  await w.lierJoueur(CLE, 'lea');
+  await w.inviter(CLE);
+  const pid = w.pid(CLE);
+  const images = async (u: string, mode = '') => [
+    (await w.ok(u, 'GET', `${w.P}${mode}`)).personnages.find((p: Any) => p.cle === CLE).portrait?.id ?? null,
+    (await w.ok(u, 'GET', `${w.P}/${pid}${mode}`)).portrait?.id ?? null,
+    (await w.ok(u, 'GET', `${w.P}/${pid}${mode}`)).ficheDeLaBase?.illustration?.id ?? null,
+  ];
+  const table = async () => {
+    const participant = await w.preparation(CLE);
+    return [participant.portrait ?? null, (await w.paquet()).portraits[participant.cle] ?? null];
+  };
+  // In Player mode the GM reads only the character he plays: the two readers take turns as its linked player.
+  const gmJoueur = async () => {
+    await w.lierJoueur(CLE, 'antor');
+    const lus = await images('antor', '?mode=joueur');
+    await w.lierJoueur(CLE, 'lea');
+    return lus;
+  };
+  assert.deepEqual(await images('lea'), [illu, illu, illu], 'Léa lit la fiche et le fichier');
+  assert.deepEqual(await gmJoueur(), [illu, illu, illu], 'MJ en mode joueur, fiche et fichier lus');
+
+  // The sheet has no section the players read.
+  await sections(w, f, false);
+  assert.deepEqual(await images('lea'), [null, null, null], 'Léa, fiche cachée');
+  assert.deepEqual(await gmJoueur(), [null, null, null], 'MJ en mode joueur, fiche cachée');
+  assert.deepEqual(await images('antor'), [illu, illu, illu], 'MJ, fiche cachée');
+  assert.deepEqual(await table(), [null, null], 'table, fiche cachée');
+
+  // The sheet is read again, its file is reserved to the GM.
+  await sections(w, f, true);
+  await w.ok('antor', 'PATCH', `${w.U}/fichiers/${illu}`, { visibilite: 'mj' });
+  assert.deepEqual(await images('lea'), [null, null, null], 'Léa, fichier réservé');
+  assert.deepEqual(await gmJoueur(), [null, null, null], 'MJ en mode joueur, fichier réservé');
+  assert.deepEqual(await images('antor'), [illu, illu, illu], 'MJ, fichier réservé');
+  assert.deepEqual(await table(), [null, null], 'table, fichier réservé');
+  await commande(w, 'table/socle:ouvrir', {}, 1);
+  await commande(w, 'table/fil:montrer', { vue: { genre: 'portrait', participant: (await w.preparation(CLE)).cle } }, 2);
+  const { vue } = (await w.ok('antor', 'GET', `${w.S}/vue?role=affichage`)).vue;
+  assert.equal(vue.media ?? null, null, 'écran des joueurs, fichier réservé');
+});
+
+test('une séance ouverte avant que la fiche soit reliée montre l’illustration après, à la préparation, au paquet et sur l’écran des joueurs', async () => {
+  const w = await monde();
+  await w.fiche('maelle-base');
+  await w.importer([w.maelle]);
+  await w.inviter(CLE);
+  await commande(w, 'table/socle:ouvrir', {}, 1);
+  const participant = (await w.preparation(CLE)).cle as string;
+  assert.equal((await w.paquet()).portraits[participant] ?? null, null);
+
+  const f = w.un('SELECT id FROM fiches WHERE univers_id = ? AND cle = ?', w.E, 'maelle-base').id as number;
+  const illu = await w.illustrer(f);
+  const r = await w.importer([{ ...w.maelle, fiche: 'maelle-base' }]);
+  assert.deepEqual(r.natures.personnages, C(0, 1, 0, 0));
+
+  assert.match((await w.preparation(CLE)).portrait, new RegExp(`/fichiers/${illu}\\b`), 'préparation');
+  assert.equal((await w.paquet()).portraits[participant], String(illu), 'paquet');
+  await commande(w, 'table/fil:montrer', { vue: { genre: 'portrait', participant } }, 2);
+  const { vue } = (await w.ok('antor', 'GET', `${w.S}/vue?role=affichage`)).vue;
+  const octets = await w.req('antor', 'GET', `${w.S}/vue/medias/${vue.media}`);
+  assert.deepEqual([octets.statusCode, octets.rawPayload.equals(png(7))], [200, true], 'écran des joueurs');
 });
