@@ -56,17 +56,17 @@ async function monde() {
   const E = un('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const jeton = creerJeton(app.db, cid('antor'), E, { nom: 'T', dureeJours: 30, outils: [T] }, app.horloge()).valeur;
   const porte = async (url: string, payload: unknown) => {
-    const r = await app.inject({ method: 'PUT', url: `/api/v1/univers/${E}/outils/${url}`,
+    const r = await app.inject({ method: 'PUT', url: `/api/v1/univers/${E}${url}`,
       headers: { authorization: `Bearer ${jeton}` }, payload: payload as any });
     assert.equal(r.statusCode, 200, r.body);
     return r.json() as any;
   };
-  const importer = (...personnages: unknown[]) => porte(`${T}/${T.split('/')[1]}`, { personnages });
+  const importer = (...personnages: unknown[]) => porte(`/outils/${T}/personnages`, { personnages });
   const charger = async (donnees: unknown) => {
     const f = catalogueEssai();
     f.progression[0].donnees = donnees;
     f.version = 'autre';   // the version a character is stale against is the file's own
-    assert.deepEqual((await porte(`${T}/catalogue?niveau=univers`, { version: f.version, catalogue: f.catalogue, progression: f.progression })).refus, []);
+    assert.deepEqual((await porte(`/outils/${T}/catalogue?niveau=univers`, { version: f.version, catalogue: f.catalogue, progression: f.progression })).refus, []);
   };
   const mj = async (method: 'GET' | 'PUT' | 'POST' | 'PATCH', url: string, payload?: unknown) => {
     const r = await app.inject({ method, url: `/api/univers/${E}/outils/${T}${url}`, payload: payload as any,
