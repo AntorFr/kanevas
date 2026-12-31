@@ -277,3 +277,27 @@ test('table: a character keyed « pj » with a reserved illustration gets no pic
     { preparation: participant.portrait ?? null, paquet: paquet.portraits?.[participant.cle] ?? null, screenEmpty: (await e.vu()) === null },
     { preparation: null, paquet: null, screenEmpty: true });
 });
+
+// The same key with a picture to give: the character still gets its own file, not the first one filed in the field.
+test('table: a character keyed « pj » with a visible illustration keeps that file', async () => {
+  const w = await monde();
+  const { fiche, fichier } = await w.illustree();
+  await w.lier(fiche);
+  await w.identite(null);
+  w.app.db.prepare('UPDATE swn_personnages SET cle = ? WHERE univers_id = ? AND cle = ?').run('pj', w.E, w.cle);
+  w.app.db.prepare("UPDATE seance_participants SET source_cle = ? WHERE source_cle = ? AND genre = 'swn/pj'").run('pj', w.cle);
+  assert.deepEqual(await images({ ...w, cle: 'pj' }), { preparation: fichier, paquet: fichier });
+});
+
+// Keys that are also field names inside the share's entries, or on the document they sit in: nothing is borrowed through them.
+for (const cle of ['portrait', 'fiche', 'cle']) {
+  test(`table: a character keyed « ${cle} » with a reserved illustration gets no picture`, async () => {
+    const w = await monde();
+    const { fiche } = await w.illustree({ visibilite: 'mj' });
+    await w.lier(fiche);
+    await w.identite(null);
+    w.app.db.prepare('UPDATE swn_personnages SET cle = ? WHERE univers_id = ? AND cle = ?').run(cle, w.E, w.cle);
+    w.app.db.prepare("UPDATE seance_participants SET source_cle = ? WHERE source_cle = ? AND genre = 'swn/pj'").run(cle, w.cle);
+    assert.deepEqual(await images({ ...w, cle }), { preparation: null, paquet: null });
+  });
+}
