@@ -60,6 +60,22 @@ function useMedia(requete: string): boolean {
   return v;
 }
 
+/**
+ * E-29's code, fetched before it is imported: the browser keeps a failed import() for the life of the page, so the import is only
+ * tried once its files answer (`codeDuJeu`, vite.config.ts; no list under the dev server). Throws while one of them does not.
+ */
+async function chargerCodeDuJeu() {
+  const fichiers = document.querySelector<HTMLMetaElement>('meta[name="kanevas-code-jeu"]')?.content.split(' ') ?? [];
+  await Promise.all(
+    fichiers.map(async (fichier) => {
+      const reponse = await fetch(fichier);
+      if (!reponse.ok || reponse.redirected) throw new Error('code_absent');
+      await reponse.arrayBuffer();
+    }),
+  );
+  await import('../table/jeu');
+}
+
 /** E-28: the editor of a composed map, for the GM outside Player mode (anyone else: « Page introuvable. »). */
 export default function EditeurCarte(props: PropsOutil) {
   const { universId, cible, prealable, suffixeMode } = props;
@@ -390,7 +406,7 @@ function Ecran({ universId, base, initiale, pret, rafraichir }: { universId: num
     await lire(base).catch((e) => {
       if (!(e instanceof ErreurApi) || e.statut === 0 || e.statut >= 500) throw e;
     });
-    await import('../table/jeu');
+    await chargerCodeDuJeu();
     // What was drawn during the wait leaves too.
     await toutEnvoyer();
   });
