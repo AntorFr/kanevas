@@ -62,7 +62,7 @@ The volume `/data` holds the database, `session.key`, `claude/oauth-token` and `
 - **B-89** — The largest file is an instance setting changed on E-5. *(`socle/acces.md`; the identifier also numbers a modification target in `../vaisseaux.md` and the body illustrations in `../carte-spatiale.md`)*
 - **B-156** — The three « add an account » fields suggest existing accounts. *(P-42)*
 - **B-connexion-8** — No account can take another's login or pseudo, whatever the case. *(`socle/acces.md`)*
-- **B-connexion-9** — A login or mail that signed someone in stays reserved for their account 30 days after they leave it. *(`socle/acces.md`)*
+- **B-connexion-9** — A login or mail that signed someone in stays reserved for their account until 30 days have passed since they left it and since they last used it. *(`socle/acces.md`)*
 - **B-connexion-10** — The instance admin releases a former login or mail at once. *(`socle/acces.md`)*
 - **B-connexion-11** — A pseudo holds no line break nor control character. *(`socle/acces.md`)*
 
