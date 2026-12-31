@@ -44,13 +44,15 @@ function luOuRien(lire: () => unknown): unknown {
 }
 
 /**
- * A tool's share as a participant of `genre` reads it for a picture: without the fields another kind reserves (`images`), whose
- * entries are keyed by source and would answer for a namesake of that kind.
+ * A tool's share as a participant of `genre` reads it for a picture. Its entries are keyed by source, which two kinds may
+ * share: a kind that reserves a field (`images`) reads that field alone, and no other kind reads it.
  */
 function partDuGenre(v: unknown, genre: string, outil: OutilContribuant): unknown {
   if (typeof v !== 'object' || v === null) return v;
-  const autres = new Set(outil.seance.genresParticipant.flatMap((g) => (g.genre !== genre && g.images !== undefined ? [g.images] : [])));
-  return Object.fromEntries(Object.entries(v).filter(([champ]) => !autres.has(champ)));
+  const genres = outil.seance.genresParticipant;
+  const sien = genres.find((g) => g.genre === genre)?.images;
+  const reserves = new Set(genres.flatMap((g) => (g.images === undefined ? [] : [g.images])));
+  return Object.fromEntries(Object.entries(v).filter(([champ]) => (sien === undefined ? !reserves.has(champ) : champ === sien)));
 }
 
 /**

@@ -119,8 +119,8 @@ export interface ContributionSeance {
    * The kinds of participant it brings, each owned by one of its entity modules: `swn/pj` -> module `swn/pj`.
    * `joueurs: true`: the players play this kind. The thread then names its participants to the table (a roll, a find), gives
    * them a line in the directory and a counter of their own; without the mark it says nothing of them.
-   * `images`: the field of `descendre`'s share that holds pictures, by source, for the participants of this kind ALONE: two
-   * kinds may share a source key, and the core shows no other kind what that field holds.
+   * `images`: the field of `descendre`'s share that holds the pictures of this kind, by source. Two kinds may share a source
+   * key: a participant of this kind reads that field alone, and no other kind reads it.
    */
   genresParticipant: { genre: string; module: string; libelle: string; joueurs?: true; images?: string }[];
   /**
