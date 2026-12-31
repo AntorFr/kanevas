@@ -53,7 +53,7 @@ The accounts, universes and members are the socle's; a sheet belongs to one univ
 - **Reading rights.** A sheet has no visibility of its own: it is readable when one of its sections is (a GM outside Player mode reads every sheet), and a reader never learns that something is hidden — no count, no placeholder, no marker (relations, ancestors, children, mentions, labels, search).
 - **Writes of the text.** Only `insererSection` and `poserContenu` in `services/sections.ts` write a section's `contenu`; `contenu_public` is computed in the same write ([contenu.md](fiches/contenu.md)).
 - **One search function.** `listerFiches` is the only search of sheets; FTS5 yields candidate ids only and is written by triggers only ([recherche.md](fiches/recherche.md)).
-- **One writer per concern.** `deplacerFiche` writes `parent_id`; `liens.ts` writes `liens`; `etiquettes.ts` writes aliases and labels; `cles.ts` writes keys; `renommerFiche` writes a title; `supprimerFiche` and `supprimerUnivers` delete; `types-fiche.ts` is the one list of types.
+- **One writer per concern.** `deplacerFiche` writes `parent_id`; `liens.ts` writes `liens` (the data migration 0072 writes it too, AD-tableau-liens-2); `etiquettes.ts` writes aliases and labels; `cles.ts` writes keys; `renommerFiche` writes a title; `supprimerFiche` and `supprimerUnivers` delete; `types-fiche.ts` is the one list of types.
 - **History.** Every write service runs inside `ecrire(db, compteId, fn)`; triggers date the sheet and write the history line ([cles-historique.md](fiches/cles-historique.md)).
 - **Roles come from `membres`** at each request, never from the identity provider nor the session.
 
@@ -66,9 +66,9 @@ Each decision is stated in the page of its topic, with what it rejects.
 | **AD-6**, **AD-17**, **AD-52**, **AD-102**, **AD-110**, **AD-120**, **AD-133** — types, payload, sub-type | [types.md](fiches/types.md) |
 | **AD-8**, **AD-21**, **AD-63**, **AD-101**, **AD-118** — search, index, aliases and labels | [recherche.md](fiches/recherche.md) |
 | **AD-12**, **AD-18**, **AD-19**, **AD-22**, **AD-32**, **AD-58**, **AD-59**, **AD-105**, **AD-119**, **AD-128** — sections, audience, concurrent writes, creation, deletion | [fiche.md](fiches/fiche.md) |
-| **AD-91**, **AD-95**, **AD-96**, **AD-97**, **AD-98**, **AD-100**, **AD-106**, **AD-113**, **AD-114**, **AD-116** — content, Markdown, GM block, links, mentions | [contenu.md](fiches/contenu.md) |
+| **AD-91**, **AD-95**, **AD-96**, **AD-97**, **AD-98**, **AD-100**, **AD-106**, **AD-113**, **AD-114**, **AD-116**, **AD-tableau-liens-1**, **AD-tableau-liens-2** — content, Markdown, GM block, links, mentions | [contenu.md](fiches/contenu.md) |
 | **AD-99**, **AD-115**, **AD-129** — hierarchy | [hierarchie.md](fiches/hierarchie.md) |
 | **AD-20**, **AD-64**, **AD-130**, **AD-131**, **AD-132**, **AD-134**, **AD-136** — relations, linked sheets, the gone mark, import of natures | [relations.md](fiches/relations.md) |
 | **AD-146**, **AD-147**, **AD-ecriture-1** — keys, history, the write contract | [cles-historique.md](fiches/cles-historique.md) |
 
-The decisions of this subsystem are stated in the pages above, so no separate ADR file exists for them.
+The decisions of this subsystem are stated in the pages above; those that also have an ADR file are in `docs/adr/`.

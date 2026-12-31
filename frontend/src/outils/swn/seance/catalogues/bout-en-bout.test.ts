@@ -489,6 +489,119 @@ describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM ré
     assert.deepEqual(erreurs, []);
   });
 
+  test('le retour cliqué entre le changement d’adresse vers le nouveau profil et son affichage mène à la liste', async () => {
+    const m = await monde();
+    const p = await ouvrir(m);
+    await bouton(p, 'Gestes sur « Gardes du relais »').click();
+    await p.getByRole('menuitem', { name: 'Dupliquer' }).click();
+    await section(p, 'Identité').getByLabel('Nom').fill('Gardes du quai');
+    // The click lands once the address names the new element, before the router shows it. A string: the code runs in the page.
+    await p.evaluate(`(() => {
+      const remplacer = window.history.replaceState.bind(window.history);
+      window.history.replaceState = (etat, titre, adresse) => {
+        remplacer(etat, titre, adresse);
+        if (!String(adresse).includes('element=')) return;
+        window.history.replaceState = remplacer;
+        (async () => {
+          for (let i = 0; i < 20; i++) await null;
+          window.titreAuClic = document.querySelector('h1').textContent;
+          document.querySelector('.cat-retour').click();
+        })();
+      };
+    })()`);
+    await bouton(p, 'Enregistrer').click();
+    await p.waitForFunction('window.titreAuClic !== undefined');
+    assert.equal(await p.evaluate('window.titreAuClic'), 'Nouveau profil de PNJ', 'the click came before the new profile was shown');
+    await p.getByRole('heading', { level: 1, name: 'Règles de séance' }).waitFor();
+    await bouton(p, /^Gardes du quai/).waitFor();
+    assert.equal(adresse(p).get('element'), null);
+    assert.equal(await p.getByRole('alertdialog').count(), 0);
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('un profil enregistré puis retouché : quitter pose encore la question, « Rester » garde la retouche', async () => {
+    const m = await monde();
+    const p = await ouvrir(m);
+    await bouton(p, 'Gestes sur « Gardes du relais »').click();
+    await p.getByRole('menuitem', { name: 'Dupliquer' }).click();
+    await section(p, 'Identité').getByLabel('Nom').fill('Gardes du quai');
+    await bouton(p, 'Enregistrer').click();
+    await p.getByRole('heading', { level: 1, name: 'Gardes du quai' }).waitFor();
+    // Saved once more in place: this editor stays, with what it has just written.
+    await section(p, 'Identité').getByLabel('Résumé').fill('Ceux du quai');
+    await bouton(p, 'Enregistrer').click();
+    await p.getByText('Modifications non enregistrées').waitFor({ state: 'detached' });
+    await section(p, 'Identité').getByLabel('Résumé').fill('Retouche non enregistrée');
+    await bouton(p, 'Profils de PNJ').click();
+    await p.getByRole('alertdialog').getByRole('button', { name: 'Rester' }).click();
+    assert.equal(await section(p, 'Identité').getByLabel('Résumé').inputValue(), 'Retouche non enregistrée');
+    assert.equal(adresse(p).get('element'), 'gardes-du-quai');
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('une nouvelle fiche de combat, le retour cliqué avant son affichage : la liste, sans question', async () => {
+    const m = await monde();
+    const p = await ouvrir(m, '?onglet=vaisseaux&nouveau=1&copie=le-butor');
+    await section(p, 'Identité').getByLabel('Nom').fill('La Gabare');
+    await p.evaluate(`(() => {
+      const remplacer = window.history.replaceState.bind(window.history);
+      window.history.replaceState = (etat, titre, adresse) => {
+        remplacer(etat, titre, adresse);
+        if (!String(adresse).includes('element=')) return;
+        window.history.replaceState = remplacer;
+        (async () => {
+          for (let i = 0; i < 20; i++) await null;
+          window.titreAuClic = document.querySelector('h1').textContent;
+          document.querySelector('.cat-retour').click();
+        })();
+      };
+    })()`);
+    await bouton(p, 'Enregistrer').click();
+    await p.waitForFunction('window.titreAuClic !== undefined');
+    assert.equal(await p.evaluate('window.titreAuClic'), 'Nouvelle fiche de combat', 'the click came before the new sheet was shown');
+    await p.getByRole('heading', { level: 1, name: 'Règles de séance' }).waitFor();
+    await bouton(p, /^La Gabare/).waitFor();
+    assert.equal(adresse(p).get('element'), null);
+    assert.equal(await p.getByRole('alertdialog').count(), 0);
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('la relecture échoue après l’écriture : la page montre encore la création, la quitter ne demande rien', async () => {
+    const m = await monde();
+    const p = await ouvrir(m, '?onglet=profils&nouveau=1&copie=gardes-du-relais');
+    await section(p, 'Identité').getByLabel('Nom').fill('Gardes du quai');
+    let ecrit = false;
+    await p.route('**/api/**', async (r: Any) => {
+      if (r.request().method() !== 'GET') { if (r.request().url().includes('/catalogue/application')) ecrit = true; return r.fallback(); }
+      return ecrit ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Panne d’essai"}' }) : r.fallback();
+    });
+    await bouton(p, 'Enregistrer').click();
+    await p.getByText('Panne d’essai').waitFor();
+    assert.ok(m.garde('profils', 'gardes-du-quai'), 'the profile was written');
+    assert.equal(await p.getByRole('heading', { level: 1 }).innerText(), 'Nouveau profil de PNJ');
+    await bouton(p, 'Profils de PNJ').click();
+    await p.getByRole('heading', { level: 1, name: 'Règles de séance' }).waitFor();
+    assert.equal(await p.getByRole('alertdialog').count(), 0);
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('après un enregistrement réussi, une retouche dont l’écriture est refusée reste retenue', async () => {
+    const m = await monde();
+    const p = await ouvrir(m, '?onglet=profils&nouveau=1&copie=gardes-du-relais');
+    await section(p, 'Identité').getByLabel('Nom').fill('Gardes du quai');
+    await bouton(p, 'Enregistrer').click();
+    await p.getByRole('heading', { level: 1, name: 'Gardes du quai' }).waitFor();
+    await p.route('**/api/**', async (r: Any) => (r.request().method() === 'GET' ? r.fallback()
+      : r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Panne d’essai"}' })));
+    await section(p, 'Identité').getByLabel('Résumé').fill('Jamais écrite');
+    await bouton(p, 'Enregistrer').click();
+    await p.getByText('Panne d’essai').waitFor();
+    await bouton(p, 'Profils de PNJ').click();
+    await p.getByRole('alertdialog').getByRole('button', { name: 'Rester' }).click();
+    assert.equal(await section(p, 'Identité').getByLabel('Résumé').inputValue(), 'Jamais écrite');
+    assert.deepEqual(erreurs, []);
+  });
+
   test('un vaisseau de PNJ : coque d’une conception, équipage d’un bloc, puis chiffres repris à la main sous la même clé', async () => {
     const m = await monde();
     const p = await ouvrir(m, '?onglet=vaisseaux&nouveau=1');
