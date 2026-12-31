@@ -8,15 +8,15 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { monterPersonnages, semerMondePersonnages } = await import('./monde-personnages.js');
-const { creerJeton } = await import('../../services/jetons.js');
-const { encoderSession, SESSION_COOKIE } = await import('../../services/session.js');
+const { monterPersonnages, semerMondePersonnages } = await import('../outils/swn/monde-personnages.js');
+const { creerJeton } = await import('../services/jetons.js');
+const { encoderSession, SESSION_COOKIE } = await import('../services/session.js');
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const T = 'swn/personnages';
 const lire = (url: URL) => JSON.parse(readFileSync(url, 'utf8'));
-const personnagesEssai = () => lire(new URL('./exemples/personnages-essai.json', import.meta.url)).personnages;
-const catalogueEssai = () => lire(new URL('./exemples/catalogue-essai-personnages.json', import.meta.url));
+const personnagesEssai = () => lire(new URL('../outils/swn/exemples/personnages-essai.json', import.meta.url)).personnages;
+const catalogueEssai = () => lire(new URL('../outils/swn/exemples/catalogue-essai-personnages.json', import.meta.url));
 
 const AUTRE = {
   table_xp: [{ niveau: 1, xp: 0 }, { niveau: 2, xp: 3 }, { niveau: 3, xp: 6 }, { niveau: 4, xp: 11 }, { niveau: 5, xp: 77 }],
