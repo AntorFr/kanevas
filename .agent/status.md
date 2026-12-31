@@ -67,10 +67,7 @@ Releases ; le plan et le différé, dans le magasin.
   (`scripts/planche-vue3d.mjs`). `LUNES_MAX` = 24 : un test compte les uniformes du shader (224 vecteurs).
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` lit des unités UTF-16.
 - **Migrations** : un numéro se prend à la fusion de sa tranche (AD-51) ; `rm -rf dist` après un renumérotage.
-- **Liens dans un tableau** : les moteurs à liens enveloppent la règle `table` de `markdown-it`
-  (`garderLesLiensDesTableaux`, AD-tableau-liens-1), jamais recopiée ; une montée de `markdown-it` rejoue les tests de
-  tableaux avec liens (`markdown-liens-tableaux-besoin`, `liens-tableaux-besoin`). La migration 0072 lit ces liens avec
-  l'`extraireLiens` du code (`liens_du_texte`, `db.ts`).
+- **Liens en tableau** : une montée de `markdown-it` rejoue `*liens-tableaux-besoin*` (AD-tableau-liens-1).
 - **Node** : 20 est la cible (Dockerfile) ; `better-sqlite3` épinglé en `^12` (la 13 exige Node ≥ 22). Les pods de la
   chaîne jouent sous Node 22 ; un seul `npm ci` à la fois dans un dossier.
 - **Suite attestée en pod** : lire le rouge avant de relancer. « server did not start » avec « /healthz not ready » =
