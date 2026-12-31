@@ -18,3 +18,4 @@ Sign-in, sign-out, the preview, universes, their members and the instance settin
 | `PATCH /api/instance/univers/:id/membres/:compteId` | change a member's role in any universe (administrator) | missing | no instance door reaches the members of a universe |
 | `DELETE /api/instance/univers/:id/membres/:compteId` | remove a member from any universe (administrator) | missing | no instance door reaches the members of a universe |
 | `PUT /api/instance/reglages` | set the instance's upload size limit (administrator) | missing | no instance door writes the settings |
+| `DELETE /api/instance/cles-connexion/:id` | release a former login or mail still reserved (administrator) | exception | decision: AD-connexion-10 keeps from any token the release of a value: it decides whose account a person signs in to |

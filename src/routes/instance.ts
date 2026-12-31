@@ -20,7 +20,7 @@ import {
 import { fichiersMaxMo, FOND_CARTE_MAX_MO_MAX, FOND_CARTE_MAX_MO_MIN, poserReglage } from '../services/reglages.js';
 import { ErreurService } from '../services/erreurs.js';
 import { enregistrerElementsAgentiques } from './instance-agentique.js';
-import { suggererComptes } from '../services/comptes.js';
+import { libererCle, listerClesReservees, suggererComptes } from '../services/comptes.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 
 export { GROUPE_ADMIN } from './groupe-admin.js';
@@ -128,6 +128,16 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     }
     poserReglage(app.db, 'fichiers_max_mo', String(v), request.session!.id);
     return { fichiersMaxMo: v };
+  });
+
+  // AD-connexion-10: the former logins and mails still reserved, and the release of one.
+  app.get('/api/instance/cles-connexion', async (request) => ({
+    cles: listerClesReservees(app.db, acteur(request), app.horloge()),
+  }));
+
+  app.delete('/api/instance/cles-connexion/:id', async (request, reply) => {
+    libererCle(app.db, acteur(request), idDeChemin((request.params as { id: string }).id), app.horloge());
+    return reply.code(204).send();
   });
 
   app.get('/api/instance/univers', async (request) =>

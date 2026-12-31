@@ -1,7 +1,7 @@
 import type { Db } from '../db/db.js';
 import { ErreurService, introuvable, invalide } from './erreurs.js';
 import { exigerMJ } from './droits.js';
-import { exigerAdmin, exigerAdminDeSysteme, exigerUnivers } from './instance.js';
+import { exigerAdmin, exigerAdminDeSysteme, exigerUnivers, type ActeurInstance } from './instance.js';
 import type { Acteur, Compte } from './types.js';
 import { SESSION_MAX_AGE_S } from './session.js';
 import { ecrire } from './historique.js';
@@ -69,16 +69,21 @@ const RESERVATION_MS = 30 * 24 * 60 * 60 * 1000;
 const aLesCles = (db: Db) =>
   db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cles_connexion'").get() !== undefined;
 
+/** The day a former value was left or last used, the later of the two: its 30 days run from there. */
+const DEPART_SQL = 'max(quittee_le, COALESCE(vue_le, quittee_le))';
+
+/** A departure at or before this instant no longer reserves anything. */
+const limiteReservation = (maintenant: Date) => new Date(maintenant.getTime() - RESERVATION_MS).toISOString();
+
 /**
  * Releases the values left and last used 30 days ago or more; a current value never goes. Every write transaction that
  * reads reservations calls it first, so that a value is free at the hour; also run at startup and every 24 hours.
  */
 export function purgerClesConnexion(db: Db, maintenant: Date): void {
   if (!aLesCles(db)) return;
-  const limite = new Date(maintenant.getTime() - RESERVATION_MS).toISOString();
-  db.prepare(
-    'DELETE FROM cles_connexion WHERE quittee_le IS NOT NULL AND max(quittee_le, COALESCE(vue_le, quittee_le)) <= ?',
-  ).run(limite);
+  db.prepare(`DELETE FROM cles_connexion WHERE quittee_le IS NOT NULL AND ${DEPART_SQL} <= ?`).run(
+    limiteReservation(maintenant),
+  );
 }
 
 /** The former values still reserved, the oldest account first. To be read after `purgerClesConnexion`. */
@@ -87,6 +92,58 @@ function clesReservees(db: Db): CleRow[] {
   return db
     .prepare('SELECT id, champ, valeur, compte_id FROM cles_connexion WHERE quittee_le IS NOT NULL ORDER BY compte_id, id')
     .all() as CleRow[];
+}
+
+export interface CleReservee {
+  id: number;
+  champ: Champ;
+  valeur: string;
+  compte: { id: number; nom: string };
+  /** Last sign-in by the value; null when none was dated. */
+  vueLe: string | null;
+  libreLe: string;
+}
+
+/**
+ * The former values still reserved, the next to be released first, for the instance admin (B-connexion-10). Values out of
+ * time are left out whether or not their row is still there; current values are never listed.
+ */
+export function listerClesReservees(db: Db, acteur: ActeurInstance, maintenant: Date): CleReservee[] {
+  exigerAdmin(acteur);
+  if (!aLesCles(db)) return [];
+  const lignes = db
+    .prepare(
+      `SELECT k.id, k.champ, k.valeur, k.compte_id AS compteId, k.vue_le AS vueLe, ${DEPART_SQL} AS depart,
+          COALESCE(NULLIF(c.nom_affiche, ''), c.username, c.email) AS nom
+        FROM cles_connexion k JOIN comptes c ON c.id = k.compte_id
+        WHERE k.quittee_le IS NOT NULL AND ${DEPART_SQL} > ?
+        ORDER BY depart, k.id`,
+    )
+    .all(limiteReservation(maintenant)) as (Omit<CleReservee, 'compte' | 'libreLe'> & {
+    compteId: number;
+    nom: string;
+    depart: string;
+  })[];
+  return lignes.map(({ compteId, nom, depart, ...l }) => ({
+    ...l,
+    compte: { id: compteId, nom },
+    libreLe: new Date(Date.parse(depart) + RESERVATION_MS).toISOString(),
+  }));
+}
+
+/**
+ * Releases one reserved value at once (AD-connexion-10): its row goes, the account is untouched. A current value, a value
+ * already free and an unknown id are the same `introuvable`, and then nothing is deleted.
+ */
+export function libererCle(db: Db, acteur: ActeurInstance, id: number, maintenant: Date): void {
+  exigerAdmin(acteur);
+  if (!aLesCles(db)) throw introuvable();
+  ecrire(db, acteur.compteId, () => {
+    const r = db
+      .prepare(`DELETE FROM cles_connexion WHERE id = ? AND quittee_le IS NOT NULL AND ${DEPART_SQL} > ?`)
+      .run(id, limiteReservation(maintenant));
+    if (r.changes === 0) throw introuvable();
+  });
 }
 
 /** A sign-in by the account's own field: its row is written or renewed, with the account's spelling. */
