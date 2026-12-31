@@ -8,7 +8,7 @@ Status: in force.
 
 ## Decision
 
-The build writes in `index.html` the files E-29 needs beyond what the page already loads (`<meta name="kanevas-code-jeu">`, plugin `codeDuJeu` of `frontend/vite.config.ts`; the build fails if E-29's chunk is not found). Before switching, E-28 fetches each of them and only then imports the code (`chargerCodeDuJeu`, `outils/battlemap/cartes/index.tsx`). A file that fails, answers an error or is redirected keeps E-28 where it is. The dev server writes no list: there the import is tried directly.
+The build writes in `index.html` the files E-29 needs beyond what the page already loads (`<meta name="kanevas-code-jeu">`, plugin `codeDuJeu` of `frontend/vite.config.ts`; the build fails if E-29's chunk is not found). Before switching, E-28 fetches each of them and only then imports the code (`chargerCodeDuJeu`, `outils/battlemap/cartes/index.tsx`). A file that fails, answers an error or is redirected keeps E-28 where it is. The dev server writes no list: there the import is tried directly. **Proof**: `src/e2e/battlemap-surface-recette-revue.test.ts` (offline, server error, each listed file missing alone; the list holds every file the first switch asks for).
 
 ## Rejected options
 
