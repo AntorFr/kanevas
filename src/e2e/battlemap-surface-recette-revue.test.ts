@@ -11,6 +11,8 @@
 //                       the same press arrives
 //   5xx               : the map read answers 500: stays; answers again: arrives
 //   code missing      : the map reads but E-29's code cannot be fetched: stays; fetched again: the same press arrives
+//   code list         : every code or style file the first press asks for is announced by the page; each one missing alone (cut or
+//                       404) keeps « Préparer », and the same press arrives once it is served again
 //   wait              : a gesture made while the switch reads the map is sent before E-28 is left
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -251,6 +253,58 @@ describe('E-28 / E-29 : le zoom sous la barre des sons, et « Jouer » quand le 
       await arrive(page, cid);
     } finally {
       await ctx.close();
+    }
+  });
+
+  // The page names the files of E-29's code (index.html): a file the list forgot would be fetched by the import alone, and its failure
+  // kept by the browser until a reload.
+  const codeAnnonce = (page: Any): Promise<string[]> => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="kanevas-code-jeu"]')?.content.split(' ') ?? []);
+
+  it('tout fichier de code ou de style que « Jouer » fait demander pour la première fois est annoncé par la page', async () => {
+    const cid = await nouvelle('Liste du code');
+    const { ctx, page } = await onglet();
+    try {
+      const demandes: string[] = [];
+      page.on('request', (r: Any) => { const c = new URL(r.url()).pathname; if (/^\/assets\/.*\.(js|css)$/.test(c)) demandes.push(c); });
+      await editeur(page, cid);
+      const avant = new Set(demandes);
+      const annonces = await codeAnnonce(page);
+      await jouer(page);
+      await arrive(page, cid);
+      await attendre(page);
+      const nouveaux = [...new Set(demandes)].filter((c) => !avant.has(c));
+      assert.ok(nouveaux.some((c) => c.endsWith('.css')) && nouveaux.some((c) => c.endsWith('.js')), JSON.stringify(nouveaux));
+      assert.deepEqual(nouveaux.filter((c) => !annonces.includes(c)), []);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  it('chaque fichier du code d’E-29 manquant seul (feuille de style, morceau importé) : « Jouer » reste ; servi de nouveau, le même appui arrive, habillé', async () => {
+    const cid = await nouvelle('Un seul fichier');
+    const premier = await onglet();
+    await editeur(premier.page, cid);
+    const fichiers = await codeAnnonce(premier.page);
+    await premier.ctx.close();
+    assert.ok(fichiers.some((f) => f.endsWith('.css')) && fichiers.filter((f) => f.endsWith('.js')).length > 1, JSON.stringify(fichiers));
+    for (const [i, fichier] of fichiers.entries()) {
+      const { ctx, page } = await onglet();
+      try {
+        await editeur(page, cid);
+        let refus = 0;
+        // One file out of two answers 404 (gone after a deploy), the others are cut.
+        await page.route(`**${fichier}`, (r: Any) => { refus++; return i % 2 ? r.fulfill({ status: 404, body: '' }) : r.abort(); });
+        await jouer(page);
+        await reste(page, cid);
+        assert.ok(refus > 0, `${fichier} : demandé et refusé`);
+        await page.unroute(`**${fichier}`);
+        await jouer(page);
+        await arrive(page, cid);
+        const styles = await page.evaluate(() => [...document.styleSheets].filter((s) => /\/assets\/jeu-[^/]*\.css$/.test(s.href ?? '')).map((s) => s.cssRules.length));
+        assert.ok(styles.length === 1 && styles[0]! > 0, `${fichier} : la feuille d’E-29 est là, ${JSON.stringify(styles)}`);
+      } finally {
+        await ctx.close();
+      }
     }
   });
 
