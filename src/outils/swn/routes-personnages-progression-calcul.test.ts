@@ -61,7 +61,7 @@ async function monde() {
     assert.equal(r.statusCode, 200, r.body);
     return r.json() as any;
   };
-  const importer = (...personnages: unknown[]) => porte(`${T}/personnages`, { personnages });
+  const importer = (...personnages: unknown[]) => porte(`${T}/${T.split('/')[1]}`, { personnages });
   const charger = async (donnees: unknown) => {
     const f = catalogueEssai();
     f.progression[0].donnees = donnees;
