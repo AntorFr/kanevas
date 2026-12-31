@@ -3,7 +3,7 @@
 // another, `&base=<key>` inherits from it).
 import { Bot, Ellipsis, Plus, Rocket, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { useTitreAriane } from '../../../../cadre-contexte';
 import '../../../../ecrans/liste.css';
@@ -48,6 +48,8 @@ export function PageCatalogues({ univers, suffixe = '', acces, lecture, relire, 
   vueLue?: VueCombat | null;
 }) {
   const [q, setQ] = useSearchParams();
+  /** The history entry this render shows: a saving compares it with the one the browser is on once it is over. */
+  const ici = useLocation();
   const onglet: Onglet = q.get('onglet') === 'vaisseaux' ? 'vaisseaux' : 'profils';
   const nature = NATURES[onglet];
   // What was just deleted is no longer open: the list shows at once, and the address follows once its editor is gone.
@@ -105,7 +107,9 @@ export function PageCatalogues({ univers, suffixe = '', acces, lecture, relire, 
   const onEcrit = async (ecrite: string, textes: string[]) => {
     setAvis({ cle: ecrite, textes });
     await relire();
-    if (cle !== ecrite) aller(onglet, { element: ecrite }, true);
+    // A new element opens only if the GM is still where it was saved from. The router writes the key of the current entry in the
+    // history state (none for an address opened directly): an address would not tell a second creation from the first.
+    if (cle !== ecrite && (window.history.state?.key ?? 'default') === ici.key) aller(onglet, { element: ecrite }, true);
   };
   const alerte = echec && <Alerte>{echec}</Alerte>;
 
