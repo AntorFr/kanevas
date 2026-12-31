@@ -983,3 +983,50 @@ test('clé : le « false » en texte vaut pour la clé mail d’Authelia aussi, 
     assert.equal(r.cookie, null);
   });
 });
+
+// ---- Critère amendé (29/12) : pour la clé mail, un « non vérifié » dans l'une OU l'autre réponse suffit à ignorer l'adresse
+
+async function refuseSansSession(m: Monde, chemin: string, claims: Claims, cas: string) {
+  const r = await seConnecter(m, chemin, claims);
+  assert.equal(r.rappel.status, 401, cas);
+  assert.equal(r.cookie, null, cas);
+}
+
+test('clé : un « non vérifié » dit par la seule réponse qui ne donne pas l’adresse retenue suffit à la refuser', async () => {
+  await avecMonde({}, async (m) => {
+    await ouvrir(m, SECOND, INVITE);
+    const NEUF = 'neuf@invites.example';
+    for (const faux of [false, 'false']) {
+      for (const [adresse, sorte] of [[INVITE.email, 'compte existant'], [NEUF, 'adresse inconnue']] as const) {
+        const cas = `${sorte}, « ${typeof faux} »`;
+        // userinfo donne l'adresse sans drapeau, le jeton d'identité la dit non vérifiée
+        m.second!.etat.idTokenClaims = { email: adresse, email_verified: faux };
+        await refuseSansSession(m, SECOND, { sub: 'c-i', email: adresse }, `jeton false, ${cas}`);
+        // userinfo la dit vérifiée, le jeton non
+        await refuseSansSession(m, SECOND, { sub: 'c-i', email: adresse, email_verified: true }, `userinfo true, jeton false, ${cas}`);
+        // le jeton écrit la même adresse dans une autre casse : c'est la même adresse
+        m.second!.etat.idTokenClaims = { email: adresse.toUpperCase(), email_verified: faux };
+        await refuseSansSession(m, SECOND, { sub: 'c-i', email: adresse }, `jeton en majuscules, ${cas}`);
+        // l'adresse n'est que dans le jeton, sans drapeau ; userinfo, sans adresse, la dit non vérifiée
+        m.second!.etat.idTokenClaims = { email: adresse };
+        await refuseSansSession(m, SECOND, { sub: 'c-i', email_verified: faux }, `adresse du jeton, userinfo false, ${cas}`);
+      }
+    }
+    m.second!.etat.idTokenClaims = {};
+    // aucun compte n'est né pour l'adresse inconnue
+    const neuf = await ajoutParMail(m, NEUF);
+    assert.equal(neuf.status, 400, neuf.texte);
+    assert.match(neuf.texte, /Ce compte ne s'est jamais connecté\./);
+  });
+});
+
+test('clé : la règle des deux réponses vaut pour la clé mail d’Authelia, et aucun drapeau nulle part reste accepté', async () => {
+  await avecMonde({ extraEnv: { OIDC_CLE: 'email:mail' } }, async (m) => {
+    m.authelia.etat.idTokenClaims = { email: 'xavier@maison.example', email_verified: false };
+    await refuseSansSession(m, PRINCIPAL, { sub: 'a-x', email: 'xavier@maison.example', groups: [] }, 'principal, jeton false');
+    // la même adresse, sans drapeau dans aucune des deux réponses : admise
+    m.authelia.etat.idTokenClaims = { email: 'xavier@maison.example' };
+    const c = await moi(m, await ouvrir(m, PRINCIPAL, { sub: 'a-x', email: 'xavier@maison.example', groups: [] }));
+    assert.equal(c.mail, 'xavier@maison.example');
+  });
+});
