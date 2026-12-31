@@ -5,9 +5,12 @@
 //   nominal    : one Nom / Rôle / Lieu section holding every form at once, one per row; one mention
 //   bords      : link in the middle and last column, two links in one cell, no outer pipes, quote, list, CRLF;
 //                a session report and a scenario; the editor's preview; the assistant of a player
-//   échec      : bare link to a sheet that does not exist, or that the author cannot read; absent target with a text
+//   échec      : bare link to a sheet that does not exist, or that the author cannot read; absent target with a text;
+//                a key no sheet carries yet, read by a player
 //   exclusions : a player learns nothing more than from a paragraph; a GM block and an unreadable source give no
-//                mention; a table without a link renders as before
+//                mention; a table without a link renders as before; a form in inline code is no link; the escaped bar is
+//                a link in a table only; a link taken out of its cell stops counting; a title holding « | » or « ] »
+//                completed on save does not cut the row
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -241,4 +244,53 @@ test('un tableau sans lien se rend comme avant', async () => {
       + '<tr>\n<td><code>[[x]]</code></td>\n<td>[[ouvert</td>\n</tr>\n'
       + '</tbody>\n</table>\n<p>Après.</p>\n',
   );
+});
+
+test('forme écrite en code dans une case : la ligne garde ses cases, la forme reste du texte, sans mention', async () => {
+  const m = await monter();
+  const id = await m.fiche('Jonas', { joueurs: true });
+  const source = await m.fiche('Equipage', { joueurs: true });
+  await m.enregistrer(source, `${ENTETE}\n| \`[[${id}|Jonas]]\` | Pilote | Pont |`);
+  assert.deepEqual(m.rangees(await m.html(m.antor, source)).at(-1), [`<code>[[${id}|Jonas]]</code>`, 'Pilote', 'Pont']);
+  assert.deepEqual(await m.mentions(m.antor, id), []);
+});
+
+test('lien nu vers une fiche dont le titre porte « | » ou « ] » : la case complétée ne coupe pas la ligne', async () => {
+  const m = await monter();
+  const id = await m.fiche('Jonas | le borgne [ancien]', { joueurs: true });
+  const source = await m.fiche('Equipage', { joueurs: true });
+  await m.enregistrer(source, `${ENTETE}\n| [[${id}]] | Pilote | Pont |`);
+  const ligne = m.rangees(await m.html(m.lea, source)).at(-1)!;
+  assert.equal(ligne.length, 3, JSON.stringify(ligne));
+  assert.match(ligne[0], new RegExp(`^LIEN\\(${id},Jonas[^)]*le borgne[^)]*\\)$`));
+  assert.deepEqual(ligne.slice(1), ['Pilote', 'Pont']);
+  assert.deepEqual(await m.mentions(m.lea, id), ['Equipage']);
+});
+
+test('clé pas encore connue dans une case : la joueuse lit le seul texte, ni la clé ni les crochets', async () => {
+  const m = await monter();
+  const source = await m.fiche('Equipage', { joueurs: true });
+  await m.enregistrer(source, `${ENTETE}\n| [[cle:faction:attendue\\|Jonas]] | Pilote | Pont |`);
+  assert.deepEqual(m.rangees(await m.html(m.lea, source)).at(-1), ['Jonas', 'Pilote', 'Pont']);
+  const tout = JSON.stringify(await m.lire(m.lea, source));
+  assert.ok(!tout.includes('faction:attendue') && !tout.includes('[['), tout);
+});
+
+test('un lien retiré de sa case ne compte plus dans « Mentionnée dans »', async () => {
+  const m = await monter();
+  const id = await m.fiche('Jonas', { joueurs: true });
+  const source = await m.fiche('Equipage', { joueurs: true });
+  await m.enregistrer(source, `${ENTETE}\n| [[${id}|Jonas]] | Pilote | Pont |`);
+  assert.deepEqual(await m.mentions(m.antor, id), ['Equipage']);
+  await m.enregistrer(source, `${ENTETE}\n| Jonas | Pilote | Pont |`);
+  assert.deepEqual(await m.mentions(m.antor, id), []);
+});
+
+test('la barre échappée n’est un lien que dans un tableau : dans un paragraphe, ni lien ni mention', async () => {
+  const m = await monter();
+  const id = await m.fiche('Jonas', { joueurs: true });
+  const source = await m.fiche('Equipage', { joueurs: true });
+  await m.enregistrer(source, `Voir [[${id}\\|Jonas]].`);
+  assert.equal(await m.html(m.antor, source), `<p>Voir [[${id}|Jonas]].</p>\n`);
+  assert.deepEqual(await m.mentions(m.antor, id), []);
 });
