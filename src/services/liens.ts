@@ -5,8 +5,9 @@ import { preparerFichiers } from './fichiers.js';
 import { extraireLiens, reecrireLiens } from './markdown.js';
 
 // The `[[…]]` links of a section (AD-116). This file is the only service that writes the `liens` table
-// (AD-2, AD-21): the rows follow the content, replaced as a whole at each write (`sections.ts`). The data
-// migration 0072 also writes it, once, for tables saved before (AD-tableau-liens-2).
+// (AD-2): the rows follow the content, replaced as a whole at each write (`sections.ts`). The data migration
+// 0072 also writes it, when applied, for the sections saved before links in table cells were read
+// (AD-tableau-liens-2).
 
 /** The refusal of a link to a sheet the author does not read; the code goes to the route as `code`. */
 export const MESSAGE_LIEN_ILLISIBLE = "Cette fiche n'existe pas ou vous ne pouvez pas la lire.";
