@@ -45,14 +45,16 @@ function luOuRien(lire: () => unknown): unknown {
 
 /**
  * A tool's share as a participant of `genre` reads it for a picture. Its entries are keyed by source, which two kinds may
- * share: a kind that reserves a field (`images`) reads that field alone, and no other kind reads it.
+ * share: a kind that reserves a field (`images`) reads what that field holds, and no other kind reads it. The reserved
+ * field's name is never one of its sources: a source keyed like it must not be handed every entry.
  */
 function partDuGenre(v: unknown, genre: string, outil: OutilContribuant): unknown {
   if (typeof v !== 'object' || v === null) return v;
   const genres = outil.seance.genresParticipant;
   const sien = genres.find((g) => g.genre === genre)?.images;
+  if (sien !== undefined) return (v as Record<string, unknown>)[sien];
   const reserves = new Set(genres.flatMap((g) => (g.images === undefined ? [] : [g.images])));
-  return Object.fromEntries(Object.entries(v).filter(([champ]) => (sien === undefined ? !reserves.has(champ) : champ === sien)));
+  return Object.fromEntries(Object.entries(v).filter(([champ]) => !reserves.has(champ)));
 }
 
 /**
