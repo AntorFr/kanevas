@@ -287,3 +287,55 @@ async function monCompteDepuisLeMenuUnivers(largeur: number, hauteur: number) {
 test('(e) menu d’univers au bureau (1280 px) : « Mon compte » au-dessus des jetons, le choisir ferme le menu et ouvre /compte', opts, () => monCompteDepuisLeMenuUnivers(1280, 800));
 
 test('(e) menu d’univers au téléphone (390 px) : « Mon compte » au-dessus des jetons, le choisir ferme le menu et ouvre /compte', opts, () => monCompteDepuisLeMenuUnivers(390, 844));
+
+// B-connexion-9 on screen: what the person reads when they clear a sign-in value, and when they write one that another
+// account left. Named failures: clearing a set login or mail warns nobody (only a change does); a reserved value is
+// refused elsewhere than under its field, or in words that say it is a former one.
+async function ouvrirMonCompteDirect(p: Any) {
+  await p.goto('/compte');
+  await p.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  await p.getByLabel('Identifiant de connexion').waitFor();
+}
+const capture = (p: Any, nom: string) => p.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/${nom}.png`, fullPage: true });
+
+test('E-connexion-2 : vider un identifiant ou une adresse déjà remplis avertit sous le champ, à 390 px sans défilement horizontal', opts, async () => {
+  const mira = (await connecte(browser, srv.base, 'Mira')).page;
+  await ouvrirMonCompteDirect(mira);
+  await mira.getByLabel('Adresse email').fill('mira@exemple.org');
+  await mira.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await mira.getByText('Compte enregistré').first().waitFor();
+  await ouvrirMonCompteDirect(mira);
+  await mira.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await mira.getByText(AVERT_LOGIN).count() + await mira.getByText(AVERT_MAIL).count(), 0);
+  await mira.getByLabel('Identifiant de connexion').fill('');
+  await mira.getByText(AVERT_LOGIN).waitFor();
+  await mira.getByLabel('Adresse email').fill('');
+  await mira.getByText(AVERT_MAIL).waitFor();
+  assert.equal(await mira.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await capture(mira, 'econnexion-2-champs-vides-390');
+  await mira.setViewportSize({ width: 1280, height: 800 });
+});
+
+test('E-connexion-2 : un identifiant quitté par un autre compte est refusé sous son champ avec les mots d’une valeur prise', opts, async () => {
+  const mira = (await connecte(browser, srv.base, 'Mira')).page;
+  const antor = (await connecte(browser, srv.base, 'Antor')).page;
+  await ouvrirMonCompteDirect(mira);
+  const login = mira.getByLabel('Identifiant de connexion');
+  assert.equal(await login.inputValue(), 'mira');
+  await login.fill('mira.b');
+  await mira.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await mira.getByText('Compte enregistré').first().waitFor();
+
+  await ouvrirMonCompteDirect(antor);
+  const autre = antor.getByLabel('Identifiant de connexion');
+  await autre.fill('mira');
+  await antor.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  const erreur = antor.getByText('Erreur : Cet identifiant est déjà pris.');
+  await erreur.waitFor();
+  const yLogin = (await autre.boundingBox()).y;
+  const yErreur = (await erreur.boundingBox()).y;
+  const yMail = (await antor.getByLabel('Adresse email').boundingBox()).y;
+  assert.ok(yErreur > yLogin && yErreur < yMail, `erreur à ${yErreur}, identifiant ${yLogin}, adresse ${yMail}`);
+  assert.equal(await autre.inputValue(), 'mira');
+  await capture(antor, 'econnexion-2-identifiant-reserve');
+});
