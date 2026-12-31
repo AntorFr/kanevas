@@ -136,7 +136,7 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     await page.waitForURL(/\/univers\/\d+\/fiche\/\d+/);
     await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
 
-    // P-55, AD-import-portrait-2 : la fiche reliée est illustrée ; Marta, sans portrait, montre cette illustration.
+    // P-55, AD-import-portrait-2: the linked sheet is illustrated; Marta, who has no portrait, shows that illustration.
     const liste = (await (await page.request.get(`${srv.base}/api/univers/${univers}/fiches?type=personnage`)).json()) as Any;
     const fiche = liste.fiches.find((f: Any) => f.titre === 'Marta Venn').id;
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
@@ -159,7 +159,7 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     await dialogue.locator(`img[src^="${illustration}"]`).waitFor();
     assert.equal(await retirer.count(), 0);
 
-    // un portrait ajouté remplace l'illustration ; « Retirer le portrait » la montre en aperçu, sans enregistrer
+    // an added portrait replaces the illustration; « Retirer le portrait » shows it as a preview, without saving
     await dialogue.locator('input[type="file"]').setInputFiles({ name: 'moi.png', mimeType: 'image/png', buffer: png });
     await retirer.waitFor();
     await dialogue.getByText('Visible des joueurs', { exact: true }).waitFor();
@@ -174,9 +174,9 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
   });
 });
 
-// ─── Ensemble de kanevas-personnage-import-portrait (B-186, B-import-portrait-1, P-55, P-56), écrit depuis le besoin : ce que
-// la personne voit quand un script a apporté un personnage relié à une fiche illustrée (E-45, E-18, la table de séance). Les
-// effets sont prouvés à leur porte par `src/routes/import-personnages-portrait-ensemble-besoin.test.ts`.
+// ─── Feature-level tests of kanevas-personnage-import-portrait (B-186, B-import-portrait-1, P-55, P-56), written from the need:
+// what one sees once a script has brought a character linked to an illustrated sheet (E-45, E-18, the session table). The
+// effects are proved at their door by `src/routes/import-personnages-portrait-ensemble-besoin.test.ts`.
 
 /** A real 64 × 64 picture of one colour: a header alone would not load, and the screen would show the initials. */
 function image(r: number, g: number, b: number): Buffer {

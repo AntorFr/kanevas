@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-// Revue de kanevas-personnage-import-portrait-illustration, écrite depuis le critère, B-import-portrait-1, AD-import-portrait-2
-// et 3. Par les routes, sur l'univers de séance du bouchon (« Les Confins d'essai » : Antor MJ, Léa joueuse liée à un personnage).
+// Review of kanevas-personnage-import-portrait-illustration, written from the exit criterion, B-import-portrait-1, AD-import-portrait-2
+// and 3. Through the routes, on the stub's session universe (« Les Confins d'essai »: Antor GM, Léa a player linked to a character).
 const RACINE = mkdtempSync(join(tmpdir(), 'illustration-review-'));
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
@@ -39,7 +39,7 @@ async function monde() {
     assert.ok(r.statusCode < 300, `${u} ${m} ${url} -> ${r.statusCode} ${r.body}`);
     return r.statusCode === 204 ? null : r.json();
   };
-  // Le personnage de Léa, et un autre sans joueur.
+  // Léa's character, and another one with no player.
   const lie = un('SELECT id, cle, fiche_id FROM swn_personnages WHERE univers_id = ? AND compte_id = ? ORDER BY id LIMIT 1', E, cid('lea'));
   const pid = lie.id as number;
   const cle = lie.cle as string;
@@ -57,7 +57,7 @@ async function monde() {
     assert.equal(r.statusCode, 200, r.body);
     return r.json().illustration.id as number;
   };
-  /** Une fiche personnage illustrée, sa section ouverte aux joueurs ou non, son fichier visible d'eux ou non. */
+  /** An illustrated character sheet, its section open to the players or not, its file visible to them or not. */
   const illustree = async (o: { lue?: boolean; visibilite?: 'joueurs' | 'mj' } = {}) => {
     const { lue = true, visibilite = 'joueurs' } = o;
     const fiche = (await ok('antor', 'POST', `${U}/fiches`, { type: 'personnage', titre: 'Fiche illustrée', charge: { pj: false }, sections: [{ titre: 'Description', joueursLisent: lue }] })).id as number;
@@ -97,7 +97,7 @@ for (const [nom, options] of [['fiche sans section lue des joueurs', { lue: fals
     await w.lier(fiche);
     await w.identite(null);
 
-    // L'aperçu et la liste du joueur : rien, et l'identifiant du fichier ne sort pas.
+    // The player's preview and list: nothing, and the file's id does not leak.
     assert.equal((await w.ligne('lea')).portrait, null);
     const v = await w.vue('lea');
     assert.equal(v.portrait, null);
@@ -106,8 +106,8 @@ for (const [nom, options] of [['fiche sans section lue des joueurs', { lue: fals
 
     assert.equal((await w.vue('antor')).portrait.id, fichier, 'le MJ la voit');
 
-    // Mira, seconde MJ : elle n'a pas ajouté le fichier (l'auteur d'un fichier l'ouvre toujours, AD-117). En mode joueur
-    // elle ne lit que les personnages liés à son compte.
+    // Mira, a second GM: she did not add the file (whoever added a file always opens it, AD-117). In player mode
+    // she only reads the characters linked to her account.
     ajouterMembre(w.app.db, w.cid('antor'), w.E, 'mira', 'mj');
     await w.ok('antor', 'PUT', `${w.P}/${w.pid}/joueur`, { compteId: w.cid('mira') });
     assert.equal((await w.vue('mira')).portrait.id, fichier, 'MJ hors mode joueur');
@@ -145,7 +145,7 @@ test('portrait dont le fichier a disparu : l’illustration ; sans fiche liée o
   assert.deepEqual((await w.ligne('lea')).portrait, { id: fichier, url: w.url(fichier), deLaFiche: true });
 });
 
-/** Ce que les trois sorties de la table donnent pour le personnage : préparation, écran des joueurs, paquet emporté. */
+/** What the table's three outputs give for the character: preparation, players' screen, offline bundle. */
 async function table_(w: Awaited<ReturnType<typeof monde>>) {
   const prep = await w.ok('antor', 'GET', `${w.S}/preparation`);
   const participant = prep.participants.find((p: any) => p.source === w.cle);
@@ -154,7 +154,7 @@ async function table_(w: Awaited<ReturnType<typeof monde>>) {
   return { participant, paquet, prep };
 }
 
-/** Ce que la préparation et le paquet donnent pour le participant : l'identifiant du fichier, ou null. */
+/** What the preparation and the bundle give for the participant: the file's id, or null. */
 async function images(w: Awaited<ReturnType<typeof monde>>) {
   const { participant, paquet } = await table_(w);
   const enPreparation = /\/fichiers\/(\d+)/.exec(participant.portrait ?? '')?.[1];
@@ -187,7 +187,7 @@ for (const [nom, options] of [['fiche sans section lue des joueurs', { lue: fals
   });
 }
 
-/** Ouvre la séance du semis, puis met le portrait du personnage à l'écran des joueurs ; rend ses octets, ou null sans image. */
+/** Opens the seeded session, then puts the character's portrait on the players' screen; returns its bytes, or null without a picture. */
 function ecran(w: Awaited<ReturnType<typeof monde>>) {
   let n = 0;
   const jouer = (sorte: string, donnees: object = {}) =>
