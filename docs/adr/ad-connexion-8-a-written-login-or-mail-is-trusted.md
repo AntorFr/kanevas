@@ -12,7 +12,7 @@ Anyone signed in may set, in « Mon compte », a login or a mail that no account
 
 No verification: someone who writes the login of a relative who never signed in, or the mail of a guest before their first sign-in, receives that person's next sign-in into their own account. A pseudo taken before its owner's first sign-in stays with the one who took it (AD-connexion-9). Accepted for a family and listed guests, filtered by the access control in front of the public address. The guards are the screen's warning and the uniqueness refusals.
 
-The acceptance covers people who have never signed in by that value, and no one else: a value that has signed someone in stays with their account when they change it (AD-connexion-10). One case remains after it: a value released, 30 days after its last use or by the admin, is free again. If the provider still sends it afterwards, the person enters a new account, or the account of whoever wrote it meanwhile.
+The acceptance covers people who have never signed in by that value, and no one else: a value that has signed someone in stays with their account when they change it (AD-connexion-10). One case remains after it: a value released, by the admin or once 30 days have passed since it was left and last used, is free again. If the provider still sends it afterwards, the person enters a new account, or the account of whoever wrote it meanwhile.
 
 ## Rejected options
 

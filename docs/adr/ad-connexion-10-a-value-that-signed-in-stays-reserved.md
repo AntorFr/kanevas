@@ -1,4 +1,4 @@
-# AD-connexion-10 — A value that signed someone in stays reserved for their account, 30 days after its last use
+# AD-connexion-10 — A value that signed someone in stays reserved for their account until 30 days after it was left and last used
 
 ## Status
 

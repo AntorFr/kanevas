@@ -31,7 +31,7 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 
 Each item has its icon (`docs/charte.md`) and the current item is marked. On phones (below 760 px) the sidebar is a drawer under a « Menu » button at the start of the top bar; Escape, the backdrop or an entry closes it.
 
-**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`) and the account at the bottom. From a universe, the selector menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
+**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`); the account is at the top right, in the top bar. From a universe, the selector menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
 
 **An item whose screen is not registered is not displayed.** Lines live in `frontend/src/menu.ts` and appear only when a registered screen (`frontend/src/registre.ts`) answers their address; the two outside-universe links are fixed in `Barre.tsx` and the selector menu, and the shell is `Cadre.tsx` with `Barre.tsx`. A slice adds screens without editing the router or the sidebar.
 
