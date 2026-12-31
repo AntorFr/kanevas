@@ -123,7 +123,7 @@ function canon(v: unknown): string {
   return JSON.stringify(v) ?? 'null';
 }
 
-/** The history compared: without the portrait (a file of the library, never the script's) and the columns. */
+/** The history compared: without the columns and the portrait (a file of the library, compared apart from the history). */
 function sansPortrait(h: Histoire): string {
   const { xp: _xp, credits: _credits, libre: _libre, identite, ...reste } = h;
   const { portrait: _portrait, ...id } = identite ?? {};
