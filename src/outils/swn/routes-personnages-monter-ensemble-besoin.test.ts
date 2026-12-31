@@ -635,3 +635,45 @@ test('P-51 AD-personnages-17 : les niveaux à talent et les seuils viennent de l
   v = await w.ok('lea', w.marta, PASSER);
   assert.deepEqual(etapes(v).map((e: any) => e.nom), ['Points de vie', 'Un talent', 'Les points de compétence']);
 });
+
+// Panne visée : juger une action sans revoir les niveaux sous le niveau en cours (ou avec ce qu'un jugement précédent en avait retenu) :
+// un achat, un talent ou des dés passeraient au niveau 4 alors que le niveau 2 ne tient plus (B-197, AD-personnages-monter-1).
+test('B-197 AD-personnages-monter-1 : un niveau rompu sous le niveau en cours ferme tout ajout du niveau 4 avec la ligne du niveau 2, et le catalogue rétabli le rouvre', async () => {
+  const w = await monde();
+  const h = lame({
+    niveaux: [
+      { niveau: 2, talent: { id: 'sportif' }, achats: [{ type: 'competence', id: 'bagarre' }], des: [3, 4] },
+      { niveau: 3, achats: [{ type: 'competence', id: 'conduite' }], des: [2, 5, 6] },
+      { niveau: 4, talent: { id: 'coriace' }, achats: [], des: [3, 3, 3, 3] },
+    ],
+  });
+  const id = w.poser('Rompu dessous', h);
+  // an accepted action first: whatever was judged before the catalogue moved must not be served again
+  assert.deepEqual((await w.ok('lea', id, acheter('competence', 'furtivite'))).problemes, []);
+  await w.ok('lea', id, annuler('competence', 'furtivite'));
+
+  w.catalogue(bagarrePsy);
+  const ligne = "Le niveau 2 achète Bagarre-0, qui n'est plus possible.";
+  await w.libre(id, true);
+  const v = await w.vue('mira', id);
+  assert.deepEqual(v.problemes, [ligne]);
+  assert.equal(v.fiche.niveau, 4);
+  const offres = [...v.options.competences, ...v.options.attributs];
+  assert.ok(offres.length > 5);
+  assert.deepEqual(offres.filter((o: any) => o.ok), []);
+  assert.deepEqual([...new Set(offres.map((o: any) => o.raison))], [ligne]);
+  assert.deepEqual(v.options.talents?.permis ?? [], []);
+  assert.deepEqual(v.gestes_niveau, { passer: false, refus_pv: ligne });
+  await w.refus('lea', id, PASSER, ligne);
+  await w.refus('lea', id, acheter('competence', 'furtivite'), ligne);
+  await w.refus('lea', id, acheter('attribut', 'FOR'), ligne);
+  await w.refus('lea', id, { geste: 'choisir_talent', id: 'sportif' }, ligne);
+  await w.refus('lea', id, des(4, [6, 6, 6, 6]), ligne);
+  await w.refus('lea', id, { geste: 'poser_pv', niveau: 4, pv: 30 }, ligne);
+  await w.refus('mira', id, { geste: 'relancer', jet: { type: 'pv_niveau', niveau: 4 }, des: [6, 6, 6, 6] }, ligne);
+
+  w.catalogue(() => {});
+  const retabli = await w.ok('lea', id, acheter('competence', 'furtivite'));
+  assert.deepEqual(retabli.problemes, []);
+  assert.equal(retabli.fiche.niveau, 4);
+});
