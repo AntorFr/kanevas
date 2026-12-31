@@ -165,3 +165,17 @@ test('une connexion efface les lignes échues qu’elle rencontre', async () => 
   assert.deepEqual(valeurs(), ['z@x.org']);
   await app.close();
 });
+
+test('les lignes échues sont aussi effacées toutes les 24 heures, sans connexion ni écriture', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const app = await monter();
+  const marie = (await connecter(app, 'principal', { preferred_username: 'marie' })).cookie;
+  assert.equal((await patch(app, marie, { login: 'marie-lou' })).statusCode, 200);
+  const lignes = () => (app.db.prepare('SELECT COUNT(*) AS n FROM cles_connexion').get() as { n: number }).n;
+  app.horloge = () => new Date(Date.now() + 31 * 86_400_000);
+  t.mock.timers.tick(24 * 60 * 60 * 1000 - 1);
+  assert.equal(lignes(), 1);
+  t.mock.timers.tick(1);
+  assert.equal(lignes(), 0);
+  await app.close();
+});

@@ -149,6 +149,31 @@ test('(c) identifiant passé en « Marie » puis quitté au jour 40 : « marie �
   assert.equal(login(db, 'marie', 41).id, m.id);
 });
 
+test('(c) valeur quittée reprise avec une autre casse : redevient courante, son départ suivant est daté de ce jour-là', () => {
+  const db = base();
+  const m = login(db, 'marie', 0);
+  ecrit(db, m.id, { login: 'marie-lou' }, 0);
+  ecrit(db, m.id, { login: 'Marie' }, 10);
+  assert.deepEqual(cles(db), [{ champ: 'login', valeur: 'Marie', compte_id: m.id, quittee_le: null }]);
+  const autre = login(db, 'paul', 10);
+  purgerClesConnexion(db, jour(100));
+  ecrit(db, m.id, { login: 'mimi' }, 100);
+  refuse(db, () => ecrit(db, autre.id, { login: 'marie' }, 129), 'login', LOGIN_PRIS);
+  ecrit(db, autre.id, { login: 'marie' }, 130);
+});
+
+test('(c) plusieurs changements de casse, identifiant vidé : une seule ligne, réservée à la date du vidage', () => {
+  const db = base();
+  const m = login(db, 'marie', 0);
+  ecrit(db, m.id, { mail: 'm@x.org' }, 0);
+  ecrit(db, m.id, { login: 'Marie' }, 1);
+  ecrit(db, m.id, { login: 'MARIE' }, 2);
+  ecrit(db, m.id, { login: null }, 40);
+  assert.deepEqual(cles(db), [{ champ: 'login', valeur: 'MARIE', compte_id: m.id, quittee_le: jour(40).toISOString() }]);
+  assert.equal(login(db, 'marie', 41).id, m.id);
+  assert.equal(lireCompte(db, m.id)!.username, null);
+});
+
 test('(d) « Marie » et « marie » gardés par la montée : chacun retrouve le sien après le changement du second', () => {
   const db = base();
   const ins = db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (?, ?, ?)');
