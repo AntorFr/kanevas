@@ -10,7 +10,7 @@ Part of [API](../api.md). What a GM does on the screen, a script holding the GM'
 ## What counts
 
 - **A write route of the screens** is a route of the whole application (`PARTIES` of `src/app.ts`) whose method is not `GET`, `HEAD` or `OPTIONS`, and whose address is neither under `/api/v1`, nor under its alias `/api/import/v1`, nor under `/mcp`. Session, sign-in and stub routes count: they are listed as exceptions, not left out in silence. The method decides, not the effect: a `POST` that stores nothing has its line too.
-- **A token door** is a write route of `/api/v1` (the alias is never cited), or a tool the MCP door lists. The token routes are those mounted by the parts `api` and `instance` of `PARTIES` (mostly `src/routes/import*.ts`); the tools are what the MCP door answers to `tools/list`.
+- **A token door** is a write route of `/api/v1` (the alias is never cited), or a tool the MCP door lists. The token routes are those any part of `PARTIES` mounts under `/api/v1` (mostly the parts `api` and `instance`, and the instance sounds in `ouvertes`); the tools are what the MCP door answers to `tools/list`.
 - A route is written `METHOD address` as it is registered, each parameter without its pattern: `:cid(^[0-9]+$)` reads `:cid`. The token routes of a universe are registered with `:id`, under `/api/v1` as under the alias; the API pages write `:u` for a key or an id.
 
 ## The census
@@ -40,7 +40,7 @@ It lives in `docs/guides/gestes-api/lot-<name>.md`, one page per subsystem or to
 | `stub` | the route is for the stub or a trial tool, not offered in production | why |
 | `awaited` | a planned feature brings the door | the identifier of the feature (`kanevas-…`), then the door it brings |
 
-A new route cannot be `missing` (the list is closed): if no token door does its gesture, open one in the same change, or first have the exception decided (a written decision, or a planned feature that brings the door). A gesture on a character (`…/outils/swn/personnages/…`) takes `door` or `awaited: kanevas-personnages-assistant, …` only.
+A new route cannot be `missing` (the list is closed): if no token door does its gesture and it is not `session`, `no-write` or `stub`, open a door in the same change, or first have the exception decided (a written decision, or a planned feature that brings the door). A gesture on a character (`…/outils/swn/personnages/…`) takes `door` or `awaited: kanevas-personnages-assistant, …` only.
 
 Between `exception` and `missing`, the default is `missing`: « we would rather not » is an exception only once it is decided and written. Before writing `door`, read both handlers: the same service or the same rule must stand behind them, with the same role required.
 

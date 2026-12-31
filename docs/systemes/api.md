@@ -94,7 +94,7 @@ The model of tokens and batches is detailed in [jetons](api/jetons.md) and [impo
 
 ## Routes
 
-Token routes, under `/api/v1/univers/:u` (and the alias `/api/import/v1/univers/:id`), in the scope of `routes/import.ts`, where the other parts `api` of `PARTIES` (`src/app.ts`) mount theirs too:
+Token routes, under `/api/v1/univers/:u` (and the alias `/api/import/v1/univers/:id`), mounted by the parts `api` of `PARTIES` (`src/app.ts`) behind the guard of `routes/import.ts`:
 
 | Family (`portee`) | Routes | Page |
 |---|---|---|

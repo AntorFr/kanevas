@@ -38,7 +38,7 @@ Releases ; le plan et le différé, dans le magasin.
 
 ## Reste
 
-- Gestes sans porte à jeton (`missing`) : à décider un à un ; ceux des personnages attendent `kanevas-personnages-assistant`.
+- Gestes sans porte à jeton (`missing`) : à décider un à un. Les personnages sont `awaited` : `kanevas-personnages-assistant`.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
   reprendre au fil des changements, la correspondance donne la page.
