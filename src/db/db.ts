@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 
 import { baseCleFiche, baseCleUnivers, migrationCles, slug } from '../services/cles-forme.js';
+import { extraireLiens } from '../services/markdown.js';
 import { plierNom } from '../services/nom-plie.js';
 
 export type Db = Database.Database;
@@ -50,7 +51,7 @@ function fonctionsSql(db: Db): void {
   db.function('plier', { deterministic: true }, (t: unknown) =>
     typeof t === 'string' ? t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() : t,
   );
-  // Folded account name (AD-connexion-9), for migration 0072 only: an index or a column calling it would make the file
+  // Folded account name (AD-connexion-9), for migration 0073 only: an index or a column calling it would make the file
   // unreadable to any other SQLite tool.
   db.function('nom_plie', { deterministic: true }, (t: unknown) => (typeof t === 'string' ? plierNom(t) : t));
   // Key derivation of migration 0037 (AD-146): slug, and per-scope reservation so that collisions are suffixed in id order.
@@ -64,6 +65,14 @@ function fonctionsSql(db: Db): void {
     baseCleFiche(String(type), String(titre), Number(id)),
   );
   db.function('cle_base_univers', (nom: unknown, id: unknown) => baseCleUnivers(String(nom), Number(id)));
+  // The links a save would record for a text, as JSON, for migration 0072 (AD-tableau-liens-2).
+  db.function('liens_du_texte', { deterministic: true }, (t: unknown) =>
+    JSON.stringify(
+      extraireLiens(String(t))
+        .filter((l) => l.texte !== null)
+        .map((l) => ({ id: l.id, cle: l.cle, texte: l.texte, mj: l.dansBlocMJ ? 1 : 0 })),
+    ),
+  );
 }
 
 /**

@@ -1,4 +1,4 @@
-// Migration 0072 (kanevas-connexion-publique-identites, AD-connexion-3/4): a login, a mail, a pseudo and a displayed name per account.
+// Migration 0073 (kanevas-connexion-publique-identites, AD-connexion-3/4): a login, a mail, a pseudo and a displayed name per account.
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,9 +19,9 @@ const D = '2026-12-01T00:00:00.000Z';
 const A = '2026-11-30T00:00:00.000Z';
 const refus = (f: () => unknown) => { try { f(); } catch (e) { return e as Error & { code?: string }; } return null; };
 
-function base71() {
+function base72() {
   const db = openDb(':memory:');
-  migrate(db, dossierJusqua(71));
+  migrate(db, dossierJusqua(72));
   db.prepare("INSERT INTO comptes (id, username, cree_le, admin_vu_le) VALUES (1, 'antor', ?, ?)").run(D, A);
   db.prepare("INSERT INTO comptes (id, username, cree_le) VALUES (2, 'seb', ?)").run(D);
   db.prepare("INSERT INTO univers (id, nom, cle, cree_le) VALUES (1, 'U', 'uu', ?)").run(D);
@@ -29,10 +29,10 @@ function base71() {
   return db;
 }
 
-test('0072 : montée depuis 0071, ids et login gardés, mail et pseudo nuls, nom affiché = login, lignes citantes intactes', () => {
-  const db = base71();
+test('0073 : montée depuis 0072, ids et login gardés, mail et pseudo nuls, nom affiché = login, lignes citantes intactes', () => {
+  const db = base72();
   const avant = db.prepare('SELECT * FROM membres ORDER BY compte_id').all();
-  assert.deepEqual(migrate(db), [72]);
+  assert.deepEqual(migrate(db), [73]);
   assert.deepEqual(db.prepare('SELECT id, username, email, pseudo, cree_le, admin_vu_le, nom_affiche FROM comptes ORDER BY id').all(), [
     { id: 1, username: 'antor', email: null, pseudo: null, cree_le: D, admin_vu_le: A, nom_affiche: 'antor' },
     { id: 2, username: 'seb', email: null, pseudo: null, cree_le: D, admin_vu_le: null, nom_affiche: 'seb' },
@@ -43,8 +43,8 @@ test('0072 : montée depuis 0071, ids et login gardés, mail et pseudo nuls, nom
   assert.deepEqual(migrate(db), []);
 });
 
-test('0072 : la base refuse un compte sans login ni mail, un doublon de login ou de mail, un mail en majuscules, un pseudo de 41 caractères', () => {
-  const db = base71();
+test('0073 : la base refuse un compte sans login ni mail, un doublon de login ou de mail, un mail en majuscules, un pseudo de 41 caractères', () => {
+  const db = base72();
   migrate(db);
   const ins = (u: string | null, e: string | null, p: string | null = null) =>
     db.prepare('INSERT INTO comptes (username, email, pseudo, cree_le) VALUES (?, ?, ?, ?)').run(u, e, p, D);
@@ -57,17 +57,17 @@ test('0072 : la base refuse un compte sans login ni mail, un doublon de login ou
   ins('p40', null, 'x'.repeat(40));
 });
 
-test('0072 : deux comptes sans mail coexistent, la base refuse deux pseudos « Max » et « max » (AD-connexion-9)', () => {
-  const db = base71();
+test('0073 : deux comptes sans mail coexistent, la base refuse deux pseudos « Max » et « max » (AD-connexion-9)', () => {
+  const db = base72();
   migrate(db);
   db.prepare("UPDATE comptes SET pseudo = 'Max' WHERE id = 1").run();
   assert.equal(refus(() => db.prepare("UPDATE comptes SET pseudo = 'max' WHERE id = 2").run())?.code, 'SQLITE_CONSTRAINT_UNIQUE');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM comptes WHERE email IS NULL').get().n, 2);
 });
 
-test('0072 : « Marie » (1), « marie » (2), « seb » (3) : logins gardés, seul le deuxième « marie » reçoit un pseudo', () => {
+test('0073 : « Marie » (1), « marie » (2), « seb » (3) : logins gardés, seul le deuxième « marie » reçoit un pseudo', () => {
   const db = openDb(':memory:');
-  migrate(db, dossierJusqua(71));
+  migrate(db, dossierJusqua(72));
   const ins = db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (?, ?, ?)');
   ins.run(1, 'Marie', D);
   ins.run(2, 'marie', D);
@@ -81,9 +81,9 @@ test('0072 : « Marie » (1), « marie » (2), « seb » (3) : logins gardés, s
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 });
 
-test('0072 : casse accentuée et login de 80 caractères : pseudo des 30 premiers caractères et de l’id ; la base reste lisible sans nom_plie', () => {
+test('0073 : casse accentuée et login de 80 caractères : pseudo des 30 premiers caractères et de l’id ; la base reste lisible sans nom_plie', () => {
   const db = openDb(':memory:');
-  migrate(db, dossierJusqua(71));
+  migrate(db, dossierJusqua(72));
   const ins = db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (?, ?, ?)');
   const long = 'é'.repeat(80);
   ins.run(4, long, D);
@@ -94,8 +94,8 @@ test('0072 : casse accentuée et login de 80 caractères : pseudo des 30 premier
   assert.equal(db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE sql LIKE '%nom_plie%'").get().n, 0);
 });
 
-test('0072 : nom affiché = pseudo, sinon login, sinon mail', () => {
-  const db = base71();
+test('0073 : nom affiché = pseudo, sinon login, sinon mail', () => {
+  const db = base72();
   migrate(db);
   db.prepare("INSERT INTO comptes (username, email, pseudo, cree_le) VALUES (NULL, 'm@x.org', NULL, ?)").run(D);
   const nom = (id: number) => db.prepare('SELECT nom_affiche n FROM comptes WHERE id = ?').get(id).n;
@@ -105,9 +105,9 @@ test('0072 : nom affiché = pseudo, sinon login, sinon mail', () => {
   assert.equal(nom(m), 'Zed');
 });
 
-test('0072 : « Marie », « marie », « seb » : une clé login par compte à sa valeur exacte, sans date (AD-connexion-10)', () => {
+test('0073 : « Marie », « marie », « seb » : une clé login par compte à sa valeur exacte, sans date (AD-connexion-10)', () => {
   const db = openDb(':memory:');
-  migrate(db, dossierJusqua(71));
+  migrate(db, dossierJusqua(72));
   const ins = db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (?, ?, ?)');
   ins.run(1, 'Marie', D);
   ins.run(2, 'marie', D);

@@ -34,7 +34,7 @@ interface Etat {
 const etats = new WeakMap<Db, Etat>();
 
 interface LigneContexte {
-  /** Absent on a base short of migration 0072. */
+  /** Absent on a base short of migration 0073. */
   geste?: string | null;
   compte_id: number | null;
   jeton_id: number | null;

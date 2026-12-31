@@ -332,7 +332,7 @@
 {"univers_id":8,"compte_id":1,"role":"mj"}
 {"univers_id":9,"compte_id":5,"role":"mj"}
 {"univers_id":12,"compte_id":1,"role":"mj"}
-## migrations (72)
+## migrations (73)
 {"numero":1,"nom":"0001-premiere-fiche.sql","applique_le":"<masque:horloge>"}
 {"numero":2,"nom":"0002-systemes.sql","applique_le":"<masque:horloge>"}
 {"numero":3,"nom":"0003-suivi.sql","applique_le":"<masque:horloge>"}
@@ -404,7 +404,8 @@
 {"numero":69,"nom":"0069-swn-personnages.sql","applique_le":"<masque:horloge>"}
 {"numero":70,"nom":"0070-seance.sql","applique_le":"<masque:horloge>"}
 {"numero":71,"nom":"0071-swn-personnages-progression.sql","applique_le":"<masque:horloge>"}
-{"numero":72,"nom":"0072-comptes-identites.sql","applique_le":"<masque:horloge>"}
+{"numero":72,"nom":"0072-tableau-liens-reprise.sql","applique_le":"<masque:horloge>"}
+{"numero":73,"nom":"0073-comptes-identites.sql","applique_le":"<masque:horloge>"}
 ## outils_systeme (3)
 {"systeme_id":3,"outil":"swn/galaxie","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":null}
 {"systeme_id":3,"outil":"swn/personnages","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":null}
