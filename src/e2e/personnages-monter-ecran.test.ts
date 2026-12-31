@@ -841,4 +841,66 @@ describe('E-45, le passage de niveau dans la fiche', { skip: skipBrowser, timeou
       await ctx.close();
     }
   });
+
+  const PERDUE_ECRITURE = 'Connexion perdue — rien n\'a été enregistré.';
+  const HORS_CONNEXION = 'Hors connexion : les choix du niveau attendent la connexion.';
+  const ACHAT = /^(\+1|apprendre) · \d pts?, Furtivité$/;
+
+  it('a read that never reaches the server locks the level, and the loss ends by itself once the server answers again', async () => {
+    const id = poser([{ niveau: 2 }], 2);
+    const { page, ctx, ecritures } = await ouvre('Léa', id);
+    await bandeau(page, 2).waitFor();
+    // The journal's read and the application's probe are both cut: no write of the level has been tried.
+    await page.route('**/journal**', (route: Any) => route.abort());
+    await page.route('**/healthz', (route: Any) => route.abort());
+    await page.getByRole('tab', { name: 'Journal' }).click();
+    await page.getByText(PERDUE_ECRITURE).waitFor();
+    await page.getByText(HORS_CONNEXION).waitFor();
+    await page.getByRole('tab', { name: 'Fiche' }).click();
+    assert.equal(await bouton(page, ACHAT).isDisabled(), true);
+    assert.equal(await bouton(page, 'Lancer pour moi').isDisabled(), true);
+    assert.equal(await bouton(page, 'Annuler le passage au niveau 2').isDisabled(), true);
+    assert.equal(await bouton(page, 'C\'est fini').count(), 1);
+    await page.unroute('**/healthz');
+    await page.getByText(HORS_CONNEXION).waitFor({ state: 'detached' });
+    assert.equal(await page.getByText(PERDUE_ECRITURE).count(), 0);
+    assert.equal(await bouton(page, ACHAT).isDisabled(), false);
+    assert.deepEqual(ecritures, []);
+    await ctx.close();
+  });
+
+  it('connection lost with the banner closed: the page says « Connexion perdue. » and the level buttons that write wait', async () => {
+    const id = poser([NIVEAU2], 5);
+    const { page, ctx, ecritures } = await ouvre('Léa', id);
+    const passer = bouton(page, 'Passer au niveau 3');
+    await passer.waitFor();
+    assert.equal(await bandeau(page, 2).count(), 0);
+    await ctx.setOffline(true);
+    await page.getByText('Connexion perdue.', { exact: true }).waitFor();
+    assert.equal(await passer.isDisabled(), true);
+    assert.equal(await page.getByText(PERDUE_ECRITURE).count(), 0);
+    await ctx.setOffline(false);
+    await page.getByText('Connexion perdue.', { exact: true }).waitFor({ state: 'detached' });
+    assert.equal(await passer.isDisabled(), false);
+    assert.deepEqual(ecritures, []);
+    await ctx.close();
+  });
+
+  it('connection lost while « Annuler le passage » asks: the confirmation waits, and works again once the connection is back', async () => {
+    const id = poser([{ niveau: 2 }], 2);
+    const { page, ctx, ecritures } = await ouvre('Léa', id);
+    await bouton(page, 'Annuler le passage au niveau 2').click();
+    const confirmer = bouton(page, 'Annuler le niveau');
+    await confirmer.waitFor();
+    await ctx.setOffline(true);
+    await page.getByRole('alertdialog').locator('button[disabled], button[aria-disabled="true"]').filter({ hasText: 'Annuler le niveau' }).waitFor();
+    assert.deepEqual(ecritures, []);
+    await ctx.setOffline(false);
+    await page.getByText(HORS_CONNEXION).waitFor({ state: 'detached' });
+    await confirmer.click();
+    await bandeau(page, 2).waitFor({ state: 'detached' });
+    await page.getByText(/· niveau 1$/).waitFor();
+    assert.equal(ecritures.length, 1);
+    await ctx.close();
+  });
 });

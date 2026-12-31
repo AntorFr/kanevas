@@ -677,3 +677,18 @@ test('B-197 AD-personnages-monter-1: a broken level below the one in progress cl
   assert.deepEqual(retabli.problemes, []);
   assert.equal(retabli.fiche.niveau, 4);
 });
+
+test('B-196 AD-personnages-5: a GM in Player mode on a character linked to them levels it as its player, and cannot reroll', async () => {
+  const w = await monde();
+  await w.libre(w.marta, true);
+  assert.equal((await w.send('PUT', 'mira', `/${w.marta}/joueur`, { compteId: w.cid('mira') })).statusCode, 200);
+  assert.equal((await w.agir('mira', w.marta, PASSER, '?mode=joueur')).statusCode, 200);
+  assert.equal((await w.agir('mira', w.marta, des(2, [3, 4]), '?mode=joueur')).statusCode, 200);
+  const avant = w.etat(w.marta), l = w.nbLignes(w.marta);
+  const relancer = { geste: 'relancer', jet: { type: 'pv_niveau', niveau: 2 }, des: [6, 6] };
+  const r = await w.agir('mira', w.marta, relancer, '?mode=joueur');
+  assert.equal(r.statusCode, 403, r.body);
+  assert.deepEqual(w.etat(w.marta), avant);
+  assert.equal(w.nbLignes(w.marta), l);
+  assert.equal((await w.ok('mira', w.marta, { ...relancer, des: [6, 5] })).fiche.pv.max, 17);
+});
