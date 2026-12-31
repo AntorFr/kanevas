@@ -88,7 +88,7 @@ Each need is stated in full in the page that serves it.
 
 ## Data
 
-The socle owns `comptes`, `cles_connexion`, `univers`, `membres` and `reglages_instance`; the entities every subsystem shares and the rules of right are in [donnees.md](socle/donnees.md).
+The socle owns `comptes`, `cles_connexion` (the reserved logins and mails, written by `services/comptes.ts` only, unrelated to the keys of `services/cles.ts`), `univers`, `membres` and `reglages_instance`; the entities every subsystem shares and the rules of right are in [donnees.md](socle/donnees.md).
 
 ## Invariants
 

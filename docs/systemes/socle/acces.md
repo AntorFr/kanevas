@@ -38,7 +38,7 @@ Sign-in and the first account, the sign-in page (E-connexion-1), « Mon compte �
 4. Once a member, the admin opens the universe from E-5: its overview (E-3).
 5. When someone needs a login or a mail that another account left and that is still reserved for it (a relative whose first sign-in landed in someone else's account, a mail handed over), the admin releases it on E-5, under « Anciens identifiants et adresses ». *Failure*: already free (released meanwhile, by the admin or by itself), « Cette valeur est déjà libre. ».
 
-*Failure*: an identifier that has never signed in is refused with « Ce compte ne s'est jamais connecté. »; removing the last GM is refused with the reason; a non-admin account opening the administration address gets « Page introuvable. ».
+*Failure*: a text that names no account (login, mail or displayed name) is refused with « Ce compte ne s'est jamais connecté. »; removing the last GM is refused with the reason; a non-admin account opening the administration address gets « Page introuvable. ».
 
 ### P-42 — Add someone without remembering their identifier (a GM, the admin, the system's GM)
 
