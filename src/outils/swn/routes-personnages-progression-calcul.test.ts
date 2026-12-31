@@ -14,7 +14,9 @@ const { encoderSession, SESSION_COOKIE } = await import('../../services/session.
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const T = 'swn/personnages';
-const ex = (nom: string) => JSON.parse(readFileSync(new URL(`./exemples/${nom}`, import.meta.url), 'utf8'));
+const lire = (url: URL) => JSON.parse(readFileSync(url, 'utf8'));
+const personnagesEssai = () => lire(new URL('./exemples/personnages-essai.json', import.meta.url)).personnages;
+const catalogueEssai = () => lire(new URL('./exemples/catalogue-essai-personnages.json', import.meta.url));
 
 const AUTRE = {
   table_xp: [{ niveau: 1, xp: 0 }, { niveau: 2, xp: 3 }, { niveau: 3, xp: 6 }, { niveau: 4, xp: 11 }, { niveau: 5, xp: 77 }],
@@ -29,7 +31,7 @@ const AUTRE = {
 
 /** Maëlle d'essai (two purchases of level 2: 1 + 2 points on the trial, 2 + 1 on the other) under another key and name. */
 function maelle(cle: string, niveaux: unknown[], xp: number) {
-  const p = ex('personnages-essai.json').personnages[0];
+  const p = personnagesEssai()[0];
   return { cle, xp, credits: 0, histoire: { ...p.histoire, identite: { nom: cle }, niveaux } };
 }
 const sportif = { id: 'sportif' }, parleur = { id: 'beau-parleur' };
@@ -41,7 +43,7 @@ const ANCIEN = maelle('ancienne',
   [{ niveau: 2, talent: sportif, achats, des: [3, 4] }, { niveau: 3, des: [2, 5, 6] }, { niveau: 4, talent: parleur, des: [1, 2, 3, 4] }], 11);
 /** Entered at level 3: the talent levels of the other are behind it. */
 function importee() {
-  const p = ex('personnages-essai.json').personnages[1];
+  const p = personnagesEssai()[1];
   const h = p.histoire;
   return { ...p, cle: 'importee', histoire: { ...h, identite: { nom: 'importee' }, creation: { ...h.creation, instantane: { ...h.creation.instantane, niveau: 3 } }, niveaux: [] } };
 }
@@ -61,7 +63,7 @@ async function monde() {
   };
   const importer = (...personnages: unknown[]) => porte('/personnages', { personnages });
   const charger = async (donnees: unknown) => {
-    const f = ex('catalogue-essai-personnages.json');
+    const f = catalogueEssai();
     f.progression[0].donnees = donnees;
     f.version = 'autre';   // the version a character is stale against is the file's own
     assert.deepEqual((await porte('/catalogue?niveau=univers', { version: f.version, catalogue: f.catalogue, progression: f.progression })).refus, []);
