@@ -16,7 +16,7 @@ A sheet link is written `[[<id>|<texte>]]` (AD-97, AD-116). `markdown-it` cuts a
 - The mask is computed once per parse, not once per line.
 - The place of a cell in the source comes from its row and its rank in the row, cut with the same mask. `extraireLiens` gives the offsets of the source as written: `[[12\|Jonas]]` is covered from its first `[` to its last `]`, backslash included. Two identical texts in one row, one of them in inline code, are two distinct places.
 - If the wrapped rule is not found when the engine is built, building fails: never a silent return to cut rows.
-- What rewrites a link (`reecrireLiens`) writes the plain bar: one stored form (AD-97).
+- What rewrites a link (`reecrireLiens`) writes the plain bar (AD-97). A link that nothing rewrites is stored as written, escaped bar included.
 
 ## Rejected options
 

@@ -42,7 +42,8 @@ assistant's model (Claude, with the subscription token) and the image engine (`c
 | Stub | `src/bouchon/`, `routes/bouchon.ts` | a seeded instance without the identity provider, for tests and demos | everything above |
 | Harness | `scripts/`, `src/e2e/`, `.sdlc.yaml` | the attested suite and its levels | the whole repository |
 
-Dependencies point one way: routes → services → database; tools → services; frontend → HTTP. A service never imports a route;
+Dependencies point one way: routes → services → database; tools → services; frontend → HTTP (one exception: `src/db/db.ts`
+imports pure functions of `services/` to register the SQL functions of migrations). A service never imports a route;
 a route never carries SQL; a tool never reaches a table except through a service. Two modules talk through their functions
 on the server and through the existing routes in the browser (AD-137), never through each other's tables.
 
