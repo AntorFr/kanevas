@@ -304,7 +304,7 @@ describe('la rangée Thème', () => {
     {
       assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
       const t = await page.locator('.theme-bascule button').evaluateAll((b: Any[]) => b.map((x) => x.getBoundingClientRect().toJSON()));
-      for (const r of t) assert.ok(r.width >= 44 && r.height >= 40, JSON.stringify(r));
+      for (const r of t) assert.ok(r.width >= 44 && r.height >= 44, JSON.stringify(r));
       const rangee = await page.locator('.bloc-compte .theme').evaluate((e: Any) => e.getBoundingClientRect().height);
       assert.ok(rangee >= 44, String(rangee));
     }
@@ -320,9 +320,35 @@ describe('la rangée Thème', () => {
     assert.ok(r.bottom <= 844 && r.top >= 0, JSON.stringify(r));
     const bascule = await page.locator('.theme-bascule').evaluate((e: Any) => e.getBoundingClientRect().toJSON());
     assert.ok(bascule.right <= 390 && bascule.left >= 0, JSON.stringify(bascule));
-    for (const b of await page.locator('.theme-bascule button').evaluateAll((l: Any[]) => l.map((x) => x.getBoundingClientRect().toJSON()))) assert.ok(b.width >= 44 && b.height >= 40, JSON.stringify(b));
+    for (const b of await page.locator('.theme-bascule button').evaluateAll((l: Any[]) => l.map((x) => x.getBoundingClientRect().toJSON()))) assert.ok(b.width >= 44 && b.height >= 44, JSON.stringify(b));
     await ctx.close();
   });
+});
+
+// B-172 (recette, P-47): on a coarse pointer every target of the panel is 44 px high, whatever the width.
+describe('B-172 : au doigt, aucune cible du panneau sous 44 px', () => {
+  const petites = (page: Any) =>
+    page.locator('[role="dialog"]').evaluate((d: Any) =>
+      Array.from(d.querySelectorAll('a, button'))
+        .map((e: Any) => ({ nom: e.textContent || e.getAttribute('aria-label'), r: e.getBoundingClientRect() }))
+        .filter((c: Any) => c.r.width > 0 && c.r.height > 0 && (c.r.height < 43.99 || c.r.width < 43.99))
+        .map((c: Any) => `${c.nom} ${c.r.width}x${c.r.height}`),
+    );
+  for (const [width, height] of [[390, 900], [834, 900], [1194, 834]] as const) {
+    for (const univers of ['ok', 'erreur'] as const) {
+      test(`${width}x${height}, univers ${univers}, « Changer d’univers » déplié`, async () => {
+        const { page, ctx } = await monter({ univers, nombreUnivers: 3 }, { width, height }, { hasTouch: true, isMobile: true });
+        await ouvrir(page);
+        assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
+        const bascule = page.getByRole('button', { name: 'Changer d’univers' });
+        if ((await bascule.getAttribute('aria-expanded')) !== 'true') await bascule.click();
+        assert.equal(await page.getByRole('link', { name: 'Mes univers' }).count(), 1);
+        assert.equal(await page.getByRole('button', { name: 'Réessayer' }).count(), univers === 'erreur' ? 1 : 0);
+        assert.deepEqual(await petites(page), []);
+        await ctx.close();
+      });
+    }
+  }
 });
 
 describe('le clavier et la souris', () => {

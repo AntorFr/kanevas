@@ -89,6 +89,7 @@ export const LIGNES_UNIVERS: Ligne[] = [
   { cle: 'systemes', bloc: 'instance', libelle: 'Systèmes de jeu', icone: Dices, chemin: () => '/systemes' },
   { cle: 'sonotheque', bloc: 'instance', libelle: 'Sonothèque', icone: Music, mjQuelquePart: true, chemin: () => '/sons' },
   { cle: 'administration', bloc: 'instance', libelle: 'Administration', icone: ShieldCheck, groupe: GROUPE_ADMIN, chemin: () => '/administration' },
+  { cle: 'bibliotheque-agentique', bloc: 'instance', libelle: 'Bibliothèque agentique', icone: Library, groupe: GROUPE_ADMIN, chemin: () => '/administration/bibliotheque' },
 ];
 
 /** The lines of the account block: it takes today's account menu entries (the theme and the sign-out have no address). */

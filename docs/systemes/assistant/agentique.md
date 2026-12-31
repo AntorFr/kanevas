@@ -55,7 +55,7 @@ Editing, adding, importing or withdrawing from a screen; any writer other than t
 
 ## Screen E-39 — Library of agentic elements (administrator)
 
-Reached from E-5 (« Bibliothèque agentique », `/administration/bibliotheque`) and its sidebar. Web, desktop first, phone readable, the layout of E-5. Mockup: `docs/maquettes/e39-bibliotheque-agentique.html`.
+Reached from E-5 (« Bibliothèque agentique », `/administration/bibliotheque`), from the sidebar outside a universe (under « Administration »), and from the instance block of the universe menu (E-42). Web, desktop first, phone readable, the layout of E-5. Mockup: `docs/maquettes/e39-bibliotheque-agentique.html`.
 
 **Roles.** The instance administrator reads. Everyone else (GM, player, no role): « Page introuvable. », the address answering like an unregistered path (the guard of `/api/instance`, AD-86). No button adds, modifies, imports or withdraws: a note says « L'ajout, la modification et l'import se font par l'API ou le MCP. » (B-144).
 

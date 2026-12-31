@@ -9,7 +9,7 @@ type Sorte = 'introuvable' | undefined;
 
 const Contexte = createContext<((sorte?: Sorte) => void) | null>(null);
 
-export function FournisseurRefus({ signaler, children }: { signaler: () => void; children: ReactNode }) {
+export function FournisseurRefus({ signaler, children }: { signaler: (sorte?: Sorte) => void; children: ReactNode }) {
   return <Contexte.Provider value={signaler}>{children}</Contexte.Provider>;
 }
 

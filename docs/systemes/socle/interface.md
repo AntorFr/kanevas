@@ -16,39 +16,21 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 
 ## Navigation
 
-> **Being replaced** (`kanevas-navigation-univers`, [navigation.md](navigation.md)): the universe menu and the frames by nature of screen replace this sidebar inside a universe. This section describes what is built until the epic's slices land; outside a universe, `Barre.tsx` stays.
+**Within a universe** there is no sidebar: the universe menu E-42, the documents frame (top bar, tree, the assistant's button last in the bar) and the broadcast screen are in [navigation-menu.md](navigation-menu.md), the full-screen surfaces in [navigation-surfaces.md](navigation-surfaces.md). In player mode a banner under the bar reads « Mode Joueur : vous voyez ce que voit un joueur. ». Player mode reads as a player who authored no section: it can only restrict (AD-39). Outside a universe the assistant does not exist (`../assistant.md`).
 
-**Within a universe**, one sidebar on every screen:
+**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`) « Sonothèque » for who is a GM somewhere; the account is at the top right of the top bar. From a universe, the universe menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
 
-- at the top, the **universe selector** (the account's universes with its role as a badge), then « Mes univers » and « Systèmes de jeu » at the bottom of its list;
-- below it « Rechercher » (E-17, shortcut `/` outside a field);
-- « Vue d'ensemble » (E-3), « Comptes-rendus » (E-13), « Cartes » (E-10), « Médiathèque » (E-19);
-- an « Outils » section, after « Cartes » and before « Lore », listing the entry points of tools enabled and visible to the role (`../outils.md`);
-- « Lore »: the types enabled for the universe, in the order of the product's list (« Personnages », « Lieux », « Factions », « Objets », « Événements », « Quêtes », « Créatures », « Races », « Vaisseaux », « Savoirs », « Récits », « Règles », « Notes ») (`../fiches.md`);
-- for a GM, « Univers » ▸ « Membres », « Paramètres », « Accès par API » (E-18) and « Historique » (E-24); for every account, in the account menu, « Mes jetons d'API » (E-23);
-- for an instance admin, an « Instance » section holding « Administration »;
-- at the bottom, the **account**: the avatar and username opening a menu with the username, the theme (a three-icon toggle: « Clair », « Sombre », « Système ») and « Se déconnecter ». Theme and sign-out are nowhere else.
+**A line whose screen is not registered is not displayed.** The lines that open a screen live in `frontend/src/menu.ts` (the tools' lines come from the server; « Mes univers » and the account block's entries are written in `cadre/MenuUnivers.tsx`) and appear only when a registered screen (`frontend/src/registre.ts`) answers their address; the shell is `Cadre.tsx`, with `Barre.tsx` outside a universe. A slice adds screens without editing the router.
 
-Each item has its icon (`docs/charte.md`) and the current item is marked. On phones (below 760 px) the sidebar is a drawer under a « Menu » button at the start of the top bar; Escape, the backdrop or an entry closes it.
-
-**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`) and the account at the bottom. From a universe, the selector menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
-
-**An item whose screen is not registered is not displayed.** Items live in `frontend/src/items.ts` and appear only when a registered screen (`frontend/src/registre.ts`) answers their address; the two outside-universe links are fixed in `Barre.tsx` and the selector menu, and the shell is `Cadre.tsx` with `Barre.tsx`. A slice adds screens without editing the router or the sidebar.
-
-**Top bar.** Above each screen within a universe: the breadcrumb (universe › type › readable ancestors › sheet; on phones the universe seal and type label disappear, and from 480 px down the ancestors collapse into a « … » menu from two ancestors) and, on screens that have it (sheet, map, search), the **« Mode MJ » / « Mode Joueur »** toggle (« MJ » and « Joueur » on phones). In player mode a banner under the bar reads « Mode Joueur : vous voyez ce que voit un joueur. ». Player mode reads as a player who authored no section: it can only restrict (AD-39).
-
-**The assistant** is a floating « Demander à Kanevas » button on every screen within a universe, outside the sidebar; outside a universe it does not exist (`../assistant.md`).
+On phones (760 px and below) the sidebar is a drawer under a « Menu » button at the start of the top bar; Escape, the backdrop or an entry closes it.
 
 ## Sidebar states
 
 | State | What is shown |
 |---|---|
-| empty | the selector always has the current universe; the « Lore » section can be empty when every type is disabled; outside a universe « Mes univers » and « Systèmes de jeu » |
-| loading | the selector shows « … »; the fixed items are already present |
-| error | the selector shows « Univers » without a list; « Impossible de charger vos univers. » in the expanded list, with « Réessayer » |
+| empty | « Mes univers » and « Systèmes de jeu » |
 | connection lost | the banner; navigation unchanged |
-| refusal | on « Page introuvable. » the sidebar is the one outside a universe: no selector, no universe name, only « Mes univers », « Systèmes de jeu » and the account |
-| long content | 100 universes scroll in the selector; an 80-character name truncates with « … » and a tooltip |
+| refusal | on « Page introuvable. » of a universe the account has no role in, the outside frame: no universe name, this sidebar and the account top right |
 
 ## Shared texts and states
 
@@ -89,7 +71,7 @@ Shell rows, by role:
 
 | Component | GM | Player | GM in player mode |
 |---|---|---|---|
-| account menu (theme, sign out) | yes | yes | yes |
+| account menu, in a universe the account block of E-42 (theme, sign out) | yes | yes | yes |
 | « Mode MJ » / « Mode Joueur » toggle and banner | yes | hidden | yes |
 | « Demander à Kanevas » button | yes | yes | yes |
 | audience badge and settings of a section | read, configure | hidden | hidden |
@@ -110,7 +92,7 @@ Shell rows, by role:
 | toast | several actions | they stack, three at most |
 | connection banner | the connection drops | below the top bar on every screen; disappears on return |
 
-*Criteria.* On any universe screen, opening the avatar menu shows the theme (« Clair », « Sombre », « Système », as icons) and « Se déconnecter », and the sidebar carries neither. A GM who switches to player mode sees the banner and no badge, rule or « ⋯ » menu.
+*Criteria.* On a universe screen with a frame, the account block of the universe menu (E-42) shows the theme (« Clair », « Sombre », « Système ») and « Se déconnecter ». A GM who switches to player mode sees the banner and no badge, rule or « ⋯ » menu.
 
 ## Visual identity
 
@@ -118,4 +100,4 @@ Direction, tokens, components and icons are in `docs/charte.md`. The application
 
 ## Mockups
 
-`docs/maquettes/<screen>.html`, one per structural screen. They illustrate; the page of the screen decides, and when the two diverge the mockup is wrong. The finished mockups of the socle are `e01-accueil.html`, `e02-creer-univers.html`, `e04-membres.html`, `e05-administration.html` (content and vocabulary only) and `e14-parametres.html`. `e09-fiche.html` is the reference for the shell of every universe screen (sidebar, universe selector, account menu, top bar, mode toggle, « Demander à Kanevas » button, drawer on phones) and the shared components; its states open through the address (`#etat-joueur`, `#etat-menu`, `#etat-perdue`, and the others listed at the top of its styles).
+`docs/maquettes/<screen>.html`, one per structural screen. They illustrate; the page of the screen decides, and when the two diverge the mockup is wrong. The finished mockups of the socle are `e01-accueil.html`, `e02-creer-univers.html`, `e04-membres.html`, `e05-administration.html` (content and vocabulary only) and `e14-parametres.html`. `e09-fiche.html` is the reference for the shared components, the mode toggle and the « Demander à Kanevas » button; its sidebar and universe selector are not built (the shell of a universe is in [navigation-menu.md](navigation-menu.md), mockup `menu-univers.html`); its states open through the address (`#etat-joueur`, `#etat-menu`, `#etat-perdue`, and the others listed at the top of its styles).

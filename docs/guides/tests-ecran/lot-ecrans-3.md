@@ -144,6 +144,12 @@ Continuation of [lot-ecrans.md](lot-ecrans.md): same form, same lot, the lines f
 | `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 1440 px sur Cartes : « / », icône et nom de l’outil, Rechercher à droite, nom entier` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 1440 px sur une fiche : « Base de connaissance » entier (200 px max), Rechercher à droite` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 390 px : ni « / » ni espaceur, le nom de l’outil garde sa place` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `au doigt, à 834, 1194 et 390 px : toute cible de la barre du haut et de l’arbre d’une fiche fait 44 px et se touche` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni « Retour à la carte » ne passent sous un bouton ou sous 44 px` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `au doigt, types illisibles : « Réessayer » de l’arbre fait 44 px` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `univers lents, compte sans rôle : « Page introuvable. » une fois affiché ne disparaît plus, et une autre adresse la quitte` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 390 px, fiche rangée au titre long : la page ne déborde pas en largeur` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `barre haute au doigt, de 760 à 1440 px : univers et outil entiers, le titre courant ne cède qu’après les ancêtres` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `P-43 : Antor ouvre le menu depuis une fiche, choisit « Cartes » et arrive sur la galerie sans arbre ni barre latérale` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-158/B-159 : le MJ a toutes les lignes de son rôle, rien de grisé, pas d’« Administration »` | affichage | — | gardé |
 | `src/e2e/menu-univers-besoin.test.ts` | `B-159 : Léa (joueuse) n’a ni « Membres », ni « Paramètres », ni « Accès par API », ni « Historique », ni la bascule de mode` | affichage | — | gardé |
@@ -217,3 +223,22 @@ Continuation of [lot-ecrans.md](lot-ecrans.md): same form, same lot, the lines f
 | `src/e2e/surfaces-verification-besoin.test.ts` | `Surfaces, vérification : cibles tactiles, rechargement de « Jouer », panneaux flottants (E-28, E-29, E-11) > B-172 · pointeur tactile, 834 px, carte d’E-11 : toutes les cibles de la pastille et des commandes font au moins 44 px` | affichage | — | gardé |
 | `src/e2e/surfaces-verification-besoin.test.ts` | `Surfaces, vérification : cibles tactiles, rechargement de « Jouer », panneaux flottants (E-28, E-29, E-11) > B-169 · E-29 rechargée garde « Jouer » coché ; le retour arrière quitte la carte` | affichage | — | gardé |
 | `src/e2e/surfaces-verification-besoin.test.ts` | `Surfaces, vérification : cibles tactiles, rechargement de « Jouer », panneaux flottants (E-28, E-29, E-11) > B-163 · le panneau d’une carte d’E-11 flotte : ouvert ou fermé, la carte garde la même boîte` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 rien ne se perd, dans le monde de départ du bouchon > B-157/B-170 : chaque ligne du menu et de l’arbre du MJ ouvre son écran, avec le même menu partout` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 rien ne se perd, dans le monde de départ du bouchon > B-157/B-170 : chaque ligne du menu et de l’arbre de la joueuse ouvre son écran` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 rien ne se perd, dans le monde de départ du bouchon > B-162 : l’arbre ne liste que les types, aucune fiche sous eux` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 rien ne se perd, dans le monde de départ du bouchon > E-42 : « / » ne fait rien tant que le menu est ouvert` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 rien ne se perd, dans le monde de départ du bouchon > cadre documents : univers en cours de chargement, bouton « … » désactivé, la recherche déjà là` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 rien ne se perd, dans le monde de départ du bouchon > E-42 : connexion perdue, le bandeau le dit, le menu reste ouvert et ses liens mènent` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 rien ne se perd, dans le monde de départ du bouchon > hors univers : le compte est en haut à droite, l’initiale seule à 390 px, son menu porte jetons et déconnexion` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-158/B-159 : les outils à gauche, chacun avec sa phrase ; les fonctions à droite, un nom seul` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159/P-43 : la bibliothèque d’images activée entre dans « Pour l’univers » ; un outil désactivé entre-temps quitte le menu et son adresse répond « Page introuvable. »` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : « Changer d’univers » liste les univers, le courant marqué, puis « Mes univers » ; en choisir un autre y mène, menu fermé` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : à l’ouverture le focus va à la ligne courante ; choisir une ligne ferme le menu et rend le focus au bouton de l’univers` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : un clic hors du menu le ferme et rend le focus au bouton de l’univers` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-162 : le nom de l’outil dans la barre mène à sa ligne ; « Médiathèque », « Membres » et « Paramètres » n’ont pas d’arbre` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-172 : au téléphone, le tiroir de l’arbre prend le focus, et le rend à son bouton après Échap et après le voile` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159 : une joueuse MJ nulle part voit « Systèmes » avec « Systèmes de jeu » seul, sans « Sonothèque » ni « Pour l’instance »` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159/B-174 : l’administrateur membre a « Bibliothèque agentique » dans le bloc de l’instance, comme dans la barre latérale d’avant ; le MJ non administrateur ne l’a pas` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159 : chez l’administrateur MJ de l’univers, le bloc de l’instance suit l’ordre de E-42 et « Bibliothèque agentique » ouvre E-39` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159/P-43 : un outil caché aux joueurs manque à la joueuse et au MJ en Mode Joueur ; en Mode Joueur les lignes d’outil gardent le mode` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : un clic sur un contrôle ou un champ hors du menu le ferme et lui laisse le focus ; Échap replie d’abord « Changer d’univers »` | affichage | — | gardé |

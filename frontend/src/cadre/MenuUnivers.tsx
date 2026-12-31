@@ -228,7 +228,12 @@ export function MenuUnivers(p: PropsMenuUnivers) {
     const debord = document.body.style.overflow;
     if (petit) document.body.style.overflow = 'hidden';
     const dehors = (e: PointerEvent) => {
-      if (!racine.current?.contains(e.target as Node)) setOuvert(false);
+      if (racine.current?.contains(e.target as Node)) return;
+      // A field or a link clicked outside keeps the focus it takes; otherwise it goes back to the button, and
+      // cancelling the pointerdown keeps the mousedown that follows from sending it to <body>.
+      const prend = (e.target as Element).closest?.('a[href], button, input, select, textarea, summary, label, [contenteditable="true"], [tabindex]:not([tabindex="-1"])');
+      if (!prend) e.preventDefault();
+      fermer(!prend);
     };
     const touche = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;

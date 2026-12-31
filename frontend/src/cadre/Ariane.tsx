@@ -10,7 +10,15 @@ import { useSysteme } from '../systeme-contexte';
 import { iconeDuType, useTypes } from '../types-contexte';
 import { Menu } from '../ui';
 import { maillons, pageDeSysteme } from './ariane';
+import { useMedia } from './media';
 import { retourDeEntree } from './retour';
+
+/** The bar keeps the universe's and the tool's names whole: where it has no room left for them beside the trail, ancestors fold. */
+const TROIS_REPLIES = '(min-width: 760px) and (max-width: 1279px), (pointer: coarse) and (min-width: 760px) and (max-width: 1365px)';
+/** Touch (B-172): the 44 px crumbs fold two below 1100 px, on the second row of a phone too. */
+const DEUX_REPLIES = '(min-width: 760px) and (max-width: 1199px), (pointer: coarse) and (max-width: 1099px), (pointer: coarse) and (min-width: 760px) and (max-width: 1239px)';
+/** Where the bar is narrowest, and narrower for a finger, there is no room even for one. */
+const UN_REPLIE = '(min-width: 760px) and (max-width: 799px), (pointer: coarse) and (min-width: 760px) and (max-width: 899px)';
 
 /** Phone width (docs/ecrans.md, E-9 header): the trail folds its ancestors into the « … » menu. */
 const TELEPHONE_ARIANE = '(max-width: 480px)';
@@ -33,11 +41,16 @@ export function Ariane({ outil }: { outil?: string }) {
   const { pathname, state } = useLocation();
   // « Retour à … » takes the trail's room: two ancestors or more then fold as they do on a phone.
   const retour = retourDeEntree(state, pathname) !== null;
+  const troisReplies = useMedia(TROIS_REPLIES);
+  const deuxReplies = useMedia(DEUX_REPLIES);
+  const unReplie = useMedia(UN_REPLIE);
   const { univers } = useUnivers();
   const moi = useMoi();
   const { titre, section, ancetres, bascule } = useVue();
   const navigate = useNavigate();
   const ref = refUniversDeLAdresse(pathname);
+  const nombre = ancetres?.length ?? 0;
+  const replier = ref !== null && ((retour && nombre >= 2) || (troisReplies && nombre >= 3) || (deuxReplies && nombre >= 2) || (unReplie && nombre >= 1));
   const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, ref) : undefined;
   const connu = univers.etat !== 'ok' || lu !== undefined;
   const dedans = ref !== null && connu;
@@ -47,7 +60,7 @@ export function Ariane({ outil }: { outil?: string }) {
   const lore = lignesArbre(types).filter((l) => l.section === 'Lore');
   const { systeme } = useSysteme();
   const pageSysteme = pageDeSysteme(pathname, systeme);
-  const complet = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone || (retour && (ancetres?.length ?? 0) >= 2), bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined, moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN));
+  const complet = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone || replier, bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined, moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN));
   // The folding rules were written on the list that opens with the universe: its place is kept in the count.
   const decalage = dedans && complet[0]?.sceau ? 1 : 0;
   const sansUnivers = complet.slice(decalage);

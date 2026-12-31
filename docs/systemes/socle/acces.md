@@ -116,7 +116,7 @@ Criteria, one per screen (stub accounts `antor`, `lea`, `teo`, `mira`; `lea` is 
 
 *Who is an instance admin.* The account whose session carries the Authelia `parents` group (AD-56, read at sign-in; in stub mode, `admin`). An account removed from the group keeps the right until its session expires (7 days, the accepted risk of AD-86). *What the admin sees*: each universe's name, member count and members (username, role). *What they never see*: the description, a sheet, a section, a session report, a map, a file, a game system: for all of this they are an account without a role (« Page introuvable. ») until they add themselves as a member.
 
-The entry « Administration » is in the sidebar of an instance admin only: outside a universe it is below « Mes univers »; within a universe they belong to, it is under an « Instance » section at the bottom. For any other account it does not exist. Addresses: `/administration` (no selection: « Choisissez un univers pour voir ses membres. ») and `/administration/univers/:id`.
+The entry « Administration » is in the sidebar of an instance admin only: outside a universe it is below « Mes univers »; within a universe they belong to, it is a line of the instance block of the universe menu (E-42). For any other account it does not exist. Addresses: `/administration` (no selection: « Choisissez un univers pour voir ses membres. ») and `/administration/univers/:id`.
 
 The top bar carries the « Instance / Administration » breadcrumb; below the title and the subtitle « Les membres se gèrent ici ; le contenu (fiches, comptes-rendus, cartes) n'est jamais affiché. » come two areas and then the panels below.
 

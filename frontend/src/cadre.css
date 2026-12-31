@@ -220,6 +220,47 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .colonne-arbre.ouverte { transform: none; visibility: visible; }
   .arbre { position: static; max-height: none; height: 100%; }
   .arbre .item { min-height: 44px; }
+  /* The type crumb, an icon only here, is not counted by --avant: the current title gives way too, after the ancestors. */
+  .haute-doc .ariane .maillon.dernier { flex: 0 1 auto; }
+  .haute-doc .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) { flex-shrink: 0; }
+}
+
+/* From 760 px the universe's and the tool's names stay readable (240 and 200 px at most): the trail alone gives way, the
+   ancestors first, then the current title, cut with « … ». Only a trail down to its floor makes the names give way, rather than
+   a crumb being painted under the buttons. */
+@media (min-width: 760px) {
+  .haute-doc .menu-univers-racine { flex: 0 1 auto; min-width: 72px; }
+  .haute-doc .nom-outil { flex: 0 1 auto; }
+  .haute-doc .ariane { flex: 0 1000000 auto; min-width: max(150px, calc(var(--avant, 0) * (8ch + 28px) + 58px)); }
+  .haute-doc .ariane .maillon.dernier { flex: 0 1 auto; min-width: calc(3ch + 28px); }
+  .haute-doc .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
+}
+/* At 760 px the trail already shows its type as an icon alone (the phone rule): it is never cut in half. */
+@media (min-width: 760px) and (max-width: 760px) {
+  .haute-doc .ariane .maillon.milieu:not(.dernier) { flex-shrink: 0; }
+}
+/* Below 1100 px the Mode toggle takes its short words, as the role pill and « Rechercher » go: the trail needs the room. */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .haute-doc .mode .lib-long { display: none; }
+  /* A very long universe name, cut anyway, is cut shorter here: a title of ordinary length stays whole. */
+  .haute-doc .bouton-univers { max-width: 180px; }
+}
+/* Narrower still, the bar tightens its own spacing and the toggle drops its icons before any name is cut. */
+@media (min-width: 760px) and (max-width: 899px) {
+  .haute.haute-doc { gap: var(--e-1); padding: 0 var(--e-3); }
+  .haute-doc .mode button svg { display: none; }
+}
+/* Touch: the floor of the trail counts only the crumbs it draws (the type, « … », each ancestor) and the shortest title. A
+   floor wider than that would be taken from the universe's and the tool's names. */
+@media (pointer: coarse) and (min-width: 760px) {
+  .haute-doc .ariane { min-width: calc(var(--avant, 0) * (8ch + 30px) + var(--sol-type, 0px) + var(--sol-plie, 0px) + 3ch + 28px); }
+  .haute-doc .ariane:has(.milieu:not(.dernier)) { --sol-type: 62px; }
+  .haute-doc .ariane:has(.plie) { --sol-plie: 62px; }
+}
+/* Touch, up to 1199 px: the Mode toggle keeps its short words, its 44 px buttons leave the names no room for the long ones. */
+@media (pointer: coarse) and (min-width: 760px) and (max-width: 1199px) {
+  .haute-doc .mode .lib-long { display: none; }
 }
 
 /* « Retour à … » (AD-annexe-5): before the search button, whole from 760 px. The breadcrumb yields first; where the bar is
@@ -252,3 +293,30 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .retour-surface .lib-retour-court { display: inline; }
 }
 @media (pointer: coarse) { .retour-surface { min-height: 44px; } }
+
+/* Touch (B-172): every target of the documents frame, top bar and tree, is at least 44 px both ways. */
+@media (pointer: coarse) {
+  .haute-doc .bouton-univers, .haute-doc .nom-outil, .haute-doc .recherche-haute, .haute-doc .mode button, .haute-doc .menu-declencheur, .haute-doc .menu-entree { min-width: 44px; min-height: 44px; }
+  .haute-doc .bouton-icone { width: 44px; height: 44px; min-height: 44px; }
+  .haute-doc .mode button, .haute-doc .menu-declencheur { justify-content: center; }
+  .haute-doc .ariane a { min-width: 44px; height: 44px; justify-content: center; }
+  /* A crumb that gives way keeps room for its chevron and its 44 px link. */
+  .haute-doc .ariane .maillon.long:not(.dernier), .haute-doc .ariane .maillon.milieu:not(.dernier) { min-width: calc(44px + 16px); }
+  /* Those floors leave less room than --avant counts: the current title is cut too, after the ancestors, never painted under the buttons. */
+  .haute-doc .ariane .maillon.dernier { flex: 0 1 auto; }
+  .haute-doc .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
+  .arbre .item, .arbre .bouton { min-height: 44px; }
+}
+/* Touch on a narrow bar (760 to 899 px, a portrait tablet): the separator and some inner spacing go, and the type crumb is its
+   icon alone, as on a phone, so that neither the universe's nor the tool's name is cut. */
+@media (pointer: coarse) and (min-width: 760px) and (max-width: 899px) {
+  .haute-doc .sep-outil { display: none; }
+  .haute-doc .nom-outil, .haute-doc .bouton-univers { padding-left: var(--e-1); padding-right: var(--e-1); }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) .long { display: none; }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) .court { display: inline-flex; }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) .lib-ariane { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) { flex-shrink: 0; }
+  /* The type opens the trail: it has no chevron before it. */
+  .haute-doc .ariane .maillon.milieu:not(.dernier):first-child { min-width: 44px; }
+  .haute-doc .ariane:has(.milieu:not(.dernier)) { --sol-type: 46px; }
+}
