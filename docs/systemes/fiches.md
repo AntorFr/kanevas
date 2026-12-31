@@ -53,7 +53,7 @@ The accounts, universes and members are the socle's; a sheet belongs to one univ
 - **Reading rights.** A sheet has no visibility of its own: it is readable when one of its sections is (a GM outside Player mode reads every sheet), and a reader never learns that something is hidden — no count, no placeholder, no marker (relations, ancestors, children, mentions, labels, search).
 - **Writes of the text.** Only `insererSection` and `poserContenu` in `services/sections.ts` write a section's `contenu`; `contenu_public` is computed in the same write ([contenu.md](fiches/contenu.md)).
 - **One search function.** `listerFiches` is the only search of sheets; FTS5 yields candidate ids only and is written by triggers only ([recherche.md](fiches/recherche.md)).
-- **One writer per concern.** `deplacerFiche` writes `parent_id`; `liens.ts` writes `liens` (migration 0072 recomputed them once, AD-tableau-liens-2); `etiquettes.ts` writes aliases and labels; `cles.ts` writes keys; `renommerFiche` writes a title; `supprimerFiche` and `supprimerUnivers` delete; `types-fiche.ts` is the one list of types.
+- **One writer per concern.** `deplacerFiche` writes `parent_id`; `liens.ts` writes `liens` (the data migration 0072 writes it too, AD-tableau-liens-2); `etiquettes.ts` writes aliases and labels; `cles.ts` writes keys; `renommerFiche` writes a title; `supprimerFiche` and `supprimerUnivers` delete; `types-fiche.ts` is the one list of types.
 - **History.** Every write service runs inside `ecrire(db, compteId, fn)`; triggers date the sheet and write the history line ([cles-historique.md](fiches/cles-historique.md)).
 - **Roles come from `membres`** at each request, never from the identity provider nor the session.
 
