@@ -21,6 +21,10 @@
 //   échec      : a sheet held by another character refuses the element even when the link would have been kept; keys that exist only
 //                in another universe are unknown; a key of a deleted file or sheet refuses the whole element
 //   exclusions : no sheet, section or file is created by the characters' import; a demoted GM's token writes nothing
+//   bord (B-55) : the GM in player mode who added the illustration himself still gets it once the file is reserved (not once the
+//                sheet is hidden); the player does not, and the table shows none
+//   exclusion  : an NPC or a ship without a picture of its own, under the same source key as a character, takes none of the
+//                character's (preparation, package, players' screen); the character keeps its own
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -501,3 +505,96 @@ test('une séance ouverte avant que la fiche soit reliée montre l’illustratio
   const octets = await w.req('antor', 'GET', `${w.S}/vue/medias/${vue.media}`);
   assert.deepEqual([octets.statusCode, octets.rawPayload.equals(png(7))], [200, true], 'écran des joueurs');
 });
+
+test('fichier réservé : le MJ en mode joueur qui a lui-même ajouté l’illustration la reçoit encore ; ni le joueur ni la table', async () => {
+  const w = await monde();
+  const f = await w.fiche('maelle-base');
+  const illu = await w.illustrer(f);
+  await w.importer([{ ...w.maelle, fiche: 'maelle-base' }]);
+  await w.ok('antor', 'PATCH', `${w.U}/fichiers/${illu}`, { visibilite: 'mj' });
+  await w.inviter(CLE);
+  const pid = w.pid(CLE);
+  const images = async (u: string, mode = '') => [
+    (await w.ok(u, 'GET', `${w.P}${mode}`)).personnages.find((p: Any) => p.cle === CLE).portrait?.id ?? null,
+    (await w.ok(u, 'GET', `${w.P}/${pid}${mode}`)).portrait?.id ?? null,
+    (await w.ok(u, 'GET', `${w.P}/${pid}${mode}`)).ficheDeLaBase?.illustration?.id ?? null,
+  ];
+  await w.lierJoueur(CLE, 'lea');
+  assert.deepEqual(await images('lea'), [null, null, null], 'Léa, fichier réservé');
+  await w.lierJoueur(CLE, 'antor');
+  assert.deepEqual(await images('antor', '?mode=joueur'), [illu, illu, illu], 'MJ en mode joueur, auteur du fichier');
+  assert.equal((await w.req('antor', 'GET', (await w.ok('antor', 'GET', `${w.P}/${pid}?mode=joueur`)).portrait.url)).statusCode, 200, 'octets');
+
+  const participant = await w.preparation(CLE);
+  assert.deepEqual([participant.portrait ?? null, (await w.paquet()).portraits[participant.cle] ?? null], [null, null], 'table');
+  await commande(w, 'table/socle:ouvrir', {}, 1);
+  await commande(w, 'table/fil:montrer', { vue: { genre: 'portrait', participant: participant.cle } }, 2);
+  const { vue } = (await w.ok('antor', 'GET', `${w.S}/vue?role=affichage`)).vue;
+  assert.equal(vue.media ?? null, null, 'écran des joueurs');
+
+  // The exception is about the reserved file only: with the sheet hidden from the players, the author gets nothing either.
+  await sections(w, f, false);
+  assert.deepEqual(await images('antor', '?mode=joueur'), [null, null, null], 'MJ en mode joueur, fiche cachée');
+});
+
+// « Rhea Maddox » and « Le Butor » are a seeded NPC profile and a seeded combat ship of the stub's session, under those keys.
+for (const avecPortrait of ['rhea-maddox', 'le-butor']) {
+  test(`à la table, le PNJ et le vaisseau sans image ne prennent pas celle du personnage de même clé (portrait propre : ${avecPortrait})`, async () => {
+    const w = await monde();
+    const inviterTous = async (participants: Array<{ genre: string; source: string }>) => {
+      const seance = await w.ok('antor', 'GET', w.S);
+      await w.ok('antor', 'PUT', `${w.S}/participants`, { version_lue: seance.version, participants });
+    };
+    const de = async (genre: string, source: string) =>
+      (await w.ok('antor', 'GET', `${w.S}/preparation`)).participants.find((p: Any) => p.genre === genre && p.source === source);
+    const autres = [{ genre: 'swn/pnj', source: 'rhea-maddox' }, { genre: 'swn/vaisseau', source: 'le-butor' }];
+    await inviterTous(autres);
+    for (const a of autres) assert.ok((await de(a.genre, a.source)).portrait, `premise: ${a.source} has a picture before it is removed`);
+    // The GM removes their pictures on the screen: both library files, and the illustration of the NPC's sheet.
+    for (const cle of ['portrait-rhea-maddox', 'portrait-le-butor']) {
+      await w.ok('antor', 'DELETE', `${w.U}/fichiers/${w.un('SELECT id FROM fichiers WHERE univers_id = ? AND cle_origine = ?', w.E, cle).id}`);
+    }
+    await w.ok('antor', 'DELETE', `${w.U}/fiches/${w.un('SELECT id FROM fiches WHERE univers_id = ? AND cle = ?', w.E, 'rhea-maddox').id}/illustration`);
+    for (const a of autres) assert.equal((await de(a.genre, a.source)).portrait ?? null, null, `premise: ${a.source} has no picture`);
+
+    // A script brings two characters under the very same keys, one with its own portrait, one with its sheet's illustration.
+    const propre = await w.fichier('img:homonyme.png');
+    const f = await w.fiche('base-homonyme');
+    const illu = await w.illustrer(f);
+    const nom: Record<string, string> = { 'rhea-maddox': 'Rhea Maddox', 'le-butor': 'Le Butor' };
+    const r = await w.importer(Object.keys(nom).map((cle) => ({
+      ...w.maelle, cle, histoire: { ...w.maelle.histoire, identite: { ...w.maelle.histoire.identite, nom: nom[cle] } },
+      ...(cle === avecPortrait ? { portrait: 'img:homonyme.png' } : { fiche: 'base-homonyme' }),
+    })));
+    assert.deepEqual([r.natures.personnages, r.refus], [C(2, 0, 0, 0), []]);
+    // The list is written whole: the NPC and the ship stay beside the two characters.
+    await inviterTous([...Object.keys(nom).map((source) => ({ genre: 'swn/pj', source })), ...autres]);
+
+    const attendus: Array<[string, string, number | null]> = [
+      ['swn/pj', 'rhea-maddox', avecPortrait === 'rhea-maddox' ? propre : illu],
+      ['swn/pj', 'le-butor', avecPortrait === 'le-butor' ? propre : illu],
+      ['swn/pnj', 'rhea-maddox', null],
+      ['swn/vaisseau', 'le-butor', null],
+    ];
+    const paquet = await w.paquet();
+    const cles: string[] = [];
+    for (const [genre, source, image] of attendus) {
+      const p = await de(genre, source);
+      cles.push(p.cle);
+      const enPreparation = p.portrait ? Number(/\/fichiers\/(\d+)/.exec(p.portrait)![1]) : null;
+      assert.deepEqual([enPreparation, paquet.portraits[p.cle] ?? null], [image, image === null ? null : String(image)], `${genre} ${source}`);
+    }
+    await commande(w, 'table/socle:ouvrir', {}, 1);
+    let n = 1;
+    for (const [i, [genre, source, image]] of attendus.entries()) {
+      await commande(w, 'table/fil:montrer', { vue: { genre: 'portrait', participant: cles[i] } }, (n += 1));
+      const { vue } = (await w.ok('antor', 'GET', `${w.S}/vue?role=affichage`)).vue;
+      if (image === null) assert.equal(vue.media ?? null, null, `écran des joueurs ${genre} ${source}`);
+      else {
+        const octets = await w.req('antor', 'GET', `${w.S}/vue/medias/${vue.media}`);
+        // The character's own file (png(16): the length of its key) or the sheet's illustration (png(7)).
+        assert.deepEqual([octets.statusCode, octets.rawPayload.equals(png(image === propre ? 16 : 7))], [200, true], `écran des joueurs ${genre} ${source}`);
+      }
+    }
+  });
+}
