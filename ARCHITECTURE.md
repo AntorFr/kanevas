@@ -3,7 +3,7 @@
 Kanevas is a web application for preparing tabletop roleplaying sessions and keeping their memory: the universe lore shared
 between the GM and the players with per-section visibility, campaigns, session reports, maps, game systems and tools, and an
 assistant that works with the permissions of the person it talks to. This page is the map: the shape of the system, the
-modules and how they talk, the fourteen subsystems and where each is described, and the rules that hold across all of them.
+modules and how they talk, the fifteen subsystems and where each is described, and the rules that hold across all of them.
 Everything else — needs, journeys, screens, data, routes, the invariants of one topic — is in the page of its subsystem
 (`docs/systemes/`), and the reason behind a decision is in its record under `docs/adr/`.
 

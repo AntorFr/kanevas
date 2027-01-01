@@ -1,7 +1,7 @@
 import { Check, CloudOff, Eraser, Eye, EyeOff, Keyboard, Loader, MousePointer2, PanelRight, Paintbrush, Redo2, Ruler, Undo2, DoorOpen, BrickWall, Stamp } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
-import { appeler, lire } from '../../../api';
+import { appeler, ErreurApi, lire } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { useEtatDeVue } from '../../../cadre/retour';
 import { BandeauSurface, CommandesSurface, PanneauSurface, useAvantBascule, useVueSurface } from '../../../cadre/surface';
@@ -58,6 +58,22 @@ function useMedia(requete: string): boolean {
     return () => m.removeEventListener('change', f);
   }, [requete]);
   return v;
+}
+
+/**
+ * E-29's code, fetched before it is imported: the browser keeps a failed import() for the life of the page, so the import is only
+ * tried once its files answer (`codeDuJeu`, vite.config.ts; no list under the dev server). Throws while one of them does not.
+ */
+async function chargerCodeDuJeu() {
+  const fichiers = document.querySelector<HTMLMetaElement>('meta[name="kanevas-code-jeu"]')?.content.split(' ') ?? [];
+  await Promise.all(
+    fichiers.map(async (fichier) => {
+      const reponse = await fetch(fichier);
+      if (!reponse.ok || reponse.redirected) throw new Error('code_absent');
+      await reponse.arrayBuffer();
+    }),
+  );
+  await import('../table/jeu');
 }
 
 /** E-28: the editor of a composed map, for the GM outside Player mode (anyone else: « Page introuvable. »). */
@@ -378,9 +394,22 @@ function Ecran({ universId, base, initiale, pret, rafraichir }: { universId: num
   }
 
   // The change of mode (AD-surfaces-3): what is queued leaves first; anything but « everything sent » keeps the editor where it is.
+  // An empty queue sends nothing, so says nothing of the server: E-28 is left only once the map reads and E-29's code is here
+  // (offline, E-29 would end on a loading error, its stylesheet missing).
   useAvantBascule(async () => {
-    await enr.vider();
-    if (enr.etat !== 'enregistre' || enr.refus !== null) throw new Error('non_enregistre');
+    const toutEnvoyer = async () => {
+      await enr.vider();
+      // A refusal keeps one departure: what was refused is rolled back, so a new press has nothing left to wait for.
+      if (enr.etat !== 'enregistre' || enr.retenirDepart()) throw new Error('non_enregistre');
+    };
+    await toutEnvoyer();
+    // Any other refusal is an answer: E-29 says it itself.
+    await lire(base).catch((e) => {
+      if (!(e instanceof ErreurApi) || e.statut === 0 || e.statut >= 500) throw e;
+    });
+    await chargerCodeDuJeu();
+    // What was drawn during the wait leaves too.
+    await toutEnvoyer();
   });
   useVueSurface(() => poigneeVue.current?.rect() ?? null);
   // The return (AD-annexe-4): ids and keys only; what is applied is filtered by the document just read. E-43 is never kept.

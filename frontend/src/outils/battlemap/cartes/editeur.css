@@ -77,5 +77,5 @@ main.principal:has(> .editeur-carte), body.asst-present main.principal:has(> .ed
 .cadre-surface:has(.panneau-surface.droite) .canevas-zoom { right: calc(300px + 2 * var(--bord-ecran)); }
 .etat-sauvegarde .sr-carte { position: absolute; }
 @media (max-width: 759px) {
-  .cadre-surface:has(.panneau-surface.droite) .canevas-zoom { right: var(--e-3); bottom: calc(46dvh + var(--e-3)); }
+  .cadre-surface:has(.panneau-surface.droite) .canevas-zoom { right: var(--e-3); bottom: calc(46dvh + var(--e-3) + var(--h-pied, 0px)); }
 }

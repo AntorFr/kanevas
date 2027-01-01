@@ -15,6 +15,7 @@ main.principal:has(> .jeu), body.asst-present main.principal:has(> .jeu) { max-w
 .jeu-modes { display: flex; flex-wrap: wrap; gap: var(--e-2); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--bord); background: var(--surface); }
 .jeu-barre-bas { display: flex; align-items: center; gap: var(--e-2); }
 .jeu-suivre { padding: var(--e-1) var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+@media (pointer: coarse) { .jeu-suivre .interrupteur { min-height: 44px; } }
 .jeu-panneau { padding-bottom: var(--e-3); }
 .jeu-pions { display: flex; flex-direction: column; gap: var(--e-2); }
 .jeu-pions-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -46,7 +47,10 @@ main.principal:has(> .jeu), body.asst-present main.principal:has(> .jeu) { max-w
 .jeu-ligne { margin: 0; padding: var(--e-2) var(--e-4); color: var(--texte-2); font-size: var(--t-14, 1rem); border-bottom: 1px solid var(--bord); flex: none; }
 
 
-/* In the surface frame: the sheet panel keeps its own width; the zoom leaves the right column free. */
-.cadre-surface:has(.panneau-surface.droite) .jeu .canevas-zoom, .cadre-surface:has(.panneau-surface.droite) .canevas-zoom { right: calc(300px + 2 * var(--bord-ecran)); }
+/* In the surface frame: the sheet panel keeps its own width; the zoom leaves the right column free. Below 760 px the panel is a
+   bottom sheet: there is no column to leave, and leaving one would push the zoom out of the window. */
+@media (min-width: 760px) {
+  .cadre-surface:has(.panneau-surface.droite) .jeu .canevas-zoom, .cadre-surface:has(.panneau-surface.droite) .canevas-zoom { right: calc(300px + 2 * var(--bord-ecran)); }
+}
 .jeu .canevas-zoom-bouton { width: 44px; height: 44px; }
 .jeu .pastille-connexion { pointer-events: none; }

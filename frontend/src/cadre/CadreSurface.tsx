@@ -62,6 +62,8 @@ export function CadreSurface({ outil, modes, role, surPied, children }: { outil:
   const [dernier, setDernier] = useState<CommandeSurface | null>(null);
   // The centre variant: a screen fills the middle of the top row (`CentreSurface`).
   const [centre, setCentre] = useState<CentreDeclare | null>(null);
+  // The screen says the lost connection itself (`useSigneConnexionPropre`): the frame's band stays away.
+  const [signePropre, setSignePropre] = useState(false);
   const pied = useRef<HTMLDivElement | null>(null);
   // The foot slot is handed to the frame around, which draws the sounds' bar in it (B-174).
   const poserPied = useCallback((el: HTMLDivElement | null) => {
@@ -80,7 +82,7 @@ export function CadreSurface({ outil, modes, role, surPied, children }: { outil:
   const declarer = useCallback((c: CommandesDeclarees | null) => setCommandes(c), []);
   const liaisons = useRef<LiaisonsMode>({ vue: { current: null }, avant: { current: null }, etat: { current: null } });
   const valeur = useMemo(
-    () => ({ noeuds, declarer, liaisons: liaisons.current, racine, declarerModes: setModesCadre, declarerDernier: setDernier, declarerCentre: setCentre }),
+    () => ({ noeuds, declarer, liaisons: liaisons.current, racine, declarerModes: setModesCadre, declarerDernier: setDernier, declarerCentre: setCentre, declarerSigneConnexion: setSignePropre }),
     [noeuds, declarer],
   );
 
@@ -120,7 +122,7 @@ export function CadreSurface({ outil, modes, role, surPied, children }: { outil:
         <RangeeCommandes replie={centre !== null} serre={serre} commandes={commandes} modesCadre={modesCadre} dernier={dernier} modes={modes} role={role} refModes={refs.modes} refOutil={refs.outil} />
         <div className="panneaux-surface" ref={refs.panneaux} />
         <div className="bandeaux-surface" ref={refs.bandeaux}>
-          {perdue && (
+          {perdue && !signePropre && (
             <Bandeau sorte="perdue" flottant>
               Connexion perdue. Ce que vous voyez peut être dépassé ; rien n’est enregistré tant qu’elle ne revient pas.
             </Bandeau>

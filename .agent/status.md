@@ -51,7 +51,6 @@ Releases ; le plan et le différé, dans le magasin.
 
 - **Règles des données, du bouchon et des migrations** : dans `ARCHITECTURE.md` (« Invariants across the product »), puis la page du sous-système ; elles ne se recopient pas ici.
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (« retour » du navigateur ok).
-- Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
 - À la souris entre 761 et 900 px, le titre d'une fiche passe sous les boutons de la barre haute.
 - **`systeme_id` NULL = univers sans système, ou espace d'un système** : écarter l'espace d'abord (`systemeDeCible`).
 - **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; les chiffres

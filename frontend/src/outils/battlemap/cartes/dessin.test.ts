@@ -307,3 +307,25 @@ test('gomme : un sol peint part avec son geste', async () => {
   assert.equal(m.geste(commandes(geste('gomme', m.document, [2.5, 1.5], [2.5, 1.5]))).ok, true);
   assert.equal(m.document.sols.length, 2);
 });
+
+test('un refus retient un seul départ de l’éditeur ; un nouveau refus en retient un de plus (P-46)', async () => {
+  const { coeur: c, vide } = await coeur();
+  const b = banc({ transport: { lot: async () => { throw { statut: 400, code: 'invalide' } satisfies Echec; } } });
+  const m = new Moteur(c, vide(), 1);
+  const e = new Enregistreur(m, b.transport, () => {}, b.horloge);
+  const sol = (calqueActif(m.document, 'sol') as { calque: { id: string } }).calque.id;
+  const refuser = async (x: number) => {
+    m.geste([{ type: 'peindre_sol', calque: sol, cellules: [{ x, y: 0 }], asset_id: 'herbe' }]);
+    e.noter();
+    await e.vider();
+  };
+  assert.equal(e.retenirDepart(), false, 'aucun refus : rien à retenir');
+  await refuser(0);
+  assert.equal(e.retenirDepart(), true);
+  assert.equal(e.retenirDepart(), false, 'le nouvel appui part');
+  assert.equal(e.refus, 'refuse', 'l’alerte reste affichée');
+  await refuser(1);
+  assert.equal(e.retenirDepart(), true);
+  e.ignorerRefus();
+  assert.equal(e.retenirDepart(), false);
+});
