@@ -34,7 +34,7 @@ The whole page is the error state, never a partial sheet: `ErreurChargement` in 
 - **Any** gesture refused with `progression_absente` while the sheet is open — play, a level action, « Donner de l'XP », « Modification libre », « Modifier l'identité… » — reads the character again at once: an open dialog closes and the page turns to this state, its alert saying why; never « Connexion perdue » nor « Impossible d'enregistrer. », and what was typed is lost.
 - The page in this state has no header, so neither « ⋯ » nor the GM's menu: linking and deleting wait for the progression at the screen, though their routes accept (AD-personnages-progression-3).
 - When the system's progression was **withdrawn** from the universe, the sentence and the link are the same: under « Outils », « Voir les éléments » shows it « Retiré de l'univers » with « Rétablir », and an import at the universe's level also gives one; an import at the system's level alone changes nothing (K-2).
-- E-24, a deleted character read while no progression is loaded: as for any sheet that cannot be computed today, its name, experience and credits, without a level nor a sheet.
+- E-24 (the universe's history), a deleted character read while no progression is loaded: as for any sheet that cannot be computed today, its name, experience and credits, without a level nor a sheet.
 - A read that fails for another reason (network, server) keeps today's text, without a cause.
 
 Mockup: `docs/maquettes/e45-fiche-personnage.html?etat=erreur&cause=progression`, with `&qui=mj` for the GM.
@@ -56,10 +56,10 @@ The schema and `verifier`: `src/services/swn/catalogue-personnages.ts`. The one 
 
 ## Seeing the sheet without a progression in stub mode
 
-The stub seeds the progression at the universes' level, which no gesture of the product withdraws. With the server started on `DB_PATH=/tmp/k.db` (README, stub mode), delete its rows:
+The stub seeds the progression at the universes' level, which no gesture of the product withdraws. With the server started on `DB_PATH=/tmp/k.db` (README, stub mode), delete the row of « Éneria d'essai » alone:
 
 ```sh
-DB_PATH=/tmp/k.db node -e "new (require('better-sqlite3'))(process.env.DB_PATH).exec('DELETE FROM swn_catalogue_progression')"
+DB_PATH=/tmp/k.db node -e "new (require('better-sqlite3'))(process.env.DB_PATH).exec(\"DELETE FROM swn_catalogue_progression WHERE univers_id = (SELECT id FROM univers WHERE nom = 'Éneria d''essai')\")"
 ```
 
-The sheets of « Éneria d'essai » then show the cause. As `mira`, « Outils » ▸ « Personnages » ▸ « Importer un catalogue… » with `src/outils/swn/exemples/catalogue-essai-personnages.json` brings the sheets back.
+The sheets of that universe then show the cause. As `mira`, in that universe's settings, tab « Outils », card « Personnages » ▸ « Importer un catalogue… » with `src/outils/swn/exemples/catalogue-essai-personnages.json` brings the sheets back.
