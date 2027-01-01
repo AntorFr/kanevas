@@ -30,3 +30,8 @@ test('lot de contenu : présentation d’avant, natures ignorées sans outil', (
   const m = morceauxLot({ ...base, enAttente: 2, avertissements: 1, natures, compteurs: { fiches: { creees: 1 } } } as LotVue);
   assert.deepEqual(m, ['Fiches : 1 créée', '2 liens et références en attente', '1 avertissement']);
 });
+
+test('a tool batch: its row counts the warnings after its natures', () => {
+  const m = morceauxLot({ ...base, outil, natures, avertissements: 2, compteurs: { coques: { inchangees: 1 } } } as LotVue);
+  assert.deepEqual(m, ['Coques : 1 inchangé', '2 avertissements']);
+});

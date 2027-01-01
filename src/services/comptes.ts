@@ -10,7 +10,7 @@ import { plierNom } from './nom-plie.js';
 interface CompteRow {
   id: number;
   username: string | null;
-  // Absent on a base read before migration 0073 (a test that serves an old schema).
+  // Absent on a base read before migration 0074 (a test that serves an old schema).
   email?: string | null;
   pseudo?: string | null;
   nom_affiche?: string;
@@ -52,7 +52,7 @@ const estUnique = (e: unknown) => (e as { code?: string }).code === 'SQLITE_CONS
 
 const lireTous = (db: Db) => db.prepare(`SELECT ${COLONNES} FROM comptes ORDER BY id`).all() as CompteRow[];
 
-// `cles_connexion` (AD-connexion-10), written here only. A base read before migration 0073 has no such table (a test that
+// `cles_connexion` (AD-connexion-10), written here only. A base read before migration 0074 has no such table (a test that
 // serves an old schema): nothing is reserved there.
 
 type Champ = 'login' | 'mail';

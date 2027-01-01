@@ -207,7 +207,7 @@ test('B-184 fiche : le lien « Ouvrir le personnage » ne se voit que du joueur 
   // la fiche de la base reste telle quelle : aucune section ni valeur ajoutée
   assert.deepEqual(roxaneApres.json().sections, roxaneAvant.json().sections);
   // la vue du personnage montre le titre de la fiche au joueur lié
-  assert.deepEqual((await w.vue('lea')).ficheDeLaBase, { id: w.fiche, titre: 'Marta Venn' });
+  assert.deepEqual((await w.vue('lea')).ficheDeLaBase, { id: w.fiche, titre: 'Marta Venn', illustration: null });
 });
 
 test('B-184 fiche : réaffecté à Roxane, le lien disparaît pour Léa et apparaît pour Roxane ; « Retirer le lien » l\'enlève pour tous', async () => {
