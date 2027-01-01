@@ -155,10 +155,10 @@ test('annuler_niveau recule niveau par niveau, puis il n’y a plus rien à annu
   assert.equal((await w.refus('lea', w.marta, ANNULER, 'Aucun niveau à annuler.')).json().detail, 'rien_a_annuler');
 });
 
-test('hors de la liste : changer_creation et un geste d’équipement rendent action_inconnue ; les fautes de forme, invalide avec champ', async () => {
+test('hors de la liste : changer_creation rend action_inconnue ; les fautes de forme, invalide avec champ', async () => {
   const w = await monde();
   const avant = w.ligne(w.marta);
-  for (const geste of ['changer_creation', 'ajouter_objet', 'toString', '__proto__']) {
+  for (const geste of ['changer_creation', 'toString', '__proto__']) {
     const r = await w.agir('mira', w.marta, { geste });
     assert.equal(r.statusCode, 400, geste);
     assert.equal(r.json().code, 'action_inconnue', geste);
