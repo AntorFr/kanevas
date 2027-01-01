@@ -21,10 +21,10 @@ Un état, pas un journal. Historique : `git log` et Releases ; plan et différé
   la garde : à son rattrapage). Doc : `api/gestes-ecran.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
   correspondance de `kanevas-docs-regime`.
-- **`kanevas-personnages`** (dans `main` jusqu'à `-jouer` ; `-monter` sur la seule epic) : fiche SWN,
-  E-45, import, `-gerer`, `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`), `-progression`.
+- **`kanevas-personnages`** (dans `main` jusqu'à `-jouer`, plus `-progression` ; `-monter` sur la seule epic) : fiche SWN,
+  E-45, import, `-gerer`, `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre ; `resultat` : par `enCache` seul.
-  Progression des niveaux : donnée du catalogue (0071), l'importer avant les personnages, sinon aucun ne se calcule.
+  La progression (0071) s'importe avant les personnages, sinon aucun ne se calcule.
   Reste : `creer`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
 - **Séance de jeu** (epic `kanevas-table`) : préparation, écran de jeu, régie, écran des joueurs, accueil `/table`.
   Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).

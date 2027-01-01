@@ -46,4 +46,20 @@ Mockup: `docs/maquettes/e45-fiche-personnage.html?etat=erreur&cause=progression`
 
 ## Proof
 
-Two invented progressions: the trial's, in `src/outils/swn/exemples/catalogue-essai-personnages.json`, its figures those the code carried; another one written by the tests, whose talent levels, thresholds and costs differ. A test that lays its catalogue in memory receives the trial's progression from that file, through one test helper no product code imports: no expected figure changes.
+Two invented progressions: the trial's, in `src/outils/swn/exemples/catalogue-essai-personnages.json`, its figures invented for the trial; another one written by the tests, whose talent levels, thresholds and costs differ. A test that lays its catalogue in memory receives the trial's progression from that file, through one test helper no product code imports, `src/outils/swn/exemples/progression-essai.ts`: no expected figure changes.
+
+Tests: `src/services/swn/catalogue-progression.test.ts` (the schema and its refusals), `src/db/migration-swn-personnages-progression.test.ts`, `src/outils/swn/routes-personnages-progression-import.test.ts` (the import by its routes), `src/routes/personnages-progression-calcul.test.ts` and `personnages-progression-review.test.ts` (the sheet and the gestures), `src/e2e/personnages-progression-ecran.test.ts` (the screen).
+
+## Where it lives
+
+The schema and `verifier`: `src/services/swn/catalogue-personnages.ts`. The one read of the table: `progressionDe` in `src/outils/swn/personnages/indexation.ts`. The refusal `progression_absente`: `src/services/swn/personnages.ts`. The sheet's error state: `frontend/src/outils/swn/personnages/Page.tsx`. The migration: `src/db/migrations/0071-swn-personnages-progression.sql`.
+
+## Seeing the sheet without a progression in stub mode
+
+The stub seeds the progression at the universes' level, which no gesture of the product withdraws. With the server started on `DB_PATH=/tmp/k.db` (README, stub mode), delete its rows:
+
+```sh
+DB_PATH=/tmp/k.db node -e "new (require('better-sqlite3'))(process.env.DB_PATH).exec('DELETE FROM swn_catalogue_progression')"
+```
+
+The sheets of « Éneria d'essai » then show the cause. As `mira`, « Outils » ▸ « Personnages » ▸ « Importer un catalogue… » with `src/outils/swn/exemples/catalogue-essai-personnages.json` brings the sheets back.
