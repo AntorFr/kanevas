@@ -121,7 +121,7 @@ test('B-185 : le catalogue résolu — neuf natures, « Humaine » seule en esp�
       ['classes', 'competences', 'disciplines', 'equipement', 'especes', 'origines', 'progression', 'talents', 'techniques'], u);
     assert.deepEqual(c.natures.especes.map((e: any) => e.nom), ['Humaine'], u);
     assert.equal(c.natures.competences.length, 7, u);
-    assert.equal(c.natures.classes.length, 6, u);
+    assert.equal(c.natures.classes.length, 7, u);
   }
 });
 

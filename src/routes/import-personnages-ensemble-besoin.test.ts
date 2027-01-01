@@ -4,8 +4,8 @@
 // a literal counted by hand from the data below; none is read back from the code.
 //
 // TEST PLAN (world « Éneria d'essai » #5, Antor GM; token of Antor with the tool swn/personnages)
-//   B-186 nominal : catalogue (8 natures; the stub already holds 7 competences, 1 origine, 6 classes, 4 talents, 1 discipline,
-//                   2 techniques, 6 equipement, 1 espece: one invented element per nature -> 1 ajoute, the rest inchanges) then Lyra + Tomas -> 2 creees, +2 rows, no player, no sheet,
+//   B-186 nominal : catalogue (8 natures; the stub already holds 7 competences, 2 origines, 7 classes, 5 talents, 1 discipline,
+//                   2 techniques, 7 equipement, 1 espece: one invented element per nature -> 1 ajoute, the rest inchanges) then Lyra + Tomas -> 2 creees, +2 rows, no player, no sheet,
 //                   the lot counts 2 creees
 //   rejeu         : same files -> 0 ajoute / 0 modifie everywhere, 2 inchangees, no new row, etat_jeu untouched
 //   avancement    : play state, player and `libre` set in Kanevas survive a replay; XP higher in file -> 1 mise a jour,
@@ -110,7 +110,7 @@ test('B-186 nominal : un MJ importe le catalogue puis deux personnages, sans fic
   const c = await w.cat(n);
   assert.equal(c.statusCode, 200, c.body);
   const nat = c.json().natures;
-  const attendu: Record<string, number> = { competences: 7, origines: 1, classes: 6, talents: 4, disciplines: 1, techniques: 2, equipement: 6, especes: 1 };
+  const attendu: Record<string, number> = { competences: 7, origines: 2, classes: 7, talents: 5, disciplines: 1, techniques: 2, equipement: 7, especes: 1 };
   for (const [nom, k] of Object.entries(attendu)) {
     assert.deepEqual(nat[nom], { ajoutes: 1, modifies: 0, inchanges: k, refuses: 0 }, nom);
   }

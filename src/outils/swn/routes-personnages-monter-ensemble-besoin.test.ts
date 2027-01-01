@@ -113,7 +113,7 @@ test('B-179 : sans l’XP le niveau est refusé avec ce qui manque, rien n’est
   assert.equal(w.nbLignes(w.marta), l + 1);
   assert.equal(libres(v), 3);
   assert.deepEqual(etapes(v).map((e: any) => [e.nom, e.fait]), [['Points de vie', false], ['Un talent', false], ['Les points de compétence', false]]);
-  assert.deepEqual(talentsPermis(v), ['beau-parleur', 'sportif']);
+  assert.deepEqual(talentsPermis(v), ['beau-parleur', 'sportif', 'touche-a-tout']);
   assert.deepEqual(v.problemes, []);
 });
 
@@ -472,13 +472,13 @@ test('AD-personnages-monter-9 : un talent ou une compétence masqués sont incon
   w.app.db.prepare("UPDATE swn_catalogue_talents SET masque = 1 WHERE univers_id = ? AND cle = 'sportif'").run(w.E);
   w.app.db.prepare("UPDATE swn_catalogue_competences SET masque = 1 WHERE univers_id = ? AND cle = 'furtivite'").run(w.E);
   let v = await w.vue('lea', w.marta);
-  assert.deepEqual(talentsPermis(v), ['beau-parleur']);
+  assert.deepEqual(talentsPermis(v), ['beau-parleur', 'touche-a-tout']);
   assert.equal(comp(v, 'furtivite'), undefined);
   const inconnu = "Ce choix n'existe pas dans le catalogue.";
   await w.refus('lea', w.marta, { geste: 'choisir_talent', id: 'sportif' }, inconnu);
   await w.refus('lea', w.marta, { geste: 'choisir_talent', id: 'nimporte' }, inconnu);
   await w.refus('lea', w.marta, acheter('competence', 'furtivite'), inconnu);
-  w.app.db.prepare("UPDATE swn_catalogue_talents SET masque = 1 WHERE univers_id = ? AND cle = 'beau-parleur'").run(w.E);
+  w.app.db.prepare("UPDATE swn_catalogue_talents SET masque = 1 WHERE univers_id = ? AND cle IN ('beau-parleur', 'touche-a-tout')").run(w.E);
   v = await w.vue('lea', w.marta);
   assert.equal(etapes(v).find((e: any) => e.nom === 'Un talent')?.fait ?? true, true);
   assert.equal(etapes(await w.vue('mira', w.marta)).find((e: any) => e.nom === 'Un talent').fait, false);
@@ -512,7 +512,7 @@ test('B-177 : entrée absente du catalogue — aucune option offerte, ni passage
   // nothing bought: 3 points left, so no refusal below can be for want of points
   let v = await w.ok('lea', id, PASSER);
   assert.deepEqual(v.gestes_niveau, { passer: true, refus_pv: null });
-  assert.deepEqual(talentsPermis(v), ['coriace', 'sportif']);
+  assert.deepEqual(talentsPermis(v), ['coriace', 'sportif', 'touche-a-tout']);
   w.app.db.prepare("DELETE FROM swn_catalogue_talents WHERE univers_id = ? AND cle = 'beau-parleur'").run(w.E);
   for (const compte of ['lea', 'mira']) {
     v = await w.vue(compte, id);

@@ -317,8 +317,9 @@ describe('règle maison : surplus au-delà de 18 (B-185)', () => {
   test('par défaut le surplus est à reporter : erreur', () => {
     assert.ok(calculer(h, CATALOGUE, null).erreurs.some(x => x.includes('1 point(s) au-delà de 18')))
   })
-  test('report_surplus=false : surplus perdu, score 18, sans erreur', () => {
-    const r = calculer(h, CATALOGUE, { report_surplus: false })
+  test('les six attributs à 18 : le surplus est perdu, score 18, sans erreur', () => {
+    const pleins = { ...h, creation: { ...h.creation!, attributs: { FOR: 18, DEX: 18, CON: 18, INT: 18, SAG: 18, CHA: 18 }, pv: 7 } }
+    const r = calculer(pleins, CATALOGUE, null)
     assert.deepEqual(r.erreurs, []); assert.equal(r.fiche.attributs.find((a: any) => a.id === 'CHA').score, 18)
   })
 })
