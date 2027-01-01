@@ -14,7 +14,7 @@ import { reglerTypeSysteme, reglerTypeUnivers, typesDeLUnivers } from '../servic
 import { changerCleUnivers } from '../services/cles.js';
 import { lireUnivers, modifierUnivers } from '../services/univers.js';
 import { acteur } from './fiches.js';
-import { GROUPE_ADMIN } from './instance.js';
+import { estAdminSession } from './groupe-admin.js';
 import { idDeChemin } from './univers.js';
 
 function corps(request: { body?: unknown }): Record<string, unknown> {
@@ -89,7 +89,7 @@ export function registerSystemesRoutes(app: FastifyInstance) {
     for (const k of ['type', 'curseur']) if (q[k] !== undefined && typeof q[k] !== 'string') throw invalide('Requête invalide.');
     return lireSystemeComplet(
       app.db,
-      { compteId: request.session!.id, admin: request.session!.groups.includes(GROUPE_ADMIN) },
+      { compteId: request.session!.id, admin: estAdminSession(request.session!) },
       sid(request),
       { type: q.type as string | undefined, curseur: q.curseur as string | undefined },
     );

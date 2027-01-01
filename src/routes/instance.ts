@@ -20,11 +20,11 @@ import {
 import { fichiersMaxMo, FOND_CARTE_MAX_MO_MAX, FOND_CARTE_MAX_MO_MIN, poserReglage } from '../services/reglages.js';
 import { ErreurService } from '../services/erreurs.js';
 import { enregistrerElementsAgentiques } from './instance-agentique.js';
-import { suggererComptes } from '../services/comptes.js';
+import { libererCle, listerClesReservees, suggererComptes } from '../services/comptes.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 
 export { GROUPE_ADMIN } from './groupe-admin.js';
-import { GROUPE_ADMIN } from './groupe-admin.js';
+import { estAdminSession } from './groupe-admin.js';
 
 /**
  * Instance administration routes (B-6, AD-86): thin wrappers over `services/instance`.
@@ -35,12 +35,13 @@ import { GROUPE_ADMIN } from './groupe-admin.js';
 export function registerInstanceRoutes(app: FastifyInstance) {
   const acteur = (request: FastifyRequest): ActeurInstance => ({
     compteId: request.session!.id,
-    admin: request.session!.groups.includes(GROUPE_ADMIN),
+    admin: estAdminSession(request.session!),
   });
 
   // Runs before any parameter or body validation, so a non-admin learns nothing.
   app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!request.url.startsWith('/api/instance')) return;
+    // The route the router retained, never the raw address: `/api/%69nstance` reaches the same handler.
+    if (!request.routeOptions.url?.startsWith('/api/instance')) return;
     if (!acteur(request).admin) return reply.callNotFound();
   });
 
@@ -129,6 +130,16 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     return { fichiersMaxMo: v };
   });
 
+  // AD-connexion-10: the former logins and mails still reserved, and the release of one.
+  app.get('/api/instance/cles-connexion', async (request) => ({
+    cles: listerClesReservees(app.db, acteur(request), app.horloge()),
+  }));
+
+  app.delete('/api/instance/cles-connexion/:id', async (request, reply) => {
+    libererCle(app.db, acteur(request), idDeChemin((request.params as { id: string }).id), app.horloge());
+    return reply.code(204).send();
+  });
+
   app.get('/api/instance/univers', async (request) =>
     listerUniversInstance(app.db, acteur(request)),
   );
@@ -154,8 +165,8 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.post('/api/instance/univers/:id/membres', async (request, reply) => {
     const id = idDeChemin((request.params as { id: string }).id);
-    const { username, role } = corpsAjout(request);
-    const membre = ajouterMembreInstance(app.db, acteur(request), id, username, role);
+    const { designation, role } = corpsAjout(request);
+    const membre = ajouterMembreInstance(app.db, acteur(request), id, designation, role);
     return reply.code(201).send(membre);
   });
 
@@ -196,8 +207,8 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.post('/api/instance/systemes/:sid/membres', async (request, reply) => {
     const sid = idDeChemin((request.params as { sid: string }).sid);
-    const { username } = corpsAjout(request);
-    return reply.code(201).send(ajouterMJSysteme(app.db, acteur(request), sid, username));
+    const { designation } = corpsAjout(request);
+    return reply.code(201).send(ajouterMJSysteme(app.db, acteur(request), sid, designation));
   });
 
   app.delete('/api/instance/systemes/:sid/membres/:compteId', async (request, reply) => {

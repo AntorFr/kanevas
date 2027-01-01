@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { appeler } from '../api';
-import { useUnivers } from '../cadre-contexte';
+import { appeler, ErreurApi } from '../api';
+import { useMoi, useUnivers } from '../cadre-contexte';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
 import { Alerte, Bouton, Champ, Pastille, Sceau, useToasts } from '../ui';
@@ -11,17 +11,20 @@ import './accueil.css';
 
 const NOM_MAX = 80;
 const DESCRIPTION_MAX = 500;
+const MOT_ADMIN = 'Seul l’administrateur peut créer un univers.';
 
 /** E-2 Créer un univers: the creator becomes its GM (B-2), then lands on E-3. */
 function CreerUnivers() {
   const navigate = useNavigate();
   const { recharger } = useUnivers();
+  const moi = useMoi();
   const { toast } = useToasts();
   const [nom, setNom] = useState('');
   const [description, setDescription] = useState('');
   const [vide, setVide] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [echec, setEchec] = useState(false);
+  const [refuse, setRefuse] = useState(false);
 
   const erreurNom = nom.length > NOM_MAX ? `${NOM_MAX} caractères au plus.` : vide && nom.trim() === '' ? 'le nom est obligatoire.' : undefined;
   const erreurDescription = description.length > DESCRIPTION_MAX ? `${DESCRIPTION_MAX} caractères au plus.` : undefined;
@@ -38,8 +41,9 @@ function CreerUnivers() {
       recharger();
       toast(`« ${cree.nom} » créé`);
       navigate(`/univers/${cree.id}`);
-    } catch {
-      setEchec(true); // the input is kept
+    } catch (e) {
+      if (e instanceof ErreurApi && e.statut === 403) setRefuse(true);
+      else setEchec(true); // the input is kept
       setEnCours(false);
     }
   }
@@ -50,6 +54,22 @@ function CreerUnivers() {
       e.preventDefault();
       e.currentTarget.requestSubmit();
     }
+  }
+
+  if (moi.etat === 'ok' && moi.valeur.peutCreerUnivers !== true) {
+    return (
+      <div className="creer">
+        <div className="formulaire">
+          <header className="entete-form">
+            <h1 id="titre-creer">Créer un univers</h1>
+          </header>
+          <Alerte>{MOT_ADMIN}</Alerte>
+          <div className="actions-form">
+            <Bouton onClick={() => navigate('/')}>Retour à mes univers</Bouton>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -63,6 +83,7 @@ function CreerUnivers() {
             Vous en serez le <Pastille sens="mj">MJ</Pastille>. Les joueurs s’y ajoutent ensuite, par leur identifiant.
           </p>
         </header>
+        {refuse && <Alerte>{MOT_ADMIN}</Alerte>}
         {echec && <Alerte>L’action n’a pas abouti. Réessayez.</Alerte>}
         <div className="champs">
           <Champ

@@ -2,7 +2,7 @@
 
 ## Status
 
-In force. Amended by AD-seance-5 for the animated displays of the session.
+In force. Amended by AD-seance-5 for the animated displays of the session; the sign-in page `/connexion` is public too when two providers are configured (AD-connexion-2).
 
 ## Context
 

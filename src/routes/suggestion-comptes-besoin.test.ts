@@ -24,7 +24,7 @@ async function connecter(app: App, compte: string): Promise<H> {
 
 const suggere = (app: App, h: H, id: number | string, q?: string) =>
   app.inject({ method: 'GET', url: `/api/univers/${id}/comptes${q === undefined ? '' : `?q=${encodeURIComponent(q)}`}`, headers: h });
-const noms = (r: { json(): { comptes: { username: string }[] } }) => r.json().comptes.map((c) => c.username);
+const noms = (r: { json(): { comptes: { compteId: number; nom: string }[] } }) => r.json().comptes.map((c) => c.nom);
 
 async function lame(app: App) {
   const antor = await connecter(app, 'antor');
@@ -41,7 +41,7 @@ test('B-121 nominal : « te » propose teo ; « le » ne propose rien car lea es
   const { antor, id } = await lame(app);
   const te = await suggere(app, antor, id, 'te');
   assert.equal(te.statusCode, 200);
-  assert.deepEqual(te.json(), { comptes: [{ username: 'teo' }] });
+  assert.deepEqual(noms(te), ['teo']); assert.deepEqual(Object.keys(te.json().comptes[0]), ['compteId', 'nom']);
   assert.deepEqual((await suggere(app, antor, id, 'le')).json(), { comptes: [] });
   await app.close();
 });
@@ -96,7 +96,7 @@ test('B-121 exclusions : ne rend que des identifiants, jamais autre chose', asyn
   const { antor, id } = await lame(app);
   const r = await suggere(app, antor, id, 't');
   assert.deepEqual(Object.keys(r.json()), ['comptes']);
-  for (const c of r.json().comptes) assert.deepEqual(Object.keys(c), ['username']);
+  for (const c of r.json().comptes) assert.deepEqual(Object.keys(c), ['compteId', 'nom']);
   await app.close();
 });
 

@@ -7,6 +7,7 @@ import { useCharge, useMoi, useUnivers } from '../cadre-contexte';
 import { GROUPE_ADMIN } from '../menu';
 import { ListeMembres, type Membre } from '../ListeMembres';
 import type { Ecran } from '../registre';
+import { AnciensIdentifiants } from './administration/anciens-identifiants';
 import { JetonAssistant } from './administration/jeton-assistant';
 import { JetonsApi } from './administration/jetons-api';
 import { MoteurImages } from './administration/moteur-images';
@@ -68,7 +69,7 @@ function Membres({ id, nom, surChangement, saisie }: { id: number; nom: string; 
   if (membres.etat === 'chargement') return <Chargement texte="Chargement des membres…" />;
   if (membres.etat === 'erreur' && membres.statut === 404) return <PageIntrouvable />;
   if (membres.etat === 'erreur') return <ErreurChargement texte="Impossible de charger les membres." onReessayer={recharger} />;
-  const monIdentifiant = moi.etat === 'ok' ? moi.valeur.username : undefined;
+  const moiValeur = moi.etat === 'ok' ? moi.valeur : undefined;
   return (
     <ListeMembres
       base={`/api/instance/univers/${id}/membres`}
@@ -80,7 +81,7 @@ function Membres({ id, nom, surChangement, saisie }: { id: number; nom: string; 
       membres={membres.valeur}
       // My own membership changed: the sidebar, the home and the « Ouvrir » link follow.
       apres={(m) => {
-        if (m.username === monIdentifiant) rechargerUnivers();
+        if (moiValeur && (moiValeur.username !== null ? m.username === moiValeur.username : m.nom === moiValeur.nom)) rechargerUnivers();
         surChangement();
       }}
       note={
@@ -123,15 +124,18 @@ function Administration() {
     </>
   );
 
-  if (univers.etat === 'chargement') return <>{entete}<Chargement texte="Chargement des univers…" /><Systemes /><JetonAssistant /><MoteurImages /><Limites /><TagsSons /><PurgeSons /><JetonsApi /></>;
+  // Below the two areas, in every state of the screen.
+  const panneaux = <><Systemes /><JetonAssistant /><MoteurImages /><Limites /><TagsSons /><PurgeSons /><JetonsApi /><AnciensIdentifiants /></>;
+
+  if (univers.etat === 'chargement') return <>{entete}<Chargement texte="Chargement des univers…" />{panneaux}</>;
   if (univers.etat === 'erreur') {
-    return <>{entete}<ErreurChargement texte="Impossible de charger les univers." onReessayer={recharger} /><Systemes /><JetonAssistant /><MoteurImages /><Limites /><TagsSons /><PurgeSons /><JetonsApi /></>;
+    return <>{entete}<ErreurChargement texte="Impossible de charger les univers." onReessayer={recharger} />{panneaux}</>;
   }
   const liste = frais ?? univers.valeur;
   const choisi = selection === null ? undefined : liste.find((u) => u.id === selection);
   if (selection !== null && !choisi) return <PageIntrouvable />;
   if (liste.length === 0) {
-    return <>{entete}<div className="vide-pointille"><EtatVide titre="Aucun univers sur l’instance pour l’instant." /></div><Systemes /><JetonAssistant /><MoteurImages /><Limites /><TagsSons /><PurgeSons /><JetonsApi /></>;
+    return <>{entete}<div className="vide-pointille"><EtatVide titre="Aucun univers sur l’instance pour l’instant." /></div>{panneaux}</>;
   }
   // The selected universe stays visible even beyond the first page.
   const rang = choisi ? liste.indexOf(choisi) + 1 : 0;
@@ -172,7 +176,7 @@ function Administration() {
           )}
         </section>
       </div>
-      <Systemes /><JetonAssistant /><MoteurImages /><Limites /><TagsSons /><PurgeSons /><JetonsApi />
+      {panneaux}
     </>
   );
 }

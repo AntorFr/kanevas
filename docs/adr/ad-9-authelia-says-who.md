@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force; identity and admin completed by AD-connexion-1, 3 and 5 (two providers, one key each, admin from the main provider only).
 
 ## Context
 

@@ -42,7 +42,7 @@ export function lireSystemeComplet(
   }
   if (droit?.role === 'mj' || acteur.admin) {
     const espace = espaceDe(db, systemeId);
-    complet.mj = espace === null ? [] : listerMembresNoyau(db, espace).map((m) => ({ compteId: m.compteId, username: m.username }));
+    complet.mj = espace === null ? [] : listerMembresNoyau(db, espace).map((m) => ({ compteId: m.compteId, username: m.nom }));
   }
   return complet;
 }
