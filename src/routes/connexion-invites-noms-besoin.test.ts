@@ -166,3 +166,44 @@ test('B-3 · par les routes d’un membre, le numéro d’un compte non membre r
   assert.deepEqual(membres(), avant);
   await app.close();
 });
+
+test('AD-connexion-4 · l’auteur d’un compte-rendu et le responsable d’un système sont nommés par le pseudo d’un invité, sans son mail', async () => {
+  const { registerSuiviRoutes } = await import('./suivi.js');
+  const { registerOutilsRoutes } = await import('./outils.js');
+  const app = await monterApp({
+    ouvertes: [registerAuthRoutes],
+    gardees: [registerUniversRoutes, registerFichesRoutes, registerSuiviRoutes, registerSystemesRoutes, registerOutilsRoutes],
+  });
+  const admin = await connecter(app, 'maison', { preferred_username: 'maitre', groups: ['parents'] });
+  const invite = await connecter(app, 'invites', { email: MAIL });
+  const appel = (h: { cookie: string }, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) =>
+    app.inject({ method, url, headers: h, payload });
+  const univers = (await appel(admin, 'POST', '/api/univers', { nom: 'Lame' })).json().id as number;
+  const ajout = await appel(admin, 'POST', `/api/univers/${univers}/membres`, { username: MAIL, role: 'joueur' });
+  assert.equal(ajout.statusCode, 201, ajout.body);
+  const inviteId = ajout.json().compteId as number;
+  assert.equal((await appel(invite, 'PATCH', '/api/moi', { pseudo: 'Zoé' })).statusCode, 200);
+
+  const campagne = await appel(admin, 'POST', `/api/univers/${univers}/fiches`, { titre: 'Les Marches', type: 'aventure', sousType: 'Campagne', sections: [{ titre: 'Présentation', joueursLisent: true }] });
+  assert.equal(campagne.statusCode, 201, campagne.body);
+  const cr = await appel(invite, 'POST', `/api/univers/${univers}/comptes-rendus`, {
+    campagneId: campagne.json().id,
+    titre: 'La nuit du port',
+    texte: 'Nous avons fui.',
+  });
+  assert.equal(cr.statusCode, 201, cr.body);
+  const liste = await appel(admin, 'GET', `/api/univers/${univers}/comptes-rendus`);
+  assert.equal(liste.statusCode, 200, liste.body);
+  assert.deepEqual(liste.json().comptesRendus.map((c: { titre: string; auteur: string }) => [c.titre, c.auteur]), [['La nuit du port', 'Zoé']]);
+  assert.ok(!liste.body.includes(MAIL), liste.body);
+
+  // The guest becomes the GM, creates a system and is its responsible.
+  assert.equal((await appel(admin, 'PATCH', `/api/univers/${univers}/membres/${inviteId}`, { role: 'mj' })).statusCode, 200);
+  const systeme = await appel(invite, 'POST', `/api/univers/${univers}/systeme-nouveau`, { nom: 'Zeta' });
+  assert.equal(systeme.statusCode, 201, systeme.body);
+  const responsable = await appel(invite, 'GET', `/api/systemes/${systeme.json().id}/responsable`);
+  assert.equal(responsable.statusCode, 200, responsable.body);
+  assert.deepEqual(responsable.json().responsable, { id: inviteId, nom: 'Zoé', vousEtes: true });
+  assert.ok(!responsable.body.includes(MAIL), responsable.body);
+  await app.close();
+});

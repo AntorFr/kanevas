@@ -339,3 +339,55 @@ test('E-connexion-2 : un identifiant quitté par un autre compte est refusé sou
   assert.equal(await autre.inputValue(), 'mira');
   await capture(antor, 'econnexion-2-identifiant-reserve');
 });
+
+// E-4 and E-5 with an account that has no login (a guest's case): it is named by its mail, and the screen still knows it
+// is the reader who left (E-4: back to E-1; E-5: the universe stays selected and its count follows).
+// Named failure: the screen recognises « myself » by the login only, so an account without one stays on a members page
+// it can no longer read, or keeps offering to open it.
+test('AD-connexion-4 · un compte sans identifiant qui se retire : E-4 le ramène à « Mes univers », E-5 garde l’univers choisi sans « Ouvrir »', opts, async () => {
+  const mira = (await connecte(browser, srv.base, 'Mira')).page;
+  const admin = (await connecte(browser, srv.base, 'Admin')).page;
+  const antor = (await connecte(browser, srv.base, 'Antor')).page;
+  const sansIdentifiant = async (p: Any, mail: string) => {
+    const r = await p.request.patch('/api/moi', { data: { pseudo: '', mail, login: '' } });
+    assert.equal(r.status(), 200, await r.text());
+    const moi = await r.json();
+    assert.deepEqual([moi.username, moi.nom, moi.identifiant], [null, mail, mail]);
+  };
+  await sansIdentifiant(mira, 'mira.invitee@exemple.org');
+  await sansIdentifiant(admin, 'maitre@exemple.org');
+  const cree = await antor.request.post('/api/univers', { data: { nom: 'Les Passants' } });
+  assert.equal(cree.status(), 201, await cree.text());
+  const univers = (await cree.json()).id;
+  for (const username of ['mira.invitee@exemple.org', 'maitre@exemple.org']) {
+    const r = await antor.request.post(`/api/univers/${univers}/membres`, { data: { username, role: 'mj' } });
+    assert.equal(r.status(), 201, await r.text());
+  }
+
+  const retirer = async (p: Any, nom: string) => {
+    await p.getByRole('button', { name: rxExact(`Retirer ${nom}`) }).click();
+    await p.getByText(`Retirer ${nom} de Les Passants ?`).waitFor();
+    const reponse = p.waitForResponse((r: Any) => r.request().method() === 'DELETE' && r.url().includes('/membres/'));
+    // the confirmation button carries the name as its visible label; the row's own only says « Retirer »
+    await p.getByRole('button', { name: rxExact(`Retirer ${nom}`) }).last().click();
+    assert.equal((await reponse).status(), 204);
+  };
+
+  await mira.goto(`/univers/${univers}/membres`);
+  await mira.getByRole('heading', { name: 'Membres', level: 1 }).waitFor();
+  await retirer(mira, 'mira.invitee@exemple.org');
+  await mira.waitForURL((u: URL) => u.pathname === '/');
+  await mira.getByRole('heading', { name: 'Mes univers' }).waitFor();
+  await attendre(mira);
+  assert.equal(await mira.getByText('Les Passants').count(), 0);
+
+  await admin.goto(`/administration/univers/${univers}`);
+  const ligne = admin.getByRole('link', { name: /Les Passants/ });
+  await ligne.getByText('2 membres').waitFor();
+  const ouvrir = admin.getByRole('link', { name: rxExact('Ouvrir') });
+  await ouvrir.waitFor(); // a member: « Ouvrir » leads to the universe
+  await retirer(admin, 'maitre@exemple.org');
+  await ligne.getByText('1 membre', { exact: true }).waitFor();
+  await ouvrir.waitFor({ state: 'detached' }); // no longer a member: nothing to open
+  assert.equal(new URL(admin.url()).pathname, `/administration/univers/${univers}`);
+});
