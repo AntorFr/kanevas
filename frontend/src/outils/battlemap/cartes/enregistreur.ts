@@ -29,6 +29,8 @@ export class Enregistreur {
   etat: EtatSauvegarde = 'enregistre';
   /** The last refusal, until the user dismisses it or a gesture succeeds. */
   refus: Refus | null = null;
+  /** Whether `refus` has already kept a departure from the editor: it holds one, a new press goes. */
+  private refusRetenu = false;
   private minuteur: unknown;
   private reprise = 0;
   private serie: Promise<unknown> = Promise.resolve();
@@ -87,6 +89,7 @@ export class Enregistreur {
         }
         if (echec.statut >= 400 && echec.statut < 500 && echec.statut !== 408 && echec.statut !== 429) {
           this.refus = echec.statut === 409 && echec.code === 'carte_pleine' ? 'carte_pleine' : 'refuse';
+          this.refusRetenu = false;
           this.moteur.refuser();
           continue;
         }
@@ -141,6 +144,13 @@ export class Enregistreur {
   arreter() {
     if (this.minuteur !== undefined) this.horloge.annuler(this.minuteur);
     this.minuteur = undefined;
+  }
+
+  /** True the first time it is asked for a refusal: leaving the editor must not skip past one the user has not met (P-46). */
+  retenirDepart(): boolean {
+    if (this.refus === null || this.refusRetenu) return false;
+    this.refusRetenu = true;
+    return true;
   }
 
   ignorerRefus() {

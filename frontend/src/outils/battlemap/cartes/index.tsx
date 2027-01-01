@@ -399,7 +399,8 @@ function Ecran({ universId, base, initiale, pret, rafraichir }: { universId: num
   useAvantBascule(async () => {
     const toutEnvoyer = async () => {
       await enr.vider();
-      if (enr.etat !== 'enregistre' || enr.refus !== null) throw new Error('non_enregistre');
+      // A refusal keeps one departure: what was refused is rolled back, so a new press has nothing left to wait for.
+      if (enr.etat !== 'enregistre' || enr.retenirDepart()) throw new Error('non_enregistre');
     };
     await toutEnvoyer();
     // Any other refusal is an answer: E-29 says it itself.

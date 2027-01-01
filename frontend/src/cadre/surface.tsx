@@ -65,6 +65,8 @@ export interface ContexteSurface {
   declarerDernier?: (c: CommandeSurface | null) => void;
   /** A screen fills the middle of the top row, or leaves it (`CentreSurface`). */
   declarerCentre?: (c: CentreDeclare | null) => void;
+  /** The screen says the lost connection itself (`useSigneConnexionPropre`). */
+  declarerSigneConnexion?: (propre: boolean) => void;
 }
 
 /** A mode of the frame's control: « Explorer », « Éditer ». */
@@ -128,6 +130,19 @@ export function useAvantBascule(avant: () => unknown): void {
       if (liaison.current === f) liaison.current = null;
     };
   }, [liaison]);
+}
+
+/**
+ * The screen has its own sign of a lost connection among the banners (E-29): the frame draws none, so there is never two (charte,
+ * `PastilleConnexion`). The screen's sign must then also cover what the frame saw (`useConnexionPerdue`).
+ */
+export function useSigneConnexionPropre(): void {
+  const declarer = useSurface()?.declarerSigneConnexion;
+  useEffect(() => {
+    if (!declarer) return;
+    declarer(true);
+    return () => declarer(false);
+  }, [declarer]);
 }
 
 /** The frame's root, or null outside a surface frame. */

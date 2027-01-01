@@ -15,6 +15,7 @@ main.principal:has(> .jeu), body.asst-present main.principal:has(> .jeu) { max-w
 .jeu-modes { display: flex; flex-wrap: wrap; gap: var(--e-2); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--bord); background: var(--surface); }
 .jeu-barre-bas { display: flex; align-items: center; gap: var(--e-2); }
 .jeu-suivre { padding: var(--e-1) var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+@media (pointer: coarse) { .jeu-suivre .interrupteur { min-height: 44px; } }
 .jeu-panneau { padding-bottom: var(--e-3); }
 .jeu-pions { display: flex; flex-direction: column; gap: var(--e-2); }
 .jeu-pions-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

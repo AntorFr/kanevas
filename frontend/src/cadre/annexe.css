@@ -35,7 +35,7 @@
 @media (max-width: 759px) {
   .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.bas { margin-bottom: calc(46dvh + var(--e-2)); }
   .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe) .canevas-zoom { right: var(--e-3); bottom: calc(46dvh + var(--e-3) + var(--h-pied, 0px)); }
-  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px + var(--h-pied, 0px)); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 84px + var(--h-pied, 0px)); }
   .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 64px + var(--h-pied, 0px)); }
-  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px + 64px + var(--h-pied, 0px)); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 84px + 64px + var(--h-pied, 0px)); }
 }

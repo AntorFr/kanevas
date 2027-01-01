@@ -5,12 +5,12 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { appeler, ErreurApi, lire } from '../../../api';
+import { appeler, ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { vueInitiale as lireVueInitiale } from '../../../cadre/etat-de-vue';
 import { useAnnexe } from '../../../cadre/annexe';
 import { useEtatDeVue } from '../../../cadre/retour';
-import { BandeauSurface, CommandesSurface, PanneauSurface, useVueSurface } from '../../../cadre/surface';
+import { BandeauSurface, CommandesSurface, PanneauSurface, useSigneConnexionPropre, useVueSurface } from '../../../cadre/surface';
 import {
   Alerte, Bandeau, Bouton, BoutonIcone, BoiteDialogue, CanevasJeu, ChoixSegmente, Chargement, ColonneOutils, ErreurChargement, Interrupteur, Menu, Onglets, PageIntrouvable, Pastille, PastilleConnexion, PionTable,
   type EntreeOutil, type ImageAsset, type PoigneeJeu, type ApercuJeu,
@@ -171,6 +171,10 @@ function Partie({
 }) {
   const gm = 'peutEcrire' in table;
   const perdue = connexion === 'perdue';
+  // One sign under the pill, whoever noticed the loss first: the stream or a request (P-46). The frame draws none here.
+  const sansReseau = useConnexionPerdue();
+  const signePerdue = perdue || sansReseau;
+  useSigneConnexionPropre();
   const etroit = useMedia('(max-width: 759px)');
   const [outil, setOutil] = useState<Outil>('pions');
   const [mode, setMode] = useState<ModeFog>('pinceau');
@@ -594,8 +598,8 @@ function Partie({
       )}
 
       <BandeauSurface>
-        {gm && perdue && <Bandeau sorte="lecture" flottant>Connexion perdue.</Bandeau>}
-        {!gm && perdue && <PastilleConnexion />}
+        {gm && signePerdue && <Bandeau sorte="lecture" flottant>Connexion perdue.</Bandeau>}
+        {!gm && signePerdue && <PastilleConnexion />}
         {coupe && <Bandeau sorte="lecture" flottant>Seul le MJ déplace les pions.</Bandeau>}
         {(echec || plein || change) && (
           <div className="editeur-alertes">
