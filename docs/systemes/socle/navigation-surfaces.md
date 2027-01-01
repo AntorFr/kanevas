@@ -45,7 +45,7 @@ A segmented control (`role="radiogroup"`, `aria-label` « Mode de l'outil »), e
 
 The frame has none of its own: each screen keeps its loading, empty, error, lost-connection and denied states. While the universe loads, the pill shows the skeleton seal and « … » (the documents bar's rule); a screen's own « Chargement… » is drawn in the surface layer; « Page introuvable. » (a hidden map, a disabled tool) is a documents page (no surface frame on a refusal: the frame is chosen by the screen, the refusal page is the generic one, as today). Long content: the title truncates in the pill; panels scroll inside themselves.
 
-One exception for the lost connection: E-29 draws its own sign under the pill (« Connexion perdue. » for the GM, « Reconnexion… » for the others), whether the stream or a request noticed the loss first, and the frame draws no « Connexion perdue » band there (`useSigneConnexionPropre`, `cadre/surface.tsx`): never two signs.
+One exception to the frame's own « Connexion perdue » band (E-22 keeps its message inside its column besides it): E-29 draws its own sign under the pill (« Connexion perdue. » for the GM, « Reconnexion… » for the others), whether the stream or a request noticed the loss first, and the frame draws no « Connexion perdue » band there (`useSigneConnexionPropre`, `cadre/surface.tsx`): never two signs.
 
 ### Matrix (what changes per role and per screen)
 
@@ -53,7 +53,7 @@ Pill, for every role that reaches the screen: universe · tool · title · searc
 
 | Screen | Role | Mode control | Mode toggle | Commands (row) | « Commandes » (secondary) | Panels |
 |---|---|---|---|---|---|---|
-| E-28 | GM | « Préparer \| Jouer » | yes | save state, « Annuler », « Rétablir », « Panneau » (narrow only) | « Raccourcis », « Taille de la carte… », « Visible des joueurs » | tools column, « Bibliothèque · Calques · Propriétés » |
+| E-28 | GM | « Préparer \| Jouer » | yes | save state, « Annuler », « Rétablir » (in « Commandes » below 840 px), « Panneau » (narrow only) | « Raccourcis », « Taille de la carte… », « Visible des joueurs » | tools column, « Bibliothèque · Calques · Propriétés » |
 | E-28 | GM in Player mode | — | yes (in the documents frame's top bar, with the « Mode Joueur » banner; « Mode MJ » reopens E-28) | — | — | « Page introuvable. » (documents page) |
 | E-28 | player, table account | — | — | — | — | « Page introuvable. » (documents page) |
 | E-29 | GM | « Préparer \| Jouer » | yes | players' screen status, « Écran joueurs » menu, « Panneau » (narrow only) | « Réinitialiser la table… » | tools column, « Geste » / « Taille du pinceau », « Pions · Calques », selection bar, `PanneauFiche` |
