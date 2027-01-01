@@ -11,7 +11,7 @@ const ISSUES: [keyof Compteurs, Issue][] = [
 
 /**
  * Application of characters through the token (AD-personnages-import-6). With a batch, the counters of the `personnages` nature
- * and the refusals (capped by `noterDansLot`) enter it in the transaction of the writes; without one, nothing remains but the
+ * the refusals and the warnings (capped by `noterDansLot`) enter it in the transaction of the writes; without one, nothing remains but the
  * answer. A request refused as a whole (guard, shape, size) throws before any write and counts nothing.
  */
 export function importerPersonnagesParJeton(db: Db, jeton: Jeton, lotId: number | null, corps: unknown,
@@ -29,6 +29,9 @@ export function importerPersonnagesParJeton(db: Db, jeton: Jeton, lotId: number 
       const entrees: EntreeRapport[] = rapport.refus.map((r) => ({
         cle: r.cle, objet: 'personnages', raison: `champ \`${r.champ}\` : ${r.raison}`, gravite: 'refus',
       }));
+      entrees.push(...rapport.avertissements.map((a): EntreeRapport => ({
+        cle: a.cle, objet: 'personnages', raison: `champ \`${a.champ}\` : ${a.raison}`, gravite: 'avertissement',
+      })));
       noterDansLot(db, lotId, 'personnages', null, entrees, maintenant);
     }
     return rapport;

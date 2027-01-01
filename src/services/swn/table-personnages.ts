@@ -2,7 +2,7 @@ import type { Db } from '../../db/db.js';
 import { CLE_PJ, type AmorcePj, type ContextePj } from '../../outils/swn/seance/pj.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 import type { Acteur } from '../types.js';
-import { catalogueDe, lirePersonnage, listerPersonnages, OUTIL_PERSONNAGES, personnageParCle, versionsDe } from './personnages.js';
+import { catalogueDe, imageDeTable, lirePersonnage, listerPersonnages, OUTIL_PERSONNAGES, personnageParCle, versionsDe } from './personnages.js';
 
 // The characters as the session of play reads them (session model § 4.2, § 9.2): the adaptors of the genre `swn/pj` that the
 // contribution of `swn/seance` calls. READ ONLY, and only through the functions of the Characters tool: no SQL here, no
@@ -50,6 +50,17 @@ export function personnagesLies(db: Db, universId: number, compteId: number): { 
     if (e instanceof ErreurService && e.code === 'introuvable') return [];
     throw e;
   }
+}
+
+/**
+ * The pictures of the characters in a session, by their own key (AD-import-portrait-3): the share `pj` of `descendre`, which
+ * `services/table/portraits.ts` reads after the state and the start. Neither of those changes.
+ */
+export function imagesPersonnages(db: Db, universId: number, participants: readonly { genre: string; source: string }[]): Record<string, { portrait: string }> {
+  return Object.fromEntries(participants.flatMap(({ genre, source }) => {
+    const image = genre === CLE_PJ ? imageDeTable(db, universId, source) : null;
+    return image === null ? [] : [[source, { portrait: String(image) }]];
+  }));
 }
 
 /** The share of the package the module needs (`ContextePj`): the resolved catalogue of the characters and the settings of the tool. */

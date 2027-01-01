@@ -126,12 +126,13 @@ export function morceauxLot(lot: Pick<LotVue, 'compteurs' | 'enAttente' | 'avert
         .map((issue) => `${nombre(c[issue]!)} ${forme(issue, c[issue]!, false)}`);
       if (parts.length) out.push(`${nature.libelle} : ${parts.join(', ')}`);
     }
-    return out;
+  } else {
+    for (const n of NATURES) {
+      const l = ligneNature(lot.compteurs, n.cle);
+      if (l) out.push(l);
+    }
   }
-  for (const n of NATURES) {
-    const l = ligneNature(lot.compteurs, n.cle);
-    if (l) out.push(l);
-  }
+  // Pending references and warnings close the line of every batch, a tool's included.
   if (lot.enAttente > 0) {
     out.push(lot.enAttente === 1 ? '1 lien ou référence en attente' : `${nombre(lot.enAttente)} liens et références en attente`);
   }

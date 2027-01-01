@@ -20,7 +20,7 @@ export const reglesSwn: ReglesOutil = {
   modules: () => [modulePj, pnj, vaisseau, sol, espace, course] as unknown as ModuleSeance[],
   mesures: [...MESURES_PJ, ...MESURES_VAISSEAU, ...MESURES_COURSE],
   genresParticipant: [
-    { genre: CLE_PJ, module: CLE_PJ, libelle: 'Personnage', joueurs: true },
+    { genre: CLE_PJ, module: CLE_PJ, libelle: 'Personnage', joueurs: true, images: 'pj' },
     { genre: MODULE_PNJ, module: MODULE_PNJ, libelle: 'PNJ' },
     { genre: MODULE_VAISSEAU, module: MODULE_VAISSEAU, libelle: 'Vaisseau' },
   ],
