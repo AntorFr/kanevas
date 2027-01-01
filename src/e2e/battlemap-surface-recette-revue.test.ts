@@ -13,6 +13,9 @@
 //   code missing      : the map reads but E-29's code cannot be fetched: stays; fetched again: the same press arrives
 //   code list         : every code or style file the first press asks for is announced by the page; each one missing alone (cut or
 //                       404) keeps « Préparer », and the same press arrives once it is served again
+//   tool bar          : below 760 px the drawing tools' bar never covers the zoom (E-29 MJ at 360, 390, 759 px, mouse and finger,
+//                       side panel closed and open, sounds' bar playing; E-28 where it edits, 600 and 759 px)
+//   one sign          : E-29, network cut while the stream stays open, MJ and player: one sign of it under the pill, none once back
 //   wait              : a gesture made while the switch reads the map is sent before E-28 is left
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -332,4 +335,88 @@ describe('E-28 / E-29 : le zoom sous la barre des sons, et « Jouer » quand le 
       await ctx.close();
     }
   });
+
+  /** The tools' bar and the zoom do not share a pixel, and a click at the centre of each zoom button reaches it. */
+  const sansRecouvrement = async (page: Any, ou: string) => {
+    await page.locator('.colonne-outils.flottante').waitFor();
+    await page.locator('.canevas-zoom').waitFor();
+    // The frame measures the sounds' bar (`--h-pied`) after it is drawn.
+    await page.waitForFunction(() => {
+      const z = document.querySelector('.canevas-zoom')!.getBoundingClientRect();
+      const p = document.getElementById('pied-cadre')?.getBoundingClientRect();
+      return !p || p.height === 0 || z.bottom <= p.top + 1;
+    }, null, { timeout: 5000 }).catch(() => undefined);
+    const vu = await page.evaluate(() => {
+      const boite = (s: string) => { const r = document.querySelector(s)!.getBoundingClientRect(); return { x: r.left, y: r.top, d: r.right, b: r.bottom }; };
+      return {
+        barre: boite('.colonne-outils.flottante'),
+        zoom: boite('.canevas-zoom'),
+        caches: [...document.querySelectorAll('.canevas-zoom button')].filter((b) => {
+          const r = b.getBoundingClientRect();
+          return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }).map((b) => b.getAttribute('aria-label')),
+      };
+    });
+    const { barre: o, zoom: z } = vu;
+    assert.ok(!(o.x < z.d && z.x < o.d && o.y < z.b && z.y < o.b), `${ou} : la barre d’outils ${JSON.stringify(o)} recouvre le zoom ${JSON.stringify(z)}`);
+    assert.deepEqual(vu.caches, [], `${ou} : boutons de zoom recouverts`);
+  };
+
+  for (const [l, h, tactile] of [[360, 740, true], [390, 844, true], [390, 844, false], [759, 1000, true]] as const) {
+    it(`B-163 · ${l}x${h}, ${tactile ? 'au doigt' : 'à la souris'} : la barre d’outils ne recouvre pas le zoom, panneau fermé ou ouvert, avec ou sans son`, async () => {
+      const cid = await nouvelle(`Barre ${l} ${tactile}`);
+      const ctx = await browser.newContext({ baseURL: srv.base, storageState: await antor.context().storageState(), viewport: { width: l, height: h }, hasTouch: tactile, isMobile: tactile });
+      try {
+        const page = await ctx.newPage();
+        const tour = async (son: string) => {
+          await page.getByRole('tab', { name: 'Pions' }).or(page.locator('.colonne-outils.flottante')).first().waitFor();
+          await attendre(page);
+          await sansRecouvrement(page, `E-29 à ${l} px ${son}`);
+          const avant = await panneau(page).first().isVisible().catch(() => false);
+          await basculerPanneau(page);
+          await panneau(page).first().waitFor({ state: avant ? 'hidden' : 'visible' });
+          await sansRecouvrement(page, `E-29 à ${l} px ${son}, panneau ${avant ? 'fermé' : 'ouvert'}`);
+        };
+        await page.goto(`${carte(cid)}/jeu`);
+        await tour('sans son');
+        await jouerUnSon(page);
+        await aller(page, `${carte(cid)}/jeu`);
+        await barre(page).waitFor();
+        await tour('son en lecture');
+        // E-28 edits from 600 px.
+        if (l >= 600) {
+          await aller(page, carte(cid));
+          await page.getByLabel('Carte', { exact: true }).waitFor();
+          await attendre(page);
+          await sansRecouvrement(page, `E-28 à ${l} px son en lecture`);
+        }
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
+
+  for (const qui of ['Antor', 'Léa']) {
+    it(`P-46 · E-29, ${qui} : réseau coupé, flux encore ouvert : un seul signe sous la pastille ; réseau revenu, plus aucun`, async () => {
+      const cid = await nouvelle(`Un signe ${qui}`);
+      assert.ok((await antor.request.post(`${api}/cartes/${cid}/table`)).ok());
+      const source = qui === 'Antor' ? antor : lea;
+      const ctx = await browser.newContext({ baseURL: srv.base, storageState: await source.context().storageState(), viewport: { width: 1280, height: 800 } });
+      try {
+        const page = await ctx.newPage();
+        await page.goto(`${carte(cid)}/jeu`);
+        await page.getByLabel('Carte', { exact: true }).waitFor();
+        await attendre(page);
+        const signes = page.locator('.bandeaux-surface').getByText(/Reconnexion…|Connexion perdue/).filter({ visible: true });
+        assert.equal(await signes.count(), 0);
+        await ctx.setOffline(true);
+        await signes.first().waitFor();
+        assert.equal(await signes.count(), 1, JSON.stringify(await signes.allInnerTexts()));
+        await ctx.setOffline(false);
+        await signes.first().waitFor({ state: 'detached' });
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
 });
