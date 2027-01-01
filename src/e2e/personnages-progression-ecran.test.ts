@@ -299,4 +299,18 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     await page.getByRole('navigation', { name: 'Fil d’Ariane' }).locator('[aria-current="page"]').filter({ hasText: /^Marta Venn$/ }).waitFor();
     await ctx.close();
   });
+
+  it('Mira lit aussi le nom au fil d’Ariane : Marta Venn, puis Orlan Pike, sans joueur, sur sa fiche, et plus le premier', async () => {
+    const orlan = (db.prepare("SELECT id FROM swn_personnages WHERE univers_id = ? AND json_extract(histoire, '$.identite.nom') = 'Orlan Pike'").get(univers) as Any).id;
+    retirer();
+    const { page, ctx } = await connecte(browser, srv.base, 'Mira');
+    const fil = page.getByRole('navigation', { name: 'Fil d’Ariane' });
+    for (const [id, nom] of [[marta, 'Marta Venn'], [orlan, 'Orlan Pike']]) {
+      await page.goto(`/univers/${univers}/outils/swn/personnages/${id}`);
+      await page.getByText(CAUSE).waitFor();
+      await fil.locator('[aria-current="page"]').filter({ hasText: new RegExp(`^${nom}$`) }).waitFor({ timeout: 10000 });
+    }
+    assert.equal(await fil.getByText('Marta Venn').count(), 0);
+    await ctx.close();
+  });
 });
