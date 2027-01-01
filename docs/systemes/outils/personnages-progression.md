@@ -62,4 +62,4 @@ The stub seeds the progression at the universes' level, which no gesture of the 
 DB_PATH=/tmp/k.db node -e "new (require('better-sqlite3'))(process.env.DB_PATH).exec(\"DELETE FROM swn_catalogue_progression WHERE univers_id = (SELECT id FROM univers WHERE nom = 'Éneria d''essai')\")"
 ```
 
-The sheets of that universe then show the cause. As `mira`, in that universe's settings, tab « Outils », card « Personnages » ▸ « Importer un catalogue… » with `src/outils/swn/exemples/catalogue-essai-personnages.json` brings the sheets back.
+The sheets of that universe then show the cause. As `mira`, in that universe's settings, tab « Outils », card « Personnages » ▸ « Importer un catalogue… » with `src/outils/swn/exemples/catalogue-essai-personnages.json`, then « Appliquer » under the preview, brings the sheets back.
