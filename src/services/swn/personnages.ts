@@ -1,6 +1,6 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
-import { appliquerAction, calculer, etapesNiveau, lireEtatJeu, normaliserJeu, NATURES, type ActionNiveau, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import { appliquerAction, calculer, estEquipement, etapesNiveau, lireEtatJeu, normaliserJeu, NATURES, type ActionNiveau, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { calculerEtat } from '../../outils/swn/personnages/calcul.js';
 import { compBonusDe, indexer, SANS_PROGRESSION } from '../../outils/swn/personnages/indexation.js';
 import { resoudreElements } from '../catalogues.js';
@@ -728,6 +728,8 @@ export function agirPersonnage(db: Db, acteur: Acteur, universId: number, person
     if (nommeUnElementAbsent(db, l, vueMJ(role, acteur), action)) {
       throw new ErreurActionPersonnage("Ce choix n'existe pas dans le catalogue.", 'action_refusee');
     }
+    // The module knows the equipment actions; the route does not open them yet (it would write without the credits).
+    if (estEquipement(action)) throw new ErreurActionPersonnage('Action inconnue.', 'action_inconnue');
     const issue = appliquerAction(parse<Histoire>(l.histoire, {} as Histoire), action, {
       catalogue: catalogueResolu(db, l.univers_id), reglages: reglagesDe(db, l.univers_id), xp: l.xp, libre: l.libre === 1,
     });

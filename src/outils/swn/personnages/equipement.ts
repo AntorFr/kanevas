@@ -103,7 +103,8 @@ export function equiper(E: any, P: any, ix: Index, jeu?: Jeu) {
   const exces = Math.max(Math.ceil(Math.max(0, E.enc.pret - E.enc.pret_max) / 2), Math.ceil(Math.max(0, E.enc.range - E.enc.range_max) / 4))
   E.enc.etat = ['normal', 'légèrement encombré', 'lourdement encombré'][Math.min(exces, 2)] || 'normal'
   E.enc.mouvement = [10, 7, 5][Math.min(exces, 2)]
-  E.enc.trop = exces > 2
+  // Present only past the heaviest load.
+  if (exces > 2) E.enc.trop = true
   if (exces > 2) E.erreurs.push(`Encombrement : trop d'objets (prêts ${E.enc.pret}/${E.enc.pret_max}, rangés ${E.enc.range}/${E.enc.range_max}), même lourdement encombré`)
   else if (exces) E.avertissements.push(`Encombrement : ${E.enc.etat} (prêts ${E.enc.pret}/${E.enc.pret_max}, rangés ${E.enc.range}/${E.enc.range_max}) : déplacement ${E.enc.mouvement} m par round au lieu de 10`)
   // Upkeep score of the mods = INT mod + CON mod + 3 × the upkeep skill; without the skill, none.
