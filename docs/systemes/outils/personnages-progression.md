@@ -22,7 +22,12 @@ The experience table, the costs and the levels that give a talent, loaded as an 
 
 ## In a session
 
-A session reads the character's sheet too ([seance.md](seance.md)). Without a progression, bringing the character in and writing its report back are refused with `histoire_invalide`, not `progression_absente`, the message naming the character and carrying the sentence; the offline reserve leaves the character out without a word. One already in the session has no figure: a roll needs the total said at the table (`fiche_non_calculee`).
+A session reads the character's sheet too ([seance.md](seance.md)); without a progression it cannot, and `progression_absente` is not what says so:
+
+- The start of a character from its sheet (`src/services/swn/table-personnages.ts`) is refused with `histoire_invalide`, naming the character and carrying the sentence. Opening a session that expects it, and refreshing its sheet, answer 409 `fiche_illisible`: one such character keeps the whole session from opening.
+- The report: writing it back is refused; reading it answers, the participant marked `illisible`.
+- The reserve (preparation, « Ajouter quelqu'un », play offline) leaves the character out without a word.
+- One already in the session keeps the maxima and the state it entered with (`pv`, `tension`, `effort` still work), but nothing is computed (`src/outils/swn/seance/pj.ts`): a roll without a total is refused (`fiche_non_calculee`), and even with a total an attribute, a save or an attack is refused as unknown. Ground combat reads its armour class and initiative bonus as 0 (`src/outils/swn/seance/sol.ts`).
 
 ## The sheet without a progression (E-45)
 
