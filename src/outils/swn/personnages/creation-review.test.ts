@@ -314,3 +314,33 @@ describe('relireCreation : seul ce qui ne tient plus est retiré (AD-personnages
     assert.ok(!r.efface.includes('Talent de Guerrier : Coriace'), `efface : ${JSON.stringify(r.efface)}`)
   })
 })
+
+describe('relireCreation : les compétences rapides changées au catalogue (AD-personnages-creer-2, 8)', () => {
+  // vagabond: Furtivité free, then Conduite and Bricolage; the catalogue now gives Visée instead of Conduite
+  const change: Catalogue = { ...CATALOGUE, natures: { ...CATALOGUE.natures, origines: CATALOGUE.natures.origines!.map((o: any) => (o.cle === 'vagabond'
+    ? { ...o, donnees: { ...o.donnees, codes_competences_rapides: ['furtivite', 'visee', 'bricolage'] } } : o)) } }
+  const brouillon = jouer([historique('vagabond'), mode('rapide')])
+  test('Bricolage, toujours rapide, n\'est pas retiré ; Conduite l\'est', () => {
+    const r = relireCreation(brouillon, { catalogue: change })
+    assert.ok(!r.efface.includes('Compétence rapide : Bricolage'), `efface : ${JSON.stringify(r.efface)}`)
+    assert.ok(r.efface.includes('Compétence rapide : Conduite'), `efface : ${JSON.stringify(r.efface)}`)
+  })
+  test('« Compétences rapides » repris donne celles de l\'historique : l\'étape se finit', () => {
+    const relu = relireCreation(brouillon, { catalogue: change }).choix
+    const c = jouer([mode('rapide')], { depuis: relu, catalogue: change })
+    assert.deepEqual(manques(c, 'historique', change), [])
+    assert.deepEqual(c.creation.gains_historique!.map((g: any) => g.code).sort(), ['bricolage', 'visee'])
+  })
+})
+
+describe('relireCreation : la règle maison changée ne retire que le report (AD-personnages-creer-4)', () => {
+  test('le gain et son dé restent, le report est nommé, l\'étape reste à finir', () => {
+    const c = jouer([...tirage(des({ FOR: DIX_HUIT })), historique('mecano'), mode('tirage'),
+      { type: 'gain', rang: 0, table: 'croissance', de: 2, attributs: { INT: 2 }, report: ['INT'] }], { reglages: TOUS })
+    const r = relireCreation(c, { catalogue: CATALOGUE, reglages: MEME })
+    assert.deepEqual(r.efface, ['Report sur INT : +2'])
+    assert.equal(r.choix.creation.gains_historique![0].de, 2)
+    assert.deepEqual(problemesDe(histoire(r.choix), CATALOGUE, MEME), [])
+    assert.ok(manques(r.choix, 'historique', CATALOGUE, MEME).length > 0)
+  })
+})
