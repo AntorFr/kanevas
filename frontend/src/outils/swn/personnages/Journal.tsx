@@ -9,19 +9,21 @@ import type { FichePersonnage, Jeu, LigneJournal } from './types';
 
 const PAGE = 100;
 
-/** The character's lines, newest first, 100 per page: « Charger la suite » asks for the lines before the last one read. */
-export function Journal({ universId, id, suffixe, fiche, jeuActuel }: { universId: number; id: number; suffixe: string; fiche?: FichePersonnage; jeuActuel?: Jeu }) {
+/**
+ * The lines read at `adresse` (a character's journal, or the draft's), newest first, 100 per page: « Charger la suite » asks for
+ * the lines before the last one read.
+ */
+export function Journal({ adresse, suffixe, fiche, jeuActuel }: { adresse: string; suffixe: string; fiche?: FichePersonnage; jeuActuel?: Jeu }) {
   const [lignes, setLignes] = useState<LigneJournal[] | null>(null);
   const [reste, setReste] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [essai, setEssai] = useState(0);
-  const base = `/api/univers/${universId}/outils/swn/personnages/${id}/journal`;
   const requete = (avant?: number) => {
     const q = new URLSearchParams(suffixe.replace(/^\?/, ''));
     if (avant !== undefined) q.set('avant', String(avant));
     const s = q.toString();
-    return `${base}${s ? `?${s}` : ''}`;
+    return `${adresse}${s ? `?${s}` : ''}`;
   };
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export function Journal({ universId, id, suffixe, fiche, jeuActuel }: { universI
     return () => {
       actif = false;
     };
-  }, [base, suffixe, essai]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [adresse, suffixe, essai]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function suite() {
     const derniere = lignes?.[lignes.length - 1];

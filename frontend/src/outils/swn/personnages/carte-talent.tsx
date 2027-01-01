@@ -9,8 +9,8 @@ export function GrilleChoix({ children }: { children: ReactNode }) {
 
 /**
  * A choice card (docs/charte.md « CarteTalent »; a talent at E-45, the choices of creation later): name, « ? » for the
- * whole text, one-line summary, content, then one of: the chosen mark, the reason it cannot be taken, or « Prendre ».
- * A card that asks a skill carries its list and keeps « Prendre » inert until one is chosen.
+ * whole text, one-line summary, content, then one of: the chosen mark, the reason it cannot be taken, or the button
+ * (« Prendre » by default). A card that asks a skill carries its list and keeps the button inert until one is chosen.
  */
 export function CarteTalent({
   nom,
@@ -21,6 +21,7 @@ export function CarteTalent({
   raison,
   marque,
   tenu,
+  mot = 'Prendre',
 }: {
   nom: string;
   resume?: string | null;
@@ -43,6 +44,8 @@ export function CarteTalent({
   marque?: string | null;
   /** Held, and yet `prendre` is offered (its next level): the mark is written and « Prendre » stays. */
   tenu?: string | null;
+  /** The word of the button that takes it (« Choisir » at the creation). */
+  mot?: string;
 }) {
   const titre = useId();
   const a = useAide(nom);
@@ -82,7 +85,7 @@ export function CarteTalent({
             disabled={prendre.attente || (competences !== undefined && choisie === '')}
             onClick={() => prendre.onPrendre(competences ? choisie : undefined)}
           >
-            Prendre
+            {mot}
           </Bouton>
         </div>
       )}

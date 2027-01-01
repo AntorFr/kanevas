@@ -202,6 +202,32 @@ button.case-jet { display: block; text-align: inherit; }
   .bandeau-etapes { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "alerte alerte" "tete actions" "points points"; }
   .bandeau-etapes-points { margin-top: var(--e-2); }
 }
+/* The creation's banner: its steps are buttons, with no action beside them. */
+.bandeau-etapes.sans-gestes { grid-template-columns: minmax(0, 1fr); grid-template-areas: "alerte" "tete" "points"; }
+.bandeau-etapes li.touchable { padding: 0; background: transparent; }
+.bandeau-etapes-aller { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 12px 3px 3px; border: 0; border-radius: 16px; background: var(--pj-bloc); color: var(--pj-encre); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.bandeau-etapes-aller .bandeau-etapes-rond { width: 24px; height: 24px; font-size: 12px; }
+.bandeau-etapes-aller[aria-current="step"] { outline: 2px solid var(--pj-montee-texte); }
+.bandeau-etapes-aller:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ListeManque: what is left of a step, in amber, never red. */
+.liste-manque { box-sizing: border-box; margin-top: var(--e-3); padding: 10px 12px; border: 1px solid var(--pj-montee); border-radius: 8px; background: var(--pj-montee-fond); color: var(--pj-encre); font-size: 13px; overflow-wrap: anywhere; }
+.liste-manque p { margin: 0; }
+.liste-manque .liste-manque-titre { font-weight: 700; }
+.liste-manque ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* RangeesBase: the rows of an imported base, in a window: the frame's colours. */
+.rangees-base { min-width: 0; margin: 0 0 var(--e-3); padding: 0; border: 0; }
+.rangees-base legend { margin-bottom: var(--e-2); padding: 0; font-size: var(--t-14); font-weight: 600; }
+.rangees-base ul { display: flex; flex-direction: column; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.rangees-base ul:empty { display: none; }
+.rangees-base-ligne { display: flex; align-items: flex-end; gap: var(--e-2); }
+.rangees-base-ligne > .champ { flex: 1 1 0; min-width: 0; margin: 0; }
+.rangees-base-erreur { margin: var(--e-1) 0 0; color: var(--danger); font-size: var(--t-12); }
+@media (max-width: 559px) {
+  .rangees-base-ligne { flex-direction: column; align-items: flex-start; }
+  .rangees-base-ligne > .champ { flex: none; align-self: stretch; }
+}
 
 /* The header's right part: experience, credits and the commands of the level (maquette). */
 .personnage-entete-droite { display: flex; flex-direction: column; align-items: flex-end; gap: var(--e-2); flex: none; }
@@ -288,7 +314,7 @@ button.case-jet { display: block; text-align: inherit; }
 
 /* Tablet: every command of a level is a 44 px target. */
 @media (pointer: coarse) {
-  .bouton.petit.achat, .bouton.pj-cmd, .bouton.petit.pj-annuler, .bouton.petit.pj-lien, .pj-pv-niveau .bouton, .pj-pv-des .champ input, .personnage-page .etat .bouton, .bandeau-etapes .bouton, .bandeau-etapes-choisir, .carte-talent .bouton, .carte-talent .champ select { min-height: 44px; }
+  .bouton.petit.achat, .bouton.pj-cmd, .bouton.petit.pj-annuler, .bouton.petit.pj-lien, .pj-pv-niveau .bouton, .pj-pv-des .champ input, .personnage-page .etat .bouton, .bandeau-etapes .bouton, .bandeau-etapes-choisir, .carte-talent .bouton, .carte-talent .champ select, .bandeau-etapes-aller, .rangees-base select, .rangees-base-ajouter, .rangees-base .bouton.petit { min-height: 44px; }
   .bandeau-etapes-choisir, .pj-annuler, .pj-pv-des .champ input { min-width: 44px; }
   .carte-talent .aide-bouton, .pj-gratuites .aide-bouton { min-width: 44px; min-height: 44px; }
 }

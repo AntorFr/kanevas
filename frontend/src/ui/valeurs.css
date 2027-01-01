@@ -26,6 +26,11 @@
 .aide-texte p { margin: 0; }
 .aide-texte p + p { margin-top: var(--e-2); }
 .aide-depliable { display: inline-flex; flex-wrap: wrap; align-items: flex-start; gap: var(--e-2); }
+.aide-depliable.libellee { display: flex; flex-direction: column; min-width: 0; }
+.aide-depliable.libellee > .aide-texte { align-self: stretch; }
+.aide-lien { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--accent-texte); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.aide-lien:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (pointer: coarse) { .aide-lien { min-height: 44px; } }
 @media (prefers-reduced-motion: no-preference) { .aide-texte { animation: aide-ouvre var(--duree) var(--courbe); } }
 @keyframes aide-ouvre { from { opacity: 0; } to { opacity: 1; } }
 .case-valeur .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

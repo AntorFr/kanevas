@@ -7,6 +7,10 @@ export interface Etape {
   fait: boolean;
   /** Given where the step is played elsewhere: a link « choisir » while it is left. */
   onChoisir?: () => void;
+  /** Given where the banner itself leads to the step (the creation): the whole step is a button. */
+  onAller?: () => void;
+  /** The step shown below, among the buttons. */
+  courante?: boolean;
 }
 
 export interface BoitePoints {
@@ -20,7 +24,7 @@ export interface BoitePoints {
 /**
  * The step banner (docs/charte.md « BandeauEtapes »; E-45 levelling, the creation later): a sticky section named by its
  * title, numbered steps, boxes of points, « C'est fini » (inert while a step is left; it writes nothing) and the undoing
- * (the caller confirms it). It decides nothing: steps and points are the module's. While shown, the page's
+ * (the caller confirms it). The creation's steps are buttons, with no box and no action. It decides nothing: steps and points are the module's. While shown, the page's
  * `scroll-padding-top` covers it, so that a focused control is scrolled clear of it.
  */
 export function BandeauEtapes({
@@ -34,7 +38,8 @@ export function BandeauEtapes({
   titre: string;
   etapes: Etape[];
   points?: BoitePoints[];
-  onFini: () => void;
+  /** Without it there is no « C'est fini ». */
+  onFini?: () => void;
   /** `enCours`: this write is in flight; `attente`: another one is. */
   annuler?: { libelle: string; onAnnuler: () => void; enCours?: boolean; attente?: boolean };
   /** A refusal or a lost connection, said first. */
@@ -67,25 +72,38 @@ export function BandeauEtapes({
   }, []);
 
   return (
-    <section ref={racine} className="bandeau-etapes" aria-label={titre}>
+    <section ref={racine} className={`bandeau-etapes${onFini || annuler ? '' : ' sans-gestes'}`} aria-label={titre}>
       {alerte && <div className="bandeau-etapes-alerte">{alerte}</div>}
       <div className="bandeau-etapes-tete">
         <h2>{titre}</h2>
         <ol>
-          {etapes.map((e, i) => (
-            <li key={e.nom} className={e.fait ? 'faite' : 'a-faire'}>
-              <span className="bandeau-etapes-rond" aria-hidden="true">{e.fait ? '✓' : i + 1}</span>
-              <span>
-                {e.nom}
-                <span className="pj-cache">{e.fait ? ', fait' : ', à faire'}</span>
-              </span>
-              {!e.fait && e.onChoisir && (
-                <button type="button" className="bandeau-etapes-choisir" aria-label={`choisir : ${e.nom}`} onClick={e.onChoisir}>
-                  choisir
-                </button>
-              )}
-            </li>
-          ))}
+          {etapes.map((e, i) => {
+            const contenu = (
+              <>
+                <span className="bandeau-etapes-rond" aria-hidden="true">{e.fait ? '✓' : i + 1}</span>
+                <span>
+                  {e.nom}
+                  <span className="pj-cache">{e.fait ? ', fait' : ', à faire'}</span>
+                </span>
+              </>
+            );
+            return (
+              <li key={e.nom} className={`${e.fait ? 'faite' : 'a-faire'}${e.onAller ? ' touchable' : ''}`}>
+                {e.onAller ? (
+                  <button type="button" className="bandeau-etapes-aller" aria-current={e.courante ? 'step' : undefined} onClick={e.onAller}>
+                    {contenu}
+                  </button>
+                ) : (
+                  contenu
+                )}
+                {!e.fait && e.onChoisir && (
+                  <button type="button" className="bandeau-etapes-choisir" aria-label={`choisir : ${e.nom}`} onClick={e.onChoisir}>
+                    choisir
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
       {points.length > 0 && (
@@ -100,17 +118,21 @@ export function BandeauEtapes({
           ))}
         </div>
       )}
-      <div className="bandeau-etapes-actions">
-        <Bouton variante="principal" disabled={reste} aria-describedby={reste ? idReste : undefined} onClick={onFini}>
-          C'est fini
-        </Bouton>
-        {reste && <span id={idReste} className="pj-cache">Il reste des étapes</span>}
-        {annuler && (
-          <Bouton petit ecrit enCours={annuler.enCours} disabled={annuler.attente} onClick={annuler.onAnnuler}>
-            {annuler.libelle}
-          </Bouton>
-        )}
-      </div>
+      {(onFini || annuler) && (
+        <div className="bandeau-etapes-actions">
+          {onFini && (
+            <Bouton variante="principal" disabled={reste} aria-describedby={reste ? idReste : undefined} onClick={onFini}>
+              C'est fini
+            </Bouton>
+          )}
+          {onFini && reste && <span id={idReste} className="pj-cache">Il reste des étapes</span>}
+          {annuler && (
+            <Bouton petit ecrit enCours={annuler.enCours} disabled={annuler.attente} onClick={annuler.onAnnuler}>
+              {annuler.libelle}
+            </Bouton>
+          )}
+        </div>
+      )}
     </section>
   );
 }

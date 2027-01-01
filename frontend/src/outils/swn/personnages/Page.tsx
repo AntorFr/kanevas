@@ -173,7 +173,7 @@ function PageLue({ universId, initiale, suffixe, onManque, onRelire, onIntrouvab
         {onglet === 'creation' && <OngletCreation f={f} />}
         {onglet === 'journal' && (
           <BlocFamille famille="ident" titre="Journal">
-            <Journal key={vue.version} universId={universId} id={vue.id} suffixe={suffixe} fiche={f} jeuActuel={vue.etat_jeu} />
+            <Journal key={vue.version} adresse={`/api/univers/${universId}/outils/swn/personnages/${vue.id}/journal`} suffixe={suffixe} fiche={f} jeuActuel={vue.etat_jeu} />
           </BlocFamille>
         )}
       </div>
