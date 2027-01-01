@@ -54,7 +54,7 @@ frontend/                         React + Vite (the surface frame, for E-11, E-2
 
 The sheet type list comes from the server; the frontend holds only the icon → component table, in `frontend/src/types-contexte.tsx` (where a new type's icon is added).
 A screen is a `frontend/src/ecrans/<nom>.tsx` file registered by the registry
-(`frontend/src/registre.ts`); frontend colours come only from `frontend/src/ui/tokens.css` (the sole exception is the stub banner on server-rendered pages, `src/routes/pages.ts`)
+(`frontend/src/registre.ts`); frontend colours come only from `frontend/src/ui/tokens.css` (the exceptions are on server-rendered pages, `src/routes/pages.ts`: the stub banner and the two buttons of `/connexion`)
 (`docs/charte.md`). The shell (`Cadre.tsx`, `Barre.tsx`, `cadre/`: the universe menu E-42 opened from the top bar, the knowledge-base tree, the phone drawer,
 avatar menu: theme, account, sign-out) and shared components (`frontend/src/ui/`: button, menu, toast,
 dialog, switch, badge…) are common to all screens. Fonts (Fraunces, Newsreader, Inter, and Orbitron for the character sheet's block headers,

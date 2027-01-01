@@ -4,7 +4,7 @@ Ce qui existe, ce qui reste, les pièges encore vrais. L'historique : `git log` 
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0073, AD-51) et frontend
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0074, AD-51) et frontend
   React/Vite, une image, un pod. OIDC (second fournisseur : invités), bouchon `KANEVAS_STUB=1` ; rôles lus à chaque requête (`membres`).
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte ; chaque sous-système (`sous_systemes` de `.sdlc.yaml`) a sa
   page `docs/systemes/<nom>.md`, ses sous-pages, et ses ADR dans `docs/adr/` (un par `AD-n`, indexé dans `Decisions`).
@@ -18,7 +18,7 @@ Ce qui existe, ce qui reste, les pièges encore vrais. L'historique : `git log` 
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
   ouverture rapide E-44, annexe E-43, galaxie E-21 et système E-23 en surface ; doc : `socle/navigation.md`.
 - **Connexion** : `services/comptes.ts` écrit seul `cles_connexion` ; un identifiant ou un mail quitté reste réservé
-  30 jours (AD-connexion-10)  (E-5 libère). Doc : `socle/acces.md`.
+  30 jours (AD-connexion-10), E-5 libère. Doc : `socle/acces.md`.
 - **Gestes de l'écran** : une route d'écriture neuve écrit sa ligne dans `docs/guides/gestes-api/` (branche antérieure à
   la garde : à son rattrapage de `main`). Doc : `api/gestes-ecran.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
@@ -44,7 +44,6 @@ Ce qui existe, ce qui reste, les pièges encore vrais. L'historique : `git log` 
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
   reprendre au fil des changements, la correspondance donne la page.
-- Doc française ancienne : non traduite, par décision (une feature à part).
 - Mineurs : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px ; refus de dépendance d'E-20 affiché jusqu'au geste suivant.
 - Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
