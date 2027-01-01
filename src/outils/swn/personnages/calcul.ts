@@ -96,7 +96,11 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   const K = classesEffectives(P, ix)
   if (P.creation?.methode !== 'import') courant = 'classe'
   if (!P.classe) err('classe manquante', 'Classe', true)
-  for (const c of K.inconnues) err(`classe inconnue « ${c} » : absente du catalogue`, 'Classe')
+  // An unknown partial class is the partial classes' fault: the class itself still holds
+  for (const c of K.inconnues) {
+    sur(c === P.classe ? 'classe' : 'partielles')
+    err(`classe inconnue « ${c} » : absente du catalogue`, 'Classe')
+  }
   const niveau = niveauDe(P)
   const C: any = P.creation ?? {}
   const talDe = (cle: string) => talAvec(E, ix, cle)

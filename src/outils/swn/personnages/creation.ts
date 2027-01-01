@@ -179,6 +179,12 @@ function retirer(c: ChoixCreation, ix: Index, sur: string): string[] {
       return cle ? [`Classe : ${ix.classes[cle]?.nom ?? cle}`] : []
     }
     case 'partielles': {
+      // A partial class gone from the catalogue leaves alone; the other one still holds
+      const inconnues = c.partielles.filter((p) => !ix.classes[p])
+      if (inconnues.length) {
+        c.partielles = c.partielles.filter((p) => ix.classes[p])
+        return inconnues.map((p) => `Classe partielle : ${p}`)
+      }
       const liste = c.partielles
       c.partielles = []
       return liste.length ? [`Classes partielles : ${liste.map((p) => ix.classes[p]?.nom ?? p).join(', ')}`] : []
