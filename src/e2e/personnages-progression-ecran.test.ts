@@ -271,4 +271,32 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     assert.equal(await page.getByRole('tab').count(), 0);
     await ctx.close();
   });
+
+  it('sans progression dès la lecture, le fil d’Ariane nomme le personnage, encore après « Réessayer » et une fois la fiche revenue', async () => {
+    retirer();
+    const { page, ctx } = await ouvrir('Léa');
+    await page.getByText(CAUSE).waitFor();
+    const courant = page.getByRole('navigation', { name: 'Fil d’Ariane' }).locator('[aria-current="page"]');
+    await courant.filter({ hasText: /^Marta Venn$/ }).waitFor();
+    const relue = page.waitForResponse((r: Any) => r.url().endsWith(`/outils/swn/personnages/${marta}`) && r.request().resourceType() !== 'document');
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await relue;
+    await page.getByText(CAUSE).waitFor();
+    await courant.filter({ hasText: /^Marta Venn$/ }).waitFor();
+    remettre();
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await pv(page).waitFor();
+    await courant.filter({ hasText: /^Marta Venn$/ }).waitFor();
+    await ctx.close();
+  });
+
+  it('après un geste refusé faute de progression, le fil d’Ariane nomme toujours le personnage', async () => {
+    const { page, ctx } = await ouvrir('Léa');
+    await pv(page).waitFor();
+    retirer();
+    await page.getByRole('button', { name: 'Retirer un point de vie' }).click();
+    await page.getByText(CAUSE).waitFor();
+    await page.getByRole('navigation', { name: 'Fil d’Ariane' }).locator('[aria-current="page"]').filter({ hasText: /^Marta Venn$/ }).waitFor();
+    await ctx.close();
+  });
 });
