@@ -110,6 +110,11 @@ describe('socle : un fichier commun (AD-temoin-1)', () => {
     assert.deepEqual(ecrans({ 'frontend/src/ui/orphelin.dat': 'x' }), TOUS);
   });
 
+  test('un fichier de ui/ que seul le cadre importe est commun : les témoins, pas tous les tests', () => {
+    const barre = { 'frontend/src/Cadre.tsx': "import './ui/barre';\nexport const C = 1;\n", 'frontend/src/ui/barre.tsx': 'export const B = 1;\n' };
+    assert.deepEqual(ecrans({ 'frontend/src/ui/barre.tsx': 'export const B = 2;\n' }, barre), e2e('temoin-fiche', 'temoin-carte', 'temoin-seul'));
+  });
+
   test('un test d’écran modifié est dans le socle', () => {
     const l = ecrans({ ...CADRE, 'src/e2e/autre-fiche.test.ts': ecran('// ecrans: fiche\n// un mot') });
     assert.ok(l.includes('src/e2e/autre-fiche.test.ts'), l.join(','));

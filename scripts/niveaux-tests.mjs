@@ -800,6 +800,7 @@ function ecransDuCss(base, tete, fichiers, lire, graphe) {
 /**
  * The screens one changed file touches, `f → { atteints, doute }`, the graph read once. `doute`: a reader of
  * AD-ecrans-ui-3 to 5 had both versions of the file and could not bound the change (AD-temoin-1).
+ * `inconnu`: no rule places the path, so it touches every screen by default.
  */
 function lecteurDEcrans(fichiers, lire, lireBase) {
   const ecrans = ecransDe(fichiers);
@@ -809,7 +810,8 @@ function lecteurDEcrans(fichiers, lire, lireBase) {
   return (f) => {
     const atteints = new Set();
     let doute = false;
-    const rendre = () => ({ atteints, doute });
+    let inconnu = false;
+    const rendre = () => ({ atteints, doute, inconnu });
     const deuxVersions = () => existants.has(f) && lireBase(f) != null;
     if (HARNAIS.test(f)) { touchesTous.forEach((n) => atteints.add(n)); return rendre(); }
     if (TEST_ECRAN.test(f)) return rendre(); // selected itself, touches no screen
@@ -857,6 +859,7 @@ function lecteurDEcrans(fichiers, lire, lireBase) {
     if (m) { atteints.add(m[1]); return rendre(); } // a deleted page
     if (ecartes.has(f)) return rendre(); // seen by a page only through an erased type link or a symbol it does not import
     if (HORS_ECRAN.some((regle) => regle(f))) return rendre();
+    inconnu = true;
     touchesTous.forEach((n) => atteints.add(n)); // unknown path: when in doubt, we play
     return rendre();
   };
@@ -1117,6 +1120,24 @@ function couvre(sujet, f) {
   return f.startsWith(DOSSIER_UI) && sujet === `ui/${f.slice(DOSSIER_UI.length).split('.')[0]}`;
 }
 
+/** The files the frame imports, transitively: no page reaches the frame, so the screen graph places none of them. */
+function importesParLeCadre(fichiers, lire) {
+  const { analyse, cible } = outilsModules(fichiers, lire);
+  const vus = new Set();
+  const pile = fichiers.filter((f) => CADRE.test(f) && !f.endsWith('.test.ts'));
+  while (pile.length) {
+    const f = pile.pop();
+    if (vus.has(f)) continue;
+    vus.add(f);
+    const a = analyse(f);
+    for (const i of a ? [...a.imports, ...a.reexports.filter((r) => !r.type)] : []) {
+      const t = cible(i.spec, f);
+      if (t) pile.push(t);
+    }
+  }
+  return vus;
+}
+
 /**
  * AD-temoin-2: `{ ecrans, temoins, sujets }` from the leading comment block of a screen test; throws on an
  * invalid `// temoin:` or `// sujet:` line.
@@ -1159,12 +1180,15 @@ function choisirTestsEcranSocle(touches, fichiers, lire, lireBase) {
   const temoignes = new Set([...entetes.values()].flatMap((e) => e.temoins));
   const ouvre = (entete, atteints) => entete.ecrans.filter((n) => atteints.has(n));
   const lecteur = lecteurDEcrans(fichiers, lire, lireBase);
+  const duCadre = importesParLeCadre(fichiers, lire);
   const communs = [];
   const pleins = new Set();
   for (const f of touches) {
-    const { atteints, doute } = lecteur(f);
+    const { atteints, doute, inconnu } = lecteur(f);
+    // A frame file is placed by its path, a file the frame imports by that import; elsewhere, a path no rule places is not common.
+    const place = !inconnu || CADRE.test(f) || duCadre.has(f);
     const part = () => [...entetes.values()].filter((e) => ouvre(e, atteints).length).length;
-    if (PEUT_ETRE_COMMUN(f) && !doute && part() >= PART_COMMUNE * entetes.size) communs.push({ f, atteints });
+    if (PEUT_ETRE_COMMUN(f) && !doute && place && part() >= PART_COMMUNE * entetes.size) communs.push({ f, atteints });
     else atteints.forEach((n) => pleins.add(n));
   }
   const modifies = new Set(touches);
