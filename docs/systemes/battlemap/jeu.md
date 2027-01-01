@@ -79,7 +79,7 @@ Address `…/cartes/:cid/affichage`. Chrome-less, read-only, black ground, alway
 
 *Highlight*: step 3, the room that appears on the TV.
 
-*Failure paths*: the display is closed — the GM sees « Aucun écran joueur connecté » (not an error); connection lost — the GM's screen keeps the map, actions disabled, « Connexion perdue. », and the state resumes on reconnection; « La partie n'a pas commencé. » (a player or the display before the GM's first « Jouer »); « Cette table a changé » ▸ « Recharger »; « Table pleine » at 200 tokens. Also: « Ouvrir la fiche » on Mira's token opens her sheet in a side panel; « Lier une fiche… », « Délier » and « Retirer le pion » edit a token.
+*Failure paths*: the display is closed — the GM sees « Aucun écran joueur connecté » (not an error); connection lost — the GM's screen keeps the map, actions disabled, « Connexion perdue. », and the state resumes on reconnection; « La partie n'a pas commencé. » (a player or the display before the GM's first « Jouer »); « Cette table a changé » ▸ « Recharger »; « Table pleine » at 200 tokens. Also: « Fiche » on Mira’s token opens her sheet in the annex panel E-43; « Lier une fiche… », « Délier » and « Retirer le pion » edit a token.
 
 ## P-29 — Play remotely (Antor, GM; Léa and Roxane, each at home)
 
