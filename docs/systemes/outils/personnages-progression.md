@@ -33,6 +33,7 @@ The whole page is the error state, never a partial sheet: `ErreurChargement` in 
 - « Réessayer » reads the character again; once the progression is imported, the sheet shows.
 - **Any** gesture refused with `progression_absente` while the sheet is open — play, a level action, « Donner de l'XP », « Modification libre », « Modifier l'identité… » — reads the character again at once: an open dialog closes and the page turns to this state, its alert saying why; never « Connexion perdue » nor « Impossible d'enregistrer. », and what was typed is lost.
 - The page in this state has no header, so neither « ⋯ » nor the GM's menu: linking and deleting wait for the progression at the screen, though their routes accept (AD-personnages-progression-3).
+- The breadcrumb still names the character, as on a computed sheet, on the first read as after a refused gesture.
 - When the system's progression was **withdrawn** from the universe, the sentence and the link are the same: under « Outils », « Voir les éléments » shows it « Retiré de l'univers » with « Rétablir », and an import at the universe's level also gives one; an import at the system's level alone changes nothing (K-2).
 - E-24 (the universe's history), a deleted character read while no progression is loaded: as for any sheet that cannot be computed today, its name, experience and credits, without a level nor a sheet.
 - A read that fails for another reason (network, server) keeps today's text, without a cause.
@@ -48,7 +49,7 @@ Mockup: `docs/maquettes/e45-fiche-personnage.html?etat=erreur&cause=progression`
 
 Two invented progressions: the trial's, in `src/outils/swn/exemples/catalogue-essai-personnages.json`, its figures invented for the trial; another one written by the tests, whose talent levels, thresholds and costs differ. A test that lays its catalogue in memory receives the trial's progression from that file, through one test helper no product code imports, `src/outils/swn/exemples/progression-essai.ts`: no expected figure changes.
 
-Tests: `src/services/swn/catalogue-progression.test.ts` (the schema and its refusals), `src/db/migration-swn-personnages-progression.test.ts`, `src/outils/swn/routes-personnages-progression-import.test.ts` (the import by its routes), `src/routes/personnages-progression-calcul.test.ts` and `personnages-progression-review.test.ts` (the sheet and the gestures), `src/e2e/personnages-progression-ecran.test.ts` (the screen).
+Tests: `src/services/swn/catalogue-progression.test.ts` (the schema and its refusals), `src/db/migration-swn-personnages-progression.test.ts`, `src/outils/swn/routes-personnages-progression-import.test.ts` (the import by its routes), `src/routes/personnages-progression-calcul.test.ts` and `personnages-progression-review.test.ts` (the sheet and the gestures), `personnages-progression-levels-besoin.test.ts` (system and universe levels, withdrawal), `src/e2e/personnages-progression-ecran.test.ts` (the screen).
 
 ## Where it lives
 
