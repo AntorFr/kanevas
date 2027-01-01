@@ -10,7 +10,7 @@ The reach is read on the head, where a deleted file no longer exists: a literal 
 
 ## Decision
 
-In the level `socle`, a literal is resolved against the files of the head **plus the deleted documentation paths of the change**. A deleted page, or a page deleted from a folder (the last one included), then chooses the tests that read it: an off-screen test by AD-socle-3 and 4, a screen test by AD-doc-lue-1. The deleted page itself is never opened. A deleted page that no test names still chooses none.
+In the level `socle`, a literal is resolved against the files of the head **plus the deleted documentation paths of the change**. A deleted page, or a page deleted from a folder (the last one included), then chooses the tests that read it: an off-screen test by AD-socle-3 and 4, a screen test by AD-doc-lue-1. The deleted page itself is never opened. A deletion chooses the tests a modification of the same page would: the off-screen tests that read the whole of `docs/` are among them, and a page that no test names, neither by its path nor by a folder above it, chooses none.
 
 A test that named the page and no longer does is a changed test, hence already in the socle.
 

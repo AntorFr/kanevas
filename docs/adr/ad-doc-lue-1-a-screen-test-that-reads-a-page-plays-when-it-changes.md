@@ -29,4 +29,4 @@ A change that touches no documentation path chooses exactly the tests it chose b
 
 ## Consequences
 
-Measured on 2027-01-01 over the 413 screen tests, three read documentation, those named above; any other page chooses none. A scan of the whole repository (`git grep … -- .`, the conflict-marker test of `rattrapage-doc.test.ts`) names no page and is not a read of this rule.
+Measured on 2027-01-01 over the 413 screen tests, three read documentation, those named above; any other page chooses no screen test. A scan of the whole repository (`git grep … -- .`, the conflict-marker test of `rattrapage-doc.test.ts`) names no page and is not a read of this rule.

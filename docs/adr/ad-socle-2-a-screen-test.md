@@ -6,7 +6,7 @@ In force.
 
 ## Context
 
-Two rules for screens would drift. The tests that read a documentation path are added by AD-doc-lue-1, which the sentence below does not count.
+Two rules for screens would drift. The tests that read a documentation path are added by AD-doc-lue-1 for the level `socle`: the decision and the consequence below leave them out, so after a change of documentation the socle can list more screen tests than `--liste ecrans`.
 
 ## Decision
 
