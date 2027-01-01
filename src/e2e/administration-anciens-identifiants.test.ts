@@ -54,6 +54,21 @@ async function vider() {
   for (const c of cles) assert.equal((await admin.ctx.request.delete(`/api/instance/cles-connexion/${c.id}`)).status(), 204);
 }
 
+/** The mockup's button (docs/maquettes/e05-administration.html): bordered, filled, small, with a 14 px Lucide icon. */
+async function boutonBordeAvecIcone(bouton: Any, hauteur: number) {
+  const vu = await bouton.evaluate((b: Element) => {
+    const s = getComputedStyle(b);
+    const icone = b.querySelector('svg')?.getBoundingClientRect();
+    return { bord: s.borderTopColor, epaisseur: s.borderTopWidth, fond: s.backgroundColor, hauteur: b.getBoundingClientRect().height, icone: icone?.width };
+  });
+  const transparent = 'rgba(0, 0, 0, 0)';
+  assert.equal(vu.epaisseur, '1px');
+  assert.notEqual(vu.bord, transparent, 'la bordure de « Libérer » ne se voit pas');
+  assert.notEqual(vu.fond, transparent, '« Libérer » est un texte nu');
+  assert.equal(vu.hauteur, hauteur, 'petite taille (26 px, 36 px sur téléphone)');
+  assert.equal(vu.icone, 14, '« Libérer » porte son icône');
+}
+
 test('la valeur quittée se lit sur le dernier panneau, se libère après confirmation', opts, async () => {
   await ecrire('Léa', { login: 'lea.b', pseudo: 'Léa la Grande' });
   const date = dans30Jours();
@@ -72,6 +87,7 @@ test('la valeur quittée se lit sur le dernier panneau, se libère après confir
   assert.equal(cellules[1], 'Léa la Grande');
   assert.equal(cellules[3], date);
   assert.equal(cellules[4], 'Libérer');
+  await boutonBordeAvecIcone(l.getByRole('button', { name: /^Libérer/ }), 26);
   // The panel shows no current login.
   assert.equal(await panneau(p).getByText('lea.b').count(), 0);
 
@@ -176,6 +192,7 @@ test('à 360 px : chaque cellule sous son en-tête, « Libérer » sur toute la 
   const rangee = await l.boundingBox();
   const bouton = await l.getByRole('button', { name: /^Libérer/ }).boundingBox();
   assert.ok(bouton.width >= rangee.width - 32, `bouton ${bouton.width} px pour une ligne de ${rangee.width} px`);
+  await boutonBordeAvecIcone(l.getByRole('button', { name: /^Libérer/ }), 36);
   const prefixes = await l.locator('td').evaluateAll((tds: Element[]) => tds.map((td) => getComputedStyle(td, '::before').content));
   assert.deepEqual(prefixes, ['"Ancienne valeur"', '"Compte"', '"Dernière connexion"', '"Libre le"', 'none']);
   const nom = l.getByTitle(nomLong);
