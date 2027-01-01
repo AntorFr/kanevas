@@ -47,6 +47,8 @@ export function Page({ universId, id, suffixe, mj }: { universId: number; id: st
     };
   }, [universId, id, suffixe, essai]);
 
+  // Without a sheet there is no `PageLue` to name the breadcrumb; the view still carries the character's name.
+  useTitreAriane(etat.k === 'ok' && etat.vue.manque ? etat.vue.nom : undefined);
 
   if (etat.k === 'introuvable')
     return (
