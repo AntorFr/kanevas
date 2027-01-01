@@ -20,6 +20,10 @@ The experience table, the costs and the levels that give a talent, loaded as an 
 - **AD-personnages-progression-4 — The progression is always served to the browser, its row in E-20 is an ordinary one.** Binds: AD-personnages-socle-2, K-4, E-20. Prevents: a player whose browser lacks the table the server used, a special case in the list of elements. Rule: `catalogueDe` keeps the entry even when the GM has hidden it from the players; « Masquer aux joueurs », « Retirer de cet univers » and « Rétablir » stay as for any element (a withdrawn progression is absent for this universe, and the sheet says so). The tab reads « Progression »; the row's summary is computed from its data: « niveaux 1 à 10 · talents aux niveaux 2, 4, 6 et 9 », « talent au niveau 3 » for a single one, « aucun talent » for none, « niveau 1 » for a table of one row.
 - **AD-personnages-progression-5 — The migration adds a table and recreates one; it carries no figure.** Binds: AD-personnages-14, 17, AD-51, V-10. Prevents: withdrawals lost at the upgrade, a progression invented by a migration on a real instance. Rule: one migration, numbered at its merge: `swn_catalogue_progression` with the columns, checks and two partial unique indexes of `swn_catalogue_especes`; `swn_personnages_retraits` recreated with `progression` admitted in its `CHECK`, each row kept with its `version`. No row is inserted: an existing instance receives its progression through the import, before that its sheets say what is missing.
 
+## In a session
+
+A session reads the character's sheet too ([seance.md](seance.md)). Without a progression, bringing the character in and writing its report back are refused with `histoire_invalide`, not `progression_absente`, the message naming the character and carrying the sentence; the offline reserve leaves the character out without a word. One already in the session has no figure: a roll needs the total said at the table (`fiche_non_calculee`).
+
 ## The sheet without a progression (E-45)
 
 The whole page is the error state, never a partial sheet: `ErreurChargement` in its full-page form, its new `detail` (`docs/charte.md`) carrying the cause.
