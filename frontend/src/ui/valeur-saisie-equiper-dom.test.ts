@@ -270,6 +270,8 @@ describe('ValeurSaisie', () => {
     await p.keyboard.press('Enter');
     assert.equal(await champ(p).count(), 0);
     await p.evaluate('window.attendre(false)');
+    // The page re-renders after the call returns: the key waits for the button to be free again.
+    await p.locator('.valeur-saisie-bouton:not([aria-disabled])').waitFor();
     await p.keyboard.press('Enter');
     await champ(p).waitFor();
     await p.context().close();
