@@ -85,6 +85,8 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-socle-8](../adr/ad-socle-8-an-empty-list-is-a-green-with.md) | An empty list is a green with no test | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-9](../adr/ad-socle-9-the-declaration-is-made-together-and-read.md) | The socle declaration is made together and read on `main` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-10](../adr/ad-socle-10-a-trap-is-a-test-of-the.md) | A trap of the socle is a test of the script | [niveaux.md](harnais/niveaux.md) |
+| [AD-doc-lue-1](../adr/ad-doc-lue-1-a-screen-test-that-reads-a-page-plays-when-it-changes.md) | In the socle, a documentation path also chooses the screen tests that read it | [niveaux.md](harnais/niveaux.md) |
+| [AD-doc-lue-2](../adr/ad-doc-lue-2-a-deleted-page-plays-the-tests-that-name-it.md) | In the socle, a deleted documentation page chooses the tests that read it | [niveaux.md](harnais/niveaux.md) |
 | [AD-sous-systeme-1](../adr/ad-sous-systeme-1-an-application-literal-is-a-read-only-in-a-path.md) | An application literal is a read of the repository only where it builds a path | [portee.md](harnais/portee.md) |
 | [AD-sous-systeme-2](../adr/ad-sous-systeme-2-the-tool-registry-is-posed-not-imported.md) | The tool registry is posed at startup, never imported with its modules | [portee.md](harnais/portee.md) |
 | [AD-sous-systeme-3](../adr/ad-sous-systeme-3-a-server-test-mounts-the-routes-it-exercises.md) | A server test mounts the routes it exercises, through the same composition as the application | [portee.md](harnais/portee.md) |
