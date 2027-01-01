@@ -43,7 +43,7 @@ Address `/univers/:id/outils/battlemap/cartes/:cid/jeu`. Any member who reads th
 
 **No token.** She owns no visible token (the table account included): read only, no ring, no hint; with remote play off she reads the line like everyone.
 
-**Her connection.** While the stream is down the player's E-29 shows the small « Reconnexion… » badge (the one of E-30) instead of the GM's « Connexion perdue. » band; her drag and rings are withdrawn, the map stays; on reconnection the state is refetched. If the connection drops while she holds a token, the pointer is released and the token returns. A map hidden by the GM answers « Page introuvable. » at her next read; a stale move is refetched silently (the band « Cette table a changé » is never shown to a player).
+**Her connection.** While the stream is down, or once a request has found the server out of reach, the player's E-29 shows the small « Reconnexion… » badge (the one of E-30) instead of the GM's « Connexion perdue. » band; while the stream is down her drag and rings are withdrawn; the map stays; on reconnection the state is refetched. If the connection drops while she holds a token, the pointer is released and the token returns. A map hidden by the GM answers « Page introuvable. » at her next read; a stale move is refetched silently (the band « Cette table a changé » is never shown to a player).
 
 | Role | Remote play on | Remote play off |
 |---|---|---|
@@ -56,7 +56,7 @@ Address `/univers/:id/outils/battlemap/cartes/:cid/jeu`. Any member who reads th
 
 **States.**
 - Loading « Chargement de la partie… » (E-30: the black ground only); not started « La partie n'a pas commencé. » (a player or the display, the map having no table yet); first load failed « Impossible de charger la partie. » + « Réessayer » (E-30 retries by itself).
-- Connection lost « Connexion perdue. » on the GM's E-29: the map stays, the tools are disabled, the state is refetched on reconnection (the display status could be false, so the band replaces it).
+- Connection lost « Connexion perdue. » on the GM's E-29: the map stays, the tools are disabled, the state is refetched on reconnection (the display status could be false, so the band replaces it). The band also shows when only a request has failed and the stream is still open; the tools then stay enabled.
 - « Cette table a changé » with « Recharger » after a second stale write; a token over a removed asset draws a disc with its name (the GM also sees « Asset retiré » in the list).
 - Empty: no token, the Pions tab shows « Aucun pion. » with « Ajouter un pion »; a map fully under fog shows black ground inside the map frame, no message.
 - A write fails (drop, reveal, add, reset): `Alerte` « L'action n'a pas abouti. », the token returns to its cell, the add dialog keeps its input. Full: `Alerte` « Cette table est pleine (200 pions). » (« Table pleine »), the add button disabled. A reveal or token outside the map is impossible by the tools (no message).
