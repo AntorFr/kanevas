@@ -19,5 +19,5 @@ export function BlocFamille({ famille, titre, aide, children }: { famille: Famil
     '--cv-rond': `var(--pj-${famille})`,
     '--cv-sur-rond': 'var(--pj-sur-tete)',
   } as CSSProperties;
-  return <BlocTitre classe="bloc-famille" style={style} titre={titre} aide={aide}>{children}</BlocTitre>;
+  return <BlocTitre classe="bloc-famille" supplement={famille === 'objet' ? 'pj-objet' : undefined} style={style} titre={titre} aide={aide}>{children}</BlocTitre>;
 }

@@ -1,0 +1,12 @@
+/* `ValeurSaisie` (docs/charte.md): only semantic tokens; `--vs-trait` is the sheet's to set. */
+.valeur-saisie { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: baseline; white-space: nowrap; }
+.valeur-saisie-chiffre { font-weight: 700; font-variant-numeric: tabular-nums; }
+.valeur-saisie-bouton { min-height: 24px; padding: 0 2px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.valeur-saisie-bouton .valeur-saisie-chiffre { border-bottom: 1px dashed var(--vs-trait, var(--texte-3)); }
+.valeur-saisie-bouton[aria-disabled="true"] { cursor: default; opacity: .6; }
+.valeur-saisie-bouton:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--rayon-item); }
+.valeur-saisie-champ { box-sizing: content-box; width: 10ch; min-height: 22px; padding: 0 var(--e-1); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--texte); background: var(--surface); border: 1px solid var(--bord-champ); border-radius: var(--rayon-champ); }
+.valeur-saisie-champ:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.valeur-saisie-refus { color: var(--danger); font-size: var(--t-12); font-weight: 400; }
+@media (pointer: coarse) { .valeur-saisie-bouton { min-width: 44px; min-height: 44px; } .valeur-saisie-champ { min-height: 42px; } }

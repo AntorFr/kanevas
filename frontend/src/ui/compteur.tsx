@@ -66,7 +66,7 @@ export function Compteur(props: PropsCompteur) {
   return marque(props, props.centre ?? <output aria-label={props.etiquetteValeur ?? props.etiquette}>{props.valeur}</output>, props.refus);
 }
 
-/** The typed variant: the value is a box, checked on Enter or on leaving it; a refused text goes back to the value and says its bounds. */
+/** The typed variant: the value is a box, checked on Enter or on leaving it; a refused text goes back to the value and says its bounds; Escape gives the typed text up. */
 function CompteurSaisi(props: PropsCompteur) {
   const { valeur, minimum, maximum, onChange, desactive } = props;
   const [brut, setBrut] = useState<string | null>(null);
@@ -84,7 +84,11 @@ function CompteurSaisi(props: PropsCompteur) {
     <input
       className="compteur-saisie" type="text" inputMode="numeric" autoComplete="off" disabled={desactive} aria-label={props.etiquetteValeur ?? props.etiquette}
       value={brut ?? String(valeur)} onChange={(e) => setBrut(e.target.value)} onFocus={(e) => e.target.select()} onBlur={valider}
-      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); valider(); } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); valider(); return; }
+        // Only a typed text is given up: with none, Escape stays the dialog's or panel's that holds the box.
+        if (e.key === 'Escape' && brut !== null) { e.preventDefault(); e.stopPropagation(); setBrut(null); setRefusSaisie(false); }
+      }}
     />,
     props.refus ?? (refusSaisie ? `Entre ${minimum} et ${maximum}.` : undefined),
   );
