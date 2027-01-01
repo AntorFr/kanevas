@@ -454,7 +454,7 @@ export interface VuePersonnage {
 
 const joueurDe = (db: Db, compteId: number | null): { nom: string } | null => {
   if (compteId === null) return null;
-  const c = db.prepare('SELECT username FROM comptes WHERE id = ?').get(compteId) as { username: string } | undefined;
+  const c = db.prepare('SELECT nom_affiche AS username FROM comptes WHERE id = ?').get(compteId) as { username: string } | undefined;
   return c ? { nom: c.username } : null;
 };
 
@@ -780,7 +780,7 @@ function changementsDePersonnage(db: Db, l: LigneRow): DetailLigne['changements'
   if (avant === null || l.objet_cle === null) return undefined;
   const courant = valeursCourantesPersonnage(db, l.univers_id, l.objet_cle);
   const compte = (id: unknown) =>
-    typeof id !== 'number' ? 'Personne' : ((db.prepare('SELECT username FROM comptes WHERE id = ?').get(id) as { username: string } | undefined)?.username ?? 'Personne');
+    typeof id !== 'number' ? 'Personne' : ((db.prepare('SELECT nom_affiche AS username FROM comptes WHERE id = ?').get(id) as { username: string } | undefined)?.username ?? 'Personne');
   const fiche = (id: unknown) =>
     typeof id !== 'number' ? 'Aucune' : ((db.prepare('SELECT titre FROM fiches WHERE id = ?').get(id) as { titre: string } | undefined)?.titre ?? 'Aucune');
   const sortie: NonNullable<DetailLigne['changements']> = [];

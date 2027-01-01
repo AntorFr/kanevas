@@ -18,7 +18,7 @@ function ComptesRendus({ universId, fiche, suffixeMode }: PropsBlocFiche) {
   const verrou = useRef(false);
   const moi = useMoi();
   // A shared browser tab may sign in as another account: never restore its predecessor's draft.
-  const cleBrouillon = moi.etat === 'ok' ? `kanevas:brouillon-cr:${moi.valeur.username}:${universId}:${fiche.id}` : undefined;
+  const cleBrouillon = moi.etat === 'ok' ? `kanevas:brouillon-cr:${moi.valeur.identifiant ?? moi.valeur.nom}:${universId}:${fiche.id}` : undefined;
   const [ouvert, setOuvert] = useState(false);
   useEffect(() => {
     if (cleBrouillon && lireBrouillon(cleBrouillon)) setOuvert(true);
