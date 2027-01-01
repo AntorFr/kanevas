@@ -153,7 +153,11 @@ test('comptes-rendus : cinq derniers sur E-3, ordre de création sur E-13, retou
   const ordre = ['Session 11', 'Récit de Léa', 'Session 6', 'Session 5', 'Session 4', 'Session 3', 'Session 2', 'Prologue'];
   for (let i = 0; i + 1 < ordre.length; i++) assert.ok(avant(t, ordre[i]!, ordre[i + 1]!), `${ordre[i]} avant ${ordre[i + 1]}`);
   assert.ok(t.includes(NOM) && t.includes('lea'), 'campagne et auteur');
-  assert.match(t, /\d{1,2} \S+ 2026/, 'date « 22 sept. 2026 »');
+  // the year is the one of the creation, in the browser's time zone
+  const { creeLe } = (await api(antor, 'GET', `/api/univers/${uid}/fiches/${session11}`)).body;
+  const annee = await antor.evaluate((iso: string) => new Date(iso).getFullYear(), creeLe);
+  const date = await antor.locator('main li').filter({ hasText: 'Session 11' }).locator('time').innerText();
+  assert.match(date, new RegExp(`^\\d{1,2} \\S+ ${annee}$`), 'date « jour, mois abrégé, année » de la création');
   await antor.screenshot({ path: '/tmp/e13-liste.png' });
   await antor.getByRole('link', { name: rx('Session 11') }).click();
   await antor.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));

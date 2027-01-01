@@ -216,7 +216,7 @@ test('creerJeton : outil sans catalogue, inconnu ou non applicable, ou sans syst
     assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.E, { nom: 'T', dureeJours: 30, outils }),
       (e: any) => e.code === 'invalide' && e.champ === 'outils' || (e.champ === 'outils'), JSON.stringify(outils));
   }
-  assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.K, { nom: 'T', dureeJours: 30, outils: [G] }),
+  assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.K, { nom: 'T', dureeJours: 30, outils: ['swn/galaxie'] }),
     (e: any) => e.champ === 'outils');
   assert.equal(w.nb('jetons_outils'), 0);
 });
@@ -228,10 +228,10 @@ test('jetons avec outils (service ; les routes par univers d’E-18 sont retiré
   assert.deepEqual(listerJetons(w.app.db, w.id('antor'), w.E)[0]!.outils, [{ cle: G, libelle: 'Essai G' }]);
   assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.E, { nom: 'Mauvais', dureeJours: 30, outils: ['essai/h'] }), (e: any) => e.champ === 'outils');
   const p = listerOutilsProposables(w.app.db, w.id('antor'), w.E);
-  assert.deepEqual(p.map((o: any) => ({ cle: o.cle, libelle: o.libelle })), [{ cle: G, libelle: 'Essai G' }, { cle: 'swn/galaxie', libelle: 'Galaxie' }, { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux' }, { cle: 'swn/personnages', libelle: 'Personnages' },
+  assert.deepEqual(p.map((o: any) => ({ cle: o.cle, libelle: o.libelle })), [{ cle: G, libelle: 'Essai G' }, { cle: 'swn/galaxie', libelle: 'Galaxie' }, { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux' }, { cle: 'swn/personnages', libelle: 'Personnages' }, { cle: 'swn/seance', libelle: 'Règles de séance' },
     { cle: 'battlemap/generation', libelle: 'Génération' }, { cle: 'battlemap/assets', libelle: 'Bibliothèque' }, { cle: 'battlemap/cartes', libelle: 'Cartes' }]);
   assert.equal(typeof p[0]!.module, 'string');
-  assert.deepEqual(listerOutilsProposables(w.app.db, w.id('antor'), w.K), []);
+  assert.deepEqual(listerOutilsProposables(w.app.db, w.id('antor'), w.K).map((o: any) => o.cle), [G, 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
   // Joueur : refusé.
   assert.throws(() => listerOutilsProposables(w.app.db, w.id('lea'), w.E));
 
@@ -267,6 +267,7 @@ test('jetons/outils : rôle (type) et libellé du module de chaque outil propos�
     { cle: 'swn/galaxie', libelle: 'Galaxie', module: 'swn', libelleModule: 'Stars Without Number', type: 'carte' },
     { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', module: 'swn', libelleModule: 'Stars Without Number', type: 'generateur' },
     { cle: 'swn/personnages', libelle: 'Personnages', module: 'swn', libelleModule: 'Stars Without Number', type: 'aide' },
+    { cle: 'swn/seance', libelle: 'Règles de séance', module: 'swn', libelleModule: 'Stars Without Number', type: 'aide' },
     { cle: 'battlemap/generation', libelle: 'Génération', module: 'battlemap', libelleModule: 'Battle map', type: 'generateur' },
     { cle: 'battlemap/assets', libelle: 'Bibliothèque', module: 'battlemap', libelleModule: 'Battle map', type: 'aide' },
     { cle: 'battlemap/cartes', libelle: 'Cartes', module: 'battlemap', libelleModule: 'Battle map', type: 'carte' },

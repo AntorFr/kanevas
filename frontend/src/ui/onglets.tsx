@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 /** Id of the panel a tab controls; the caller puts it on its `role="tabpanel"` (`aria-labelledby` is `idOnglet`). */
 export const idPanneau = (prefixe: string, id: string) => `${prefixe}-panneau-${id}`;
@@ -18,7 +18,8 @@ export function Onglets<T extends string>({
   variante = 'souligne',
 }: {
   etiquette: string;
-  onglets: readonly { id: T; libelle: string }[];
+  /** `marque`: a node after the label of a tab (a « à faire » pill). */
+  onglets: readonly { id: T; libelle: string; marque?: ReactNode }[];
   actif: T;
   onChange: (id: T) => void;
   /** Base of the tab and panel ids (see `idOnglet`, `idPanneau`); generated when absent. */
@@ -62,6 +63,7 @@ export function Onglets<T extends string>({
           onClick={() => onChange(o.id)}
         >
           {o.libelle}
+          {o.marque ? <> {o.marque}</> : null}
         </button>
       ))}
     </div>

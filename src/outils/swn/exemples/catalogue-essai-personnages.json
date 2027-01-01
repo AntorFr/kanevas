@@ -48,5 +48,29 @@
   ],
   "especes": [
     { "cle": "humain", "nom": "Humaine", "description": "Sans effet", "donnees": {} }
+  ],
+  "progression": [
+    { "cle": "progression", "nom": "Progression d'essai", "donnees": {
+      "table_xp": [
+        { "niveau": 1, "xp": 0 }, { "niveau": 2, "xp": 2 }, { "niveau": 3, "xp": 5 }, { "niveau": 4, "xp": 9 }, { "niveau": 5, "xp": 15 },
+        { "niveau": 6, "xp": 22 }, { "niveau": 7, "xp": 30 }, { "niveau": 8, "xp": 40 }, { "niveau": 9, "xp": 52 }, { "niveau": 10, "xp": 66 }
+      ],
+      "xp_par_niveau_suivant": 20,
+      "cout_competence": [
+        { "vers_niveau": 0, "cout": 1, "niveau_perso_min": 1 },
+        { "vers_niveau": 1, "cout": 2, "niveau_perso_min": 1 },
+        { "vers_niveau": 2, "cout": 3, "niveau_perso_min": 3 },
+        { "vers_niveau": 3, "cout": 5, "niveau_perso_min": 5 },
+        { "vers_niveau": 4, "cout": 7, "niveau_perso_min": 7 }
+      ],
+      "cout_attribut_table": [
+        { "amelioration": 1, "cout": 3, "niveau_perso_min": 1 },
+        { "amelioration": 2, "cout": 4, "niveau_perso_min": 2 },
+        { "amelioration": 3, "cout": 5, "niveau_perso_min": 4 },
+        { "amelioration": 4, "cout": 6, "niveau_perso_min": 6 },
+        { "amelioration": 5, "cout": 7, "niveau_perso_min": 8 }
+      ],
+      "niveaux_talents": [2, 4, 6, 9]
+    } }
   ]
 }

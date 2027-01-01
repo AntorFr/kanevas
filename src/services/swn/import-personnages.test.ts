@@ -2,6 +2,7 @@
 // Counters, versions and refusals are written by hand from the task's exit criterion.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PROGRESSION_ESSAI } from '../../outils/swn/exemples/progression-essai.js';
 
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
@@ -29,6 +30,7 @@ const e = (cle: string, nom: string, donnees: Record<string, any> = {}, plus: Re
 const CATALOGUE = {
   version: 'essai-1',
   natures: {
+    progression: [PROGRESSION_ESSAI],
     competences: [
       e('tir', 'Tir', { combat: true }), e('melee', 'Mêlée', { combat: true }), e('bagarre', 'Bagarre', { combat: true, mains_nues: true }),
       e('reparation', 'Réparation', { entretien: true }), e('discretion', 'Discrétion'), e('pilotage', 'Pilotage'),

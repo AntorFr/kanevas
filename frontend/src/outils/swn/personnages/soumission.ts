@@ -16,9 +16,13 @@ const SOUS_CHAMP: Record<string, string> = {
   notes: '10 000 caractères au plus.',
 };
 
-/** The words of a refused or failed write, by status and code. A 404 is reported apart (`introuvable`): the page says so. */
-export function echecDe(e: unknown): Echec | 'introuvable' {
+/** The refusal of any gesture that recalculates while the catalogue has no level progression (AD-personnages-progression-3). */
+export const sansProgression = (e: unknown): boolean => e instanceof ErreurApi && e.code === 'progression_absente';
+
+/** The words of a refused or failed write, by status and code. A 404 (`introuvable`) and a missing progression are reported apart: the page says so. */
+export function echecDe(e: unknown): Echec | 'introuvable' | 'progression' {
   if (!(e instanceof ErreurApi)) return { texte: 'Impossible d’enregistrer.' };
+  if (sansProgression(e)) return 'progression';
   if (e.statut === 404) return 'introuvable';
   if (e.statut === 0) return { texte: 'Connexion perdue — rien n’a été enregistré.', action: 'reessayer' };
   if (e.statut === 403) return { texte: 'Vous ne pouvez pas modifier ce personnage.' };
@@ -33,7 +37,7 @@ export function echecDe(e: unknown): Echec | 'introuvable' {
 }
 
 /** One dialog's write: busy while in flight, the failure kept for the dialog to show. */
-export function useSoumission(surIntrouvable: () => void) {
+export function useSoumission(surIntrouvable: () => void, onRelire: () => void) {
   const [enCours, setEnCours] = useState(false);
   const [echec, setEchec] = useState<Echec | null>(null);
   async function lancer(fn: () => Promise<void>): Promise<boolean> {
@@ -45,6 +49,7 @@ export function useSoumission(surIntrouvable: () => void) {
     } catch (e) {
       const r = echecDe(e);
       if (r === 'introuvable') surIntrouvable();
+      else if (r === 'progression') onRelire();
       else setEchec(r);
       return false;
     } finally {

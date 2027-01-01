@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { ErreurApi, lire } from './api';
 import type { Moi, UniversListe } from './types';
+import { changementDeCadre } from './cadre/refus';
 
 type Charge<T> = { etat: 'chargement' } | { etat: 'erreur'; statut?: number } | { etat: 'ok'; valeur: T };
 
@@ -105,12 +106,14 @@ export function useBasculeMode(active: boolean): ModeVue {
   const { mode, setMode, setBascule } = useVue();
   useEffect(() => {
     setBascule(active);
-    if (!active) setMode('mj');
-    return () => {
-      setBascule(false);
-      setMode('mj');
-    };
+    // A move of the frame (a refusal) remounts the screen: the Mode the GM chose survives it.
+    if (!active && !changementDeCadre.en) setMode('mj');
+    return () => setBascule(false);
   }, [active, setBascule, setMode]);
+  // Leaving the screen resets the mode; the change of the role's answer (`active`) does not.
+  useEffect(() => () => {
+    if (!changementDeCadre.en) setMode('mj');
+  }, [setMode]);
   return active ? mode : 'mj';
 }
 

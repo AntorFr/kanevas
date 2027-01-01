@@ -1,5 +1,5 @@
 import { ChevronDown, CircleAlert, Eye, Lock, PenLine, WifiOff, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 
 import { useConnexionPerdue } from '../api';
 import type { Role } from '../types';
@@ -11,8 +11,11 @@ function useInactif(disabled?: boolean, enCours?: boolean, ecrit?: boolean): boo
 }
 
 type PropsBouton = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** Visual role: neutral by default; `fantome` has no background; `mj` is the GM's amber (a writing gesture of the GM). */
-  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj';
+  /**
+   * Visual role: neutral by default; `fantome` has no background; `appuye` is a two-state command (give it `aria-pressed`);
+   * `mj` is the GM's amber (a writing gesture of the GM); `achat` is an outlined purchase, drawn by the screen that uses it (E-45).
+   */
+  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj' | 'appuye' | 'achat';
   petit?: boolean;
   /** Request in flight: label becomes « … », a second trigger is ignored. */
   enCours?: boolean;
@@ -69,6 +72,7 @@ export function BoutonIcone({
   /** Floating variant: a 44 px round button over an image (the film strip's arrows). */
   flottante?: boolean;
   ecrit?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const inactif = useInactif(disabled, false, ecrit);
   return (
@@ -104,6 +108,7 @@ export function Champ({
   facultatif,
   compteur,
   trop,
+  libelleMasque,
   children,
   ...reste
 }: {
@@ -115,6 +120,8 @@ export function Champ({
   facultatif?: boolean;
   compteur?: string;
   trop?: boolean;
+  /** The label names the field without being seen (its hiding is the screen's style, `.lib-masque`). */
+  libelleMasque?: boolean;
   children?: ReactNode;
 } & Record<string, unknown>) {
   const id = useId();
@@ -129,7 +136,7 @@ export function Champ({
   };
   return (
     <div className={`champ${grand ? ' grand' : ''}`}>
-      <label className="lib-champ" htmlFor={id}>
+      <label className={`lib-champ${libelleMasque ? ' lib-masque' : ''}`} htmlFor={id}>
         {etiquette}
         {facultatif && <small>facultative</small>}
       </label>
@@ -343,9 +350,9 @@ export function Panneau({ titre, reserveMj, danger, actions, children }: { titre
 }
 
 /** Full-width status banner, not dismissible (`role="status"`). */
-export function Bandeau({ sorte, children }: { sorte: 'bouchon' | 'perdue' | 'joueur' | 'lecture'; children: ReactNode }) {
+export function Bandeau({ sorte, flottant, children }: { sorte: 'bouchon' | 'perdue' | 'joueur' | 'lecture'; flottant?: boolean; children: ReactNode }) {
   return (
-    <div className={`bandeau ${sorte}`} role="status">
+    <div className={`bandeau ${sorte}${flottant ? ' flottant' : ''}`} role="status">
       {sorte === 'perdue' && <WifiOff size={14} strokeWidth={1.75} aria-hidden="true" />}
       {sorte === 'joueur' && <Eye size={14} strokeWidth={1.75} aria-hidden="true" />}
       {children}
@@ -480,16 +487,20 @@ export function SqueletteFiche({ texte = 'Chargement de la fiche…', cadre }: {
   );
 }
 
-/** Checkbox, 16 px; `mj` tints it amber (the one box of the product that says « Secrète (MJ seul) »). */
+/**
+ * Checkbox, 16 px; `mj` tints it amber (the one box of the product that says « Secrète (MJ seul) »). `indisponible`: greyed
+ * and never checked, but still reached by Tab so that its `detail` (the reason) is read — `aria-disabled`, not `disabled`.
+ */
 export function Case({
   etiquette,
   detail,
   mj,
+  indisponible,
   ...reste
-}: { etiquette: string; detail?: string; mj?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+}: { etiquette: string; detail?: string; mj?: boolean; indisponible?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   return (
     <label className={`case${detail ? ' avec-detail' : ''}${mj ? ' mj' : ''}`}>
-      <input type="checkbox" {...reste} />
+      <input type="checkbox" {...reste} {...(indisponible ? { 'aria-disabled': true, checked: false, onChange: () => {} } : {})} />
       {detail ? (
         <span>
           {etiquette} <small>{detail}</small>

@@ -49,7 +49,7 @@ test('migration: base 0001 avec univers → systeme_id NULL partout, seconde ex�
   db.exec("CREATE TABLE migrations (numero INTEGER PRIMARY KEY, nom TEXT NOT NULL, applique_le TEXT NOT NULL)");
   db.exec("INSERT INTO migrations VALUES (1,'0001-premiere-fiche.sql','x')");
   db.prepare("INSERT INTO univers (nom, cree_le) VALUES ('a','x'), ('b','x')").run();
-  assert.deepEqual(migrate(db), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]);
+  assert.deepEqual(migrate(db), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73]);
   assert.deepEqual(db.prepare('SELECT systeme_id FROM univers').all(), [{ systeme_id: null }, { systeme_id: null }]);
   assert.equal(n(db, 'systemes_jeu'), 0);
   assert.deepEqual(migrate(db), []);
@@ -105,7 +105,9 @@ test('rattacher/détacher : joueur et sans rôle refusés, id inconnu refusé, d
   assert.equal(code(() => rattacherSysteme(db, lea.id, u1.id, null)), 'refuse');
   assert.equal(lireSysteme(db, lea.id, s.id).id, s.id);
   rattacherSysteme(db, marc.id, u1.id, null);
-  assert.equal(code(() => lireSysteme(db, marc.id, s.id)), 'introuvable');
+  // AD-sans-systeme-3: detached from every universe, its owner reads it again, never writes; a former member does not.
+  assert.equal(lireSysteme(db, marc.id, s.id).peutEcrire, false);
+  assert.equal(code(() => lireSysteme(db, lea.id, s.id)), 'introuvable');
   assert.equal(lireUnivers(db, marc.id, u1.id).systeme, null);
   assert.equal(n(db, 'systemes_jeu'), 1);
 });
@@ -135,7 +137,7 @@ test('listerSystemes : seuls les systèmes d’un univers du compte, sans nommer
   rattacherSysteme(db, marc.id, u2.id, s.id);
   creerEtRattacherSysteme(db, paul.id, u3.id, { nom: 'Autre' });
   creerSysteme(db, marc.id, { nom: 'Détaché' });
-  assert.deepEqual(listerSystemes(db, marc.id).map((x) => x.nom), ['S']);
+  assert.deepEqual(listerSystemes(db, marc.id).map((x) => x.nom), ['Détaché', 'S']); // his own, attached to none
   assert.deepEqual(listerSystemes(db, paul.id).map((x) => x.nom), ['Autre']);
   assert.deepEqual(listerSystemes(db, zoe.id), []);
   const [vl] = listerSystemes(db, lea.id);
@@ -153,7 +155,7 @@ test('exclusions : inconnu, sans univers rattaché, détaché → même refus', 
   const detache = creerSysteme(db, marc.id, { nom: 'D' });
   const inconnu = err(() => lireSysteme(db, marc.id, 9999));
   assert.equal(inconnu.code, 'introuvable');
-  for (const [c, sid] of [[zoe.id, s.id], [paul.id, s.id], [marc.id, detache.id]] as const) {
+  for (const [c, sid] of [[zoe.id, s.id], [paul.id, s.id], [paul.id, detache.id]] as const) {
     for (const fn of [() => lireSysteme(db, c, sid)]) {
       const e = err(fn);
       assert.equal(e.code, inconnu.code);

@@ -12,6 +12,7 @@ The battlemap tool (`src/outils/battlemap/`): the asset library, the art directi
 | `battlemap/editeur.md` | map editor (E-28), the assistant's tools, skills and blocks, E-10 and E-20 pieces, B-100 to B-104, P-27 |
 | `battlemap/jeu.md` | play (E-29), table display (E-30), fog, live stream, remote play, B-105 to B-109, P-28, P-29 |
 | `battlemap/api.md` | the tool by token, B-battlemap-api-1 to 3, P-battlemap-api-1 |
+| `battlemap/recipes.md` | hand-run recipes in stub mode: asset library, generation, map editor, table, remote play, assistant |
 
 ## Needs
 

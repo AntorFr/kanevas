@@ -1,13 +1,15 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
-import { calculer, lireEtatJeu, normaliserJeu, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import { appliquerAction, calculer, etapesNiveau, lireEtatJeu, normaliserJeu, NATURES, type ActionNiveau, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import { calculerEtat } from '../../outils/swn/personnages/calcul.js';
+import { compBonusDe, indexer, SANS_PROGRESSION } from '../../outils/swn/personnages/indexation.js';
 import { resoudreElements } from '../catalogues.js';
 import { brancherCrochetsPersonnages, declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
 import { peutVoirFiche, roleDe, vueMJ } from '../droits.js';
 import { estImage, lisiblePar } from '../fichiers-lecture.js';
 import type { FichierRow } from '../fichiers.js';
-import { ErreurService, introuvable, refuse } from '../erreurs.js';
+import { ErreurActionPersonnage, ErreurService, introuvable, refuse } from '../erreurs.js';
 import { ecrire, type DetailLigne, type LigneHistorique, type LigneRow } from '../historique.js';
 import { brancherPersonnagesAuCoeur } from '../crochets-personnages.js';
 import { lireLigneOutil } from '../outils.js';
@@ -87,6 +89,7 @@ interface LignePersonnage {
   id: number; univers_id: number; cle: string; fiche_id: number | null; compte_id: number | null; libre: number;
   histoire: string; etat_jeu: string; xp: number; credits: number;
   version_reglages: string | null; version_catalogue: string | null; resultat: string | null; version: number; version_jeu: number;
+  portrait_import: number | null; fiche_import: number | null;
 }
 
 const ligneDe = (db: Db, universId: number, id: number): LignePersonnage | undefined =>
@@ -124,11 +127,14 @@ export function versionsDe(db: Db, universId: number): { catalogue: string; regl
   };
 }
 
-/** The eight natures at the two levels, one object for the calculation and for `GET …/catalogue` (no guard: the callers hold theirs). */
+/**
+ * The nine natures at the two levels, one object for the calculation and for `GET …/catalogue` (no guard: the callers hold theirs).
+ * The progression is kept even hidden: the browser computes on the table the server used (AD-personnages-progression-4).
+ */
 function catalogueResolu(db: Db, universId: number, inclureMasques = true): Catalogue {
   const natures: Catalogue['natures'] = {};
   for (const nature of NATURES) {
-    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques }).map((r): Entree => {
+    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques: inclureMasques || nature === 'progression' }).map((r): Entree => {
       const d = r.donnees as Record<string, unknown>;
       return {
         cle: r.cle, nom: r.nom,
@@ -141,20 +147,48 @@ function catalogueResolu(db: Db, universId: number, inclureMasques = true): Cata
   return { version: versionsDe(db, universId).catalogue, natures };
 }
 
+const clesVisibles = (db: Db, universId: number, nature: string): Set<string> =>
+  new Set(resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques: false }).map((r) => r.cle));
+const competencesVisibles = (db: Db, universId: number): Set<string> => clesVisibles(db, universId, 'competences');
+
+/**
+ * The keys a reader who is not a GM outside player mode may be offered, or may name to an action (AD-personnages-monter-9). A
+ * talent whose bonus skills are all hidden is hidden with them: choosing it would hand over one of them. So is a technique of a
+ * hidden discipline the character does not hold (`fiche`): its offer and its refusals would name the discipline.
+ */
+function visiblesDe(db: Db, universId: number, fiche: Resultat['fiche']): { competences: Set<string>; techniques: Set<string>; talents: Set<string> } {
+  const competences = competencesVisibles(db, universId), techniques = clesVisibles(db, universId, 'techniques'), talents = clesVisibles(db, universId, 'talents');
+  const ix = indexer(catalogueResolu(db, universId));
+  for (const cle of talents) {
+    const bonus = ix.tal[cle] ? compBonusDe(ix, ix.tal[cle]) : [];
+    if (bonus.length > 0 && !bonus.some((c) => competences.has(c))) talents.delete(cle);
+  }
+  const tenues = new Set<string>((fiche.competences ?? []).map((c: { cle: string }) => c.cle));
+  for (const cle of techniques) {
+    const discipline = ix.tech[cle]?.discipline;
+    if (discipline && ix.comp[discipline] && !competences.has(discipline) && !tenues.has(discipline)) techniques.delete(cle);
+  }
+  return { competences, techniques, talents };
+}
+
 /**
  * The options of a sheet for a reader who is not a GM outside player mode: the offers (skills, techniques, free-technique
- * choices, talents) that name a hidden element are dropped. The sheet itself keeps the hidden elements the character carries (V-3).
+ * choices, talents and their bonus skills) that name a hidden element are dropped. The sheet itself keeps the hidden elements the
+ * character carries (V-3).
  */
-function sansMasques(db: Db, universId: number, options: Resultat['options']): Resultat['options'] {
+function sansMasques(db: Db, universId: number, options: Resultat['options'], fiche: Resultat['fiche']): Resultat['options'] {
   if (!options) return options;
-  const visibles = (nature: string) => new Set(resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques: false }).map((r) => r.cle));
-  const comp = visibles('competences'), tech = visibles('techniques'), tal = visibles('talents');
+  const visibles = visiblesDe(db, universId, fiche);
   const garde = (liste: any, ok: Set<string>) => (Array.isArray(liste) ? liste.filter((o) => ok.has(o.id)) : liste);
+  const talentsVisibles = (liste: any) => (Array.isArray(liste)
+    ? liste.filter((o) => visibles.talents.has(o.id) && (!o.competence || visibles.competences.has(o.competence)))
+      .map((o) => (Array.isArray(o.bonus) ? { ...o, bonus: o.bonus.filter((c: string) => visibles.competences.has(c)) } : o))
+    : liste);
   const o = { ...options };
-  o.competences = garde(o.competences, comp);
-  o.techniques = garde(o.techniques, tech);
-  if (o.gratuites) o.gratuites = { ...o.gratuites, choix: garde(o.gratuites.choix, tech) };
-  if (o.talents) o.talents = { ...o.talents, permis: garde(o.talents.permis, tal), exclus: garde(o.talents.exclus, tal) };
+  o.competences = garde(o.competences, visibles.competences);
+  o.techniques = garde(o.techniques, visibles.techniques);
+  if (o.gratuites) o.gratuites = { ...o.gratuites, choix: garde(o.gratuites.choix, visibles.techniques) };
+  if (o.talents) o.talents = { ...o.talents, permis: talentsVisibles(o.talents.permis), exclus: talentsVisibles(o.talents.exclus) };
   return o;
 }
 
@@ -176,10 +210,28 @@ const parse = <T>(texte: string | null, defaut: T): T => {
   try { return JSON.parse(texte) as T; } catch { return defaut; }
 };
 
+/** The cache of a computation: the rules mark is recomputed at each read, never stored (AD-personnages-monter-7). */
+const enCache = (r: Resultat): string => {
+  // What only the sheet's page shows of a level is recomputed at each read too.
+  const fiche = { ...r.fiche };   // the other keys keep their order
+  delete fiche.etapes;
+  delete fiche.pv_niveau;
+  if (fiche.talents) fiche.talents = fiche.talents.map(({ pris_au: _, ...t }: Record<string, unknown>) => t);
+  const options = r.options && { ...r.options };
+  if (options) delete options.annulations;
+  return JSON.stringify({ ...r, problemes: undefined, fiche, options });
+};
+
 /** The module's computation of a row: its history, its columns and its state of play, against the catalogue of now. */
-function calculerLigne(db: Db, l: LignePersonnage): Resultat {
+function calculerLigne(db: Db, l: LignePersonnage, bonusOffrables?: ReadonlySet<string>): Resultat {
   const histoire = { ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 };
-  return calculer(histoire, catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}));
+  return calculer(histoire, catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}), bonusOffrables);
+}
+
+/** A write that recalculates is refused without a level progression: an empty calculation would wipe the cached sheet (AD-personnages-progression-3). */
+function exigerCalcul(r: Resultat): Resultat {
+  if (r.manque === 'progression') throw new ErreurService('invalide', r.erreurs[0]!, 'progression_absente');
+  return r;
 }
 
 const estPerime = (db: Db, l: LignePersonnage): boolean => {
@@ -197,6 +249,8 @@ export interface EntreePersonnage {
   xp?: number;
   credits?: number;
   compteId?: number | null;
+  /** The import's portrait and sheet, already resolved (AD-import-portrait-1): laid down, and traced as laid down. */
+  liens?: LiensImport;
   /** The gesture of the journal line: `creer` (default) or `import` (kanevas-personnages-import, AD-personnages-import-5). */
   geste?: 'creer' | 'import';
 }
@@ -238,7 +292,8 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
 
     // xp, credits and « modification libre » are columns, never part of the stored history.
     const { xp: _xp, credits: _credits, libre: _libre, ...histoireStockee } = h;
-    const histoire: Histoire = { ...histoireStockee, identite: { ...h.identite, nom } };
+    const { portrait, fiche } = entree.liens ?? {};
+    const histoire: Histoire = { ...histoireStockee, identite: { ...h.identite, nom, ...(portrait === undefined ? {} : { portrait }) } };
     const jeu = entree.etat_jeu ?? {};
     const catalogue = catalogueResolu(db, universId);
     const reglages = reglagesDe(db, universId);
@@ -246,10 +301,11 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
     if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
     const versions = versionsDe(db, universId);
     const id = Number(db.prepare(`INSERT INTO swn_personnages
-      (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat,
+        fiche_id, portrait_import, fiche_import)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(universId, cle, compteId, JSON.stringify(histoire), JSON.stringify(jeu), xp, credits, versions.reglages, versions.catalogue,
-        JSON.stringify(resultat)).lastInsertRowid);
+        enCache(resultat), fiche ?? null, portrait ?? null, fiche ?? null).lastInsertRowid);
     return { id, cle };
   }, entree.geste ?? 'creer');
 }
@@ -274,27 +330,105 @@ export function erreurDeHistoire(db: Db, universId: number, histoire: Histoire, 
   return r.erreurs[0] ?? null;
 }
 
+// ---- the portrait and the sheet of an import (kanevas-personnage-import-portrait, AD-import-portrait-1) ----
+
+export type ChampImport = 'portrait' | 'fiche';
+/** The values an element names, already resolved in the universe; an absent one leaves the stored value without a word. */
+export interface LiensImport { portrait?: number; fiche?: number }
+export interface AvertissementImport { champ: ChampImport; raison: string }
+
+const GARDE: Record<ChampImport, { choisi: string; retire: string }> = {
+  portrait: { choisi: "Portrait gardé : il a été choisi à l'écran.", retire: "Portrait laissé vide : il a été retiré à l'écran." },
+  fiche: {
+    choisi: "Fiche de la base gardée : elle a été reliée à l'écran.",
+    retire: "Fiche de la base laissée vide : elle a été déliée à l'écran.",
+  },
+};
+
+/** Whether another character than `saufId` holds the sheet (one character per sheet), for the import's check of an element. */
+export function ficheDunAutrePersonnage(db: Db, ficheId: number, saufId: number | null): boolean {
+  return db.prepare('SELECT 1 FROM swn_personnages WHERE fiche_id = ? AND id IS NOT ?').get(ficheId, saufId) !== undefined;
+}
+
+/**
+ * What the import makes of a row for the values it asks: the screen's choice is what differs from the trace of the last
+ * import (both empty included), and is kept with a warning. A portrait whose file no longer exists counts as none.
+ */
+function arbitrerLiens(db: Db, l: LignePersonnage, liens: LiensImport) {
+  const avertissements: AvertissementImport[] = [];
+  const arbitrer = (champ: ChampImport, garde: number | null, trace: number | null, voulu: number | undefined) => {
+    if (voulu === undefined) return { pose: false, trace };
+    if (garde === voulu) return { pose: false, trace: voulu };
+    if (garde === trace) return { pose: true, trace: voulu };
+    avertissements.push({ champ, raison: GARDE[champ][garde === null ? 'retire' : 'choisi'] });
+    return { pose: false, trace };
+  };
+  const histoire = parse<Histoire>(l.histoire, {} as Histoire);
+  const stocke = histoire.identite?.portrait;
+  const existe = typeof stocke === 'number'
+    && db.prepare('SELECT 1 FROM fichiers WHERE id = ? AND univers_id = ?').get(stocke, l.univers_id) !== undefined;
+  const portrait = arbitrer('portrait', existe ? stocke as number : null, l.portrait_import, liens.portrait);
+  const fiche = arbitrer('fiche', l.fiche_id, l.fiche_import, liens.fiche);
+  return {
+    /** The portrait of the history after the import: the asked one when laid down, else the stored one as it stands. */
+    portrait: portrait.pose ? liens.portrait : stocke,
+    ficheId: fiche.pose ? liens.fiche! : l.fiche_id,
+    traces: { portrait: portrait.trace, fiche: fiche.trace },
+    posePortrait: portrait.pose,
+    pose: portrait.pose || fiche.pose,
+    avertissements,
+  };
+}
+
+const ligneAImporter = (db: Db, acteur: Acteur, personnageId: number): LignePersonnage => {
+  const l = db.prepare('SELECT * FROM swn_personnages WHERE id = ?').get(personnageId) as LignePersonnage | undefined;
+  if (!l) throw introuvable();
+  if (!peut(db, acteur, refDe(l), 'importer')) throw refuse();
+  return l;
+};
+
+/**
+ * The import's replay of an unchanged character: only the portrait and the sheet, nothing computed, the cache untouched.
+ * `version` moves with the portrait (it is in the history), not for the sheet alone. `pose` says whether a value was laid down;
+ * a trace alone writes no line of the history.
+ */
+export function poserLiensImport(db: Db, acteur: Acteur, personnageId: number, liens: LiensImport):
+  { pose: boolean; avertissements: AvertissementImport[] } {
+  return ecrire(db, acteur.compteId, () => {
+    const l = ligneAImporter(db, acteur, personnageId);
+    const a = arbitrerLiens(db, l, liens);
+    let histoire = l.histoire;
+    if (a.posePortrait) {
+      const h = parse<Histoire>(l.histoire, {} as Histoire);
+      histoire = JSON.stringify({ ...h, identite: { ...h.identite, portrait: a.portrait } });
+    }
+    db.prepare('UPDATE swn_personnages SET histoire = ?, fiche_id = ?, portrait_import = ?, fiche_import = ?, version = version + ? WHERE id = ?')
+      .run(histoire, a.ficheId, a.traces.portrait, a.traces.fiche, a.posePortrait ? 1 : 0, personnageId);
+    return { pose: a.pose, avertissements: a.avertissements };
+  }, 'import');
+}
+
 /**
  * The import's replay of a character that differs (the caller checked the advancement is kept): history, `xp` and `credits`
- * written, the stored portrait kept, `version` bumped, the cache and the versions recomputed; `etat_jeu`, the player, the sheet
- * and « libre » are never touched. The gesture is `import`.
+ * written with the portrait and the sheet in one write, `version` bumped, the cache and the versions recomputed; the stored
+ * portrait is kept unless the file's is laid down; `etat_jeu`, the player and « libre » are never touched. The gesture is `import`.
  */
 export function remplacerParImport(db: Db, acteur: Acteur, personnageId: number,
-  entree: { histoire: Histoire; xp: number; credits: number }): void {
-  ecrire(db, acteur.compteId, () => {
-    const l = db.prepare('SELECT * FROM swn_personnages WHERE id = ?').get(personnageId) as LignePersonnage | undefined;
-    if (!l) throw introuvable();
-    if (!peut(db, acteur, refDe(l), 'importer')) throw refuse();
+  entree: { histoire: Histoire; xp: number; credits: number; liens?: LiensImport }): { avertissements: AvertissementImport[] } {
+  return ecrire(db, acteur.compteId, () => {
+    const l = ligneAImporter(db, acteur, personnageId);
+    const a = arbitrerLiens(db, l, entree.liens ?? {});
     const { xp: _xp, credits: _credits, libre: _libre, ...fichier } = entree.histoire;
-    const portrait = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
-    const histoire: Histoire = { ...fichier, identite: { ...fichier.identite, ...(portrait === undefined ? {} : { portrait }) } };
+    const histoire: Histoire = { ...fichier, identite: { ...fichier.identite, ...(a.portrait === undefined ? {} : { portrait: a.portrait }) } };
     const resultat = calculer({ ...histoire, xp: entree.xp, credits: entree.credits, libre: l.libre === 1 }, catalogueResolu(db, l.univers_id),
       reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}));
     if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
     const versions = versionsDe(db, l.univers_id);
     db.prepare(`UPDATE swn_personnages SET histoire = ?, xp = ?, credits = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
-      version = version + 1 WHERE id = ?`)
-      .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, JSON.stringify(resultat), personnageId);
+      fiche_id = ?, portrait_import = ?, fiche_import = ?, version = version + 1 WHERE id = ?`)
+      .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, enCache(resultat),
+        a.ficheId, a.traces.portrait, a.traces.fiche, personnageId);
+    return { avertissements: a.avertissements };
   }, 'import');
 }
 
@@ -324,12 +458,12 @@ export function jouerPersonnage(db: Db, acteur: Acteur, universId: number, perso
     const lu = lireEtatJeu(entree?.etat_jeu);
     if ('erreur' in lu) throw new ErreurService('invalide', lu.erreur.raison, undefined, lu.erreur.chemin);
     if (versionJeu !== l.version_jeu) throw new ErreurService('conflit', 'Cette fiche a changé', 'personnage_modifie');
-    const jeu = normaliserJeu(calculerLigne(db, l).fiche, lu.jeu);
+    const jeu = normaliserJeu(exigerCalcul(calculerLigne(db, l)).fiche, lu.jeu);
     if (canonique(jeu) === canonique(parse<Jeu>(l.etat_jeu, {}))) return;
     const resultat = calculer({ ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 },
       catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), jeu);
     db.prepare('UPDATE swn_personnages SET etat_jeu = ?, resultat = ?, version_jeu = version_jeu + 1 WHERE id = ?')
-      .run(JSON.stringify(jeu), JSON.stringify(resultat), l.id);
+      .run(JSON.stringify(jeu), enCache(resultat), l.id);
   }, 'jeu');
   return lirePersonnage(db, acteur, universId, personnageId);
 }
@@ -338,18 +472,46 @@ export function jouerPersonnage(db: Db, acteur: Acteur, universId: number, perso
 
 export interface PersonnageListe {
   id: number; cle: string; nom: string; niveau: number | null; classe: string | null;
-  joueur: { nom: string } | null; perime: boolean; portrait: { id: number; url: string } | null;
+  joueur: { nom: string } | null; perime: boolean; portrait: Portrait | null;
 }
+/** A picture of the library as a reader opens it. */
+export interface Image { id: number; url: string }
+/** The picture of a character; `deLaFiche` when it is the illustration of the linked sheet (AD-import-portrait-2). */
+export type Portrait = Image & { deLaFiche?: true };
 /** A skill of the catalogue the character has not learnt, rolled at −1 (B-178). */
 export interface CompetenceNonApprise {
   cle: string; nom: string; niveau: -1; attribut: string | null; psychique: false; resume: string | null; description: string | null;
 }
 export type Droits = Record<(typeof GESTES_DROITS)[number], boolean>;
+export interface GestesNiveau {
+  /** Whether « passer_niveau » would be accepted, the experience aside (the screen holds it). */
+  passer: boolean;
+  /** Why dice and typed maximum of the level in progress would be refused, else `null`. */
+  refus_pv: string | null;
+}
+
+/** Judged by the route's own function (AD-personnages-2): a history naming a missing entry has no `problemes` and still refuses. */
+function gestesNiveau(db: Db, l: LignePersonnage, niveau: number | undefined): GestesNiveau {
+  const histoire = parse<Histoire>(l.histoire, {} as Histoire);
+  const contexte = { catalogue: catalogueResolu(db, l.univers_id), reglages: reglagesDe(db, l.univers_id), xp: l.xp, libre: true };
+  const des = niveau === undefined ? null : appliquerAction(histoire, { geste: 'poser_des_pv', niveau, des: Array(niveau).fill(1) }, contexte);
+  return {
+    passer: !('refus' in appliquerAction(histoire, { geste: 'passer_niveau' }, contexte)),
+    refus_pv: des && 'refus' in des ? des.refus.raison : null,
+  };
+}
+
 export interface VuePersonnage {
   id: number; cle: string; nom: string; joueur: { nom: string } | null;
   fiche: Resultat['fiche']; non_apprises: CompetenceNonApprise[]; options: Resultat['options']; erreurs: string[]; droits: Droits;
+  /** The rules mark (B-197): `[]` conforming, one line per problem of the first broken level, `null` when it cannot be judged. */
+  problemes: string[] | null;
+  /** What the route would refuse of the level's gestures the screen cannot read from `options`: the passing and the dice. */
+  gestes_niveau: GestesNiveau;
+  /** The catalogue has no level progression: `fiche` is empty (AD-personnages-progression-3); absent otherwise. */
+  manque?: 'progression';
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
-  ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
+  ficheDeLaBase: { id: number; titre: string; illustration: Image | null } | null; portrait: Portrait | null;
   /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
   notes: string;
 }
@@ -380,12 +542,59 @@ export function listerPersonnages(db: Db, acteur: Acteur, universId: number): { 
   return { personnages };
 }
 
-/** The portrait of a character for a reader who may open the file (`fichierLisible`'s rule), else null. */
-function portraitDe(db: Db, acteur: Acteur, universId: number, l: LignePersonnage): { id: number; url: string } | null {
-  const portraitId = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
-  const fichier = typeof portraitId === 'number'
-    ? db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(portraitId, universId) as FichierRow | undefined : undefined;
-  return fichier && fichierLisible(db, acteur, fichier) ? { id: fichier.id, url: `/api/univers/${universId}/fichiers/${fichier.id}` } : null;
+/** The file of the portrait the history holds, `undefined` when it names none or the file is gone from the library. */
+function portraitPropre(db: Db, l: LignePersonnage): FichierRow | undefined {
+  const id = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
+  return typeof id === 'number' ? fichierDe(db, l.univers_id, id) : undefined;
+}
+
+const fichierDe = (db: Db, universId: number, id: number): FichierRow | undefined =>
+  db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(id, universId) as FichierRow | undefined;
+
+/** The illustration of a sheet of the universe, whoever reads; a live one (a drawn body) is no file and gives none. */
+function illustrationDe(db: Db, universId: number, ficheId: number): FichierRow | undefined {
+  const f = db.prepare('SELECT illustration_fichier_id AS id FROM fiches WHERE id = ? AND univers_id = ?').get(ficheId, universId) as
+    { id: number | null } | undefined;
+  return f?.id === null || f === undefined ? undefined : fichierDe(db, universId, f.id);
+}
+
+const imageDe = (universId: number, f: FichierRow): Image => ({ id: f.id, url: `/api/univers/${universId}/fichiers/${f.id}` });
+
+/** The illustration of a sheet for a reader who reads the sheet and opens the file, else null. */
+function illustrationLue(db: Db, acteur: Acteur, universId: number, ficheId: number): Image | null {
+  const role = roleDe(db, universId, acteur.compteId);
+  if (role === null || !peutVoirFiche(db, role, ficheId, acteur)) return null;
+  const f = illustrationDe(db, universId, ficheId);
+  return f && fichierLisible(db, acteur, f) ? imageDe(universId, f) : null;
+}
+
+/**
+ * The picture of a character, the one rule of the list and the sheet (AD-import-portrait-2): its own portrait when the file
+ * exists, for who may open it and nothing else; without one, the illustration of the linked sheet for who reads that sheet and
+ * opens the file.
+ */
+function portraitDe(db: Db, acteur: Acteur, universId: number, l: LignePersonnage): Portrait | null {
+  const propre = portraitPropre(db, l);
+  if (propre) return fichierLisible(db, acteur, propre) ? imageDe(universId, propre) : null;
+  const illustration = l.fiche_id === null ? null : illustrationLue(db, acteur, universId, l.fiche_id);
+  return illustration && { ...illustration, deLaFiche: true };
+}
+
+/** A player of the universe who wrote nothing: what « the players see » means (no account has this id). */
+const JOUEUR_SANS_PLUME: Acteur = { compteId: -1 };
+
+/**
+ * The file of a character's picture at the session table, one for every screen (AD-import-portrait-3): its own portrait when
+ * the file exists, else the illustration of its linked sheet only when the players may see it; `null` without either.
+ */
+export function imageDeTable(db: Db, universId: number, cle: string): number | null {
+  const l = db.prepare('SELECT * FROM swn_personnages WHERE univers_id = ? AND cle = ?').get(universId, cle) as LignePersonnage | undefined;
+  if (!l) return null;
+  const propre = portraitPropre(db, l);
+  if (propre) return propre.id;
+  if (l.fiche_id === null || !peutVoirFiche(db, 'joueur', l.fiche_id, JOUEUR_SANS_PLUME)) return null;
+  const f = illustrationDe(db, universId, l.fiche_id);
+  return f?.visibilite === 'joueurs' ? f.id : null;
 }
 
 /**
@@ -406,21 +615,27 @@ function nonApprises(db: Db, universId: number, fiche: Resultat['fiche'], inclur
 /** The sheet of a character, recomputed from its history and the catalogue of now at each read (a stale cache never reaches it). */
 export function lirePersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number): VuePersonnage {
   const l = lisible(db, acteur, universId, personnageId);
-  const r = calculerLigne(db, l);
   const role = roleDe(db, universId, acteur.compteId);
-  const non_apprises = nonApprises(db, universId, r.fiche, role !== null && vueMJ(role, acteur));
-  const options = role !== null && vueMJ(role, acteur) ? r.options : sansMasques(db, universId, r.options);
+  const mj = role !== null && vueMJ(role, acteur);
+  const r = calculerLigne(db, l, mj ? undefined : competencesVisibles(db, universId));
+  const non_apprises = nonApprises(db, universId, r.fiche, mj);
+  const options = mj ? r.options : sansMasques(db, universId, r.options, r.fiche);
+  // A step is judged on what this reader is offered: a level whose only choices are hidden from him can still be finished.
+  const fiche = mj || r.manque ? r.fiche : { ...r.fiche, etapes: etapesNiveau(parse<Histoire>(l.histoire, {} as Histoire), options) };
   const ref = refDe(l);
   const droits = Object.fromEntries(GESTES_DROITS.map((g) => [g, peut(db, acteur, ref, g)])) as Droits;
   const base = l.fiche_id === null || role === null || !peutVoirFiche(db, role, l.fiche_id, acteur) ? undefined
     : db.prepare('SELECT id, titre FROM fiches WHERE id = ? AND univers_id = ?').get(l.fiche_id, universId) as { id: number; titre: string } | undefined;
   const portrait = portraitDe(db, acteur, universId, l);
+  const identite = parse<Histoire>(l.histoire, {} as Histoire).identite;
   return {
-    id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
-    fiche: r.fiche, non_apprises, options, erreurs: r.erreurs, droits,
+    id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? identite?.nom ?? l.cle, joueur: joueurDe(db, l.compte_id),
+    fiche, non_apprises, options, erreurs: r.erreurs, problemes: r.problemes, ...(r.manque ? { manque: r.manque } : {}), droits,
+    gestes_niveau: gestesNiveau(db, l, r.options?.niveau),
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
-    perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
-    notes: parse<Histoire>(l.histoire, {} as Histoire).identite?.notes ?? '',
+    perime: estPerime(db, l),
+    ficheDeLaBase: base ? { id: base.id, titre: base.titre, illustration: illustrationLue(db, acteur, universId, base.id) } : null, portrait,
+    notes: identite?.notes ?? '',
   };
 }
 
@@ -448,12 +663,82 @@ const exigerVersion = (l: LignePersonnage, version: unknown): void => {
 /** Rewrites the cache of a row after a write that moves the calculation; `version` moves with it. */
 function recalculer(db: Db, l: LignePersonnage, champs: Partial<Pick<LignePersonnage, 'xp' | 'libre' | 'histoire'>>): void {
   const n = { ...l, ...champs };
-  const resultat = calculerLigne(db, n);
+  const resultat = exigerCalcul(calculerLigne(db, n));
   const versions = versionsDe(db, l.univers_id);
   const r = db.prepare(`UPDATE swn_personnages SET xp = ?, libre = ?, histoire = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
     version = version + 1 WHERE id = ? AND version = ?`)
-    .run(n.xp, n.libre, n.histoire, versions.reglages, versions.catalogue, JSON.stringify(resultat), l.id, l.version);
+    .run(n.xp, n.libre, n.histoire, versions.reglages, versions.catalogue, enCache(resultat), l.id, l.version);
   if (r.changes !== 1) throw perime();
+}
+
+// ---- level actions (kanevas-personnages-monter, AD-personnages-monter-4, 9) ----
+
+/** The body's form: the fields an action names are of their type; what they are worth is the module's to judge. */
+function lireAction(brut: unknown): ActionNiveau {
+  const faute = (champ: string) => new ErreurService('invalide', 'Action illisible.', undefined, champ);
+  if (brut === null || typeof brut !== 'object' || Array.isArray(brut)) throw faute('action');
+  const a = brut as Record<string, unknown>;
+  if (typeof a.geste !== 'string') throw faute('action.geste');
+  for (const k of ['type', 'id', 'competence', 'competence_bonus']) {
+    if (a[k] !== undefined && (typeof a[k] !== 'string' || a[k].length > 100)) throw faute(`action.${k}`);
+  }
+  if (a.niveau !== undefined && !(typeof a.niveau === 'number' && Number.isInteger(a.niveau))) throw faute('action.niveau');
+  return a as unknown as ActionNiveau;
+}
+
+/**
+ * Does the action name an element to take that this reader has no option on? Unknown and hidden are the same answer
+ * (AD-personnages-monter-9). Undoing names what the character holds already, which stays (V-3): the module answers it.
+ */
+function nommeUnElementAbsent(db: Db, l: LignePersonnage, mj: boolean, action: ActionNiveau): boolean {
+  const nommes: [keyof ReturnType<typeof visiblesDe>, string | undefined][] = [];
+  if (action.geste === 'acheter' && action.type === 'competence') nommes.push(['competences', action.id]);
+  if (action.geste === 'acheter' && action.type === 'technique') nommes.push(['techniques', action.id]);
+  if (action.geste === 'prendre_technique_gratuite') nommes.push(['techniques', action.id]);
+  if (action.geste === 'choisir_talent') {
+    nommes.push(['talents', action.id], ['competences', action.competence], ['competences', action.competence_bonus]);
+  }
+  if (nommes.length === 0) return false;
+  const universId = l.univers_id;
+  let permis: ReturnType<typeof visiblesDe>;
+  if (mj) {
+    const n = catalogueResolu(db, universId).natures;
+    const cles = (liste: Entree[] | undefined) => new Set((liste ?? []).map((e) => e.cle));
+    permis = { competences: cles(n.competences), techniques: cles(n.techniques), talents: cles(n.talents) };
+  } else permis = visiblesDe(db, universId, calculerLigne(db, l).fiche);
+  return nommes.some(([nature, cle]) => cle !== undefined && !permis[nature].has(cle));
+}
+
+/**
+ * One level action of the linked player or the GM (`relancer`: the GM alone), under the history's counter, and the view after it.
+ * The module edits a copy and judges it; accepted, the history is written and the cache recomputed, the journal line named by the
+ * action. `etat_jeu` and `version_jeu` are never touched.
+ */
+export function agirPersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number,
+  entree: { action: unknown; version: unknown }): VuePersonnage {
+  const geste = (entree?.action as { geste?: unknown } | null | undefined)?.geste;
+  ecrire(db, acteur.compteId, () => {
+    lisible(db, acteur, universId, personnageId);
+    const action = lireAction(entree?.action);
+    const l = pourGeste(db, acteur, universId, personnageId, action.geste === 'relancer' ? 'relancer' : 'monter');
+    exigerVersion(l, entree.version);
+    // Before the choice is judged: without a progression nothing of the sheet is computed (AD-personnages-progression-3).
+    if (!indexer(catalogueResolu(db, l.univers_id)).progression) throw new ErreurService('invalide', SANS_PROGRESSION, 'progression_absente');
+    const role = roleDe(db, universId, acteur.compteId)!;
+    if (nommeUnElementAbsent(db, l, vueMJ(role, acteur), action)) {
+      throw new ErreurActionPersonnage("Ce choix n'existe pas dans le catalogue.", 'action_refusee');
+    }
+    const issue = appliquerAction(parse<Histoire>(l.histoire, {} as Histoire), action, {
+      catalogue: catalogueResolu(db, l.univers_id), reglages: reglagesDe(db, l.univers_id), xp: l.xp, libre: l.libre === 1,
+    });
+    if ('refus' in issue) throw new ErreurActionPersonnage(issue.refus.raison, issue.refus.code);
+    let histoire = JSON.stringify(issue.histoire);
+    // The journal's trigger writes a line only for a changed text, and a re-roll that lands on the same dice is still to be
+    // traced (B-196): the same history is then written with, or without, a trailing newline.
+    if (action.geste === 'relancer' && histoire === l.histoire.trimEnd()) histoire = l.histoire.endsWith('\n') ? histoire : `${histoire}\n`;
+    recalculer(db, l, { histoire });
+  }, typeof geste === 'string' ? geste : undefined);
+  return lirePersonnage(db, acteur, universId, personnageId);
 }
 
 /** The GM gives (or takes back, when negative) experience: a non-zero integer, the result within 0 to 1 000 000. */
@@ -608,6 +893,74 @@ export function ficheDeValeursConservees(db: Db, universId: number, v: ValeursPe
   } catch {
     return null;
   }
+}
+
+// ---- what a level line of the journal names (kanevas-personnages-monter) ----
+
+export interface DetailNiveau { niveau?: number; nom?: string }
+
+const ATTRIBUTS_NOMS: Record<string, string> = { FOR: 'Force', DEX: 'Dextérité', CON: 'Constitution', INT: 'Intelligence', SAG: 'Sagesse', CHA: 'Charisme' };
+const GESTES_NIVEAU = ['passer_niveau', 'annuler_niveau', 'acheter', 'annuler_achat', 'choisir_talent', 'poser_des_pv', 'poser_pv', 'relancer',
+  'prendre_technique_gratuite', 'retirer_technique_gratuite'];
+
+/** The elements of `a` that `b` has not, each as often as it is missing. */
+function enPlus(a: string[], b: string[]): string[] {
+  const reste = [...b];
+  return a.filter((x) => {
+    const i = reste.indexOf(x);
+    if (i < 0) return true;
+    reste.splice(i, 1);
+    return false;
+  });
+}
+
+/**
+ * For the journal of a character: what each level line did, read from the history before it (kept by the line) and after it (the
+ * next line's, else the row now). Nothing once the values are purged. No guard: the journal's reader holds its own.
+ */
+export function detailsDeNiveau(db: Db, universId: number, lignes: (LigneRow & { geste: string | null })[]): Map<number, DetailNiveau> {
+  const sortie = new Map<number, DetailNiveau>();
+  const miennes = lignes.filter((l) => l.geste !== null && GESTES_NIVEAU.includes(l.geste) && l.valeur_avant !== null && l.objet_cle !== null);
+  if (miennes.length === 0) return sortie;
+  const ix = indexer(catalogueResolu(db, universId));
+  const reglages = reglagesDe(db, universId);
+  const courant = valeursCourantesPersonnage(db, universId, miennes[0]!.objet_cle!);
+  for (const l of miennes) {
+    const avant = (JSON.parse(l.valeur_avant!) as { histoire?: Histoire }).histoire;
+    const apres = valeurApres(db, l, 'histoire', courant) as Histoire | undefined;
+    if (!avant || !apres) continue;
+    const dernier = (h: Histoire) => (h.niveaux ?? []).reduce<NonNullable<Histoire['niveaux']>[number] | undefined>((m, n) => (!m || n.niveau > m.niveau ? n : m), undefined);
+    const geste = l.geste!;
+    const N = dernier(geste === 'annuler_niveau' ? avant : apres);
+    if (!N) continue;
+    if (geste !== 'acheter' && geste !== 'annuler_achat' && geste !== 'choisir_talent' && !geste.endsWith('technique_gratuite')) {
+      sortie.set(l.id, { niveau: N.niveau });
+      continue;
+    }
+    const M = dernier(avant)?.niveau === N.niveau ? dernier(avant) : undefined;
+    let nom: string | undefined;
+    if (geste === 'choisir_talent') nom = N.talent ? ix.tal[N.talent.id]?.nom : undefined;
+    else if (geste.endsWith('technique_gratuite')) {
+      const [a, b] = [N.techniques_gratuites ?? [], M?.techniques_gratuites ?? []];
+      const id = (geste === 'prendre_technique_gratuite' ? enPlus(a, b) : enPlus(b, a))[0];
+      nom = id === undefined ? undefined : ix.tech[id]?.nom;
+    } else {
+      const cles = (n: typeof N | undefined) => (n?.achats ?? []).map((a) => `${a.type}:${a.id}`);
+      const change = (geste === 'acheter' ? enPlus(cles(N), cles(M)) : enPlus(cles(M), cles(N)))[0];
+      const [type, id] = change?.split(/:(.*)/s) ?? [];
+      if (type === 'attribut') nom = ATTRIBUTS_NOMS[id!];
+      else if (type === 'technique') nom = ix.tech[id!]?.nom;
+      else if (type === 'competence' && ix.comp[id!]) {
+        // The rank bought, or the one taken back.
+        const h = geste === 'acheter' ? apres : avant;
+        let rang: unknown;
+        try { rang = calculerEtat(h, ix, reglages).competences[id!]; } catch { rang = undefined; }
+        nom = typeof rang === 'number' ? `${ix.comp[id!]!.nom}-${rang}` : ix.comp[id!]!.nom;
+      }
+    }
+    if (nom !== undefined) sortie.set(l.id, { nom });
+  }
+  return sortie;
 }
 
 // ---- the history detail of a character line (AD-personnages-gerer-5), asked by `historique.ts` through its hook ----

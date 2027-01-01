@@ -21,7 +21,7 @@ assistant's model (Claude, with the subscription token) and the image engine (`c
  MCP client (Bearer token) ───────┘        │
                                            ├─ routes/      thin: parse, guard, call a service, answer
                                            ├─ services/    the only code that reads or writes the tables (AD-2)
-                                           ├─ outils/      tool modules (SWN, battlemap) behind one declaration
+                                           ├─ outils/      tool modules (SWN, battlemap, session) behind one declaration
                                            ├─ core/ + rust/  pure computation, Rust compiled to Wasm, loaded by both sides
                                            └─ db/          better-sqlite3, numbered migrations applied at startup
  volume /data: the database, session.key, claude/oauth-token, attachments/
@@ -42,7 +42,8 @@ assistant's model (Claude, with the subscription token) and the image engine (`c
 | Stub | `src/bouchon/`, `routes/bouchon.ts` | a seeded instance without the identity provider, for tests and demos | everything above |
 | Harness | `scripts/`, `src/e2e/`, `.sdlc.yaml` | the attested suite and its levels | the whole repository |
 
-Dependencies point one way: routes → services → database; tools → services; frontend → HTTP. A service never imports a route;
+Dependencies point one way: routes → services → database; tools → services; frontend → HTTP. `src/db/db.ts` also imports
+from `services/` what the SQL functions of migrations are built on. A service never imports a route;
 a route never carries SQL; a tool never reaches a table except through a service. Two modules talk through their functions
 on the server and through the existing routes in the browser (AD-137), never through each other's tables.
 
@@ -62,6 +63,7 @@ decisions.
 | assistant | [assistant.md](docs/systemes/assistant.md) | the member's assistant, the tool catalogue, the MCP door, update proposals, the agentic library |
 | api | [api.md](docs/systemes/api.md) | the token API, tokens and levels, batches, import by key, reads and export, instance routes |
 | outils | [outils.md](docs/systemes/outils.md) | the tools framework, catalogues, managed sections, deletion of a tool's data |
+| seance | [outils/seance.md](docs/systemes/outils/seance.md) | the session of play: preparation, journal and states, game screen, players' screen, play without a connection |
 | systemes-jeu | [systemes-jeu.md](docs/systemes/systemes-jeu.md) | game systems, their elements, customisation, the system space |
 | carte-spatiale | [carte-spatiale.md](docs/systemes/carte-spatiale.md) | the galaxy tool: hexes, systems, bodies, elements, settings, sky, rendering |
 | vaisseaux | [vaisseaux.md](docs/systemes/vaisseaux.md) | the ship designer and the rules it carries |
@@ -82,8 +84,9 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
    from the session or from a token.
 3. **What a reader cannot read does not exist for them.** An unreadable resource answers like an unknown address; no count or
    placeholder of hidden things is ever given; a refusal never confirms existence.
-4. **Every route is behind the session** (AD-15) except the health check, sign-in, the brand files (AD-135) and the token
-   scopes, which open only with a Bearer token and ignore the cookie. Stub mode (`KANEVAS_STUB=1`, AD-55) replaces the
+4. **Every route is behind the session** (AD-15) except the health check, sign-in, the brand files (AD-135), the token
+   scopes, which open only with a Bearer token and ignore the cookie, and the files of an animated display of a session
+   (`/api/affichages/*`, AD-seance-5: a signed ticket whose account's rights are read again at each file). Stub mode (`KANEVAS_STUB=1`, AD-55) replaces the
    identity provider and refuses to start with an `OIDC_*` variable set.
 5. **Player mode can only restrict** (AD-39) and is computed by the service, never in the browser.
 6. **Every action a human initiates has a screen** (AD-53); the assistant and the token APIs are second paths, never the only one.
@@ -98,7 +101,7 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 10. **No ORM** (AD-5, AD-14): SQLite through `better-sqlite3`, numbered SQL migrations applied at startup; a migration takes
     the next number when its slice merges (AD-51).
 11. **One router, one registry in the frontend** (AD-16, AD-57): a screen is a file of `frontend/src/ecrans/` registered in
-    `registre.ts`; sidebar items live in `items.ts`; colours come only from `ui/tokens.css`; the application bundles its
+    `registre.ts`; menu entries live in `menu.ts`; colours come only from `ui/tokens.css`, but for the night map and the session of play, which have their own palettes; the application bundles its
     fonts and icons (AD-92).
 12. **Visibility is computed, never stored**: a sheet has none of its own; the state of a managed section, of a proposal, of a
     system's readability is derived at each read.
@@ -113,8 +116,10 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 
 - **Browser ↔ server**: JSON over `/api`, the session cookie, and the built application served behind the session guard.
 - **Token doors** (`/api/v1`, alias `/api/import/v1`, and `/mcp`): a Bearer `kvs_…` token whose access is the lesser of the
-  token's and the account's current role (`niveauEffectif`); a refusal is always the same 401 and opens no batch. Instance
-  routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator.
+  token's and the account's current role (`niveauEffectif`); a refused token always gets the same 401 and opens no batch (under `/api/v1`, a level too low is a 403 and a universe out of reach a 404; an MCP tool answers with an error result). Instance
+  routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator. Every
+  write route of the screens is listed in `docs/guides/gestes-api/` with its token door, its exception or its gap, and a
+  test fails on a route with no line ([gestes-ecran.md](docs/systemes/api/gestes-ecran.md)).
 - **Identity provider**: OIDC login and callback only; an identity, never a role.
 - **Model and image engine**: reached through ports (`AgentTransport`, the image adapters), each with a stub for tests and
   an explicit « unavailable » state — never a silent fallback to the stub.
@@ -132,6 +137,8 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 - **Errors**: services raise `ErreurService` (`introuvable`, `refuse`, `invalide`, `conflit`) with a `detail` or `champ`;
   routes map them to HTTP, tools to `{ok: false, erreur}` with the interface's words and no event.
 - **Concurrency**: a section, a map text, a galaxy row carry a `version`; a stale write answers `conflit`.
+- **Session of play**: every roll is kept in the journal (AD-seance-2); in the app a session is played without a
+  connection (AD-seance-3), the page running the same pure rules as the server (AD-seance-4).
 - **History and keys**: every write is attributed and recorded (`historique`); keys of universes, sheets and sections are
   drawn and changed in `services/cles.ts` only (AD-146).
 - **Language**: the public repository is in English (code, comments, README, `docs/`, ADRs, release notes); interface labels

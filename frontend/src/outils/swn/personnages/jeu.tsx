@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { ErreurApi, appeler, lire } from '../../../api';
 import { appliquer, etatAEnvoyer, type Geste } from './gestes-jeu';
 import { texteErreur } from './format';
+import { sansProgression } from './soumission';
 import type { Jeu, VuePersonnage } from './types';
 
 /** What the page says of a failed write or reload (E-45 « States of play »). */
@@ -24,6 +25,8 @@ export interface ContexteJeu {
   reessayer: () => void;
   /** The view a gesture of the header's menus answered (kanevas-personnages-gerer): the page shows it at once. */
   adopter: (v: VuePersonnage) => void;
+  /** A write of the level met a conflict or a refusal: the page says it where the writes of play do. */
+  signaler: (a: Alea) => void;
 }
 
 const Ctx = createContext<ContexteJeu | null>(null);
@@ -34,8 +37,9 @@ export const FournisseurJeu = ({ valeur, children }: { valeur: ContexteJeu; chil
  * The gestures of play, one request at a time (AD-personnages-jouer-4): each computes the new whole state from the last one
  * shown, shows it at once and is sent in order with the `version_jeu` the previous answer returned. On a failure every queued
  * gesture is dropped and the values go back to the last saved state. Nothing is kept for later, nothing is stored in the browser.
+ * A view without a sheet (`manque`), or a gesture refused for want of a level progression, is the page's to show.
  */
-export function useGestes(universId: number, initiale: VuePersonnage, suffixe: string) {
+export function useGestes(universId: number, initiale: VuePersonnage, suffixe: string, page: { onManque: (v: VuePersonnage) => void; onRelire: () => void }) {
   const [vue, setVue] = useState(initiale);
   const [jeu, setJeu] = useState<Jeu>(initiale.etat_jeu);
   const [jouable, setJouable] = useState(true);
@@ -52,9 +56,21 @@ export function useGestes(universId: number, initiale: VuePersonnage, suffixe: s
     montre.current = j;
     setJeu(j);
   };
-  const prendre = (v: VuePersonnage) => {
+  const versPage = useRef(page);
+  versPage.current = page;
+  // Play and level writes are answered in any order: an older answer never takes back what a newer one wrote.
+  /** False when the view has no sheet to show: the page has taken it. */
+  const prendre = (brute: VuePersonnage): boolean => {
+    if (brute.manque) {
+      versPage.current.onManque(brute);
+      return false;
+    }
+    const s = sauve.current;
+    const v = brute.version < s.version ? { ...s, version_jeu: brute.version_jeu, etat_jeu: brute.etat_jeu }
+      : brute.version_jeu < s.version_jeu ? { ...brute, version_jeu: s.version_jeu, etat_jeu: s.etat_jeu } : brute;
     sauve.current = v;
     setVue(v);
+    return true;
   };
 
   const pomper = useCallback(async () => {
@@ -66,12 +82,13 @@ export function useGestes(universId: number, initiale: VuePersonnage, suffixe: s
         try {
           const v = await appeler<VuePersonnage>('PUT', `${base}/jeu${mode}`, { version_jeu: sauve.current.version_jeu, etat_jeu: etatAEnvoyer(etat) });
           file.current.shift();
-          prendre(v);
-          if (file.current.length === 0) montrer(v.etat_jeu);
+          if (!prendre(v)) file.current = [];
+          else if (file.current.length === 0) montrer(v.etat_jeu);
         } catch (e) {
           file.current = [];
           montrer(sauve.current.etat_jeu);
-          if (e instanceof ErreurApi && e.statut === 409) setAlea({ k: 'conflit' });
+          if (sansProgression(e)) versPage.current.onRelire();
+          else if (e instanceof ErreurApi && e.statut === 409) setAlea({ k: 'conflit' });
           else if (e instanceof ErreurApi && e.statut === 404) {
             setAlea({ k: 'refus' });
             setJouable(false);
@@ -106,7 +123,7 @@ export function useGestes(universId: number, initiale: VuePersonnage, suffixe: s
   const recharger = useCallback(() => {
     lire<VuePersonnage>(`${base}${mode}`).then(
       (v) => {
-        prendre(v);
+        if (!prendre(v)) return;
         montrer(v.etat_jeu);
         setAlea(null);
       },
@@ -121,9 +138,13 @@ export function useGestes(universId: number, initiale: VuePersonnage, suffixe: s
 
   /** The saved view is replaced; the state of play shown follows it unless gestures of play are still queued. */
   const adopter = useCallback((v: VuePersonnage) => {
-    prendre(v);
-    if (file.current.length === 0) montrer(v.etat_jeu);
+    if (prendre(v) && file.current.length === 0) montrer(sauve.current.etat_jeu);
   }, []);
 
-  return useMemo<ContexteJeu>(() => ({ vue, jeu, jouable, alea, geste, recharger, reessayer, adopter }), [vue, jeu, jouable, alea, geste, recharger, reessayer, adopter]);
+  const signaler = useCallback((a: Alea) => {
+    setAlea(a);
+    if (a.k === 'refus') setJouable(false);
+  }, []);
+
+  return useMemo<ContexteJeu>(() => ({ vue, jeu, jouable, alea, geste, recharger, reessayer, adopter, signaler }), [vue, jeu, jouable, alea, geste, recharger, reessayer, adopter, signaler]);
 }

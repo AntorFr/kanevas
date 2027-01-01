@@ -154,7 +154,7 @@ describe('E-22 capacités et équipage, 1280 px', { skip: skipBrowser }, () => {
     assert.equal(await r.locator('input[aria-label="dont joueurs"]').count(), 0);
     assert.equal(await r.locator('input[aria-label="dont robots"]').count(), 0);
     assert.equal(await r.getByRole('button', { name: 'Enregistrer' }).count(), 0);
-    const corps = norm(await r.locator('main').innerText());
+    const corps = norm(await r.locator('.cadre-surface').innerText());
     assert.match(corps, /dont joueurs\s*2/);
     assert.match(corps, /dont robots\s*3/);
     await r.goto(`/univers/${E}/parametres?onglet=outils`);

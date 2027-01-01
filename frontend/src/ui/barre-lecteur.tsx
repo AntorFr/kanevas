@@ -1,5 +1,6 @@
 import { Music, Repeat, Square, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { lecteur, useLecteur, type Entree, type EtatLecteur, type Lecteur } from '../sons/lecteur';
 import type { TypeSon } from '../sons/regles';
@@ -48,9 +49,10 @@ export function barreVisible(etat: Pick<EtatLecteur, 'entrees' | 'bloque'>): boo
 
 /**
  * Player bar (E-34), mounted once in `Cadre.tsx`. It is not in the DOM while nothing plays; the sounds are those of the
- * module `sons/lecteur.ts`, so changing page changes nothing here.
+ * module `sons/lecteur.ts`, so changing page changes nothing here. On a surface the frame covers the window: the bar is drawn in its
+ * foot slot (`hote`, B-174), which the frame measures (`--h-pied`); the component stays the same, only its DOM moves.
  */
-export function BarreLecteur({ moteur = lecteur() }: { moteur?: Lecteur }) {
+export function BarreLecteur({ moteur = lecteur(), hote = null }: { moteur?: Lecteur; hote?: HTMLElement | null }) {
   const etat = useLecteur();
   const { toast } = useToasts();
   const vus = useRef(0);
@@ -69,7 +71,7 @@ export function BarreLecteur({ moteur = lecteur() }: { moteur?: Lecteur }) {
     return () => document.body.classList.remove('avec-barre-lecteur');
   }, [visible]);
   if (!visible) return null;
-  return (
+  const barre = (
     <div className="barre-lecteur" role="region" aria-label="Lecteur de sons">
       <span className="barre-lecteur-annonce" role="status" aria-live="polite">{etat.annonce}</span>
       {etat.bloque ? (
@@ -103,4 +105,5 @@ export function BarreLecteur({ moteur = lecteur() }: { moteur?: Lecteur }) {
       </div>
     </div>
   );
+  return hote ? createPortal(barre, hote) : barre;
 }

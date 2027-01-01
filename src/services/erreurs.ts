@@ -27,6 +27,14 @@ export class ErreurService extends Error {
   }
 }
 
+/** A refusal of a character's action (AD-personnages-monter-4): `code` `action_refusee`, or `action_inconnue` for a gesture outside
+ *  the list, and in `codeModule` the module's own code. */
+export class ErreurActionPersonnage extends ErreurService {
+  constructor(message: string, readonly codeModule: string) {
+    super('invalide', message, codeModule === 'action_inconnue' ? 'action_inconnue' : 'action_refusee');
+  }
+}
+
 export const introuvable = () => new ErreurService('introuvable', 'Page introuvable.');
 export const refuse = (message = 'Action réservée au MJ.') =>
   new ErreurService('refuse', message);

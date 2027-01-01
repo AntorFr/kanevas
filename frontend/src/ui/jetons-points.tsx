@@ -14,6 +14,9 @@ export function JetonsPoints({
   nom,
   onPoint,
   desactive,
+  colonnes,
+  lecture,
+  className,
 }: {
   /** The block's label (`role="group"`). */
   etiquette: string;
@@ -22,9 +25,21 @@ export function JetonsPoints({
   nom: (rang: number, etat: EtatPoint) => string;
   onPoint?: (rang: number, etat: EtatPoint) => void;
   desactive?: boolean;
+  /** Rows of so many points, one under the other (a large reserve); absent, they follow each other and wrap. */
+  colonnes?: number;
+  /** Read only: small discs, one picture named by this sentence (« Points de commande : 2 sur 4 »); no button. */
+  lecture?: string;
+  className?: string;
 }) {
+  const classe = (de: string) => (className ? `${de} ${className}` : de);
+  if (lecture !== undefined)
+    return (
+      <span className={classe('jetons-points lus')} role="img" aria-label={lecture}>
+        {points.map((etat, i) => <span key={i} className="jeton-point" data-etat={etat}><span className="jeton-point-disque" /></span>)}
+      </span>
+    );
   return (
-    <div className="jetons-points" role="group" aria-label={etiquette}>
+    <div className={classe('jetons-points')} role="group" aria-label={etiquette} style={colonnes ? { display: 'inline-grid', gridTemplateColumns: `repeat(${colonnes}, 44px)` } : undefined}>
       {points.map((etat, i) => (
         <button
           key={i}

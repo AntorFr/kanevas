@@ -106,13 +106,14 @@ test('B-114 exclusion : le créateur du système, membre d’un univers rattach�
   await w.app.close();
 });
 
-test('B-114 exclusion : le créateur qui n’est membre d’aucun univers rattaché reçoit 404 en écrivant, et ne voit plus le système', async () => {
+test('B-114 exclusion : système détaché, son créateur le lit sans y écrire (403) ; qui n’a plus de lien reçoit 404', async () => {
   const w = await monde();
   const { f } = await pistolet(w);
   assert.equal((await appel(w.app, w.h.antor, 'PUT', `/api/univers/${w.lame.id}/systeme`, { systemeId: null })).statusCode, 204);
-  assert.equal((await appel(w.app, w.h.antor, 'POST', `${w.base}/fiches`, { type: 'objet', titre: 'Intrus' })).statusCode, 404);
-  assert.equal((await appel(w.app, w.h.antor, 'DELETE', `${w.base}/fiches/${f.id}`)).statusCode, 404);
-  assert.equal((await appel(w.app, w.h.antor, 'GET', `${w.base}/fiches/${f.id}`)).statusCode, 404);
+  assert.equal((await appel(w.app, w.h.antor, 'POST', `${w.base}/fiches`, { type: 'objet', titre: 'Intrus' })).statusCode, 403);
+  assert.equal((await appel(w.app, w.h.antor, 'DELETE', `${w.base}/fiches/${f.id}`)).statusCode, 403);
+  assert.equal((await appel(w.app, w.h.antor, 'GET', `${w.base}/fiches/${f.id}`)).statusCode, 200);
+  assert.equal((await appel(w.app, w.h.lea, 'GET', `${w.base}/fiches/${f.id}`)).statusCode, 404);
   // Mira, MJ du système sans univers rattaché, le garde en liste
   const liste = (await appel(w.app, w.h.mira, 'GET', '/api/systemes')).json() as Any[];
   const z = liste.find((s) => s.id === w.sys.id);

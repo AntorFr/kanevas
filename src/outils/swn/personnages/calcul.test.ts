@@ -1,13 +1,15 @@
 // Values written by hand on an invented catalogue and invented characters (AD-personnages-6): nothing here is a figure of a book.
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calculer, niveauPourXp, type Catalogue, type Histoire } from './index.js'
+import { calculer, niveauPourXp, SANS_PROGRESSION, xpPourNiveau, type Catalogue, type Histoire } from './index.js'
+import { avecProgression, PROGRESSION_ESSAI } from '../exemples/progression-essai.js'
 
 const e = (cle: string, nom: string, donnees: Record<string, any> = {}, plus: Record<string, any> = {}) => ({ cle, nom, donnees, ...plus })
 
 const CATALOGUE: Catalogue = {
   version: 'essai-1',
   natures: {
+    progression: [PROGRESSION_ESSAI],
     competences: [
       e('tir', 'Tir', { combat: true }), e('melee', 'Mêlée', { combat: true }), e('bagarre', 'Bagarre', { combat: true, mains_nues: true }),
       e('reparation', 'Réparation', { entretien: true }), e('discretion', 'Discrétion'), e('pilotage', 'Pilotage'),
@@ -200,20 +202,54 @@ describe('bornes des modificateurs et bonus d\'attaque', () => {
   })
 })
 
-describe('niveauPourXp et table de progression', () => {
-  test('table par défaut inventée', () => {
-    assert.equal(niveauPourXp(0), 1); assert.equal(niveauPourXp(1), 1); assert.equal(niveauPourXp(2), 2); assert.equal(niveauPourXp(4), 2)
-    assert.equal(niveauPourXp(5), 3); assert.equal(niveauPourXp(66), 10)
+describe('arme sans dégâts en dés', () => {
+  test('la fiche n\'écrit aucun dégât : jamais un bonus seul', () => {
+    const cat: Catalogue = { ...CATALOGUE, natures: { ...CATALOGUE.natures, equipement: [...CATALOGUE.natures.equipement!,
+      e('paralysante', 'Grenade paralysante', { categorie: 'arme_distance', attribut: 'FOR', competence: 'tir', enc: 1 })] } }
+    const a = calculer({ ...HIST_1, equipement: [{ ligne: 1, id: 'paralysante' }] }, cat, null).fiche.armes.find((x: any) => x.id === 'paralysante')
+    assert.equal(a.degats, ''); assert.equal(typeof a.toucher, 'number')
   })
-  test('au-delà de la table : un palier fixe par niveau', () => {
-    assert.equal(niveauPourXp(85), 10); assert.equal(niveauPourXp(86), 11); assert.equal(niveauPourXp(106), 12)
+})
+
+describe('niveauPourXp et la progression du catalogue', () => {
+  const P = PROGRESSION_ESSAI.donnees
+  test('la table du catalogue donne le niveau', () => {
+    assert.equal(niveauPourXp(0, P), 1); assert.equal(niveauPourXp(1, P), 1); assert.equal(niveauPourXp(2, P), 2); assert.equal(niveauPourXp(4, P), 2)
+    assert.equal(niveauPourXp(5, P), 3); assert.equal(niveauPourXp(66, P), 10)
   })
-  test('les réglages surchargent la table', () => {
-    const reg = { progression: { table_xp: [{ niveau: 1, xp: 0 }, { niveau: 2, xp: 10 }], xp_par_niveau_suivant: 5 } }
-    assert.equal(niveauPourXp(9, reg), 1); assert.equal(niveauPourXp(10, reg), 2); assert.equal(niveauPourXp(15, reg), 3)
-    const r = calculer({ ...HIST_1, xp: 3 }, CATALOGUE, reg)
-    assert.equal(r.fiche.xp_prochain, 10); assert.equal(r.fiche.xp_restants, 7)
+  test('au-delà de la table : un palier fixe par niveau, dans les deux sens', () => {
+    assert.equal(niveauPourXp(85, P), 10); assert.equal(niveauPourXp(86, P), 11); assert.equal(niveauPourXp(106, P), 12)
+    for (let n = 1; n <= 14; n++) {
+      const xp = xpPourNiveau(n, P)
+      assert.equal(niveauPourXp(xp, P), n)
+      if (n > 1) assert.equal(niveauPourXp(xp - 1, P), n - 1)
+    }
   })
+  test('deux progressions rendent deux fiches : seuil d\'expérience et niveaux de talent suivent le catalogue', () => {
+    const autre = avecProgression(CATALOGUE, { table_xp: [{ niveau: 1, xp: 0 }, { niveau: 2, xp: 10 }], xp_par_niveau_suivant: 5 })
+    const Q = autre.natures.progression![0]!.donnees as typeof P
+    assert.equal(niveauPourXp(9, Q), 1); assert.equal(niveauPourXp(10, Q), 2); assert.equal(niveauPourXp(15, Q), 3)
+    const un = calculer({ ...HIST_1, xp: 3 }, CATALOGUE, null).fiche, deux = calculer({ ...HIST_1, xp: 3 }, autre, null).fiche
+    assert.equal(deux.xp_prochain, 10); assert.equal(deux.xp_restants, 7)
+    assert.notEqual(un.xp_prochain, deux.xp_prochain)
+  })
+  test('un talent pris au niveau que la progression ne prévoit pas est refusé, accepté quand elle le prévoit', () => {
+    const pris = { ...HIST_3, niveaux: HIST_3.niveaux!.map((n, i) => i === 0 ? { ...n, talent: { id: 'vif' } } : { ...n, talent: undefined }) } as Histoire
+    const des = (niveaux: number[]) => calculer(pris, avecProgression(CATALOGUE, { niveaux_talents: niveaux }), null).erreurs.filter(x => /talent/i.test(x))
+    assert.deepEqual(des([2]), []); assert.notDeepEqual(des([3]), [])
+  })
+})
+
+describe('sans progression au catalogue', () => {
+  const { progression: _p, ...sans } = CATALOGUE.natures
+  for (const [quoi, natures] of [['nature absente', sans], ['nature vide', { ...sans, progression: [] }], ['entrée d\'une autre clé', { ...sans, progression: [{ ...PROGRESSION_ESSAI, cle: 'autre' }] }], ['catalogue vide', {}]] as const) {
+    test(`${quoi} : une seule erreur nommée, aucune fiche, aucun chiffre inventé, pas d'exception`, () => {
+      const r = calculer(HIST_1, { version: 1, natures } as Catalogue, null)
+      assert.deepEqual(r, { fiche: {}, options: null, erreurs: ['La progression n\'est pas au catalogue.'], avertissements: [], problemes: null, manque: 'progression' })
+      assert.equal(r.erreurs[0], SANS_PROGRESSION)
+    })
+  }
+  test('avec elle, le résultat ne dit aucun manque', () => assert.equal(calculer(HIST_1, CATALOGUE, null).manque, undefined))
 })
 
 describe('clé inconnue : erreur nommée, jamais un défaut silencieux', () => {
@@ -235,7 +271,7 @@ describe('clé inconnue : erreur nommée, jamais un défaut silencieux', () => {
     assert.ok(r.erreurs.length > 0); assert.ok(r.erreurs.some(x => x.includes('ninja')))
   })
   test('catalogue vide : erreurs, pas d\'exception', () => {
-    const r = calculer(HIST_1, { version: 1, natures: {} }, null)
+    const r = calculer(HIST_1, { version: 1, natures: { progression: [PROGRESSION_ESSAI] } }, null)
     assert.ok(r.erreurs.some(x => x.includes('guerrier')))
   })
 })

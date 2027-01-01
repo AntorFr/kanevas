@@ -1,9 +1,11 @@
-import { useContext, type ReactNode } from 'react';
+import { Fragment, useContext, type ReactNode } from 'react';
 
 import { CaseValeur, ListeValeurs, LigneValeur, EtatVide } from '../../../ui';
 import { BlocFamille } from './bloc-famille';
 import { PastillesNiveau } from './pastilles-niveau';
 import { ContexteEnJeu } from './en-jeu';
+import { ContexteEnNiveau } from './en-niveau';
+import { seLance } from '../../../../../src/outils/swn/personnages/des';
 import { ATTRIBUTS, signe } from './format';
 import type { FichePersonnage } from './types';
 
@@ -14,6 +16,9 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
   // The controls of play are the page's: E-24 provides none, and they vanish once a write is refused (E-45 « refusal »).
   const enJeu = useContext(ContexteEnJeu);
   const jets = enJeu?.jets;
+  // The purchases and the level's hit points, only while the banner is open.
+  const enNiveau = useContext(ContexteEnNiveau);
+  const competences = [...f.competences, ...(enNiveau?.ajoutees ?? [])].sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
   const caseJet = (nom: string, aria: string, onClick: () => void, case_: ReactNode) =>
     jets ? <button type="button" className="case-jet" aria-label={aria} onClick={onClick}>{case_}</button> : case_;
   const avecCharges = f.equipement.filter((o) => o.charges !== null);
@@ -22,9 +27,15 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
       <div className="personnage-colonne">
         <BlocFamille famille="attr" titre="Attributs">
           <div className="personnage-cases attributs">
-            {f.attributs.map((a) => (
-              <CaseValeur key={a.id} variante="attribut" abreviation={a.id} nom={ATTRIBUTS[a.id] ?? a.id} valeur={a.score} secondaire={signe(a.mod)} />
-            ))}
+            {f.attributs.map((a) => {
+              const n = enNiveau?.attribut(a.id);
+              return (
+                <Fragment key={a.id}>
+                  <CaseValeur variante="attribut" abreviation={a.id} nom={ATTRIBUTS[a.id] ?? a.id} valeur={a.score} secondaire={signe(a.mod)} nouveau={n?.nouveau} />
+                  {n?.sous}
+                </Fragment>
+              );
+            })}
           </div>
         </BlocFamille>
         <BlocFamille famille="attr" titre="Sauvegardes">
@@ -40,15 +51,28 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
           <div className="personnage-cases">
             {enJeu ? enJeu.sante : <CaseValeur variante="sante" nom="Points de vie" valeur={f.pv.actuels} secondaire={`sur ${f.pv.max}`} />}
           </div>
+          {enNiveau?.sante}
         </BlocFamille>
         <BlocFamille famille="comp" titre="Compétences">
-          {f.competences.length === 0 ? (
+          {competences.length === 0 ? (
             <EtatVide titre="Aucune compétence." />
           ) : (
             <ListeValeurs etiquette="Compétences">
-              {[...f.competences].sort((x, y) => x.nom.localeCompare(y.nom, 'fr')).map((c) => (
-                <LigneValeur key={c.cle} nom={jets ? <button type="button" className="nom-jet" onClick={() => jets.ouvrir(c)}>{c.nom}</button> : c.nom} grisee={c.niveau < 0} valeur={<><PastillesNiveau niveau={c.niveau} /><span className="niveau-chiffre">{c.niveau < 0 ? `−${-c.niveau}` : c.niveau}</span></>} aide={aideDe(c.nom, c.resume, c.description)} />
-              ))}
+              {competences.map((c) => {
+                const n = enNiveau?.competence(c.cle);
+                const aide = aideDe(c.nom, c.resume, c.description);
+                return (
+                  <LigneValeur
+                    key={c.cle}
+                    nom={jets ? <button type="button" className="nom-jet" onClick={() => jets.ouvrir(c)}>{c.nom}</button> : c.nom}
+                    grisee={c.niveau < 0}
+                    nouveau={n?.nouveau}
+                    action={n?.action}
+                    valeur={<><PastillesNiveau niveau={c.niveau} neuf={n?.neuf} /><span className="niveau-chiffre">{c.niveau < 0 ? `−${-c.niveau}` : c.niveau}</span></>}
+                    aide={n?.cout ? { ...aide, texte: [aide.texte, n.cout].filter(Boolean).join(' — ') } : aide}
+                  />
+                );
+              })}
             </ListeValeurs>
           )}
         </BlocFamille>
@@ -70,9 +94,9 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
               {f.armes.map((a, i) => (
                 <LigneValeur
                   key={`${a.nom}-${i}`}
-                  nom={jets ? <button type="button" className="nom-jet" onClick={() => jets.arme(a)}>{a.nom}</button> : a.nom}
+                  nom={jets && seLance(a) ? <button type="button" className="nom-jet" onClick={() => jets.arme(a)}>{a.nom}</button> : a.nom}
                   pourquoi={[a.portee, a.notes.join(', ')].filter(Boolean).join(' · ')}
-                  valeur={`${a.toucher === null ? 'sans jet' : signe(a.toucher)} · ${a.degats}`}
+                  valeur={[a.toucher === null ? 'sans jet' : signe(a.toucher), a.degats].filter(Boolean).join(' · ')}
                   aide={aideDe(a.nom, a.resume, a.description)}
                 />
               ))}
@@ -104,11 +128,14 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
   );
 }
 
-export function OngletTalents({ f }: { f: FichePersonnage }) {
+/** `cartes` replaces the list of the talents at a level that gives one; `gratuites` sits under either. */
+export function OngletTalents({ f, cartes, gratuites }: { f: FichePersonnage; cartes?: { aide?: string; contenu: ReactNode } | null; gratuites?: ReactNode }) {
   return (
-    <div className="personnage-colonne">
-      <BlocFamille famille="ident" titre="Talents">
-        {f.talents.length === 0 ? (
+    <div className={cartes ? 'pj-talents' : 'personnage-colonne'}>
+      <BlocFamille famille="ident" titre="Talents" aide={cartes?.aide}>
+        {cartes ? (
+          cartes.contenu
+        ) : f.talents.length === 0 ? (
           <EtatVide titre="Aucun talent pris." />
         ) : (
           <ListeValeurs etiquette="Talents">
@@ -117,6 +144,7 @@ export function OngletTalents({ f }: { f: FichePersonnage }) {
             ))}
           </ListeValeurs>
         )}
+        {gratuites}
       </BlocFamille>
       <BlocFamille famille="ident" titre={f.classe ? `Classe : ${f.classe.nom}` : 'Classe'}>
         <ListeValeurs etiquette="Capacités de classe">
@@ -130,23 +158,47 @@ export function OngletTalents({ f }: { f: FichePersonnage }) {
 }
 
 export function OngletPsy({ f }: { f: FichePersonnage }) {
+  // The purchases, only while the banner is open: the disciplines and techniques offered join those held.
+  const enNiveau = useContext(ContexteEnNiveau);
+  const disciplines: { cle: string; nom: string; niveau: number | null; resume: string | null; description: string | null }[] = [
+    ...f.disciplines,
+    ...(enNiveau?.ajoutees ?? []).filter((c) => c.psychique).map((c) => ({ ...c, niveau: null })),
+  ];
+  const techniques = [
+    ...f.techniques,
+    ...(enNiveau?.techniques ?? []).map((t) => ({ ...t, discipline_nom: t.discipline, niveau: t.niveau })),
+  ].sort((x, y) => (x.discipline_nom ?? '').localeCompare(y.discipline_nom ?? '', 'fr') || x.niveau - y.niveau || x.nom.localeCompare(y.nom, 'fr'));
   return (
     <div className="personnage-colonne">
       <BlocFamille famille="psy" titre="Disciplines">
         <ListeValeurs etiquette="Disciplines">
-          {f.disciplines.map((d) => (
-            <LigneValeur key={d.cle} nom={d.nom} pourquoi={d.resume ?? undefined} valeur={d.niveau} aide={aideDe(d.nom, null, d.description)} />
-          ))}
+          {disciplines.map((d) => {
+            const n = enNiveau?.competence(d.cle);
+            const aide = aideDe(d.nom, null, d.description);
+            return (
+              <LigneValeur
+                key={d.cle} nom={d.nom} pourquoi={d.resume ?? undefined} valeur={d.niveau ?? undefined} grisee={d.niveau === null}
+                nouveau={n?.nouveau} action={n?.action}
+                aide={n?.cout ? { ...aide, texte: [aide.texte, n.cout].filter(Boolean).join(' — ') } : aide}
+              />
+            );
+          })}
         </ListeValeurs>
       </BlocFamille>
       <BlocFamille famille="psy" titre="Techniques">
-        {f.techniques.length === 0 ? (
+        {techniques.length === 0 ? (
           <EtatVide titre="Aucune technique." />
         ) : (
           <ListeValeurs etiquette="Techniques">
-            {f.techniques.map((t) => (
-              <LigneValeur key={t.id} nom={t.nom} pourquoi={[t.discipline_nom, t.resume].filter(Boolean).join(' · ')} valeur={`niveau ${t.niveau}`} aide={aideDe(t.nom, null, t.description)} />
-            ))}
+            {techniques.map((t) => {
+              const n = enNiveau?.technique(t.id);
+              return (
+                <LigneValeur
+                  key={t.id} nom={t.nom} pourquoi={[t.discipline_nom, t.resume].filter(Boolean).join(' · ')} valeur={`niveau ${t.niveau}`}
+                  nouveau={n?.nouveau} action={n?.action} aide={aideDe(t.nom, null, t.description)}
+                />
+              );
+            })}
           </ListeValeurs>
         )}
       </BlocFamille>

@@ -16,6 +16,7 @@ export function PanneauLateral({
   ancre = false,
   garderFocus = false,
   enLigne,
+  flottant,
   retour,
   children,
 }: {
@@ -33,6 +34,8 @@ export function PanneauLateral({
   garderFocus?: boolean;
   /** In the flow (right column of a grid, under the table on a phone) instead of fixed over the page. */
   enLigne?: boolean;
+  /** « Flottant » (surface frame): 300 px, 12 px from the edges, a bottom sheet below 760 px; its place is the frame's panels layer (cadre/surface.css). */
+  flottant?: boolean;
   /** Where the focus goes back on closing, when it is not what had it at the opening (a row that changed meanwhile). */
   retour?: () => HTMLElement | null;
   children: ReactNode;
@@ -52,7 +55,7 @@ export function PanneauLateral({
     };
   }, []);
   return (
-    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${ancre ? ' ancre' : ''}${enLigne ? ' en-ligne' : ''}${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => {
+    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${ancre ? ' ancre' : ''}${enLigne ? ' en-ligne' : ''}${flottant ? ' flottant' : ''}${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => {
         // A dialog opened from the panel (even mounted elsewhere) takes the Escape: it closes alone, the panel stays.
         const dansBoite = e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"]') !== null;
         if (e.key === 'Escape' && echap && !dansBoite) onFermer();

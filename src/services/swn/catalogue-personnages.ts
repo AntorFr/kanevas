@@ -2,27 +2,70 @@ import { z } from 'zod';
 import type { Db } from '../../db/db.js';
 import type { Acteur } from '../types.js';
 import type { BlocFiche, CibleCatalogue, DeclarationAide, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
-import { NATURES, type Nature } from '../../outils/swn/personnages/types.js';
+import { jsonCanonique } from '../../outils/catalogue-json.js';
+import { CLE_PROGRESSION } from '../../outils/swn/personnages/indexation.js';
+import { NATURES, type Nature, type Progression } from '../../outils/swn/personnages/types.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 
-// The catalogue of the character tool (AD-personnages-6, AD-personnages-socle-2): eight natures written as those of the ship
-// designer (`catalogue-vaisseaux.ts`), through the same adapter contract, on the tables `swn_catalogue_<nature>` of migration 0069.
-// Every nature has the same columns; the effect codes of an entry live in its `donnees` JSON, read by the pure module.
-// The only SQL on those eight tables and on `swn_personnages_retraits` (AD-2); `services/catalogues.ts` resolves the two levels.
+// The catalogue of the character tool (AD-personnages-6, 17, AD-personnages-socle-2): nine natures written as those of the ship
+// designer (`catalogue-vaisseaux.ts`), through the same adapter contract, on the tables `swn_catalogue_<nature>` of migrations 0069 and 0071.
+// Every nature has the same columns; the effect codes of an entry live in its `donnees` JSON, read by the pure module; only `progression` has a schema of its own.
+// The only SQL on those nine tables and on `swn_personnages_retraits` (AD-2); `services/catalogues.ts` resolves the two levels.
 
 export const NATURES_PERSONNAGE = NATURES;
 export type NatureCataloguePersonnage = Nature;
 
 const TEXTES = ['nom_en', 'description', 'source', 'resume'] as const;
 
-const schemaDe = () => z.strictObject({
+const schemaTextes = z.strictObject({
   nom: z.string().trim().min(1).max(200),
   nom_en: z.string().max(200).optional(),
   description: z.string().max(20_000).optional(),
   source: z.string().max(200).optional(),
   resume: z.string().max(2_000).optional(),
-  donnees: z.record(z.string(), z.unknown()).default({}),
 });
+const MAX_NIVEAU = 20;
+const cout = z.int().min(1);
+const niveauPerso = z.int().min(1).max(MAX_NIVEAU);
+/** The shape of the level progression; what follows from one row to the next is `verifierProgression`'s (AD-personnages-progression-1). */
+const schemaProgression = z.strictObject({
+  table_xp: z.array(z.strictObject({ niveau: z.int(), xp: z.int() })).min(1).max(MAX_NIVEAU),
+  xp_par_niveau_suivant: z.int().min(1),
+  cout_competence: z.array(z.strictObject({ vers_niveau: z.int(), cout, niveau_perso_min: niveauPerso })).min(1).max(20),
+  cout_attribut_table: z.array(z.strictObject({ amelioration: z.int(), cout, niveau_perso_min: niveauPerso })).min(1).max(20),
+  niveaux_talents: z.array(z.int()).max(MAX_NIVEAU - 1),
+});
+const schemaDe = (nature: Nature) => schemaTextes.extend({
+  donnees: nature === 'progression' ? schemaProgression : z.record(z.string(), z.unknown()).default({}),
+});
+
+/** What a schema cannot judge: rows that follow each other without a gap, experience that rises, talents in order. The first field at fault, in this order. */
+function verifierProgression(cle: string, p: Progression): { champ: string; raison: string } | null {
+  if (cle !== CLE_PROGRESSION) return { champ: 'cle', raison: `la clé attendue est « ${CLE_PROGRESSION} »` };
+  const suivis = (rangs: number[], debut: number) => rangs.every((n, i) => n === debut + i);
+  const montent = (l: number[]) => l.every((n, i) => i === 0 || n > l[i - 1]!);
+  if (!suivis(p.table_xp.map((l) => l.niveau), 1)) return { champ: 'donnees.table_xp', raison: 'les niveaux se suivent à partir de 1, sans trou' };
+  const xp = p.table_xp.map((l) => l.xp);
+  if (xp[0] !== 0 || !montent(xp)) return { champ: 'donnees.table_xp', raison: "l'expérience part de 0 et monte à chaque niveau" };
+  if (!suivis(p.cout_competence.map((l) => l.vers_niveau), 0)) {
+    return { champ: 'donnees.cout_competence', raison: 'les niveaux de compétence se suivent à partir de 0, sans trou' };
+  }
+  if (!suivis(p.cout_attribut_table.map((l) => l.amelioration), 1)) {
+    return { champ: 'donnees.cout_attribut_table', raison: 'les améliorations se suivent à partir de 1, sans trou' };
+  }
+  if (!montent(p.niveaux_talents) || p.niveaux_talents.some((n) => n < 2 || n > MAX_NIVEAU)) {
+    return { champ: 'donnees.niveaux_talents', raison: `des niveaux de 2 à ${MAX_NIVEAU}, dans l'ordre, sans doublon` };
+  }
+  return null;
+}
+
+/** « niveaux 1 à 10 · talents aux niveaux 2, 4, 6 et 9 »: the row of the progression in E-20 (AD-personnages-progression-4). */
+export function resumeProgression(p: Progression): string {
+  const n = p.table_xp.length, t = p.niveaux_talents;
+  const talents = t.length === 0 ? 'aucun talent' : t.length === 1 ? `talent au niveau ${t[0]}`
+    : `talents aux niveaux ${t.slice(0, -1).join(', ')} et ${t.at(-1)}`;
+  return `${n === 1 ? 'niveau 1' : `niveaux 1 à ${n}`} · ${talents}`;
+}
 
 const table = (nature: string): string => {
   if (!(NATURES as readonly string[]).includes(nature)) throw introuvable();
@@ -47,7 +90,8 @@ const naturesDe = (nature?: string): string[] => {
   table(nature);
   return [nature];
 };
-const egal = (a: Record<string, unknown>, b: Record<string, unknown>) => JSON.stringify(a) === JSON.stringify(b);
+/** Equal whatever the order of the keys: the file and the row write them in their own, and the import compares them the same way. */
+const egal = (a: Record<string, unknown>, b: Record<string, unknown>) => jsonCanonique(a) === jsonCanonique(b);
 
 function lire(db: Db, cible: CibleCatalogue, nature: string, cle: string): LigneCatalogue | null {
   const o = proprietaire(cible);
@@ -135,15 +179,16 @@ export const stockagePersonnages: StockageCatalogue = {
 const LIBELLES: Record<Nature, [string, string]> = {
   competences: ['Compétence', 'Compétences'], origines: ['Origine', 'Origines'], classes: ['Classe', 'Classes'],
   talents: ['Talent', 'Talents'], disciplines: ['Discipline', 'Disciplines'], techniques: ['Technique', 'Techniques'],
-  equipement: ['Équipement', 'Équipement'], especes: ['Espèce', 'Espèces'],
+  equipement: ['Équipement', 'Équipement'], especes: ['Espèce', 'Espèces'], progression: ['Progression', 'Progression'],
 };
 
 export const cataloguePersonnages: DeclarationCatalogue = {
   natures: NATURES.map((nom) => ({
-    nom, libelle: LIBELLES[nom][0], libellePluriel: LIBELLES[nom][1], schema: schemaDe(),
-    resume: (d: Record<string, unknown>) => (typeof d.resume === 'string' ? d.resume : String(d.nom ?? '')),
+    nom, libelle: LIBELLES[nom][0], libellePluriel: LIBELLES[nom][1], schema: schemaDe(nom),
+    resume: (d: Record<string, unknown>) => (nom === 'progression' ? resumeProgression(d.donnees as Progression) : typeof d.resume === 'string' ? d.resume : String(d.nom ?? '')),
   })),
   stockage: stockagePersonnages,
+  verifier: (nature, donnees, ctx) => (nature === 'progression' ? verifierProgression(ctx.cle, donnees.donnees as Progression) : null),
 };
 
 /**
@@ -162,7 +207,7 @@ export function brancherCrochetsPersonnages(c: CrochetsPersonnages): void { croc
 
 export const declarationPersonnages: DeclarationAide = {
   cle: 'swn/personnages', libelle: 'Personnages', description: 'La fiche de personnage, calculée depuis son histoire et le catalogue du système.',
-  type: 'aide', portee: 'tous', dependances: [],
+  type: 'aide', portee: 'avec-systeme', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
   catalogue: cataloguePersonnages,
   membreRetire: (db, universId, compteId) => crochets?.delierCompte(db, universId, compteId),

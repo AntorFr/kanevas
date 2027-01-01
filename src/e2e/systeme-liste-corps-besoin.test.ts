@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, rx, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme, ouvrirContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-systeme-besoin';
 const LONG_NOM = 'Le grand vaisseau fantôme des brumes anciennes de la marche orientale du secteur'; // 80 characters, the maximum
@@ -92,7 +93,7 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
       await page.goto(adr(tire.q, tire.r));
       if (joueur) await modeJoueur(page);
       await page.getByText('Tiré', { exact: true }).waitFor();
-      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      await attendreSysteme(page);
       const corps = await lignesDe(page, /^Corps \(\d+\)$/);
       const titre = await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).innerText();
       assert.ok(corps.length > 0);
@@ -123,7 +124,7 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adr(44, 45));
     if (joueur) await modeJoueur(page);
-    await page.getByRole('heading', { name: 'Corps (9)' }).waitFor();
+    await attendreSysteme(page, 'Corps (9)');
     await page.getByRole('heading', { name: 'Zones (2)' }).waitFor();
     const corps = await lignesDe(page, /^Corps/);
     const zones = await lignesDe(page, /^Zones/);
@@ -188,7 +189,8 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
     const { page, ctx } = await connecte(browser, srv.base, 'Léa');
     await page.setViewportSize({ width: 390, height: 780 });
     await page.goto(adr(48, 49));
-    await page.getByRole('heading', { name: 'Corps (66)' }).waitFor();
+    await attendreSysteme(page, 'Corps (66)');
+    await ouvrirContenu(page);
     const corps = await lignesDe(page, /^Corps/);
     assert.equal(corps.length, 66);
     const noms = corps.map((l) => l[0]);
@@ -219,7 +221,7 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
     await page.unroute(() => true).catch(() => undefined);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await page.getByRole('button', { name: 'Réessayer' }).click();
-    await page.getByRole('heading', { name: 'Corps (9)' }).waitFor();
+    await attendreSysteme(page, 'Corps (9)');
     assert.ok(!(await texte(page)).includes("Impossible de charger l'outil."));
     await ctx.close();
   });
@@ -227,7 +229,7 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
   it('réseau perdu après la lecture : la liste reste sous « Connexion perdue. », qui s’en va au retour du réseau', async () => {
     const { page, ctx } = await connecte(browser, srv.base, 'Léa');
     await page.goto(adr(44, 45));
-    await page.getByRole('heading', { name: 'Corps (9)' }).waitFor();
+    await attendreSysteme(page, 'Corps (9)');
     await ctx.setOffline(true);
     await page.getByText(/^Connexion perdue\./).waitFor();
     assert.equal((await lignesDe(page, /^Corps/)).length, 9);
@@ -256,7 +258,7 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
       const panneau = page.getByRole('region', { name: 'Système sélectionné' });
       await panneau.getByRole('heading', { name: 'Ordre-test' }).waitFor();
       await panneau.getByRole('link', { name: 'Entrer dans le système' }).click();
-      await page.getByRole('heading', { name: 'Corps (9)' }).waitFor();
+      await attendreSysteme(page, 'Corps (9)');
       assert.match(new URL(page.url()).pathname, /\/interieur\/44\/45$/, compte);
       await page.getByRole('link', { name: /Galaxie/ }).first().click();
       await page.getByRole('region', { name: 'Système sélectionné' }).waitFor({ timeout: 15000 }).catch(() => undefined);

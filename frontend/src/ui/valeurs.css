@@ -30,3 +30,11 @@
 @keyframes aide-ouvre { from { opacity: 0; } to { opacity: 1; } }
 .case-valeur .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .case-valeur { position: relative; }
+/* CaseBoite: the layout alone. `appui`, `zero`, `parti`, `a-saisir` are dressed by the page that mounts it (the session table). */
+.case-boite { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; line-height: 1.2; text-align: center; }
+.case-boite.cote { flex-direction: row; gap: var(--e-3); text-align: left; }
+.case-boite-mots { display: flex; flex-direction: column; gap: 3px; }
+.case-boite-chiffre { display: inline-grid; place-items: center; flex: none; min-width: 56px; height: 48px; padding: 0 6px; border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ);
+  background: var(--surface); color: var(--texte); font: 600 var(--t-22)/1 var(--police-texte); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+button.case-boite-chiffre { cursor: pointer; }
+.case-boite-chiffre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

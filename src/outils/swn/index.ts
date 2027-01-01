@@ -11,11 +11,12 @@ import { illustrationsVivantes } from '../../services/swn/illustration-vivante.j
 import { outilsAssistant } from './assistant.js';
 import { elementsGalaxie } from './elements-agentiques.js';
 import { outilVaisseau } from './assistant-vaisseaux.js';
+import { swnSeance } from './seance/index.js';
 import type { DeclarationCarte, DeclarationGenerateur, DeclarationModule, SectionGeree } from '../declaration.js';
 
 export const swnGalaxie: DeclarationCarte = {
   cle: 'swn/galaxie', libelle: 'Galaxie', description: 'La carte hexagonale de la galaxie, systèmes, routes et territoires.',
-  type: 'carte', portee: 'tous', dependances: [],
+  type: 'carte', portee: 'avec-systeme', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [{ nom: 'maintenir', mjSeul: true }], reglages: {},
   ecran: { libelle: 'Galaxie', icone: 'Map', phrase: 'La carte de la galaxie et de ses systèmes', groupe: 'univers' },
   cartes: (db, acteur, universId) => cartesGalaxies(db, acteur, universId),
@@ -49,7 +50,7 @@ const sectionsRegles: SectionGeree[] = NATURES_VAISSEAU.map((nature) => {
 /** The ship designer (V-1): its section « Caractéristiques » is written by `services/swn/conceptions.ts` (V-4, V-5). */
 export const swnVaisseaux: DeclarationGenerateur = {
   cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', description: 'Conçoit un vaisseau sur le catalogue de coques et d\'équipements.',
-  type: 'generateur', portee: 'tous', dependances: [],
+  type: 'generateur', portee: 'avec-systeme', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true },
   usages: [{ nom: 'concevoir', mjSeul: false }, { nom: 'creer', mjSeul: true }, { nom: 'generer', mjSeul: true }],
   // H-capacites-1 (4): these concern the designer only; `portee_saut` stays a setting of the module.
@@ -92,7 +93,7 @@ export const swn: DeclarationModule = {
     portee_saut: { libelle: 'Portée de saut', aide: 'Cases par niveau de moteur : la portée est p × (moteur + 1).',
       niveau: 'systeme+univers', forme: { type: 'nombre', min: 1, max: 20, entier: true }, defaut: 5 },
   },
-  outils: [swnGalaxie, swnVaisseaux, swnPersonnages],
+  outils: [swnGalaxie, swnVaisseaux, swnPersonnages, swnSeance],
   elementsAgentiques: elementsGalaxie,
   // Loaded at registration of the routes: a static import closes a cycle
   // (registre → swn → routes → routes/fiches → fiches → types-fiche → droits → outils → registre).
@@ -101,5 +102,15 @@ export const swn: DeclarationModule = {
     m.routesGalaxie(app, garde);
     (await import('./routes-vaisseaux.js')).routesVaisseaux(app, garde);
     (await import('./routes-personnages.js')).routesPersonnages(app, garde);
+    // The session rules start a ship from its combat sheet, read with the figures of its design: same cycle, same remedy.
+    const combats = await import('../../services/swn/lecture-combat.js');
+    (await import('./seance/index.js')).brancherLectureCombats(combats.lireCombats);
+    // The block « Combat » of a lore sheet reads the combat sheets through the same reader.
+    (await import('./seance/blocs-fiche.js')).brancherBlocCombats(combats);
+    // What the import of a catalogue does not give: one profile, one resolved combat sheet, what belongs to a sheet.
+    const seance = await import('./seance/routes.js');
+    seance.enregistrerSeanceSwn(app, seance.porteSession(garde));
+    // The star map of a session, for its tab on the site (the app finds it in its package).
+    (await import('./routes-carte.js')).enregistrerCarteSeance(app, seance.porteSession(garde));
   },
 };

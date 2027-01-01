@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "progression",
+  "suivi": "d1c0vs40",
+  "geste": "remonter",
+  "etape": "envoi",
+  "fait": 4,
+  "total": 4,
+  "fini": true,
+  "refus": null,
+  "reponse": "{\"bail\":\"b3\",\"rangees_en\":\"seance\",\"recues\":4,\"inchangees\":0,\"non_pliees\":0,\"dernier_n\":4,\"avertissements\":[]}",
+  "empreinte": null
+}

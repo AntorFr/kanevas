@@ -1,0 +1,34 @@
+/* Taking a session away and bringing it back: a page of documents in the theme of Kanevas, never the palette of the table. It is
+   read on a tablet, so its keys are 44 px high. Colours only through tokens. */
+.emp { min-height: 100dvh; box-sizing: border-box; background: var(--fond); color: var(--texte);
+  padding: max(var(--e-4), env(safe-area-inset-top)) max(var(--e-5), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--e-5), env(safe-area-inset-left)); }
+.emp .bouton { min-height: 44px; padding: 0 var(--e-4); font-size: var(--t-14); }
+.emp .emp-retour { margin: 0 0 var(--e-3) calc(-1 * var(--e-4)); }
+.emp-aide { max-width: 68ch; margin: var(--e-3) 0 0; color: var(--texte-2); }
+.emp section { margin-top: var(--e-6); }
+.emp-vide { margin: var(--e-3) 0 0; color: var(--texte-3); }
+
+/* What is under way, and how it went. */
+.emp-geste { display: flex; flex-direction: column; gap: var(--e-1); margin-top: var(--e-4); padding: var(--e-4); border-radius: var(--rayon-panneau); background: var(--accent-fond); }
+.emp-geste > span { color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.emp-geste > .emp-barre { display: block; height: 6px; margin-top: var(--e-2); overflow: hidden; border-radius: var(--rayon-pastille); background: var(--surface-3); }
+.emp-barre > span { display: block; height: 100%; background: var(--accent); transition: width var(--duree); }
+
+/* One session: its name and where it stands, what is missing, then its gestures. A thin rule between two, no card. */
+.emp-liste { list-style: none; margin: var(--e-3) 0 0; padding: 0; }
+.emp-seance { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) 0; border-top: 1px solid var(--bord); }
+.emp-seance:last-child { border-bottom: 1px solid var(--bord); }
+.emp-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.emp-seance h3 { min-width: 0; margin: 0; font: 600 var(--t-16)/1.35 var(--police-texte); overflow-wrap: anywhere; }
+.emp-seance h3 small { display: block; font-size: var(--t-13); font-weight: 400; color: var(--texte-3); }
+.emp-seance p { max-width: 68ch; margin: 0; color: var(--texte-2); }
+.emp-seance p.emp-du { color: var(--texte); font-weight: 500; }
+.emp-seance p.emp-pourquoi { font-size: var(--t-13); color: var(--texte-3); }
+.emp-seance > .etat.alerte { margin-top: 0; }
+.emp-gestes { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-1); }
+.emp-ligne { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--e-4); }
+.emp-ligne > div { min-width: 0; }
+.emp-ligne > .bouton { flex: none; }
+.emp-copies { list-style: none; margin: var(--e-2) 0 0; padding: 0 0 0 var(--e-4); border-left: 2px solid var(--bord); }
+.emp-copies > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); font-size: var(--t-13); color: var(--texte-2); }
+.emp-copies > li > span { flex: 1 1 18rem; }

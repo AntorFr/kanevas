@@ -49,8 +49,27 @@ export const niveauDe = (P: Histoire) => niveauDeBase(P) + (P.niveaux ?? []).len
 
 
 /** Replays the whole history; returns the raw state (see `fiche.ts` for what leaves the module). */
-export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null | undefined, jeu?: Jeu): any {
-  const prog = progressionDe(reglages)
+/** What a replay holds before the last level, kept to judge the actions of that level without replaying the others. */
+export interface Acquis {
+  avant?: { niveau: number; E: any; reste: number; resteExpert: number; restePsy: number; resteComp: number; formation: number }
+}
+
+/** A replayed state to resume from: its lists and maps are copied, their entries are replaced and never changed. */
+function figer(E: any): any {
+  const R: any = { ...E }
+  for (const k in R) {
+    const v = R[k]
+    if (v !== null && typeof v === 'object') R[k] = Array.isArray(v) ? v.slice() : { ...v }
+  }
+  return R
+}
+
+/**
+ * `acquis`: shared by replays of histories that differ only in the content of the level in progress (same creation, class,
+ * experience and earlier levels, same catalogue and settings). The first one fills it, the next ones start from it.
+ */
+export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null | undefined, jeu?: Jeu, acquis?: Acquis): any {
+  const prog = progressionDe(ix)
   const E: any = {
     attributs: {}, competences: {}, talents: {}, techniques: [], pv_max: 0, ameliorations: 0,
     erreurs: [], avertissements: [], points: { reste: 0, reste_expert: 0, reste_psy: 0 }, journal: [],
@@ -100,7 +119,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
       E.reserves[c] -= ligne.cout; E.competences[c] = vers
       if (suivi) {
         suivi.talent[c] = (suivi.talent[c] || 0) + ligne.cout
-        if (suivi.niveau < ligne.niveau_perso_min) suivi.exempt[c] = (suivi.exempt[c] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min]])
+        if (suivi.niveau < ligne.niveau_perso_min) suivi.exempt[c] = (suivi.exempt[c] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min, ligne.cout]])
       }
       E.journal.push(`${ou} : ${nom}-${vers} (talent ${T.nom})`)
     }
@@ -127,7 +146,8 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     if (d.psychique === 'interdit' && (K.psychique || K.psyPartiel)) err(`${T.nom} est interdit aux psychiques`, ou)
     if (contexte === 'combat' && d.type !== 'combat') err(`${T.nom} n'est pas un talent de combat`, ou)
     if (contexte === 'non_combat' && d.type !== 'non_combat') err(`${T.nom} n'est pas un talent hors combat`, ou)
-    E.talents[cle] = { ...(E.talents[cle] || {}), id: t.id, niveau: vers, competence: t.competence || null }
+    // `pris_au`: the level it was last taken at (1 at creation)
+    E.talents[cle] = { ...(E.talents[cle] || {}), id: t.id, niveau: vers, competence: t.competence || null, pris_au: suivi?.niveau ?? 1 }
     if (vers === 1 && bonusListe.length) {
       const c = d.repetable ? t.competence : (t.competence_bonus || (bonusListe.length === 1 ? bonusListe[0] : null))
       if (!c) { err(`${T.nom} : choisir la compétence bonus`, ou); return 0 }
@@ -364,7 +384,13 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   // Skill points set aside at import (never spent on the old sheet).
   let reste = C.methode === 'import' ? (C.instantane?.points_gardes || 0) : 0, resteExpert = 0, restePsy = 0, resteComp = 0, formation = 0
   E.techniques_dues = null
-  for (let L = premierNiveauRejoue; L <= niveau; L++) {
+  const repris = acquis?.avant?.niveau === niveau ? acquis.avant : undefined
+  if (repris) {
+    Object.assign(E, figer(repris.E))
+    ;({ reste, resteExpert, restePsy, resteComp, formation } = repris)
+  }
+  for (let L = repris ? niveau : premierNiveauRejoue; L <= niveau; L++) {
+    if (L === niveau && acquis && !repris) acquis.avant = { niveau, E: figer(E), reste, resteExpert, restePsy, resteComp, formation }
     const N: any = niveaux.find(n => n.niveau === L)
     const ou = `Niveau ${L}`
     if (!N) { err('choix de ce niveau manquants', ou); continue }
@@ -409,6 +435,18 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
       if (!plusUn && !jet) err(`PV ${pvNiv} impossibles (jet ${minJet + dh} à ${maxJet + dh}${minJet + dh <= E.pv_max ? `, ou ancien maximum + 1 = ${E.pv_max + 1}` : ''})`, ou)
       else if (desValides && N.pv !== undefined && N.pv !== null && N.pv !== deDes) err(`PV ${N.pv} à recalculer : les dés ${N.des.join(', ')} donnent ${deDes}`, ou)
     }
+    // The level's hit points as the page writes them out, for the level in progress
+    if (L === niveau) {
+      const parNiveau = [
+        ...[P.classe, ...(P.partielles ?? [])].flatMap(c => (['guerrier', 'guerrier_partiel'].includes(ix.classes[c]?.donnees?.code) ? [{ nom: ix.classes[c]!.nom, valeur: 2 }] : [])),
+        ...Object.values<any>(E.talents).flatMap(t => { const v = Number(ix.tal[t.id]?.donnees?.effets_calc?.pv_par_niveau) || 0; return v ? [{ nom: ix.tal[t.id]!.nom, valeur: v }] : [] }),
+      ]
+      E.pv_niveau = {
+        niveau: L, des: desValides ? [...N.des] : null, pv: N.pv ?? null, con: conm, par_niveau: parNiveau,
+        total: desValides ? N.des.reduce((s: number, x: number) => s + Math.max(1, x + conm), 0) : null,
+        ancien: E.pv_max, nouveau: Number.isInteger(pvNiv) ? pvNiv : null,
+      }
+    }
     if (Number.isInteger(pvNiv)) E.pv_max = pvNiv
     // Purchases: each pays first with the points set by a talent (its skill) and those of psychic training (its
     // discipline); the rest is paid after the batch, whatever the order of the clicks (below).
@@ -424,7 +462,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
         const res = Math.min(E.reserves[a.id] || 0, ligne.cout)
         let cout = ligne.cout - res
         if (res) { E.reserves[a.id] -= res; suivi.talent[a.id] = (suivi.talent[a.id] || 0) + res }
-        if (L < ligne.niveau_perso_min) suivi.exempt[a.id] = (suivi.exempt[a.id] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min]])
+        if (L < ligne.niveau_perso_min) suivi.exempt[a.id] = (suivi.exempt[a.id] || []).concat([[vers, ligne.cout, ligne.niveau_perso_min, res]])
         if (pf && pf.bonus === a.id) { const x = Math.min(formation, cout); formation -= x; cout -= x }
         du[estPsy(ix, a.id) ? 'psy' : ix.combat.includes(a.id) ? 'combat' : 'horsCombat'] += cout
         E.competences[a.id] = vers
@@ -457,8 +495,8 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     // Required level: the 3 points of a talent ignore it, the others do not. A level that asks a higher character level
     // must be paid whole by the talent's points set on that skill.
     for (const [c, liste] of Object.entries<any[]>(suivi.exempt)) {
-      const besoin = liste.reduce((s, [, cout]) => s + cout, 0)
-      if (besoin > (suivi.talent[c] || 0)) {
+      // Each locked rank counts the talent's points set on it, not those that paid an earlier rank
+      if (liste.some(([, cout, , paye]) => paye < cout)) {
         const [v, , min] = liste[liste.length - 1]
         err(`${nomComp(c)}-${v} demande le niveau de personnage ${min}${suivi.talent[c] ? ' (les points du talent ne paient pas ce niveau en entier)' : ''}`, ou)
       }
@@ -504,8 +542,8 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   const m: Record<string, number> = Object.fromEntries(ATTRS.map(a => [a, E.attributs[a] === undefined ? 0 : modif(E.attributs[a])]))
   E.mods = m
   E.niveau = niveau
-  E.xp_prochain = xpPourNiveau(niveau + 1, reglages)
-  if (P.xp !== undefined && !P.libre && niveauPourXp(P.xp, reglages) < niveau) err(`${P.xp} XP ne suffisent pas pour le niveau ${niveau} (il en faut ${xpPourNiveau(niveau, reglages)})`, 'Niveau')
+  E.xp_prochain = xpPourNiveau(niveau + 1, prog)
+  if (P.xp !== undefined && !P.libre && niveauPourXp(P.xp, prog) < niveau) err(`${P.xp} XP ne suffisent pas pour le niveau ${niveau} (il en faut ${xpPourNiveau(niveau, prog)})`, 'Niveau')
   E.bonus_attaque = K.guerrierComplet ? niveau : Math.floor(niveau / 2) + (K.guerrierPartiel ? (niveau >= 5 ? 2 : 1) : 0)
   E.sauvegardes = {
     physique: 16 - niveau - Math.max(m.FOR!, m.CON!),
