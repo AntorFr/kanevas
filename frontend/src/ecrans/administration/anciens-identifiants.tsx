@@ -79,7 +79,7 @@ export function AnciensIdentifiants() {
       entete: 'Actions',
       actions: true,
       cellule: (c) => (
-        <Bouton petit variante="fantome" ecrit aria-label={`Libérer ${c.valeur} (${c.compte.nom})`} onClick={() => setALiberer(c)}>
+        <Bouton petit icone={KeyRound} ecrit aria-label={`Libérer ${c.valeur} (${c.compte.nom})`} onClick={() => setALiberer(c)}>
           Libérer
         </Bouton>
       ),
