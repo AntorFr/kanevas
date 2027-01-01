@@ -33,4 +33,4 @@ The levels `ecrans` and `fiche`, and `ecrans_liste`, do not change: they keep ev
 
 ## Consequences
 
-The screen tests of the socle are a subset of those of `--liste ecrans`, equal when no common file is touched and no file is deleted. A regression of a far screen caused by a common file can be seen first at the `fiche` level of a feature, or at the end of the epic.
+With no deleted file, the screen tests of the socle are a subset of those of `--liste ecrans`, equal when no common file is touched; a deleted file adds every screen test (AD-socle-6), which `--liste ecrans` may not choose. A regression of a far screen caused by a common file can be seen first at the `fiche` level of a feature, or at the end of the epic.
