@@ -20,6 +20,15 @@ The experience table, the costs and the levels that give a talent, loaded as an 
 - **AD-personnages-progression-4 — The progression is always served to the browser, its row in E-20 is an ordinary one.** Binds: AD-personnages-socle-2, K-4, E-20. Prevents: a player whose browser lacks the table the server used, a special case in the list of elements. Rule: `catalogueDe` keeps the entry even when the GM has hidden it from the players; « Masquer aux joueurs », « Retirer de cet univers » and « Rétablir » stay as for any element (a withdrawn progression is absent for this universe, and the sheet says so). The tab reads « Progression »; the row's summary is computed from its data: « niveaux 1 à 10 · talents aux niveaux 2, 4, 6 et 9 », « talent au niveau 3 » for a single one, « aucun talent » for none, « niveau 1 » for a table of one row.
 - **AD-personnages-progression-5 — The migration adds a table and recreates one; it carries no figure.** Binds: AD-personnages-14, 17, AD-51, V-10. Prevents: withdrawals lost at the upgrade, a progression invented by a migration on a real instance. Rule: one migration, numbered at its merge: `swn_catalogue_progression` with the columns, checks and two partial unique indexes of `swn_catalogue_especes`; `swn_personnages_retraits` recreated with `progression` admitted in its `CHECK`, each row kept with its `version`. No row is inserted: an existing instance receives its progression through the import, before that its sheets say what is missing.
 
+## In a session
+
+A session reads the character's sheet too ([seance.md](seance.md)); without a progression it cannot, and `progression_absente` is not what says so:
+
+- The start of a character from its sheet (`src/services/swn/table-personnages.ts`) is refused with `histoire_invalide`, naming the character and carrying the sentence. Opening a session that expects it, and refreshing its sheet, answer 409 `fiche_illisible`: one such character keeps the whole session from opening.
+- The report: writing it back is refused; reading it answers, the participant marked `illisible`.
+- The reserve (preparation, « Ajouter quelqu'un », play offline) leaves the character out without a word; the preparation of a session that already expects it names it among what is missing (`src/services/table/manques.ts`).
+- One already in the session keeps the maxima and the state it entered with (`pv`, `tension`, `effort` still work), but nothing is computed (`src/outils/swn/seance/pj.ts`): a roll without a total is refused (`fiche_non_calculee`), and even with a total an attribute, a save or an attack is refused as unknown. Ground combat reads its armour class and initiative bonus as 0 (`src/outils/swn/seance/sol.ts`).
+
 ## The sheet without a progression (E-45)
 
 The whole page is the error state, never a partial sheet: `ErreurChargement` in its full-page form, its new `detail` (`docs/charte.md`) carrying the cause.
@@ -33,8 +42,9 @@ The whole page is the error state, never a partial sheet: `ErreurChargement` in 
 - « Réessayer » reads the character again; once the progression is imported, the sheet shows.
 - **Any** gesture refused with `progression_absente` while the sheet is open — play, a level action, « Donner de l'XP », « Modification libre », « Modifier l'identité… » — reads the character again at once: an open dialog closes and the page turns to this state, its alert saying why; never « Connexion perdue » nor « Impossible d'enregistrer. », and what was typed is lost.
 - The page in this state has no header, so neither « ⋯ » nor the GM's menu: linking and deleting wait for the progression at the screen, though their routes accept (AD-personnages-progression-3).
+- The breadcrumb still names the character, as on a computed sheet, on the first read as after a refused gesture.
 - When the system's progression was **withdrawn** from the universe, the sentence and the link are the same: under « Outils », « Voir les éléments » shows it « Retiré de l'univers » with « Rétablir », and an import at the universe's level also gives one; an import at the system's level alone changes nothing (K-2).
-- E-24, a deleted character read while no progression is loaded: as for any sheet that cannot be computed today, its name, experience and credits, without a level nor a sheet.
+- E-24 (the universe's history), a deleted character read while no progression is loaded: as for any sheet that cannot be computed today, its name, experience and credits, without a level nor a sheet.
 - A read that fails for another reason (network, server) keeps today's text, without a cause.
 
 Mockup: `docs/maquettes/e45-fiche-personnage.html?etat=erreur&cause=progression`, with `&qui=mj` for the GM.
@@ -46,4 +56,20 @@ Mockup: `docs/maquettes/e45-fiche-personnage.html?etat=erreur&cause=progression`
 
 ## Proof
 
-Two invented progressions: the trial's, in `src/outils/swn/exemples/catalogue-essai-personnages.json`, its figures those the code carried; another one written by the tests, whose talent levels, thresholds and costs differ. A test that lays its catalogue in memory receives the trial's progression from that file, through one test helper no product code imports: no expected figure changes.
+Two invented progressions: the trial's, in `src/outils/swn/exemples/catalogue-essai-personnages.json`, its figures invented for the trial; another one written by the tests, whose talent levels, thresholds and costs differ. A test that lays its catalogue in memory receives the trial's progression from that file, through one test helper no product code imports, `src/outils/swn/exemples/progression-essai.ts`: no expected figure changes.
+
+Tests: `src/services/swn/catalogue-progression.test.ts` (the schema and its refusals), `src/db/migration-swn-personnages-progression.test.ts`, `src/outils/swn/routes-personnages-progression-import.test.ts` (the import by its routes), `src/routes/personnages-progression-calcul.test.ts` and `personnages-progression-review.test.ts` (the sheet and the gestures), `personnages-progression-levels-besoin.test.ts` (system and universe levels, withdrawal), `src/e2e/personnages-progression-ecran.test.ts` (the screen).
+
+## Where it lives
+
+The schema and `verifier`: `src/services/swn/catalogue-personnages.ts`. The one read of the table: `progressionDe` in `src/outils/swn/personnages/indexation.ts`. The refusal `progression_absente`: `src/services/swn/personnages.ts`. The sheet's error state: `frontend/src/outils/swn/personnages/Page.tsx`. The migration: `src/db/migrations/0071-swn-personnages-progression.sql`.
+
+## Seeing the sheet without a progression in stub mode
+
+The stub seeds the progression at the universes' level, which no gesture of the product withdraws. With the server started on `DB_PATH=/tmp/k.db` (README, stub mode), delete the row of « Éneria d'essai » alone:
+
+```sh
+DB_PATH=/tmp/k.db node -e "new (require('better-sqlite3'))(process.env.DB_PATH).exec(\"DELETE FROM swn_catalogue_progression WHERE univers_id = (SELECT id FROM univers WHERE nom = 'Éneria d''essai')\")"
+```
+
+The sheets of that universe then show the cause. As `mira`, in that universe's settings, tab « Outils », card « Personnages » ▸ « Importer un catalogue… » with `src/outils/swn/exemples/catalogue-essai-personnages.json`, then « Appliquer » under the preview, brings the sheets back.

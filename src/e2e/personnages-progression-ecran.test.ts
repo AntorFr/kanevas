@@ -79,7 +79,7 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     await boite.getByText(/Catalogue appliqué/).waitFor();
     await boite.getByRole('button', { name: 'Fermer' }).first().click();
     await carte.getByRole('button', { name: 'Voir les éléments' }).click();
-    await page.getByRole('tab', { name: /^Progression/ }).click();
+    await page.getByRole('tab', { name: 'Progression · 1', exact: true }).click();
     await page.getByText("Progression d'essai").waitFor();
     await page.getByText('niveaux 1 à 10 · talents aux niveaux 2, 4, 6 et 9').waitFor();
     await page.goto(page45());
@@ -172,6 +172,145 @@ describe('E-45 sans progression au catalogue', { skip: skipBrowser, timeout: 600
     await page.getByText('Fumigène').first().waitFor();
     assert.equal(await page.getByRole('button', { name: 'Fumigène', exact: true }).count(), 0);
     assert.deepEqual(erreurs, []);
+    await ctx.close();
+  });
+
+  it('sur un autre personnage, ouvert avant le retrait avec l’expérience du niveau suivant : « Passer au niveau 4 » montre la cause et rien n’est écrit', async () => {
+    // Orlan Pike, level 3, no player, out of free edit: 9 is the next level's experience in the trial's table, posed here and never in the seed.
+    const orlan = (db.prepare("SELECT id FROM swn_personnages WHERE univers_id = ? AND json_extract(histoire, '$.identite.nom') = 'Orlan Pike'").get(univers) as Any).id;
+    const lue = () => db.prepare('SELECT * FROM swn_personnages WHERE id = ?').get(orlan) as Any;
+    db.prepare('UPDATE swn_personnages SET xp = 9 WHERE id = ?').run(orlan);
+    const { page, ctx } = await connecte(browser, srv.base, 'Mira');
+    await page.goto(`/univers/${univers}/outils/swn/personnages/${orlan}`);
+    const passer = page.getByRole('button', { name: 'Passer au niveau 4', exact: true });
+    await passer.waitFor();
+    const avant = lue();
+    assert.equal(avant.libre, 0);
+    retirer();
+    await passer.click();
+    await page.getByText(CAUSE).waitFor();
+    await page.getByRole('heading', { name: TITRE }).waitFor();
+    assert.equal(await passer.count(), 0);
+    assert.equal(await page.getByText(/Connexion perdue/).count(), 0);
+    assert.deepEqual(lue(), avant);
+    await ctx.close();
+  });
+
+  it('une lecture en échec du serveur garde le texte d’aujourd’hui, sans cause ni lien', async () => {
+    const { page, ctx } = await connecte(browser, srv.base, 'Mira');
+    await page.route(`**/outils/swn/personnages/${marta}`, (route: Any) =>
+      route.request().resourceType() === 'document' ? route.continue() : route.fulfill({ status: 500, contentType: 'application/json', body: '{"erreur":"panne"}' }));
+    await page.goto(page45());
+    await page.getByRole('button', { name: 'Réessayer' }).waitFor();
+    await page.getByRole('heading', { name: TITRE }).waitFor();
+    assert.equal(await page.getByText(CAUSE).count(), 0);
+    assert.equal(await page.getByText(/Importez-la/).count(), 0);
+    await ctx.close();
+  });
+
+  it('retirée pendant que la fiche est ouverte : Mira bascule « Modification libre », la page dit la cause et rien n’est écrit', async () => {
+    const { page, ctx } = await ouvrir('Mira');
+    await pv(page).waitFor();
+    const avant = ligne();
+    await page.getByRole('button', { name: 'Menu du MJ' }).click();
+    retirer();
+    await page.getByRole('menuitemcheckbox', { name: /Modification libre/ }).click();
+    await page.getByText(CAUSE).waitFor();
+    await page.getByRole('heading', { name: TITRE }).waitFor();
+    assert.equal(await page.getByRole('menu').count(), 0);
+    assert.deepEqual(ligne(), avant);
+    await ctx.close();
+  });
+
+  it('retirée pendant que Léa modifie l’identité : « Enregistrer » ferme la boîte, la page dit la cause et le nom reste', async () => {
+    const { page, ctx } = await ouvrir('Léa');
+    await pv(page).waitFor();
+    const avant = ligne();
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('menuitem', { name: /Modifier l’identité/ }).click();
+    const boite = page.getByRole('dialog');
+    await boite.getByLabel('Nom', { exact: true }).fill('Marta Autre');
+    retirer();
+    await boite.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByText(CAUSE).waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.equal(await page.getByText("Impossible d'enregistrer.").count(), 0);
+    assert.equal(await page.getByText('Impossible d’enregistrer.').count(), 0);
+    assert.deepEqual(ligne(), avant);
+    await ctx.close();
+  });
+
+  it('retirée pendant que Léa choisit un portrait sur son appareil : la boîte se ferme, la page dit la cause et rien n’est écrit', async () => {
+    const { page, ctx } = await ouvrir('Léa');
+    await pv(page).waitFor();
+    const avant = ligne();
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('menuitem', { name: /Modifier l’identité/ }).click();
+    const boite = page.getByRole('dialog');
+    await boite.getByLabel('Nom', { exact: true }).waitFor();
+    retirer();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await boite.locator('input[type=file]').setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: png });
+    await page.getByText(CAUSE).waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.deepEqual(ligne(), avant);
+    await ctx.close();
+  });
+
+  it('un geste accepté sans calcul répond une vue sans fiche : « Qui joue ce personnage ? » enregistré montre la cause', async () => {
+    const { page, ctx } = await ouvrir('Mira');
+    await pv(page).waitFor();
+    await page.getByRole('button', { name: 'Menu du MJ' }).click();
+    await page.getByRole('menuitem', { name: /Qui joue ce personnage/ }).click();
+    const boite = page.getByRole('dialog');
+    await boite.getByText('MJ de l’univers').first().waitFor();
+    retirer();
+    await boite.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByText(CAUSE).waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.equal(await page.getByRole('tab').count(), 0);
+    await ctx.close();
+  });
+
+  it('sans progression dès la lecture, le fil d’Ariane nomme le personnage, encore après « Réessayer » et une fois la fiche revenue', async () => {
+    retirer();
+    const { page, ctx } = await ouvrir('Léa');
+    await page.getByText(CAUSE).waitFor();
+    const courant = page.getByRole('navigation', { name: 'Fil d’Ariane' }).locator('[aria-current="page"]');
+    await courant.filter({ hasText: /^Marta Venn$/ }).waitFor();
+    const relue = page.waitForResponse((r: Any) => r.url().endsWith(`/outils/swn/personnages/${marta}`) && r.request().resourceType() !== 'document');
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await relue;
+    await page.getByText(CAUSE).waitFor();
+    await courant.filter({ hasText: /^Marta Venn$/ }).waitFor();
+    remettre();
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await pv(page).waitFor();
+    await courant.filter({ hasText: /^Marta Venn$/ }).waitFor();
+    await ctx.close();
+  });
+
+  it('après un geste refusé faute de progression, le fil d’Ariane nomme toujours le personnage', async () => {
+    const { page, ctx } = await ouvrir('Léa');
+    await pv(page).waitFor();
+    retirer();
+    await page.getByRole('button', { name: 'Retirer un point de vie' }).click();
+    await page.getByText(CAUSE).waitFor();
+    await page.getByRole('navigation', { name: 'Fil d’Ariane' }).locator('[aria-current="page"]').filter({ hasText: /^Marta Venn$/ }).waitFor();
+    await ctx.close();
+  });
+
+  it('Mira lit aussi le nom au fil d’Ariane : Marta Venn, puis Orlan Pike, sans joueur, sur sa fiche, et plus le premier', async () => {
+    const orlan = (db.prepare("SELECT id FROM swn_personnages WHERE univers_id = ? AND json_extract(histoire, '$.identite.nom') = 'Orlan Pike'").get(univers) as Any).id;
+    retirer();
+    const { page, ctx } = await connecte(browser, srv.base, 'Mira');
+    const fil = page.getByRole('navigation', { name: 'Fil d’Ariane' });
+    for (const [id, nom] of [[marta, 'Marta Venn'], [orlan, 'Orlan Pike']]) {
+      await page.goto(`/univers/${univers}/outils/swn/personnages/${id}`);
+      await page.getByText(CAUSE).waitFor();
+      await fil.locator('[aria-current="page"]').filter({ hasText: new RegExp(`^${nom}$`) }).waitFor({ timeout: 10000 });
+    }
+    assert.equal(await fil.getByText('Marta Venn').count(), 0);
     await ctx.close();
   });
 });
