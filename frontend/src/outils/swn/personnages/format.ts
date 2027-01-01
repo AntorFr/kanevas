@@ -27,9 +27,24 @@ export const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)
 const MOTS_GESTES: Readonly<Record<string, string>> = {
   creer: 'Personnage créé', jeu: 'Jeu', xp: 'XP donnée', identite: 'Identité modifiée', joueur: 'Joueur changé',
   fiche: 'Lien à la fiche de la base changé', libre: 'Modification libre posée ou levée', base: 'Base', supprimer: 'Personnage supprimé',
-  brouillon: 'Brouillon', import: 'Importé', acheter: 'Achat', poser_des_pv: 'Points de vie', relancer: 'Relance',
+  brouillon: 'Brouillon', import: 'Importé', passer_niveau: 'Niveau passé', annuler_niveau: 'Niveau annulé', acheter: 'Achat',
+  annuler_achat: 'Achat annulé', choisir_talent: 'Talent pris', poser_des_pv: 'Dés de PV posés', poser_pv: 'PV saisis',
+  relancer: 'Dés de PV relancés par le MJ', prendre_technique_gratuite: 'Technique gratuite prise', retirer_technique_gratuite: 'Technique gratuite retirée',
 };
 export const motDuGeste = (geste: string | null): string => (geste !== null && Object.hasOwn(MOTS_GESTES, geste) ? MOTS_GESTES[geste]! : 'inconnu');
+
+/** The words of a level line, with its level or its element when the line still says them (30 days). */
+export function motDeLigne(geste: string | null, detail?: { niveau?: number; nom?: string }): string {
+  const { niveau, nom } = detail ?? {};
+  if (niveau !== undefined) {
+    if (geste === 'passer_niveau') return `Niveau ${niveau} passé`;
+    if (geste === 'annuler_niveau') return `Niveau ${niveau} annulé`;
+    if (geste === 'poser_des_pv') return `Dés de PV du niveau ${niveau} posés`;
+    if (geste === 'poser_pv') return `PV du niveau ${niveau} saisis`;
+    if (geste === 'relancer') return `Dés de PV du niveau ${niveau} relancés par le MJ`;
+  }
+  return nom === undefined ? motDuGeste(geste) : `${motDuGeste(geste)} : ${nom}`;
+}
 
 export function auteurDe(a: LigneJournal['auteur']): { contributeur: string; origine: 'ecran' | 'assistant' | 'import' | 'mcp' } {
   if (a === 'assistant') return { contributeur: 'Assistant', origine: 'assistant' };

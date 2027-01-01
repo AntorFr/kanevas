@@ -21,9 +21,30 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     const b = await systeme(page, nom).locator('.gx-zone-touche').boundingBox();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
+  // AD-harnais-2: the hint above the map moves it for a few frames (moved, resized, then redrawn), so a position read
+  // too early misses its hexagon. Wait until the map is settled, frame by frame, before reading one to click.
+  const cartePosee = async (page: Any) => {
+    await page.evaluate(() => { (window as Any).gxPlace = ''; });
+    await page.waitForFunction(() => {
+      const w = window as Any;
+      const svg = document.querySelector('svg.gx-svg')?.getBoundingClientRect();
+      const toile = document.querySelector('canvas.gx-fond')?.getBoundingClientRect();
+      const vael = document.querySelector('g.gx-systeme[aria-label="Vael"] .gx-zone-touche')?.getBoundingClientRect();
+      // 4 px: the frame border makes the canvas 2 px off the svg
+      if (!svg || !toile || !vael || svg.bottom + window.scrollY > window.innerHeight + 1 || Math.abs(toile.height - svg.height) >= 4 || document.querySelector('.gx-manquant, .gx-chargement')) {
+        w.gxPlace = '';
+        return false;
+      }
+      const place = [svg.x, svg.y, svg.width, svg.height, vael.x, vael.y].join(' ');
+      const stable = w.gxPlace === place;
+      w.gxPlace = place;
+      return stable;
+    }, undefined, { polling: 'raf', timeout: 15000 });
+  };
   const toucher = async (page: Any, q: number, r: number) => {
     // the taller « Étoile » form can leave the page scrolled past the map once « Déplacer » has closed it
     await page.locator('svg.gx-svg').scrollIntoViewIfNeeded();
+    await cartePosee(page);
     const p = await centre(page, 'Port-Sel');
     const v = await centre(page, 'Vael');
     const s = (v.x - p.x) / (7 * R3);
@@ -87,11 +108,15 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
     await systeme(page, 'Vael').waitFor();
-    const bord = await page.getByRole('button', { name: 'Galaxie ▾' }).evaluate((e: Element) => getComputedStyle(e).borderTopWidth);
+    // the galaxy's own menu of tools (« Zones ▾ », in « Explorer ») is a bordered trigger; the frame's « Commandes » is the frame's component
+    await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
+    const bord = await page.getByRole('button', { name: 'Zones ▾' }).evaluate((e: Element) => getComputedStyle(e).borderTopWidth);
     assert.notEqual(bord, '0px', 'déclencheur bordé');
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).click();
 
     await page.getByRole('button', { name: 'Placer un système' }).click();
     await page.getByText('Touchez un hexagone.').waitFor();
+    await cartePosee(page);
     const cible = (await page.evaluate(() => {
       const c = document.querySelector('svg.gx-svg')!.getBoundingClientRect();
       for (const e of document.querySelectorAll('circle.gx-genere')) {
@@ -132,7 +157,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
     await systeme(page, 'Vael').waitFor();
-    await page.getByRole('button', { name: 'Galaxie ▾' }).click();
+    await page.getByRole('button', { name: 'Commandes', exact: true }).click();
     await page.getByRole('menuitem', { name: /Document MJ/ }).click();
     const dlg = page.getByRole('dialog');
     const principal = (n: string) => dlg.getByRole('button', { name: n }).evaluate((e: Element) => e.classList.contains('principal'));

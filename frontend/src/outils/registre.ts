@@ -1,8 +1,11 @@
-import { BookOpen, Images, Map as Carte, Rocket, UsersRound, WandSparkles, type LucideIcon } from 'lucide-react';
+import { BookOpen, Dices, Images, Map as Carte, Rocket, Swords, UsersRound, WandSparkles, type LucideIcon } from 'lucide-react';
 import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
 import { ErreurApi, lire } from '../api';
+import type { ModeOutil } from '../cadre/modes';
+import { MODES_BATTLEMAP } from './battlemap/modes';
+import { MODES_SEANCE } from './table/seance/modes';
 import type { PropsOutil, PropsSection } from './types';
 
 /**
@@ -13,10 +16,12 @@ import type { PropsOutil, PropsSection } from './types';
  */
 export interface OutilClient {
   icone: LucideIcon;
-  /** The frame of the tool's screens (AD-menu-2; default `documents`). */
-  nature?: 'documents';
+  /** The frame of the tool's screens (AD-menu-2, AD-surfaces-1; default `documents`): a value, or read from the route's params and the query. */
+  nature?: 'documents' | 'surface' | ((p: Readonly<Record<string, string | undefined>>, q: URLSearchParams) => 'documents' | 'surface');
   /** The tool is reached from the menu line of that name (`cartes`), never from a line of its own. */
   ligne?: string;
+  /** The tool's modes (AD-surfaces-3): the frame's control switches between their addresses, keeping the view. */
+  modes?: ModeOutil[];
   /**
    * Asked together with the description, before `charger`: a refusal (404, 403) stops the page and the
    * tool's code is never requested. Only for tools whose address carries a target.
@@ -31,6 +36,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'swn/galaxie': {
     icone: Carte,
     ligne: 'cartes',
+    // A galaxy's map is a surface (E-21, AD-cartes-rendu-1); the tool's own address (the gallery) stays a document.
+    nature: (p) => (p.cible ? 'surface' : 'documents'),
     // The address of a system's inside (`…/:cible/interieur/:q/:r`, with `/astre/:astre` after it for a body, E-23) is read through its own route: the read is the check.
     verifier: (universId, cible, suffixe) => {
       const base = `/api/univers/${universId}/outils/swn/galaxie/galaxies/${encodeURIComponent(cible ?? '')}`;
@@ -51,6 +58,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   },
   'swn/vaisseaux': {
     icone: Rocket,
+    // A design is a surface (E-22, B-162); the list stays a document.
+    nature: (_p, q) => (q.has('fiche') ? 'surface' : 'documents'),
     // A design opened by its address (`?fiche=`) is read before the tool's code is requested: unreadable = « Page introuvable. ».
     verifier: (universId, _cible, suffixe) => {
       const fiche = new URLSearchParams(window.location.search).get('fiche');
@@ -66,6 +75,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'battlemap/cartes': {
     icone: Carte,
     ligne: 'cartes',
+    nature: 'surface',
+    modes: MODES_BATTLEMAP,
     verifier: async (universId, cible, suffixe) => {
       try {
         const carte = await lire<{ peutEcrire: boolean }>(`/api/univers/${universId}/outils/battlemap/cartes/${encodeURIComponent(cible ?? '')}${suffixe}`);
@@ -79,7 +90,12 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   },
   // E-45 in reading: the list and a character (`…/personnages/:id`) read themselves, so « Page introuvable. » and the errors are the screen's own.
   'swn/personnages': { icone: UsersRound, charger: () => import('./swn/personnages') },
+  // The two catalogues of the session rules (NPC profiles, combat sheets of ships): a page of documents, `?onglet=` then `&element=`.
+  'swn/seance': { icone: Swords, charger: () => import('./swn/seance/catalogues') },
   'essai/g': { icone: WandSparkles, charger: () => import('./essai/g') },
+  // The session of play: the list and the page of a session answer the generic addresses (documents); the game screen and the players' screen
+  // answer their own (`ecrans/seance-jeu.tsx`, `ecrans/seance-affichage.tsx`). The modes are the same list on every screen of the tool.
+  'table/seance': { icone: Dices, modes: MODES_SEANCE, charger: () => import('./table/seance') },
 };
 
 export const outilClient = (cle: string): OutilClient | undefined => (Object.hasOwn(OUTILS_CLIENT, cle) ? OUTILS_CLIENT[cle] : undefined);

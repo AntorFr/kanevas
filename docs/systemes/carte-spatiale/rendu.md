@@ -65,7 +65,7 @@ Nothing of Éneria enters this repository (AD-131): captures, atlas and comparis
 
 ## P-27 — Read a system as a map (Antor, GM; Léa, Player — this part)
 
-Antor opens Clyra from the galaxy: the map takes the whole window below the header over a starfield (B-120); he presses « Plein écran » to have the header and the sidebar covered too, zooms to a body with « + » or the wheel, and leaves with Escape, back at his scroll position (on a phone that refuses the API, the map takes the window by layout). The star is a modest disc with its halo; the
+Antor opens Clyra from the galaxy: the map takes the whole window over a starfield (B-120); he presses « Plein écran » to hide the browser's own bars, zooms to a body with « + » or the wheel, and leaves with Escape (where the browser says it has no full screen the button is absent). The star is a modest disc with its halo; the
 bodies are at the scale of the orbits (B-113), each with its allure: a violet world with turquoise glow, a giant with its rings turned toward the
 sun, a belt as grains of rock, a nebula as a soft orange gas with asteroids; the sky behind is tinted by the system's veil and the twelve hours are marks on its rim. The names are there, never hidden by the corona. *Moment fort:* the
 comet of the system crosses the transition zone on a long ellipse, tail away from the star; he chooses it, its trajectory turns gold, its illustration
@@ -78,7 +78,7 @@ absent for Léa, and so are its name and its route; an invalid veil or a belt wi
 The galaxy opens on the whole known zone, centred, with the names of the defined systems, differing in size and colour; the drawn stars show their class.
 In the map, Antor chooses « Zones » (all, none, default) and sees the Pirates zone in red, routes in the colour of their type; he types « Lyb » in the
 search and the map goes there. *Moment fort:* he double-clicks a system: it opens on its map; « Galaxy » brings him back to where he was. In « Voyage » mode he
-picks two systems and reads the duration by engine; Léa has « Consulter » and « Voyage », and a link he copied in `?mode=voyage` opens there. On a system map the same mode offers a jump point's card as arrival. *Failure path of the travel:* a lost connection or a server failure says so and keeps the choices; a jump beyond the reach says so, two identical systems or no path say it too, and the choices stay. Léa sees only what the GM lets her see (B-97). *Failure path:* a hidden zone does not hide the routes that cross it from the list; no system → the empty sky says so. *Plein écran* works as in P-27 of this feature (`kanevas-carte-rendu`, not the battlemap's), and « + » stops at 3 times the reference scale. She opens a system's panel and reads its star, « Étoile de classe G — jaune », with no field to change. She too has « Zones », opens the map on the zones the GM marked to open with it, reads the type of a route from its colour and its title (the map has no legend), and a click in the void of a zone selects nothing. *Other failures:* a zone block that does not arrive → « Impossible de charger une partie de la carte. »; a map that does not load shows « La carte ne peut pas s'afficher ici. » and « Réessayer », with no full-screen button; a lost connection shows « Connexion perdue. » on the map and disables the writes.
+picks two systems and reads the duration by engine; Léa has « Voyage » and no mode control, and a link he copied in `?mode=voyage` opens there. On a system map the same mode offers a jump point's card as arrival. *Failure path of the travel:* a lost connection or a server failure says so and keeps the choices; a jump beyond the reach says so, two identical systems or no path say it too, and the choices stay. Léa sees only what the GM lets her see (B-97). *Failure path:* a hidden zone does not hide the routes that cross it from the list; no system → the empty sky says so. *Plein écran* works as in P-27 of this feature (`kanevas-carte-rendu`, not the battlemap's), and « + » stops at 3 times the reference scale. She opens a system's panel and reads its star, « Étoile de classe G — jaune », with no field to change. She too has « Zones », opens the map on the zones the GM marked to open with it, reads the type of a route from its colour and its title (the map has no legend), and a click in the void of a zone selects nothing. *Other failures:* a zone block that does not arrive → « Impossible de charger une partie de la carte. »; a system map that does not load shows « La carte ne peut pas s'afficher ici. » and « Réessayer », with no full-screen button; a lost connection shows « Connexion perdue. » on the map and disables the writes.
 
 ## P-29 — Share a place (Léa, Player; Antor, GM — this part)
 
@@ -118,10 +118,10 @@ picks two systems and reads the duration by engine; Léa has « Consulter » and
 |---|---|
 | empty | E-21 with no readable system and no drawn star in the blocks read: « Le ciel est vide ici. » (the map centres on the origin; for the GM outside Player mode « Placer un système » stays in reach, no second text); E-23 unchanged |
 | loading | « Chargement du système… » as E-23; then the sky and the bodies with their low-resolution illustration are drawn **together** (the sky is never drawn alone, never after) |
-| error | » and « Réessayer » (the list of bodies / systems stays under the container in the page, as the text alternative); a portrait not arriving: the card shows the name and the distance only |
+| error | » and « Réessayer » (the list of bodies, in the « Contenu » panel, stays as the text alternative); a portrait not arriving: the card shows the name and the distance only |
 | offline | unchanged (« Connexion perdue. », writes disabled) |
 | refusal | not readable: « Page introuvable. »; the mode « Create / edit » is simply absent for a non-GM |
-| full screen refused | the browser refuses (iPhone): the map takes the whole viewport by layout, same controls |
+| full screen refused | the browser refuses: the frame stays as it is, already the whole window |
 | long content | a galaxy of hundreds of systems: every name is written while « Noms » is on, clouds aggregate; 12 bodies with 4 moons: every star and planet is named even with no free place, the other names move, shorten or hide |
 
 ## Criteria
@@ -136,7 +136,7 @@ picks two systems and reads the duration by engine; Léa has « Consulter » and
 - Given the galaxy of a neutral fixture opened, a starfield (dust and veils) is drawn under the systems and the routes, the same at every reload; zooming out under 0,4 fades large tinted regions in, and under 0,15 one detail veil per tile remains with the dust (B-117, AD-fond-1).
 - Given a zone the reader cannot read, no veil takes its tint; two readers of the same zones see the same sky (AD-fond-1).
 - Given Léa on a phone, the map takes the whole window, the controls float and stay reachable by thumb (44 px targets), no horizontal scroll (B-120).
-- Given Léa (Player), the mode switch offers « Consulter » and « Voyage » only, and a link in `?mode=edition` opens « Consulter » (B-121).
+- Given Léa (Player), she has « Voyage » and no mode control, and a link in `?mode=edition` opens « Explorer » (B-121).
 - Given a neutral galaxy of two zones, one with `affichage_defaut` false and a pirate zone true, the map opens without the first; « Tout » shows it, « Rien » hides both, keeps every route and system in their lists and in the search, and a selected zone stays drawn (B-118, AD-zonesroutes-2).
 - Given the pirate zone, it is tinted and outlined red (each of the six colours sets one tint, filled and stroked); a pirate route is red and thicker, a public one gold and solid, a private one violet and dashed, any other type grey; the map has no legend (B-118, AD-zonesroutes-3).
 - Given a click in the void of a zone, nothing is selected and no form opens (in create / edit mode the action of the mode still runs); a click on its outline or its name selects it (B-118).

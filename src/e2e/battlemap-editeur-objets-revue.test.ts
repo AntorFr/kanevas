@@ -76,10 +76,11 @@ describe('E-28 objets, calques, propriétés', { skip: skipBrowser }, () => {
   const toutSelectionner = async () => {
     await antor.getByRole('radio', { name: 'Sélection', exact: true }).click();
     const b = await antor.getByLabel('Carte', { exact: true }).boundingBox();
-    await antor.mouse.move(b.x + 3, b.y + 3);
+    // The map fills the window (surface frame): the band starts and ends on free canvas, clear of the pill, the tool column and the side panel.
+    await antor.mouse.move(b.x + 110, b.y + 100);
     await antor.mouse.down();
     await antor.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
-    await antor.mouse.move(b.x + b.width - 3, b.y + b.height - 3, { steps: 4 });
+    await antor.mouse.move(b.x + b.width - 360, b.y + b.height - 90, { steps: 4 });
     await antor.mouse.up();
   };
   const armer = async (nom: string) => {
@@ -145,7 +146,9 @@ describe('E-28 objets, calques, propriétés', { skip: skipBrowser }, () => {
     await antor.getByText('Terminal', { exact: true }).first().waitFor();
     const lie = (await lire(cid)).document.elements.find((e: Any) => e.fiche_id === String(terminal));
     assert.ok(!JSON.stringify(lie).includes('"titre"'), 'le titre n’est pas copié dans le document');
-    await antor.getByRole('link', { name: 'Ouvrir la fiche' }).click();
+    await antor.getByRole('button', { name: 'Fiche', exact: true }).click();
+    await antor.getByRole('complementary', { name: /^Fiche : / }).waitFor();
+    await antor.getByRole('button', { name: 'Ouvrir la fiche' }).click();
     await antor.waitForURL(new RegExp(`/fiche/${terminal}`));
     // reopened: keep only the linked element (through the API), pick it with a rubber band, unlink
     await antor.goBack();

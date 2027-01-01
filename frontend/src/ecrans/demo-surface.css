@@ -1,0 +1,5 @@
+/* The demonstration surface: a squared plane, nothing else. */
+.demo-surface { position: absolute; inset: 0; color: var(--texte-3);
+  background-color: var(--fond);
+  background-image: linear-gradient(var(--bord) 1px, transparent 1px), linear-gradient(90deg, var(--bord) 1px, transparent 1px);
+  background-size: 48px 48px; }

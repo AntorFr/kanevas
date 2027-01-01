@@ -23,6 +23,7 @@ export * from './puce-filtre';
 export * from './carte-asset';
 export * from './zone-depot';
 export * from './barre-selection';
+export * from './barre-element';
 export * from './panneau-lateral';
 export * from './vignette-reference';
 export * from './colonne-outils';

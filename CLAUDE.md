@@ -17,6 +17,10 @@
   test, neighbours included, no name filter; names `describe > test` as in `resultats.tap`, one argument per name, titles compared by their literal value, AD-rejeu-1 to 3; non-zero for a name no file declares as a literal test title). A screen test declares its screens on its first line (`// ecrans: a, b`);
   read a choice without playing it: `node scripts/niveaux-tests.mjs --liste ecrans|fiche|socle <base>`; durations measured in the README. The `tests-complets` status says its level (description starting with « niveau »), the tag build refuses one that does not. Test choice logic: `scripts/niveaux-tests.mjs`.
 - Before writing a screen test (`src/e2e/`): prove an effect (a row, a right, a status code, a count) through its door (`inject` in `src/routes/` or a service test), keep on screen only what the user sees; rule and inventory in `docs/guides/tests-ecran/README.md`, and every new screen test needs a line in a `docs/guides/tests-ecran/lot-*.md` or `src/scripts-tests/inventaire-ecrans.test.ts` fails.
+- A new write route of the screens (any method but `GET`/`HEAD`/`OPTIONS`, outside `/api/v1`, its alias and `/mcp`) writes its census
+  line in `docs/guides/gestes-api/lot-<name>.md` in the same commit, with its token door (`door`) or an `exception`, never
+  `missing`: the list of gaps is closed (`docs/systemes/api/gestes-ecran.md`, AD-gestes-ecran-1 and 2; `src/routes/gestes-api.test.ts`
+  names the route otherwise).
 - Commit messages in French: subject, then the *why*. Explicit paths
   (`git add <path>...`, never `git add -A`/`.`), no AI attribution trailers —
   same convention as `k8s-home-lab`.
@@ -58,7 +62,7 @@
   `frontend/src/ecrans/<nom>.tsx` exporting an `Ecran` (`registre.ts`) — never edit the router or
   the sidebar for the screens of a universe; the lines of the menu and of the outside-universe sidebar live in `frontend/src/menu.ts` (`lignesMenu` computes the universe menu) and show only when a registered screen answers
   their address. The outside-universe links (« Mes univers », « Systèmes de jeu », « Administration ») are `LIGNES_HORS_UNIVERS` in
-  `menu.ts` (the sidebar `Barre.tsx` exists only outside a universe) and the « Changer d'univers » disclosure of the menu. Colours only through `frontend/src/ui/tokens.css` (`docs/charte.md`). Tests of the
+  `menu.ts` (the sidebar `Barre.tsx` exists only outside a universe) and the « Changer d'univers » disclosure of the menu. Colours only through `frontend/src/ui/tokens.css` (`docs/charte.md`; two palettes of their own, § 6: the night map's `outils/swn/galaxie/carte-palette.css` and the session table's `outils/table/seance/ui/palette.css`, under `.ts-racine` only). Tests of the
   built-app routes set `FRONTEND_DIR` (under `NODE_ENV=test` no build is looked up otherwise).
 - `services/llm/*` (transport.ts, anthropic-transport.ts,
   claude-agent-transport.ts) are reprised from `Antre-du-maitre` (AD-10) and
@@ -179,6 +183,11 @@
   transaction) never writes `masque` nor the withdrawals (B-48) and changes the catalogue version only when an element is added or modified;
   no gesture hides a system element. A token with no `jetons_outils` row opens no tool route, a token without the `contenu` permission (`jetons_api.contenu`, AD-jeton-unique-1) opens no content route
   (`config.portee` of each route in `routes/import.ts`).
+- Session of play (`docs/systemes/outils/seance.md`, AD-seance-1 to 5): tools `table/seance` and `swn/seance`. What
+  `src/outils/table/seance/` and `src/outils/swn/seance/` mark as pure also runs in the page: one set of rules, never a copy
+  (AD-seance-4), and the core names no game system. A journal entry is never deleted alone (a trigger). A token prepares, reads
+  back and reports; it never opens, plays or closes. The stub world seeds its session universe last, « Les Confins d'essai »
+  (`src/bouchon/semis/seance.ts`).
 - Managed sections (`kanevas-outils-sections-gerees`, migration 0020, AD-127/128): a section with `gere_par` (`module/outil/type`) is written
   only by its tool. `ecrireContenu` refuses it (`refuse`, `detail: 'section_geree'`) unless its last parameter `geree` is passed — and
   **only `services/sections-gerees.ts` passes it** (`poserSectionGeree`, on behalf of the account, never more rights than it has;

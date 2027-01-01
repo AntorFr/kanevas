@@ -7,7 +7,7 @@ import { Avatar, BoiteDialogue, Bouton, Champ, ChargementListe, ErreurChargement
 import { ListeLiens, classerParTitre, type FicheLien, type RechercheLiens } from '../../../ui/liste-liens';
 import { EchecDialogue } from './EchecDialogue';
 import { Identite } from './Identite';
-import { useSoumission } from './soumission';
+import { sansProgression, useSoumission } from './soumission';
 import type { VuePersonnage } from './types';
 
 const adresseListe = (universId: number) => `/univers/${universId}/outils/swn/personnages`;
@@ -20,6 +20,8 @@ interface Contexte {
   onVue: (v: VuePersonnage) => void;
   /** An address that answers 404 now (the rights moved): the page says « Page introuvable. ». */
   onIntrouvable: () => void;
+  /** A gesture refused for want of a level progression: the page reads the character again and says why. */
+  onRelire: () => void;
 }
 
 type Dialogue = null | 'xp' | 'joueur' | 'fiche' | 'identite' | 'supprimer';
@@ -36,7 +38,7 @@ export function Gestes(c: Contexte) {
   if (!menuMj && !menuPlus) return null;
 
   const basculerLibre = (libre: boolean) => {
-    appeler<VuePersonnage>('PUT', `${base}/libre`, { libre, version: vue.version }).then(c.onVue, () => c.onIntrouvable());
+    appeler<VuePersonnage>('PUT', `${base}/libre`, { libre, version: vue.version }).then(c.onVue, (e: unknown) => (sansProgression(e) ? c.onRelire() : c.onIntrouvable()));
   };
 
   const entreesMj: EntreeMenu[] = [
@@ -72,7 +74,7 @@ function useRecharger(c: Props) {
 }
 
 function DialogueXp(c: Props) {
-  const s = useSoumission(c.onIntrouvable);
+  const s = useSoumission(c.onIntrouvable, c.onRelire);
   const recharger = useRecharger(c);
   const [saisie, setSaisie] = useState('');
   const texte = saisie.trim().replace('−', '-');
@@ -123,7 +125,7 @@ function DialogueXp(c: Props) {
 interface MembreUnivers { compteId: number; username: string; role: 'mj' | 'joueur' }
 
 function DialogueJoueur(c: Props) {
-  const s = useSoumission(c.onIntrouvable);
+  const s = useSoumission(c.onIntrouvable, c.onRelire);
   const recharger = useRecharger(c);
   const [membres, setMembres] = useState<MembreUnivers[] | null>(null);
   const [erreur, setErreur] = useState(false);
@@ -198,7 +200,7 @@ function DialogueJoueur(c: Props) {
 }
 
 function FenetreFiche(c: Props) {
-  const s = useSoumission(c.onIntrouvable);
+  const s = useSoumission(c.onIntrouvable, c.onRelire);
   const [requete, setRequete] = useState('');
   const [recherche, setRecherche] = useState<RechercheLiens>({ etat: 'cours' });
   const [essai, setEssai] = useState(0);
@@ -269,7 +271,7 @@ function FenetreFiche(c: Props) {
 }
 
 function DialogueSupprimer(c: Props) {
-  const s = useSoumission(c.onIntrouvable);
+  const s = useSoumission(c.onIntrouvable, c.onRelire);
   const { toast } = useToasts();
   const navigate = useNavigate();
   const recharger = useRecharger(c);

@@ -27,7 +27,7 @@ describe('E-21 : sans valeur gardée, la carte a 2 anneaux de halo et les outils
     const page = await ctx.newPage();
     await page.goto(adresse + `?systeme=${ISOLE.cle}`);
     await page.locator('g.gx-systeme[aria-label="Isolé"]').waitFor();
-    // leave the choice by the panel's « Fermer »: a click at a fixed point of the map lands on « Zones ▾ » at 390 px
+    // The anchored panel covers the map on a phone (the epic's layout): leave the choice by its « Fermer » button, not by a click on the map.
     await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer', exact: true }).click();
     await page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
     return { page, ctx };
@@ -81,7 +81,7 @@ describe('E-21 : sans valeur gardée, la carte a 2 anneaux de halo et les outils
   };
   const outils = async (largeur: number) => {
     const { page, ctx } = await ouvre(largeur);
-    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    if (await page.getByRole('radio', { name: 'Explorer', exact: true }).count()) await page.getByRole('radio', { name: 'Explorer', exact: true }).click(); // at 390 px the modes are in « Commandes »: the map opens in « Explorer »
     const champ = page.getByLabel('Rechercher un système');
     await champ.first().waitFor();
     assert.equal(await page.getByRole('group', { name: 'Halo de la grille' }).count(), 0);

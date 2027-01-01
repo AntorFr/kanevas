@@ -1,9 +1,9 @@
 // Types of the character module (AD-personnages-socle-1, AD-personnages-socle-2).
 // Pure: this folder imports nothing from outside itself (no database, clock, random, fs).
 
-/** The eight natures of the tool's catalogue (AD-personnages-6). */
+/** The nine natures of the tool's catalogue (AD-personnages-6, AD-personnages-17); `progression` stays last. */
 export const NATURES = [
-  'competences', 'origines', 'classes', 'talents', 'disciplines', 'techniques', 'equipement', 'especes',
+  'competences', 'origines', 'classes', 'talents', 'disciplines', 'techniques', 'equipement', 'especes', 'progression',
 ] as const
 export type Nature = (typeof NATURES)[number]
 
@@ -35,19 +35,22 @@ export interface Catalogue {
  *  - origines    : { code_competence_gratuite, codes_croissance[], codes_apprentissage[], codes_competences_rapides[] }
  *  - classes     : { relance_competence?, rate_touche? (dice codes: a re-roll offered after a skill test, an attack that hits anyway),
  *                  code: 'expert' | 'guerrier' | 'psychique' | 'aventurier' | 'expert_partiel' | 'guerrier_partiel'
- *                  | 'psychique_partiel', traits?: [{ nom, resume?, description? }] }
+ *                  | 'psychique_partiel', traits?: [{ nom, resume?, description? }], defense? }
  *  - talents     : { type: 'combat' | 'non_combat', repetable?, niveau_1?, niveau_2?, competence_bonus? (key | keys),
  *                  psychique?: 'requis' | 'interdit', effets_calc? }
  *      effets_calc: { pv_par_niveau?, ca_minimum?: { base, par_demi_niveau }, degats_competence?: 'distance' | 'melee',
  *                     mains_nues?: string[], initiative?, des_test?: { competence: key | 'choisie', des: 3 | 4, des_niveau_2?, situation? },
- *                     initiative_garde_meilleur?, rate_degats?: { formule, competence, niveau_min }, formation_psychique?, psychique_sauvage?, effort?, effort_sauvage?: [n1, n2] }
+ *                     initiative_garde_meilleur?, rate_degats?: { formule, competence, niveau_min }, formation_psychique?, psychique_sauvage?, effort?, effort_sauvage?: [n1, n2], defense? }
  *  - disciplines : { competence?: key (default: its own key), effort_seuils?: number[] }
- *  - techniques  : { discipline, niveau, base?, repetable? }   (`base`: the discipline's basic power, level 0)
+ *  - techniques  : { discipline, niveau, base?, repetable?, defense? }   (`base`: the discipline's basic power, level 0)
  *  - equipement  : { categorie, ca?, bouclier?, enc?, charges?, degats?, competence?, attribut?, proprietes?, bonus_toucher?,
  *                    sans_jet?, degats_fixes?, choc?, portee?, chargeur?, modes?, effet_calc?, reduction_degats?, notes_fiche? }
  *  - especes     : no effect (AD-personnages-6)
+ *  - progression : one entry of key `progression`, its `donnees` a whole `Progression` (AD-personnages-17)
+ * `defense`: what answers a blow in session, read by the fight on the ground (`schemaDefense`, `seance/sol.ts`); this tool ignores it.
  */
 
+/** The level progression, a datum of the catalogue: the module holds no default of it (AD-personnages-17). */
 export interface Progression {
   /** `[{ niveau, xp }]` ascending, the first is level 1. */
   table_xp: { niveau: number; xp: number }[]
@@ -61,7 +64,6 @@ export interface Progression {
 
 export interface Reglages {
   version?: string | number
-  progression?: Partial<Progression>
   /** House rule (B-185): an attribute bonus above 18 is carried to another attribute (default true) or lost (false). */
   report_surplus?: boolean
 }
@@ -141,7 +143,11 @@ export interface Resultat {
   options: Options | null
   erreurs: string[]
   avertissements: string[]
+  /** The rules mark (B-197, `problemes.ts`): `null` when an entry of the catalogue is missing. */
+  problemes: string[] | null
   perime?: boolean
+  /** The catalogue has no level progression: nothing was computed, `fiche` is empty (AD-personnages-progression-2). */
+  manque?: 'progression'
 }
 
 export type Fiche = Record<string, any>

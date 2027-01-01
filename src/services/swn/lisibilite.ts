@@ -2,8 +2,10 @@
 // every system; anyone else reads the ones that are not hidden. Every read of the galaxy goes through this file: the
 // predicate for one system (`systemeLisible`, `lisibleAuNiveau`), its SQL twin for lists (`sqlSystemeLisible`) and the
 // hexagons a reader must find empty (`hexagonesMasques`). No other file reads `swn_systemes.secret` to decide a read
-// (a source-scan test fails otherwise; its exceptions are the GM's state read `etatMasque` and the writes).
+// (a source-scan test fails otherwise; its exceptions are the GM's state read `etatMasque` and the writes). The rule on a row
+// already read is `src/outils/swn/carte/filtre.ts`, which the reader of a package applies too (the map read without the server).
 import type { Db } from '../../db/db.js';
+import { elementLisibleAuNiveau, estMasque, lisibleAuNiveau, type NiveauLecture } from '../../outils/swn/carte/filtre.js';
 import { roleDe, vueMJ } from '../droits.js';
 import { accessible } from '../outils.js';
 import type { Acteur } from '../types.js';
@@ -11,7 +13,7 @@ import type { Acteur } from '../types.js';
 /** The tool key; the module `swn` declares it (`src/outils/swn/index.ts`). */
 export const OUTIL_GALAXIE = 'swn/galaxie';
 
-export type NiveauLecture = 'mj' | 'joueur';
+export { elementLisibleAuNiveau, estMasque, lisibleAuNiveau, type NiveauLecture };
 
 /**
  * The one place a role becomes a reading level (G-2): `'mj'` for a GM outside Player mode, `'joueur'` for a
@@ -23,10 +25,6 @@ export function niveauLecture(db: Db, acteur: Acteur, universId: number): Niveau
   if (!accessible(db, acteur, universId, OUTIL_GALAXIE)) return null;
   return vueMJ(role, acteur) ? 'mj' : 'joueur';
 }
-
-/** The rule itself, on a row already read: the single place that says what a hidden system is for a level. */
-export const lisibleAuNiveau = (niveau: NiveauLecture, systeme: { secret: number }): boolean =>
-  niveau === 'mj' || systeme.secret === 0;
 
 /** The SQL twin of the rule for lists: a condition on the system joined as `alias`. */
 export const sqlSystemeLisible = (alias: string, niveau: NiveauLecture): string =>
@@ -50,17 +48,10 @@ export function hexagonesMasques(db: Db, galaxieId: number, niveau: NiveauLectur
   return new Set(lignes.map((l) => `${l.q},${l.r}`));
 }
 
-/** What the GM's own screens show of a row (the badge, the switch): the one place the flag is turned into a boolean. */
-export const estMasque = (systeme: { secret: number }): boolean => systeme.secret === 1;
-
 // ---------------------------------------------------------------------------------------------------------------
 // Elements (AD-elements-1, B-96): the one rule of « may this reader see this element? », and the only file that reads
 // `swn_elements.secret`. A reader sees an element when it reads its system and the element is not reserved to the GM;
 // a GM outside Player mode reads every element of a system it reads.
-
-/** The rule on a row already read. */
-export const elementLisibleAuNiveau = (niveau: NiveauLecture, element: { secret: number }): boolean =>
-  niveau === 'mj' || element.secret === 0;
 
 /** The SQL twin of the rule for lists: the element joined as `alias`, its system as `aliasSysteme`. */
 export const sqlElementLisible = (alias: string, aliasSysteme: string, niveau: NiveauLecture): string =>

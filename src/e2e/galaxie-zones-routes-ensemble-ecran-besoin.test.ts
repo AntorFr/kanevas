@@ -60,7 +60,7 @@ describe('E-21 · « Zones », couleurs, routes par type, vide d\'une zone', () 
     await page.goto(adresse() + suite.replace('?zones=toutes', ''));
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
     // carte-allure: the choice of zones is the « Zones ▾ » disclosure of « Consulter » (the GM opens in « Créer / modifier »)
-    const consulter = page.getByRole('radio', { name: 'Consulter', exact: true });
+    const consulter = page.getByRole('radio', { name: 'Explorer', exact: true });
     if (await consulter.count()) await consulter.click();
     if (suite.includes('zones=toutes')) await choix(page, 'Tout');
     return { page, ctx };
@@ -184,7 +184,7 @@ describe('E-21 · « Zones », couleurs, routes par type, vide d\'une zone', () 
 
   it('le MJ décoche « Affichée à l\'ouverture de la carte » dans le formulaire : la valeur est écrite et la zone est cachée à la réouverture', async () => {
     const { page, ctx } = await ouvre('Antor', '?zones=toutes');
-    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click(); // the zone panel and its form are writes: « Créer / modifier » only (AD-modes-4); the choice of zones made in « Consulter » is remembered
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).click(); // the zone panel and its form are writes: « Créer / modifier » only (AD-modes-4); the choice of zones made in « Consulter » is remembered
     const z = page.locator(`g[data-zone="${clePirate}"]`);
     await z.waitFor();
     const pt = await page.evaluate((k: string) => {

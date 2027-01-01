@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "son",
+  "ordre": "demarrer",
+  "id": "moteurs",
+  "media": "000c000c000c000c000c000c000c000c000c000c000c000c000c000c000c000c",
+  "nom": "Moteurs",
+  "lecture": "fond",
+  "boucle": true,
+  "gain_db": -9.5,
+  "fondu": 1.5
+}

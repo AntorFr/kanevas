@@ -280,9 +280,11 @@ describe('B-70 : à 390 px', { skip: skipBrowser }, () => {
     await m.api('antor', 'POST', `/api/univers/${m.E}/membres`, { username: 'teo', role: 'joueur' });
     const page = await ouvrir(m, 'teo', `?fiche=${m.etoile}`, 390);
     await page.getByText('Résultats enregistrés').waitFor();
-    const r = await page.getByText('Résultats enregistrés').boundingBox();
-    const c = await page.getByText('Moteur de saut').first().boundingBox();
-    assert.ok(r!.y < c!.y, 'results above the choices');
+    // a design is a surface: the results are a sheet rising from the bottom, the choices stay in the column above it
+    const r = await page.getByRole('complementary', { name: 'Résultats' }).boundingBox();
+    const vue = await page.evaluate(() => window.innerHeight);
+    assert.ok(r!.y > vue * 0.4 && r!.y + r!.height <= vue + 1, 'results in a sheet from the bottom');
+    await page.getByText('Moteur de saut').first().waitFor();
     await page.screenshot({ path: `${SHOTS}-390-lecture.png`, fullPage: true });
   });
 });

@@ -189,7 +189,10 @@ test('balayage des sources : seul catalogue-aspects.ts fusionne une surcharge dâ
   };
   parcourir(racine);
   const lit = /\blireAspects\b|\bsurchargesDe\b|\bfusionSurcharges\b|FROM\s+swn_aspects/i;
-  const permis = ['/services/swn/catalogue-aspects.ts', '/services/swn/reglages.ts', '/services/swn/interieur.ts'];
+  // `carte/` is the pure side: the one merge, and the interior that applies it for the server and for the reader of a package;
+  // `paquet-carte.ts` puts the overrides of the galaxy in that package, `lecteur.ts` hands them back to the interior.
+  const permis = ['/services/swn/catalogue-aspects.ts', '/services/swn/reglages.ts', '/services/swn/interieur.ts', '/services/swn/paquet-carte.ts',
+    '/outils/swn/carte/aspects.ts', '/outils/swn/carte/interieur.ts'];
   const fautifs = fichiers.filter((f) => lit.test(readFileSync(f, 'utf8')) && !permis.some((p) => f.endsWith(p)));
   assert.deepEqual(fautifs, []);
   // interieur.ts must go through catalogue-aspects, never read the table itself
