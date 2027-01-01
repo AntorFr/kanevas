@@ -317,8 +317,11 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
         // The three quick skills, the free one among them (already counted): the other two, as they are
         const attendus = (hd.codes_competences_rapides || []).filter((c: string) => c !== hd.code_competence_gratuite)
         if (gains.some((g: any) => g.table !== 'rapide') || gains.map((g: any) => g.code).sort().join() !== attendus.slice().sort().join()) {
+          // The fault stands on the first gain that does not hold, never on one that does; with none, some are missing
           const restants = attendus.slice()
-          const manque = gains.every((g: any) => g.table === 'rapide' && restants.includes(g.code) && restants.splice(restants.indexOf(g.code), 1))
+          const faux = gains.findIndex((g: any) => !(g.table === 'rapide' && restants.includes(g.code) && restants.splice(restants.indexOf(g.code), 1)))
+          const manque = faux < 0
+          if (!manque) sur(`gain:${faux}`)
           err(`compétences rapides : ${(hd.codes_competences_rapides || []).map(nomComp).join(', ')}, rien d'autre`, 'Historique', manque)
         }
       } else err('mode d\'historique manquant (choix, tirage ou rapide)', 'Historique', !C.mode_historique)

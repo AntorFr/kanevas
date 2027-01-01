@@ -318,7 +318,7 @@ function poser(c: ChoixCreation, ix: Index, e: EditionCreation): Pose {
           const premier = e.competences.findIndex((code, i) => avant[i]?.code !== code)
           if (premier >= 0) change = premier
         }
-      } else if (efface.length || !C.gains_historique) rapides(c, ix)
+      } else rapides(c, ix)
       // A custom skill is the edited choice itself: its fault refuses the edit
       return { sur: change === null ? 'historique' : `gain:${change}`, efface }
     }
@@ -333,8 +333,8 @@ function poser(c: ChoixCreation, ix: Index, e: EditionCreation): Pose {
       if (C.mode_historique !== e.mode) {
         efface = retirerGains(c, ix)
         C.mode_historique = e.mode
-        rapides(c, ix)
       }
+      rapides(c, ix)
       return { sur: 'mode', efface }
     }
     case 'gain': {
@@ -457,7 +457,12 @@ function poser(c: ChoixCreation, ix: Index, e: EditionCreation): Pose {
 function rapides(c: ChoixCreation, ix: Index): void {
   const C = c.creation, hd = ix.hist[C.historique ?? '']?.donnees
   if (C.mode_historique !== 'rapide' || !hd) return
-  C.gains_historique = ((hd.codes_competences_rapides ?? []) as string[]).filter((x) => x !== hd.code_competence_gratuite).map((code) => ({ table: 'rapide', code }))
+  // A gain already there keeps what was chosen with it (a replacement, a skill): only the missing ones are added
+  const avant: any[] = [...(C.gains_historique ?? [])]
+  C.gains_historique = ((hd.codes_competences_rapides ?? []) as string[]).filter((x) => x !== hd.code_competence_gratuite).map((code) => {
+    const i = avant.findIndex((g) => g.table === 'rapide' && g.code === code)
+    return i < 0 ? { table: 'rapide', code } : avant.splice(i, 1)[0]
+  })
 }
 
 const lus = (choix: ChoixCreation): ChoixCreation => {
