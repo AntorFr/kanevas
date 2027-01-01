@@ -444,7 +444,9 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     E.pv_max = Number.isInteger(pv) ? pv : 0
     // A figure that waits for a choice reads as unknown on the sheet (AD-personnages-creer-3)
     E.pv_inconnu = !Number.isInteger(pv) || (conInconnue && !saisi)
-    E.en_creation = true
+    // A history that records no creation at all is not one in progress: it reads as before
+    E.en_creation = P.creation !== undefined
+    E.pv_inconnu = E.pv_inconnu && E.en_creation
   }
   courant = null
 
