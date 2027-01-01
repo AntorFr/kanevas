@@ -20,6 +20,10 @@ export {
   type ChoixCreation, type ContexteCreation, type EditionCreation, type Etat as EtatEtapeCreation, type IssueCreation,
   type OffreCreation, type Paquetage, type PlaceTalent,
 } from './creation.js'
+export { verifierBase, type BaseImportee, type RefusBase } from './base.js'
+export { departDe, type Depart } from './depart.js'
+export { chancesTables } from './chances.js'
+export { resumerCreation } from './resume.js'
 export * from './des.js'
 export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
 

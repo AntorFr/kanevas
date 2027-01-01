@@ -18,8 +18,8 @@ const ETAPES: Record<string, EtapeCreation> = {
 }
 /** `gain:2` is a gain; `remplacement:talent:0` belongs to its talent. */
 const etapeDe = (sur: string): EtapeCreation => ETAPES[sur.replace(/^remplacement:/, '').split(':')[0]!] ?? 'finitions'
-const CODES_CLASSE = ['expert', 'guerrier', 'psychique', 'aventurier']
-const PARTIELLES = ['expert_partiel', 'guerrier_partiel', 'psychique_partiel']
+export const CODES_CLASSE = ['expert', 'guerrier', 'psychique', 'aventurier']
+export const PARTIELLES = ['expert_partiel', 'guerrier_partiel', 'psychique_partiel']
 
 /** What is left to do in a level is never a fault (AD-personnages-12, rule 6). */
 export const AFAIRE = ['PV maximum du niveau non indiqués', 'un niveau de talent est à choisir', 'à choisir']

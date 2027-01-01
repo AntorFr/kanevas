@@ -22,7 +22,7 @@ export const fautes = (etat: { erreurs: string[]; notes?: NoteCreation[] }): str
   return etat.erreurs.filter((e, i) => !aFaire.has(i) && !PAS_UNE_FAUTE.some((r) => r.test(e)))
 }
 
-const ATTRIBUTS: Record<string, string> = { FOR: 'Force', DEX: 'Dextérité', CON: 'Constitution', INT: 'Intelligence', SAG: 'Sagesse', CHA: 'Charisme' }
+export const ATTRIBUTS: Record<string, string> = { FOR: 'Force', DEX: 'Dextérité', CON: 'Constitution', INT: 'Intelligence', SAG: 'Sagesse', CHA: 'Charisme' }
 
 /**
  * The skill keys a history names in places where the replay words an absent one as something else (a bonus not among the

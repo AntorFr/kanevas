@@ -1,5 +1,6 @@
 // The creation of a character (AD-personnages-creer-1, 2, 3, 10): a pure edit of the choices, which drops the later choices it
 // breaks and is refused by what remains; the steps, and the offers, judged by that same edit. Pure, like the whole folder.
+import { verifierBase, type BaseImportee } from './base.js'
 import { calculerEtat, classesEffectives, REPARTITION, type Classes } from './calcul.js'
 import { ATTRS, compBonusDe, estPsy, indexer, SANS_PROGRESSION, type Index } from './indexation.js'
 import type { Catalogue, Creation, Entree, EtapeCreation, Histoire, NoteCreation, Reglages } from './types.js'
@@ -13,7 +14,7 @@ export const ETAPES_CREATION: readonly EtapeCreation[] = ['attributs', 'historiq
 export const EDITIONS_CREATION = [
   'methode', 'attribut', 'des_attributs', 'remplace14', 'espece', 'historique', 'de_historique', 'choix_gratuite',
   'mode_historique', 'gain', 'retirer_gain', 'classe', 'partielles', 'discipline', 'talent', 'retirer_talent', 'technique',
-  'retirer_technique', 'loisir', 'de_pv', 'pv', 'paquetage', 'nom',
+  'retirer_technique', 'loisir', 'de_pv', 'pv', 'paquetage', 'nom', 'base',
 ] as const
 
 export type PlaceTalent = 'libre' | 'expert' | 'guerrier'
@@ -45,10 +46,13 @@ export type EditionCreation =
   | { type: 'pv'; pv: number | null }
   | { type: 'paquetage'; paquetage: Paquetage | null }
   | { type: 'nom'; nom: string }
+  /** The whole creation becomes an imported base (B-183). */
+  | { type: 'base'; base: BaseImportee }
 
 export interface ContexteCreation { catalogue: Catalogue; reglages?: Reglages | null }
 export type IssueCreation = { choix: ChoixCreation; efface: string[] } | { refus: { code: 'action_refusee'; raison: string } }
-export interface Etat { etape: EtapeCreation; fait: boolean; manque: string[] }
+/** A creation that is a base has the one step `base`. */
+export interface Etat { etape: EtapeCreation | 'base'; fait: boolean; manque: string[] }
 export interface OffreCreation { edition: EditionCreation; ok: boolean; raison?: string }
 
 export const choixVides = (): ChoixCreation => ({ identite: {}, classe: '', partielles: [], creation: {} })
@@ -67,6 +71,9 @@ const paquetages = (ix: Index): Entree[] => Object.values(ix.objets).filter((o) 
 /** The backgrounds in the order of the die: their `rang`, else their names. */
 const historiques = (ix: Index): Entree[] =>
   Object.values(ix.hist).sort((a, b) => (Number(a.donnees?.rang) || Infinity) - (Number(b.donnees?.rang) || Infinity) || a.nom.localeCompare(b.nom, 'fr'))
+
+/** The background of the catalogue the choices name, if any. */
+export const historiqueDe = (ix: Index, c: ChoixCreation): Entree | undefined => ix.hist[c.creation.historique ?? '']
 
 /** The notes of the replay of a creation, and what the replay does not read: the kit. */
 function notesDe(c: ChoixCreation, ix: Index, reglages: Reglages | null | undefined): NoteCreation[] {
@@ -97,10 +104,10 @@ function position(sur: string): number {
 const NOMS_TABLE: Record<string, string> = { croissance: 'Croissance', apprentissage: 'Apprentissage' }
 const NOMS_BONUS: Record<string, string> = { '+1 ATTR': '+1 attribut', '+2 PHYS': '+2 physique', '+2 MENT': '+2 mental', 'any-skill': 'n\'importe quelle compétence', 'any-combat': 'une compétence de combat' }
 const nomComp = (ix: Index, cle: string) => ix.comp[cle]?.nom ?? cle
-const nomCode = (ix: Index, code: string) => NOMS_BONUS[code] ?? code.split('|').map((c) => nomComp(ix, c)).join(' ou ')
+export const nomCode = (ix: Index, code: string) => NOMS_BONUS[code] ?? code.split('|').map((c) => nomComp(ix, c)).join(' ou ')
 
 /** The words of the gain of rank `i`. */
-function motsGain(c: ChoixCreation, ix: Index, i: number): string {
+export function motsGain(c: ChoixCreation, ix: Index, i: number): string {
   const g: any = c.creation.gains_historique![i]
   const quoi = g.choix ? nomComp(ix, g.choix) : nomCode(ix, String(g.code ?? ''))
   if (c.creation.historique === 'personnalise') return `Compétence ${i + 1} : ${quoi}`
@@ -110,8 +117,8 @@ function motsGain(c: ChoixCreation, ix: Index, i: number): string {
 }
 const motsGains = (c: ChoixCreation, ix: Index) => (c.creation.gains_historique ?? []).map((_, i) => motsGain(c, ix, i))
 
-const PLACES: Record<string, string> = { libre: 'Talent libre', expert: 'Talent d\'Expert', guerrier: 'Talent de Guerrier' }
-const placeDe = (t: { source?: string }): PlaceTalent => (t.source === 'expert' || t.source === 'guerrier' ? t.source : 'libre')
+export const PLACES: Record<string, string> = { libre: 'Talent libre', expert: 'Talent d\'Expert', guerrier: 'Talent de Guerrier' }
+export const placeDe = (t: { source?: string }): PlaceTalent => (t.source === 'expert' || t.source === 'guerrier' ? t.source : 'libre')
 const motsTalent = (ix: Index, t: any) => `${PLACES[placeDe(t)]} : ${ix.tal[t.id]?.nom ?? t.id}`
 
 function retirerScores(c: ChoixCreation): string[] {
@@ -470,6 +477,8 @@ const lus = (choix: ChoixCreation): ChoixCreation => {
   return { identite: c.identite ?? {}, classe: c.classe ?? '', partielles: c.partielles ?? [], creation: c.creation ?? {} }
 }
 
+const BASE_SEULE = 'Ce personnage vient d\'une base importée : seule la base se change.'
+
 /**
  * Edits a copy of the choices and replays it: while a fault stands on a choice later than the edited one, that choice is taken
  * off and named in `efface`; a fault left on the edited choice or before it is the refusal.
@@ -479,6 +488,13 @@ export function appliquerCreation(choix: ChoixCreation, edition: EditionCreation
     const ix = indexer(catalogue)
     if (!ix.progression) return non(SANS_PROGRESSION)
     const c = lus(choix)
+    if (edition.type === 'base') {
+      const r = verifierBase(edition.base, catalogue)
+      if ('refus' in r) return non(r.refus.raison)
+      const { classe, partielles = [], instantane } = r.base
+      return { choix: { identite: c.identite, classe, partielles, creation: { methode: 'import', instantane } }, efface: [] }
+    }
+    if (c.creation.methode === 'import' && edition.type !== 'nom') return non(BASE_SEULE)
     const pose = poser(c, ix, edition)
     if (typeof pose === 'string') return non(pose)
     const apres = position(pose.sur) + (pose.decalage ?? 0)
@@ -496,6 +512,8 @@ export function relireCreation(choix: ChoixCreation, { catalogue, reglages }: Co
   const ix = indexer(catalogue)
   if (!ix.progression) return { choix, efface: [] }
   const c = lus(choix)
+  // A base is taken whole: nothing of it is dropped, its step says what no longer holds
+  if (c.creation.methode === 'import') return { choix: c, efface: [] }
   const efface = !c.classe || ix.classes[c.classe] ? retirerSansPlace(c, ix) : []
   efface.push(...retirerFautifs(c, ix, reglages, -Infinity).efface)
   return { choix: c, efface }
@@ -504,8 +522,14 @@ export function relireCreation(choix: ChoixCreation, { catalogue, reglages }: Co
 /** What each step lacks; a step that holds a fault is not done either. */
 export function etapesCreation(choix: ChoixCreation, { catalogue, reglages }: ContexteCreation): Etat[] {
   const ix = indexer(catalogue)
-  if (!ix.progression) return ETAPES_CREATION.map((etape) => ({ etape, fait: false, manque: [SANS_PROGRESSION] }))
   const c = lus(choix)
+  const base = c.creation.methode === 'import'
+  if (!ix.progression) return (base ? ['base' as const] : ETAPES_CREATION).map((etape) => ({ etape, fait: false, manque: [SANS_PROGRESSION] }))
+  if (base) {
+    const r = verifierBase({ classe: c.classe, partielles: c.partielles, instantane: c.creation.instantane }, catalogue)
+    const manque = [...('refus' in r ? [r.refus.raison] : []), ...(c.identite.nom?.trim() ? [] : ['nom à donner'])]
+    return [{ etape: 'base', fait: manque.length === 0, manque }]
+  }
   const notes = notesDe(c, ix, reglages)
   // What the replay does not read, part of the last step
   const finitions: string[] = []
@@ -527,7 +551,7 @@ function repartitions(total: number, a: readonly string[]): Record<string, numbe
   return a.flatMap((x, i) => a.slice(i).map((y): Record<string, number> => (x === y ? { [x]: 2 } : { [x]: 1, [y]: 1 })))
 }
 
-const PERMIS: Record<string, { total: number; permis: readonly string[] }> = {
+export const PERMIS: Record<string, { total: number; permis: readonly string[] }> = {
   '+1 ATTR': { total: 1, permis: ATTRS }, '+2 PHYS': { total: 2, permis: ['FOR', 'DEX', 'CON'] }, '+2 MENT': { total: 2, permis: ['INT', 'SAG', 'CHA'] },
 }
 
@@ -637,6 +661,8 @@ export function offresCreation(choix: ChoixCreation, etape: EtapeCreation, conte
   const c = lus(choix)
   const ix = indexer(contexte.catalogue)
   const notes = ix.progression ? notesDe(c, ix, contexte.reglages) : []
+  // A base has no card to offer
+  if (c.creation.methode === 'import') return []
   return candidats(c, ix, etape, notes).map((edition) => {
     const r = appliquerCreation(c, edition, contexte)
     return 'refus' in r ? { edition, ok: false, raison: r.refus.raison } : { edition, ok: true }
