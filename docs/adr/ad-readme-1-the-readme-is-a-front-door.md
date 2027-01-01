@@ -21,6 +21,7 @@ Everything else has one place:
 | Content | Place |
 |---|---|
 | A recipe played by hand (stub mode, browser or `curl`) | `docs/systemes/<subsystem>/recipes.md` of the subsystem it exercises, one `##` section per recipe, indexed by a row in the page of the subsystem |
+| A tour of the demonstration world across several subsystems, the brand, the accounts and the administration | `docs/systemes/socle/recipes.md` |
 | Stub mode, its seed data, settings, image, release, web archive | `docs/systemes/socle/exploitation.md` |
 | The tree of the repository, file by file | `docs/systemes/socle/code-map.md` |
 | The prefixes of the identifiers and the product's vocabulary | `docs/systemes/socle/identifiers.md` |
