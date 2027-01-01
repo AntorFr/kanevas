@@ -1,4 +1,6 @@
 // ecrans: demo-surface
+// temoin: demo-surface
+// sujet: cadre
 // kanevas-navigation-univers-surfaces-cadre — le cadre « surface » sur l'écran de démonstration /univers/:id/demo-surface (bouchon, MJ d'« Essai Kanka »).
 // Écrit depuis le critère de sortie de la fiche et docs/ecrans.md (« The width budget »), jamais depuis le code. Aucun effet à prouver par une porte :
 // la tâche ne change ni donnée ni droit, seulement ce que l'utilisateur voit (le nom d'univers du dernier test passe par la route PATCH existante).

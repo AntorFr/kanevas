@@ -1,4 +1,5 @@
 // ecrans: systeme-acces-api, systeme, systeme-parametres, systeme-membres
+// temoin: systeme-acces-api
 // Revue de kanevas-espace-systeme-acces-api-ecran, écrite depuis le critère de la fiche (docs/ecrans.md, E-40) :
 // l'adresse à copier et les écritures de scripts d'un système, chaque état et cas de la matrice.
 // L'effet côté serveur (qui lit la route, quelles lignes) a sa porte dans src/routes/activite-api-systeme-revue.test.ts ;

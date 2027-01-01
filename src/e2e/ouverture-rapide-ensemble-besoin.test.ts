@@ -1,4 +1,5 @@
 // ecrans: recherche, fiche, cartes
+// sujet: cadre
 // Feature-level black-box tests of kanevas-navigation-univers-ouverture-rapide (E-44 « Ouvrir… », B-160, B-166, P-45),
 // written from the fiche's exit criterion (amended 2026-12-11), docs/parcours.md and docs/ecrans.md, never from the code.
 // Real server in stub mode with the starting world (« Lame d'Ébène » 1, « Essai Kanka » 4, « Éneria d'essai ») and a real Chromium.
