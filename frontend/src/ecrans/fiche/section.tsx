@@ -79,7 +79,7 @@ export function PanneauSection(p: Props) {
   const url = `/api/univers/${p.universId}/fiches/${fiche.id}/sections/${section.id}`;
   const a = section.audience;
   const etat = a ? etatAudience(a) : undefined;
-  const auteur = a?.auteurId != null ? p.joueurs.find((j) => j.compteId === a.auteurId)?.username : undefined;
+  const auteur = a?.auteurId != null ? p.joueurs.find((j) => j.compteId === a.auteurId)?.nom : undefined;
   // « MJ seul » is hatched in amber; the rule in the margin says who reads the rest.
   const reserveMj = mj && etat === 'mj';
   const filet = !mj || etat === undefined || etat === 'mj' ? undefined : etat === 'lue' ? 'table' : etat === 'ecrite' ? 'table-ecrit' : 'confiee';

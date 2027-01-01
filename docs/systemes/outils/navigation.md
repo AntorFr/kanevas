@@ -27,7 +27,7 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
   « Membres », « Paramètres » and « Accès par API » (the GM, E-4, E-14, E-18), « Historique » (the GM, outside Player mode, E-24), « Changer d'univers » (the account's universes, then « Mes univers »). *For the
   instance*: « Banque de sons » (`kanevas-sons`), « Systèmes de jeu » (E-16), « Administration » (E-5) and the agentic library (`kanevas-agentique`): each line keeps **today's condition of display** (an administrator sees
   the block whole; an account that reaches « Systèmes de jeu » today still reaches it, the block then holds that line alone under the title « Systèmes »). *The account*: the name, the theme (Clair / Sombre / Système),
-  « Mes jetons d'API » (E-23), « Se déconnecter ». The account has **no other place inside a universe**.
+  « Mon compte » (E-connexion-2), « Mes jetons d'API » (E-23), « Se déconnecter ». The account has **no other place inside a universe**.
 - **B-160** — The menu has **no list of recent sheets**, and neither has the quick opening (B-166) when opened empty.
 - **B-161** — **Each screen declares its nature** when it registers (`documents`, `surface`, `diffuser` in this epic; the fourth nature, `objet`, is described in the model and registered with its first screen, B-164, AD-navigation-univers-1), in the same place as its address (AD-16): the frame follows, and **no shell file is edited** for a new screen
   or a new tool (AD-121 still holds). A tool declares its menu line (name, sentence, group, roles) in the same place as its icon and visibility; a tool with no declared line is not in the menu.
@@ -112,7 +112,7 @@ Antor, GM of « Essai Kanka », reads the sheet « Anse-aux-Sels » while prepar
 
 - **Step 1** — From the menu's right side the GM opens « Membres », « Paramètres », « Accès par API » or « Historique »; the screen opens in the documents frame.
 - **Step 2** — Everyone sees « Systèmes de jeu » in the instance block (headed « Systèmes » when it is alone); the administrator (group `parents`) sees « Administration » under it as well. (« Banque de sons » enters this block by registration when `kanevas-sons` is in `main`, B-174; the tester does not look for it before.)
-- **Step 3** — The account block: theme, « Mes jetons d'API », « Se déconnecter »; outside a universe the account is at the top right as before.
+- **Step 3** — The account block: theme, « Mon compte », « Mes jetons d'API », « Se déconnecter »; outside a universe the account is at the top right as before.
 - **Step 4** — Antor goes back to « Mes univers » (« Changer d'univers »): the home has no universe menu; he opens his account from the button at the top right, switches to « Clair », and comes back into his universe.
 - **Failure paths.** Léa opens a link to « Membres »: « Page introuvable. » in the documents frame, her menu still there, without « Membres ». The administrator who has no role in a universe opens its address: the outside frame, « Page introuvable. », no menu; he manages its members from « Administration ». Teo, who has no role in « Lame d'Ébène » and is not an administrator, opens one of its addresses: the same outside frame, « Page introuvable. », no menu, his account at the top right. The universes fail to load in « Changer d'univers »: « Impossible de charger vos univers. » and « Réessayer », the rest of the menu works.
 
