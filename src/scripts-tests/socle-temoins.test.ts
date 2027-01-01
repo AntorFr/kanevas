@@ -106,6 +106,10 @@ describe('socle : un fichier commun (AD-temoin-1)', () => {
     assert.deepEqual(ecrans({ 'src/e2e/harnais.ts': 'export {};\n' }), TOUS);
   });
 
+  test('un chemin de ui/ qu’aucune règle ne place prend tous les tests d’écran', () => {
+    assert.deepEqual(ecrans({ 'frontend/src/ui/orphelin.dat': 'x' }), TOUS);
+  });
+
   test('un test d’écran modifié est dans le socle', () => {
     const l = ecrans({ ...CADRE, 'src/e2e/autre-fiche.test.ts': ecran('// ecrans: fiche\n// un mot') });
     assert.ok(l.includes('src/e2e/autre-fiche.test.ts'), l.join(','));

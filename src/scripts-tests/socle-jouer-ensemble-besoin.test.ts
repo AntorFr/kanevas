@@ -57,15 +57,20 @@ describe('socle_liste : ce qu’un changement peut atteindre', () => {
     }
   });
 
-  test('un changement du cadre commun rend tous les écrans', () => {
+  test('un changement du cadre commun rend au plus 100 tests d’écran, au moins un par écran qui a des tests', () => {
     retour();
-    appendFileSync(join(clone, 'frontend/src/Cadre.tsx'), '\nexport const zzEnsemble = 1;\n');
+    appendFileSync(join(clone, 'frontend/src/cadre.css'), '\n.zz-ensemble { color: red; }\n');
+    touche('frontend/src/cadre/Ariane.tsx');
     commit();
-    const l = lignes(socle(base).stdout);
-    const ecrans = git('ls-files', 'src/e2e').split('\n').filter((f) => f.endsWith('.test.ts'));
-    assert.ok(ecrans.length > 200, `${ecrans.length} écrans dans le dépôt`);
-    const manquants = ecrans.filter((f) => !l.includes(f));
-    assert.deepEqual(manquants, [], 'chaque test d’écran est dans le socle');
+    const r = socle(base);
+    assert.equal(r.status, 0, r.stderr);
+    const choisis = lignes(r.stdout).filter((f) => f.startsWith('src/e2e/'));
+    assert.ok(choisis.length <= 100, `${choisis.length} tests d’écran`);
+    const ouverts = (f: string) => /^\/\/ ecrans:(.*)$/m.exec(readFileSync(join(clone, f), 'utf8'))?.[1].split(',').map((n) => n.trim()) ?? [];
+    const tous = git('ls-files', 'src/e2e').split('\n').filter((f) => f.endsWith('.test.ts'));
+    const couverts = new Set(choisis.flatMap(ouverts));
+    const manquants = [...new Set(tous.flatMap(ouverts))].filter((n) => !couverts.has(n));
+    assert.deepEqual(manquants, [], 'chaque écran qui a des tests est ouvert par un test choisi');
   });
 
   test('un test de plus ou modifié est dans le socle', () => {
