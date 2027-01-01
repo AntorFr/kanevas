@@ -648,6 +648,8 @@ export interface DetailLigne {
   empreinte?: string;
   /** A character's modification: each value changed, before → after, in words (AD-personnages-gerer-5). */
   changements?: { libelle: string; avant: string; apres: string }[];
+  /** A character's equipment gesture in words; the gesture alone once the value before is gone (AD-personnages-equiper-5). */
+  resume?: string;
   /** A character's deletion: the character as it was; `fiche` is its computed sheet, `null` when the module cannot compute it now. */
   personnage?: { nom: string; niveau: number | null; xp: number; credits: number; fiche: Record<string, unknown> | null };
 }
