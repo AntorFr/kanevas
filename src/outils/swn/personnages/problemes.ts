@@ -1,7 +1,7 @@
 // What a fault is, and the rules mark of a character (AD-personnages-monter-1, 7; B-197). Pure, like the whole folder.
 import { calculerEtat, niveauDe, niveauDeBase } from './calcul.js'
 import { indexer, type Index } from './indexation.js'
-import type { Achat, Catalogue, Histoire, Niveau, Reglages } from './types.js'
+import type { Achat, Catalogue, Histoire, Niveau, NoteCreation, Reglages } from './types.js'
 
 /** What is not a fault: what is left to do (a step), and what one gesture alone checks. */
 const PAS_UNE_FAUTE = [
@@ -16,7 +16,11 @@ const PAS_UNE_FAUTE = [
 ]
 
 /** The one function that says what a fault is, among the errors of a replayed state (AD-personnages-monter-1). */
-export const fautes = (etat: { erreurs: string[] }): string[] => etat.erreurs.filter((e) => !PAS_UNE_FAUTE.some((r) => r.test(e)))
+export const fautes = (etat: { erreurs: string[]; notes?: NoteCreation[] }): string[] => {
+  // In a creation, what is left to do is told at the source (AD-personnages-creer-2), never by its words
+  const aFaire = new Set(etat.notes?.filter((n) => n.a_faire).map((n) => n.i))
+  return etat.erreurs.filter((e, i) => !aFaire.has(i) && !PAS_UNE_FAUTE.some((r) => r.test(e)))
+}
 
 const ATTRIBUTS: Record<string, string> = { FOR: 'Force', DEX: 'Dextérité', CON: 'Constitution', INT: 'Intelligence', SAG: 'Sagesse', CHA: 'Charisme' }
 

@@ -5,10 +5,19 @@ import {
   xpPourNiveau, type Index,
 } from './indexation.js'
 import { equiper, sommeTal, talAvec } from './equipement.js'
-import type { Catalogue, Histoire, Jeu, Reglages } from './types.js'
+import { REPORTS_AU_DELA_DE_18, type Catalogue, type EtapeCreation, type Histoire, type Jeu, type Reglages } from './types.js'
 
 const PHYS = ['FOR', 'DEX', 'CON'], MENT = ['INT', 'SAG', 'CHA']
-const REPARTITION = [14, 12, 11, 10, 9, 7]
+export const REPARTITION = [14, 12, 11, 10, 9, 7]
+/** The step of each choice of a creation, by the head of its `sur`. */
+const ETAPES: Record<string, EtapeCreation> = {
+  methode: 'attributs', attributs: 'attributs', remplace14: 'attributs',
+  espece: 'historique', historique: 'historique', gratuite: 'historique', mode: 'historique', gain: 'historique', report: 'historique', gainchoix: 'historique',
+  classe: 'classe', partielles: 'classe', discipline: 'classe', partielle: 'classe',
+  talent: 'talents', technique: 'talents', loisir: 'finitions', pv: 'finitions',
+}
+/** `gain:2` is a gain; `remplacement:talent:0` belongs to its talent. */
+const etapeDe = (sur: string): EtapeCreation => ETAPES[sur.replace(/^remplacement:/, '').split(':')[0]!] ?? 'finitions'
 const CODES_CLASSE = ['expert', 'guerrier', 'psychique', 'aventurier']
 const PARTIELLES = ['expert_partiel', 'guerrier_partiel', 'psychique_partiel']
 
@@ -73,31 +82,47 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   const E: any = {
     attributs: {}, competences: {}, talents: {}, techniques: [], pv_max: 0, ameliorations: 0,
     erreurs: [], avertissements: [], points: { reste: 0, reste_expert: 0, reste_psy: 0 }, journal: [],
-    reserves: {},
+    reserves: {}, notes: [],
   }
-  const err = (m: string, ou?: string) => E.erreurs.push(ou ? `${ou} : ${m}` : m)
+  /** The choice of the creation being replayed; `null` outside a creation, whose errors carry no note. */
+  let courant: string | null = null
+  const err = (m: string, ou?: string, a_faire = false) => {
+    const i = E.erreurs.push(ou ? `${ou} : ${m}` : m) - 1
+    if (courant !== null) E.notes.push({ i, sur: courant, etape: etapeDe(courant), a_faire, raison: m })
+  }
+  const sur = (choix: string) => { if (courant !== null) courant = choix }
   const avert = (m: string, ou?: string) => E.avertissements.push(ou ? `${ou} : ${m}` : m)
   const nomComp = (id: string) => ix.comp[id]?.nom ?? id
   const K = classesEffectives(P, ix)
-  if (!P.classe) err('classe manquante', 'Classe')
+  if (P.creation?.methode !== 'import') courant = 'classe'
+  if (!P.classe) err('classe manquante', 'Classe', true)
   for (const c of K.inconnues) err(`classe inconnue « ${c} » : absente du catalogue`, 'Classe')
   const niveau = niveauDe(P)
   const C: any = P.creation ?? {}
   const talDe = (cle: string) => talAvec(E, ix, cle)
 
   // A level of skill obtained by a « choice » (background, talent, hobby, psychic class).
-  const choisir = (id: string | undefined, ou: string, { psyOk = false } = {}) => {
-    if (!id) return err('compétence à choisir', ou)
+  const choisir = (id: string | undefined, ou: string, { psyOk = false, remplacable = false } = {}) => {
+    if (!id) return err('compétence à choisir', ou, true)
     if (!ix.comp[id]) return err(`compétence inconnue « ${id} » : absente du catalogue`, ou)
     if (estPsy(ix, id) && !psyOk) return err(`${nomComp(id)} est psychique : interdit ici`, ou)
     const n = E.competences[id]
     if (n === undefined) E.competences[id] = 0
     else if (n === 0) E.competences[id] = 1
-    else err(`${nomComp(id)} déjà au niveau 1 : il faut choisir une autre compétence`, ou)
+    else {
+      err(`${nomComp(id)} déjà au niveau 1 : il faut choisir une autre compétence`, ou, remplacable)
+      if (remplacable && courant !== null) E.notes[E.notes.length - 1].remplacer = true
+    }
   }
   // Third time a skill is obtained at creation: another non-psychic skill is taken instead (ignored if not needed).
   const choisirOuRemplacer = (id: string | undefined, remplacement: string | undefined, ou: string, opts?: { psyOk?: boolean }) =>
-    id && E.competences[id] === 1 && remplacement ? choisir(remplacement, ou) : choisir(id, ou, opts)
+  {
+    if (!(id && E.competences[id] === 1 && remplacement)) return choisir(id, ou, { ...opts, remplacable: true })
+    const avant = courant
+    sur(`remplacement:${avant}`)
+    choisir(remplacement, ou)
+    courant = avant
+  }
   let suivi: any = null   // during a level: points paid by talents and levels to exempt, per skill
   const discPartielle: string | undefined = C.discipline_partielle || C.instantane?.discipline_partielle
 
@@ -133,7 +158,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     const d = T.donnees ?? {}
     const bonusListe = compBonusDe(ix, T)
     if (d.repetable) {
-      if (!t.competence) { err(`${T.nom} : choisir la compétence`, ou); return 0 }
+      if (!t.competence) { err(`${T.nom} : choisir la compétence`, ou, true); return 0 }
       if (!bonusListe.includes(t.competence)) { err(`${T.nom} : ${nomComp(t.competence)} n'est pas une compétence possible pour ce talent`, ou); return 0 }
       if (t.competence_bonus && t.competence_bonus !== t.competence) err(`${T.nom} : la compétence bonus est celle du talent (${nomComp(t.competence)})`, ou)
     }
@@ -150,7 +175,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     E.talents[cle] = { ...(E.talents[cle] || {}), id: t.id, niveau: vers, competence: t.competence || null, pris_au: suivi?.niveau ?? 1 }
     if (vers === 1 && bonusListe.length) {
       const c = d.repetable ? t.competence : (t.competence_bonus || (bonusListe.length === 1 ? bonusListe[0] : null))
-      if (!c) { err(`${T.nom} : choisir la compétence bonus`, ou); return 0 }
+      if (!c) { err(`${T.nom} : choisir la compétence bonus`, ou, true); return 0 }
       if (!bonusListe.includes(c)) { err(`${T.nom} : ${nomComp(c)} n'est pas une compétence bonus de ce talent`, ou); return 0 }
       // A partial psychic's training: only in its starting discipline (the talent's prerequisite)
       if (d.effets_calc?.formation_psychique && K.psyPartiel && !K.psychique && c !== discPartielle) {
@@ -165,7 +190,9 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   // Free techniques: chosen list, expected per discipline (`{ discipline: n }`; '*' = any), and what makes one acceptable.
   const verifierTechniques = (liste: string[], attendues: Record<string, number>, ou: string, refus: (T: any) => string) => {
     const vues = new Set<string>(E.techniques), parDisc: Record<string, number> = {}
-    for (const id of liste) {
+    const derniere: Record<string, number> = {}
+    for (const [i, id] of liste.entries()) {
+      sur(`technique:${i}`)
       const T = ix.tech[id]
       if (!T) { err(`technique inconnue « ${id} » : absente du catalogue`, ou); continue }
       const r = refus(T)
@@ -174,6 +201,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
       vues.add(id); E.techniques.push(id)
       const k = attendues['*'] !== undefined ? '*' : T.discipline
       parDisc[k] = (parDisc[k] || 0) + 1
+      derniere[k] = i
     }
     for (const [d, n] of Object.entries(attendues)) {
       const eu = parDisc[d] || 0, nomD = d === '*' ? '' : ` (${nomComp(d)})`
@@ -181,11 +209,13 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
       // What is still free to choose: if everything is known (often bought at the same level) it is a fault to correct
       const libres = Object.values(ix.tech).filter(T => (d === '*' || T.discipline === d) && !refus(T) && (!vues.has(T.cle) || T.repetable)).length
       const aChoisir = Math.min(n - eu, libres), bloquees = n - eu - aChoisir
-      if (aChoisir) err(`${aChoisir} technique${aChoisir > 1 ? 's' : ''} gratuite${aChoisir > 1 ? 's' : ''} à choisir${nomD}`, ou)
+      sur(`technique:${Math.max(0, liste.length - 1)}`)
+      if (aChoisir) err(`${aChoisir} technique${aChoisir > 1 ? 's' : ''} gratuite${aChoisir > 1 ? 's' : ''} à choisir${nomD}`, ou, true)
       if (bloquees) err(`plus aucune technique libre pour ${bloquees > 1 ? `${bloquees} techniques gratuites` : 'la technique gratuite'}${nomD} : en prendre une gratuite au lieu de l'acheter`, ou)
     }
     for (const [d, eu] of Object.entries(parDisc)) {
       const trop = eu - (attendues[d] || 0)
+      sur(`technique:${derniere[d] ?? 0}`)
       if (trop > 0) err(`${trop} technique${trop > 1 ? 's' : ''} gratuite${trop > 1 ? 's' : ''} de trop${d === '*' ? '' : ` (${nomComp(d)})`}`, ou)
     }
   }
@@ -204,6 +234,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
 
   // 1) Starting point: a whole creation or an imported snapshot -----------------------------------
   let premierNiveauRejoue = niveauDeBase(P) + 1
+  sur('espece')
   if (C.espece && !ix.especes[C.espece]) err(`espèce inconnue « ${C.espece} » : absente du catalogue`, 'Création')
   if (C.methode === 'import') {
     const I = C.instantane ?? {}
@@ -224,17 +255,20 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   } else {
     // Attributes
     const base = C.attributs || {}
-    if (!['repartition', 'tirage'].includes(C.methode)) err('choisir la façon de faire les attributs (répartir ou tirer)', 'Attributs')
+    sur('methode')
+    if (!['repartition', 'tirage'].includes(C.methode)) err('choisir la façon de faire les attributs (répartir ou tirer)', 'Attributs', !C.methode)
+    sur('attributs')
     const manquants: string[] = [], horsBornes: string[] = []
     for (const a of ATTRS) {
       if (Number.isInteger(base[a]) && base[a] >= 3 && base[a] <= 18) E.attributs[a] = base[a]
       else (base[a] === undefined || base[a] === null || base[a] === '' ? manquants : horsBornes).push(a)
     }
-    if (manquants.length) err(`${manquants.length === 6 ? 'les six scores' : manquants.length > 1 ? `scores de ${manquants.join(', ')}` : `score de ${manquants[0]}`} à placer`, 'Attributs')
+    if (manquants.length) err(`${manquants.length === 6 ? 'les six scores' : manquants.length > 1 ? `scores de ${manquants.join(', ')}` : `score de ${manquants[0]}`} à placer`, 'Attributs', true)
     for (const a of horsBornes) err(`score de ${a} hors de 3 à 18`, 'Attributs')
     if (C.methode === 'repartition' && !manquants.length) {
       const v = ATTRS.map(a => base[a]).sort((x, y) => y - x)
       if (v.join() !== REPARTITION.join()) err(`la répartition doit utiliser 14, 12, 11, 10, 9 et 7 (ici ${v.join(', ')})`, 'Attributs')
+      sur('remplace14')
       if (C.remplace14) err('remplacer un score par 14 n\'est permis qu\'avec le tirage', 'Attributs')
     } else if (C.methode === 'tirage') {
       // The dice noted, if any, must give the scores
@@ -242,42 +276,52 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
         const d = C.des_attributs[a]
         if (Array.isArray(d) && (d.length !== 3 || d.some((x: any) => !Number.isInteger(x) || x < 1 || x > 6) || d.reduce((x: number, y: number) => x + y, 0) !== base[a])) err(`${a} : les dés notés ne donnent pas ${base[a]}`, 'Attributs')
       }
+      sur('remplace14')
       if (C.remplace14) {
         if (!(ATTRS as readonly string[]).includes(C.remplace14)) err('attribut remplacé par 14 inconnu', 'Attributs')
         else E.attributs[C.remplace14] = 14
       }
     }
     // Background
+    sur('historique')
     const H = ix.hist[C.historique]
     if (C.historique === 'personnalise') {
       // No background fits: describe the past to the GM and choose three skills (no free skill apart); the same twice = level 1.
       const gains = C.gains_historique || []
-      if (gains.length !== 3) err('historique personnalisé : choisir trois compétences qui correspondent au passé du héros', 'Historique')
-      for (const g of gains) {
-        if (!ix.comp[g.code] || estPsy(ix, g.code)) err(`« ${g.code} » : il faut une compétence non psychique`, 'Historique (personnalisé)')
+      sur(`gain:${Math.max(0, gains.length - 1)}`)
+      if (gains.length !== 3) err('historique personnalisé : choisir trois compétences qui correspondent au passé du héros', 'Historique', gains.length < 3)
+      for (const [i, g] of gains.entries()) {
+        sur(`gain:${i}`)
+        if (!ix.comp[g.code] || estPsy(ix, g.code)) err(`« ${g.code} » : il faut une compétence non psychique`, 'Historique (personnalisé)', !g.code)
         else choisirOuRemplacer(g.code, g.remplacement, 'Historique (personnalisé)')
       }
-    } else if (!C.historique) err('historique manquant', 'Historique')
+    } else if (!C.historique) err('historique manquant', 'Historique', true)
     else if (!H) err(`origine inconnue « ${C.historique} » : absente du catalogue`, 'Historique')
     else {
       const hd = H.donnees ?? {}
+      sur('gratuite')
       const gratuite = hd.code_competence_gratuite === 'any-combat' ? C.choix_gratuite : hd.code_competence_gratuite
-      if (hd.code_competence_gratuite === 'any-combat' && !ix.combat.includes(gratuite)) err('compétence gratuite : choisir une compétence de combat', 'Historique')
+      if (hd.code_competence_gratuite === 'any-combat' && !ix.combat.includes(gratuite)) err('compétence gratuite : choisir une compétence de combat', 'Historique', !gratuite)
       else choisir(gratuite, `Historique (${H.nom}), compétence gratuite`)
       const gains = C.gains_historique || []
+      sur(gains.length ? `gain:${gains.length - 1}` : 'mode')
       if (C.mode_historique === 'choix') {
-        if (gains.length !== 2) err('en mode « choix », il faut exactement deux compétences de la table Apprentissage', 'Historique')
+        if (gains.length !== 2) err('en mode « choix », il faut exactement deux compétences de la table Apprentissage', 'Historique', gains.length < 2)
       } else if (C.mode_historique === 'tirage') {
-        if (gains.length !== 3) err('en mode « tirage », il faut exactement trois résultats', 'Historique')
+        if (gains.length !== 3) err('en mode « tirage », il faut exactement trois résultats', 'Historique', gains.length < 3)
       } else if (C.mode_historique === 'rapide') {
         // The three quick skills, the free one among them (already counted): the other two, as they are
         const attendus = (hd.codes_competences_rapides || []).filter((c: string) => c !== hd.code_competence_gratuite)
-        if (gains.some((g: any) => g.table !== 'rapide') || gains.map((g: any) => g.code).sort().join() !== attendus.slice().sort().join())
-          err(`compétences rapides : ${(hd.codes_competences_rapides || []).map(nomComp).join(', ')}, rien d'autre`, 'Historique')
-      } else err('mode d\'historique manquant (choix, tirage ou rapide)', 'Historique')
+        if (gains.some((g: any) => g.table !== 'rapide') || gains.map((g: any) => g.code).sort().join() !== attendus.slice().sort().join()) {
+          const restants = attendus.slice()
+          const manque = gains.every((g: any) => g.table === 'rapide' && restants.includes(g.code) && restants.splice(restants.indexOf(g.code), 1))
+          err(`compétences rapides : ${(hd.codes_competences_rapides || []).map(nomComp).join(', ')}, rien d'autre`, 'Historique', manque)
+        }
+      } else err('mode d\'historique manquant (choix, tirage ou rapide)', 'Historique', !C.mode_historique)
       let surplus = 0
       const reports: any[] = []   // carry-overs beyond 18, checked once every bonus is set
-      for (const g of gains) {
+      for (const [i, g] of gains.entries()) {
+        sur(`gain:${i}`)
         const ou = `Historique (${H.nom})`
         const table = g.table === 'croissance' ? hd.codes_croissance : g.table === 'apprentissage' ? hd.codes_apprentissage : null
         if (C.mode_historique === 'choix' && g.table !== 'apprentissage') err('en mode « choix », on ne prend que dans la table Apprentissage', ou)
@@ -288,14 +332,15 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
           const permis = g.code === '+2 PHYS' ? PHYS : g.code === '+2 MENT' ? MENT : (ATTRS as readonly string[])
           const vals = Object.values<any>(rep)
           if (vals.some(x => !Number.isInteger(x) || x <= 0)) err(`${g.code} : des points entiers et positifs`, ou)
-          if (vals.reduce((s, x) => s + x, 0) !== total) err(`${g.code} : répartir exactement ${total} point(s)`, ou)
+          const somme = vals.reduce((s, x) => s + x, 0)
+          if (somme !== total) err(`${g.code} : répartir exactement ${total} point(s)`, ou, somme < total)
           // The permitted attributes first; the carry-over (house rule) only when all permitted attributes are at 18
           const entrees = Object.entries<any>(rep).sort(([a], [b]) => (permis.includes(a) ? 0 : 1) - (permis.includes(b) ? 0 : 1))
           for (const [a, x] of entrees) {
             if (!(ATTRS as readonly string[]).includes(a)) { err(`${g.code} : attribut inconnu « ${a} »`, ou); continue }
             if (!permis.includes(a)) {
               if (!(g.report || []).includes(a)) err(`${g.code} ne s'applique pas à ${a}`, ou)
-              else reports.push([g.code, a, permis, ou])
+              else reports.push([g.code, a, permis, ou, i])
             }
             if (E.attributs[a] !== undefined && Number.isInteger(x) && x > 0) E.attributs[a] += x
           }
@@ -304,58 +349,80 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
           const aChoisir = code === 'any-skill' || code === 'any-combat' || code.includes('|')
           const id = aChoisir ? g.choix : code
           if (aChoisir && !id) {
-            err(`choisir la compétence (${code === 'any-skill' ? 'n\'importe laquelle' : code === 'any-combat' ? 'une compétence de combat' : code.split('|').map(nomComp).join(' ou ')})`, ou)
+            err(`choisir la compétence (${code === 'any-skill' ? 'n\'importe laquelle' : code === 'any-combat' ? 'une compétence de combat' : code.split('|').map(nomComp).join(' ou ')})`, ou, true)
             continue
           }
+          if (aChoisir) sur(`gainchoix:${i}`)
           if (code === 'any-combat' && !ix.combat.includes(id)) err('« N\'importe quelle compétence de combat » : une compétence de combat', ou)
           if (code.includes('|') && !code.split('|').includes(id)) err(`choisir entre ${code.split('|').join(' et ')}`, ou)
           choisirOuRemplacer(id, g.remplacement, ou)
         }
       }
-      for (const [code, a, permis, ou] of reports)
-        if (permis.some((b: string) => E.attributs[b] !== undefined && E.attributs[b] < 18)) err(`${code} : le report sur ${a} n'est permis que quand ${permis.join(', ')} sont à 18`, ou)
+      // A carry-over leaves the bonus's category when the category is all at 18, or, by the house rule, as soon as one of it is
+      for (const [code, a, permis, ou, i] of reports) {
+        if (!permis.some((b: string) => E.attributs[b] !== undefined && E.attributs[b] < 18)) continue
+        const plein = permis.find((b: string) => E.attributs[b] >= 18)
+        sur(`report:${i}`)
+        if (!plein) err(`${code} : le report sur ${a} n'est permis que quand ${permis.join(', ')} sont à 18`, ou)
+        else if (reglages?.report_au_dela_de_18 !== REPORTS_AU_DELA_DE_18[1]) err(`Le report du bonus de ${plein} sur ${a} n'est plus permis par la règle maison.`, ou)
+      }
       for (const a of ATTRS) if (E.attributs[a] > 18) { surplus += E.attributs[a] - 18; E.attributs[a] = 18 }
-      if (surplus && reglages?.report_surplus !== false) err(`${surplus} point(s) au-delà de 18 : les reporter sur un autre attribut (règle maison)`, 'Historique')
+      sur('gain:0')
+      // Lost when every attribute is at 18: there is nowhere to carry it
+      if (surplus && ATTRS.some(a => !(E.attributs[a] >= 18))) err(`${surplus} point(s) au-delà de 18 : les reporter sur un autre attribut (règle maison)`, 'Historique', true)
     }
     // Class
     const part = P.partielles || []
     const codeDe = (cle: string) => String(ix.classes[cle]?.donnees?.code ?? '')
+    sur('classe')
     if (P.classe && K.inconnues.length === 0 && !CODES_CLASSE.includes(codeDe(P.classe))) err('classe manquante', 'Classe')
+    sur('partielles')
     if (codeDe(P.classe) !== 'aventurier' && part.length) err('les classes partielles ne vont qu\'avec l\'Aventurier', 'Classe')
     if (codeDe(P.classe) === 'aventurier') {
       for (const p of part) if (!ix.classes[p]) err(`classe inconnue « ${p} » : absente du catalogue`, 'Classe')
-      if (part.length !== 2 || new Set(part).size !== 2 || part.some(p => ix.classes[p] && !PARTIELLES.includes(codeDe(p)))) err('l\'Aventurier choisit deux classes partielles différentes', 'Classe')
+      const impropres = new Set(part).size !== part.length || part.some(p => ix.classes[p] && !PARTIELLES.includes(codeDe(p)))
+      if (part.length !== 2 || impropres) err('l\'Aventurier choisit deux classes partielles différentes', 'Classe', part.length < 2 && !impropres)
     }
     if (K.psychique) {
       const ps = C.competences_psy || []
-      if (ps.length !== 2) err('le Psychique choisit deux compétences psychiques (deux fois la même = niveau 1)', 'Classe')
-      for (const id of ps) {
+      sur(`discipline:${Math.max(0, ps.length - 1)}`)
+      if (ps.length !== 2) err('le Psychique choisit deux compétences psychiques (deux fois la même = niveau 1)', 'Classe', ps.length < 2)
+      for (const [i, id] of ps.entries()) {
+        sur(`discipline:${i}`)
         if (!ix.comp[id]) err(`compétence inconnue « ${id} » : absente du catalogue`, 'Classe (Psychique)')
         else if (!estPsy(ix, id)) err(`${nomComp(id)} n'est pas une discipline psychique`, 'Classe (Psychique)')
         else choisir(id, 'Classe (Psychique)', { psyOk: true })
       }
     }
     if (K.psyPartiel) {
-      if (!C.discipline_partielle || !estPsy(ix, C.discipline_partielle)) err('le Psychique partiel choisit une discipline', 'Classe')
+      sur('partielle')
+      if (!C.discipline_partielle || !estPsy(ix, C.discipline_partielle)) err('le Psychique partiel choisit une discipline', 'Classe', !C.discipline_partielle)
       else choisir(C.discipline_partielle, 'Classe (Psychique partiel)', { psyOk: true })
     }
     // Starting talents: 1 free, +1 non-combat (Expert), +1 combat (Warrior). Level 1 of a talent comes before its level 2,
     // whichever slot it was taken in.
     const premier: Record<string, number> = {}
     ;(C.talents || []).forEach((t: any, i: number) => { if (premier[t.id] === undefined) premier[t.id] = i })
-    const tl = (C.talents || []).map((t: any, i: number) => [t, i]).sort(([a, i]: any, [b, j]: any) => (premier[a.id]! - premier[b.id]!) || ((a.niveau || 1) - (b.niveau || 1)) || (i - j)).map(([t]: any) => t)
+    const ranges: [any, number][] = (C.talents || []).map((t: any, i: number) => [t, i])
+    ranges.sort(([a, i], [b, j]) => (premier[a.id]! - premier[b.id]!) || ((a.niveau || 1) - (b.niveau || 1)) || (i - j))
+    const tl = ranges.map(([t]) => t)
     const attendus = 1 + (K.expert ? 1 : 0) + (K.guerrier ? 1 : 0)
-    if (tl.length !== attendus) err(`${attendus} niveau(x) de talent attendu(s) à la création, ${tl.length} pris`, 'Talents')
-    for (const t of tl) ajouterTalent(t, 'Talents de départ', t.source === 'expert' ? 'non_combat' : t.source === 'guerrier' ? 'combat' : null)
-    if (K.expert && !tl.some((t: any) => t.source === 'expert')) err('le talent hors combat gratuit de l\'Expert n\'est pas indiqué (source « expert »)', 'Talents')
-    if (K.guerrier && !tl.some((t: any) => t.source === 'guerrier')) err('le talent de combat gratuit du Guerrier n\'est pas indiqué (source « guerrier »)', 'Talents')
+    const manquant = tl.length < attendus, dernier = `talent:${Math.max(0, tl.length - 1)}`
+    sur(dernier)
+    if (tl.length !== attendus) err(`${attendus} niveau(x) de talent attendu(s) à la création, ${tl.length} pris`, 'Talents', manquant)
+    for (const [t, i] of ranges) { sur(`talent:${i}`); ajouterTalent(t, 'Talents de départ', t.source === 'expert' ? 'non_combat' : t.source === 'guerrier' ? 'combat' : null) }
+    sur(dernier)
+    if (K.expert && !tl.some((t: any) => t.source === 'expert')) err('le talent hors combat gratuit de l\'Expert n\'est pas indiqué (source « expert »)', 'Talents', manquant)
+    if (K.guerrier && !tl.some((t: any) => t.source === 'guerrier')) err('le talent de combat gratuit du Guerrier n\'est pas indiqué (source « guerrier »)', 'Talents', manquant)
     // Hobby skill
-    if (!C.loisir) err('compétence de loisir manquante', 'Finalisation')
+    sur('loisir')
+    if (!C.loisir) err('compétence de loisir manquante', 'Finalisation', true)
     else choisir(C.loisir, 'Finalisation (loisir)')
     // Free techniques of the creation: psychic, one per level gained in a discipline (level 1 at creation);
     // wild psychic, one power per level of the talent; nobody else.
     const techs: string[] = C.techniques || []
     const sauvage = talDe('psychique_sauvage')
+    sur(`technique:${Math.max(0, techs.length - 1)}`)
     if (K.psychique || K.psyPartiel) verifierTechniques(techs, gainsPsy({}), 'Talents (techniques gratuites)', refusPsy)
     else if (sauvage) verifierTechniques(techs, { '*': sauvage.niveau }, 'Talents (Psychique sauvage)', refusSauvage)
     else if (techs.length) err('pas de technique gratuite pour ce personnage', 'Talents')
@@ -365,13 +432,21 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
     const pvMax = Math.max(1, 6 + conm) + bonusPv, pvMin = Math.max(1, 1 + conm) + bonusPv
     const deVu = C.de_pv !== undefined && C.de_pv !== null
     let pv = C.pv
+    const conInconnue = E.attributs.CON === undefined
+    const saisi = pv !== undefined && pv !== null
+    sur('pv')
     if (deVu && (pv === undefined || pv === null) && Number.isInteger(C.de_pv) && C.de_pv >= 1 && C.de_pv <= 6) pv = Math.max(1, C.de_pv + conm) + bonusPv   // derived from the kept die
-    if (pv === undefined || pv === null) err('PV de départ à lancer', 'Finalisation')
-    else if (!Number.isInteger(pv) || pv < pvMin || pv > pvMax) err(`PV de départ ${pv} hors de ${pvMin} à ${pvMax}`, 'Finalisation')
+    if (pv === undefined || pv === null) err('PV de départ à lancer', 'Finalisation', true)
+    // Without the Constitution, the bounds are not known yet
+    else if (!Number.isInteger(pv) || (!conInconnue && (pv < pvMin || pv > pvMax))) err(`PV de départ ${pv} hors de ${pvMin} à ${pvMax}`, 'Finalisation')
     else if (deVu && !(Number.isInteger(C.de_pv) && C.de_pv >= 1 && C.de_pv <= 6)) err(`dé de PV ${C.de_pv} : de 1 à 6`, 'Finalisation')
     else if (deVu && pv !== Math.max(1, C.de_pv + conm) + bonusPv) err(`PV de départ à recalculer : ${C.de_pv} au dé donne ${Math.max(1, C.de_pv + conm) + bonusPv}`, 'Finalisation')
     E.pv_max = Number.isInteger(pv) ? pv : 0
+    // A figure that waits for a choice reads as unknown on the sheet (AD-personnages-creer-3)
+    E.pv_inconnu = !Number.isInteger(pv) || (conInconnue && !saisi)
+    E.en_creation = true
   }
+  courant = null
 
   // 2) Following levels ---------------------------------------------------------------------------
   const niveaux = (P.niveaux || []).slice().sort((a, b) => a.niveau - b.niveau)
@@ -557,6 +632,7 @@ export function calculerEtat(P: Histoire, ix: Index, reglages: Reglages | null |
   if (psyNiv.length) {
     E.effort = Math.max(1, 1 + Math.max(...psyNiv) + Math.max(m.SAG!, m.CON!))
     E.effort += sommeTal(E, ix, 'effort')
+    E.disciplines_connues = true
     // A discipline's basic technique (acquired with the skill): its thresholds each give +1 Effort
     for (const [id, d] of Object.entries(ix.disciplines)) {
       const n = E.competences[id]

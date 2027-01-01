@@ -64,9 +64,20 @@ export interface Progression {
 
 export interface Reglages {
   version?: string | number
-  /** House rule (B-185): an attribute bonus above 18 is carried to another attribute (default true) or lost (false). */
-  report_surplus?: boolean
+  /** House rule (B-185): where an attribute bonus that passes 18 may be carried; one of `REPORTS_AU_DELA_DE_18`, the first by default. */
+  report_au_dela_de_18?: string
 }
+
+/** The two values of the house rule, as E-20 prints them (AD-personnages-creer-4). */
+export const REPORTS_AU_DELA_DE_18 = ['Même catégorie d\'abord', 'N\'importe quel attribut'] as const
+
+export type EtapeCreation = 'attributs' | 'historique' | 'classe' | 'talents' | 'finitions'
+
+/**
+ * What the replay of a creation says of one of its errors (AD-personnages-creer-2): `i` its place in `erreurs`, `sur` the
+ * choice that carries it, `a_faire` when adding a choice is enough (else a choice made must change).
+ */
+export interface NoteCreation { i: number; sur: string; etape: EtapeCreation; a_faire: boolean; raison: string; /** A third time: another skill is to be named. */ remplacer?: boolean }
 
 /** Equipment line of the history. */
 export interface LigneEquipement {
@@ -98,6 +109,8 @@ export interface Creation {
   remplace14?: string
   espece?: string
   historique?: string
+  /** The name given to a custom background. */
+  historique_nom?: string
   mode_historique?: string
   gains_historique?: any[]
   choix_gratuite?: string

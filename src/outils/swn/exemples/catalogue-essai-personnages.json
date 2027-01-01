@@ -15,7 +15,14 @@
       "code_competence_gratuite": "furtivite",
       "codes_croissance": ["+1 ATTR", "conduite"],
       "codes_apprentissage": ["bricolage", "conduite"],
-      "codes_competences_rapides": ["furtivite", "conduite", "bricolage"] } }
+      "codes_competences_rapides": ["furtivite", "conduite", "bricolage"],
+      "rang": 1 } },
+    { "cle": "mecano", "nom": "Mécano", "donnees": {
+      "code_competence_gratuite": "bricolage",
+      "codes_croissance": ["+1 ATTR", "+2 PHYS", "+2 MENT", "any-skill", "furtivite", "conduite"],
+      "codes_apprentissage": ["bricolage", "visee", "any-combat", "conduite"],
+      "codes_competences_rapides": ["bricolage", "visee", "conduite"],
+      "rang": 2 } }
   ],
   "classes": [
     { "cle": "lame", "nom": "Lame", "donnees": { "code": "guerrier", "traits": [{ "nom": "Endurci", "resume": "Tient bon" }] } },
@@ -23,13 +30,15 @@
     { "cle": "medium", "nom": "Médium", "donnees": { "code": "psychique", "traits": [{ "nom": "Esprit ouvert" }] } },
     { "cle": "baroudeur", "nom": "Baroudeur", "donnees": { "code": "aventurier" } },
     { "cle": "baroudeur-lame", "nom": "Lame partielle", "donnees": { "code": "guerrier_partiel" } },
-    { "cle": "baroudeur-ingenieux", "nom": "Ingénieux partiel", "donnees": { "code": "expert_partiel" } }
+    { "cle": "baroudeur-ingenieux", "nom": "Ingénieux partiel", "donnees": { "code": "expert_partiel" } },
+    { "cle": "baroudeur-medium", "nom": "Médium partiel", "donnees": { "code": "psychique_partiel" } }
   ],
   "talents": [
     { "cle": "coriace", "nom": "Coriace", "donnees": { "type": "combat", "effets_calc": { "pv_par_niveau": 1 }, "niveau_1": "Un point de vie de plus par niveau" } },
     { "cle": "tireur-d-elite", "nom": "Tireur d'élite", "donnees": { "type": "combat", "competence_bonus": "visee", "effets_calc": { "degats_competence": "distance" } } },
     { "cle": "beau-parleur", "nom": "Beau parleur", "donnees": { "type": "non_combat" } },
-    { "cle": "sportif", "nom": "Sportif", "donnees": { "type": "non_combat" } }
+    { "cle": "sportif", "nom": "Sportif", "donnees": { "type": "non_combat" } },
+    { "cle": "touche-a-tout", "nom": "Touche-à-tout", "donnees": { "type": "non_combat", "competence_bonus": ["bricolage", "conduite"] } }
   ],
   "disciplines": [
     { "cle": "resonance", "nom": "Résonance", "donnees": { "effort_seuils": [1] } }
@@ -44,7 +53,9 @@
     { "cle": "grenade-d-essai", "nom": "Grenade d'essai", "donnees": { "categorie": "arme_lourde", "degats": "2d6", "degats_fixes": true, "sans_jet": true, "enc": "1#" } },
     { "cle": "cuirasse-d-essai", "nom": "Cuirasse d'essai", "donnees": { "categorie": "armure", "ca": 14, "enc": 2 } },
     { "cle": "targe-d-essai", "nom": "Targe d'essai", "donnees": { "categorie": "armure", "bouclier": true, "ca": 12, "enc": 1 } },
-    { "cle": "besace", "nom": "Besace", "donnees": { "categorie": "divers", "enc": 1 } }
+    { "cle": "besace", "nom": "Besace", "donnees": { "categorie": "divers", "enc": 1 } },
+    { "cle": "paquetage-d-essai", "nom": "Paquetage d'essai", "donnees": { "categorie": "paquetage", "credits": 50,
+      "contenu": [{ "cle": "lame-d-essai", "quantite": 1 }, { "cle": "besace", "quantite": 2 }] } }
   ],
   "especes": [
     { "cle": "humain", "nom": "Humaine", "description": "Sans effet", "donnees": {} }

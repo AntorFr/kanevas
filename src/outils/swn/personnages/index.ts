@@ -3,7 +3,7 @@
 // the browser from `frontend/src/` by a relative path. Nothing here reads storage; the catalogue arrives resolved
 // (AD-personnages-socle-2).
 import { calculerEtat, niveauDe, niveauDeBase } from './calcul.js'
-import { competenceDeDiscipline, indexer, SANS_PROGRESSION, type Index } from './indexation.js'
+import { ATTRS, competenceDeDiscipline, indexer, SANS_PROGRESSION, type Index } from './indexation.js'
 import { etapesNiveau } from './etapes.js'
 import { possibilites } from './options.js'
 import { problemesDe } from './problemes.js'
@@ -15,6 +15,11 @@ export { fautes, problemesDe } from './problemes.js'
 export { appliquerAction, type ActionNiveau, type Contexte, type Refus } from './actions.js'
 export { etapesNiveau, type Etape } from './etapes.js'
 export { marcheurAleatoire, type Marche } from './marcheur.js'
+export {
+  appliquerCreation, choixVides, EDITIONS_CREATION, ETAPES_CREATION, etapesCreation, offresCreation, relireCreation,
+  type ChoixCreation, type ContexteCreation, type EditionCreation, type Etat as EtatEtapeCreation, type IssueCreation,
+  type OffreCreation, type Paquetage, type PlaceTalent,
+} from './creation.js'
 export * from './des.js'
 export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
 
@@ -45,6 +50,9 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
   const effortMax: number = E.effort
   const engSc = borne(jeu?.effort_engage?.scene, 0, effortMax, 0)
   const engJo = borne(jeu?.effort_engage?.jour, 0, effortMax - engSc, 0)
+  // A creation in progress: a figure that waits for a choice is `null`, never a zero (AD-personnages-creer-3)
+  const inconnu = new Set<string>(E.en_creation ? ATTRS.filter(a => E.attributs[a] === undefined) : [])
+  const connu = <T>(valeur: T, ...attributs: string[]): T | null => (attributs.some(a => inconnu.has(a)) ? null : valeur)
   const competences = Object.entries<number>(E.competences).map(([cle, niveau]) => ({
     cle, nom: nomComp(cle), niveau, attribut: ix.comp[cle]?.donnees?.attribut ?? null, psychique: !!ix.comp[cle]?.donnees?.psychique, resume: ix.comp[cle]?.resume ?? null, description: ix.comp[cle]?.description ?? null,
   })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
@@ -71,13 +79,21 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
     origine: C.historique && ix.hist[C.historique] ? { cle: C.historique, nom: ix.hist[C.historique]!.nom } : null,
     espece: C.espece && ix.especes[C.espece] ? { cle: C.espece, nom: ix.especes[C.espece]!.nom, description: ix.especes[C.espece]!.description ?? null } : null,
     niveau: E.niveau, xp: P.xp ?? null, credits: P.credits ?? null, xp_prochain: E.xp_prochain, xp_restants: xpRestants,
-    attributs: Object.entries<number>(E.attributs).map(([id, score]) => ({ id, score, mod: E.mods[id] })),
-    mods: E.mods, competences, sauvegardes: E.sauvegardes, bonus_attaque: E.bonus_attaque, initiative: E.initiative,
-    pv: { max: pvMax, actuels: borne(jeu?.pv_actuels, 0, pvMax, pvMax) },
+    attributs: inconnu.size
+      ? ATTRS.map(id => ({ id, score: connu(E.attributs[id], id) ?? null, mod: connu(E.mods[id], id) }))
+      : Object.entries<number>(E.attributs).map(([id, score]) => ({ id, score, mod: E.mods[id] })),
+    mods: inconnu.size ? Object.fromEntries(ATTRS.map(a => [a, connu(E.mods[a], a)])) : E.mods, competences,
+    sauvegardes: inconnu.size
+      ? { physique: connu(E.sauvegardes.physique, 'FOR', 'CON'), evasion: connu(E.sauvegardes.evasion, 'DEX', 'INT'), mentale: connu(E.sauvegardes.mentale, 'SAG', 'CHA') }
+      : E.sauvegardes,
+    bonus_attaque: E.en_creation && !classe ? null : E.bonus_attaque, initiative: connu(E.initiative, 'DEX'),
+    pv: E.pv_inconnu ? { max: null, actuels: null } : { max: pvMax, actuels: borne(jeu?.pv_actuels, 0, pvMax, pvMax) },
     tension: { max: E.tension_max ?? null, actuelle: borne(jeu?.tension, 0, E.tension_max ?? 0, 0) },
-    effort: { max: effortMax, engage: { scene: engSc, jour: engJo }, libres: effortMax - engSc - engJo },
-    ca: E.ca, ca_source: E.ca_source, reduction: E.reduction, notes_combat: E.notes_combat, malus_tests: E.malus_tests,
-    armes: E.armes, enc: E.enc, equipement: E.equipement, entretien: E.entretien,
+    effort: effortMax && (inconnu.has('SAG') || inconnu.has('CON')) && E.disciplines_connues
+      ? { max: null, engage: { scene: 0, jour: 0 }, libres: null }
+      : { max: effortMax, engage: { scene: engSc, jour: engJo }, libres: effortMax - engSc - engJo },
+    ca: connu(E.ca, 'DEX'), ca_source: E.ca_source, reduction: E.reduction, notes_combat: E.notes_combat, malus_tests: E.malus_tests,
+    armes: E.armes, enc: inconnu.has('FOR') ? { ...E.enc, pret_max: null, range_max: null } : E.enc, equipement: E.equipement, entretien: E.entretien,
     talents, techniques, disciplines, points: E.points, reserves: E.reserves, techniques_dues: E.techniques_dues,
     journal: E.journal, ameliorations: E.ameliorations, pv_niveau: E.pv_niveau ?? null,
     creation: {
