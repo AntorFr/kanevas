@@ -18,6 +18,23 @@ a screen test must prove only what the user sees. Everything else is proved with
 A screen test keeps the nominal path of each gesture (the visible result after the click). It
 does not re-prove through the browser what a route or a service already guarantees.
 
+## The header
+
+The first line names the screens the test opens; two optional lines say what it stands for when a
+file common to nearly every screen changes (AD-temoin-2):
+
+```
+// ecrans: fiche, cartes
+// temoin: fiche
+// sujet: cadre, ui/dialogue
+```
+
+- `// temoin:`: the screens, among those of `// ecrans:`, whose nominal display this test looks at.
+  **The first test of a screen is its witness**: a screen that has tests and no witness fails
+  `src/scripts-tests/temoins-ecrans.test.ts`.
+- `// sujet:`: only when the test is about the frame (`cadre`) or a component of
+  `frontend/src/ui/` (`ui/<file name up to its first dot>`), not when it merely shows it.
+
 ## The three classes
 
 Every test of a screen file (`describe > test`, as in `resultats.tap`) has exactly one class:
