@@ -1,4 +1,5 @@
 // ecrans: compte
+// temoin: compte
 // E-connexion-2 « Mon compte » (B-connexion-5, P-connexion-1, AD-connexion-4/8): the three names of the account, seen on screen.
 // Named failures: the menu keeps the old name after a save; a filled login/mail changes without the warning (or an empty one warns);
 // the refusal of a taken mail disappears or empties the input; the actions are not stacked at 360 px.
