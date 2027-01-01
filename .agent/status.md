@@ -4,7 +4,7 @@ Un état, pas un journal. Historique : `git log` et Releases ; plan et différé
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0072, AD-51) et frontend
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0073, AD-51) et frontend
   React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte ; chaque sous-système (`sous_systemes` de `.sdlc.yaml`) a sa
   page `docs/systemes/<nom>.md`, ses sous-pages, et ses ADR dans `docs/adr/` (un par `AD-n`, indexé dans `Decisions`).
@@ -21,8 +21,9 @@ Un état, pas un journal. Historique : `git log` et Releases ; plan et différé
   la garde : à son rattrapage). Doc : `api/gestes-ecran.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
   correspondance de `kanevas-docs-regime`.
-- **`kanevas-personnages`** (dans `main` jusqu'à `-jouer`, plus `-progression` ; `-monter` sur la seule epic) : fiche SWN,
-  E-45, import, `-gerer`, `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`).
+- **`kanevas-personnages`** (dans `main` jusqu'à `-jouer`, plus `-progression` et le portrait à l'import,
+  AD-import-portrait-1 à 3 ; `-monter` sur la seule epic) : fiche SWN, E-45, import, `-gerer`, `-jouer` (`des.ts`,
+  `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre ; `resultat` : par `enCache` seul.
   La progression (0071) s'importe avant les personnages, sinon aucun ne se calcule.
   Reste : `creer`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
@@ -41,7 +42,6 @@ Un état, pas un journal. Historique : `git log` et Releases ; plan et différé
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` (pages retirées) : à
   reprendre au fil des changements, la correspondance donne la page.
-- Doc française d'avant la règle « anglais » : non traduite, par décision (une feature à part).
 - Mineurs : unicité des noms de système sans casse en ASCII seulement ; toast « créé » débordant à 390 px ; refus de dépendance d'E-20 affiché jusqu'au geste suivant.
 - Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
