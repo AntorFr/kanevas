@@ -1,4 +1,8 @@
 /** What `GET …/outils/swn/personnages…` returns, as the browser reads it (AD-personnages-socle-3). Values come from the module's calculation. */
+/** A picture of the library; `deLaFiche`: the character has none of its own, this is its linked sheet's illustration. */
+export interface Image { id: number; url: string }
+export type Portrait = Image & { deLaFiche?: true };
+
 export interface LignePersonnage {
   id: number;
   cle: string;
@@ -7,7 +11,7 @@ export interface LignePersonnage {
   classe: string | null;
   joueur: { nom: string } | null;
   perime: boolean;
-  portrait: { id: number; url: string } | null;
+  portrait: Portrait | null;
 }
 
 export interface Competence { cle: string; nom: string; niveau: number; attribut?: string | null; psychique: boolean; resume: string | null; description: string | null }
@@ -122,7 +126,7 @@ export interface VuePersonnage {
   /** The catalogue has no level progression: `fiche` is empty, the page says why (AD-personnages-progression-3). */
   manque?: 'progression';
   droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
-  ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
+  ficheDeLaBase: { id: number; titre: string; illustration: Image | null } | null; portrait: Portrait | null;
 }
 
 export interface LigneJournal {

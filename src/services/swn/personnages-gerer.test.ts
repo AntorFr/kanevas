@@ -186,7 +186,7 @@ describe('lierFiche', () => {
     const m = monde();
     const f = creerFiche(m.db, m.antor, m.u1, { type: 'personnage', titre: 'Marta', charge: { pj: false } }).id;
     P.lierFiche(m.db, A(m.antor), m.u1, m.marta, f);
-    assert.deepEqual(P.lirePersonnage(m.db, A(m.antor), m.u1, m.marta).ficheDeLaBase, { id: f, titre: 'Marta' });
+    assert.deepEqual(P.lirePersonnage(m.db, A(m.antor), m.u1, m.marta).ficheDeLaBase, { id: f, titre: 'Marta', illustration: null });
   });
 });
 
