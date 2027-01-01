@@ -145,6 +145,7 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-connexion-8 | **A login or mail written by its owner is trusted (accepted risk)** | `adr/ad-connexion-8-a-written-login-or-mail-is-trusted.md` | in force |
 | AD-connexion-9 | **A login or a pseudo designates one account, whatever its case** | `adr/ad-connexion-9-a-name-designates-one-account.md` | in force |
 | AD-connexion-10 | **A value that signed someone in stays reserved for their account until 30 days after it was left and last used** | `adr/ad-connexion-10-a-value-that-signed-in-stays-reserved.md` | in force |
+| AD-readme-1 | **The README is a front door; recipes live with their subsystem** | `adr/ad-readme-1-the-readme-is-a-front-door.md` | in force |
 | AD-rust-1 | **One Cargo workspace in `rust/`, one crate per module** | `adr/ad-rust-1-one-cargo-workspace-in-rust-one-crate.md` | in force |
 | AD-rust-2 | **`wasm-bindgen --target web`, one artefact shared by both sides** | `adr/ad-rust-2-wasm-bindgen-target-web-one.md` | in force |
 | AD-rust-3 | **`npm run build:wasm` is the only way Rust gets compiled** | `adr/ad-rust-3-npm-run-build.md` | in force |
