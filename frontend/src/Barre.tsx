@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronsUpDown, KeyRound, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown, KeyRound, LogOut, Monitor, Moon, Sun, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 
@@ -44,7 +44,7 @@ export function Compte() {
   const moi = useMoi();
   const [theme, setTheme] = useTheme();
   const navigate = useNavigate();
-  const nom = moi.etat === 'ok' ? moi.valeur.username : undefined;
+  const nom = moi.etat === 'ok' ? moi.valeur.nom : undefined;
   const entrees: EntreeMenu[] = [
     ...(nom
       ? [
@@ -56,7 +56,7 @@ export function Compte() {
                   <b className="tronque" title={nom}>
                     {nom}
                   </b>
-                  <small>Votre identifiant</small>
+                  <small>Votre nom affiché</small>
                 </span>
               </div>
             ),
@@ -69,6 +69,7 @@ export function Compte() {
       options: THEMES.map((t) => ({ libelle: t.libelle, icone: t.icone, actif: theme === t.choix, onChoisir: () => setTheme(t.choix) })),
     },
     { separateur: true },
+    { libelle: 'Mon compte', icone: UserRound, onChoisir: () => navigate(LIGNES_COMPTE.find((l) => l.cle === 'compte')!.chemin(0)) },
     { libelle: 'Mes jetons d’API', icone: KeyRound, onChoisir: () => navigate(LIGNES_COMPTE[0]!.chemin(0)) },
     {
       libelle: 'Se déconnecter',

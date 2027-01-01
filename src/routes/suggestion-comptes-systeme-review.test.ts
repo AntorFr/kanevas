@@ -39,13 +39,13 @@ async function monde() {
     app.inject({ method: 'GET', url: `/api/instance/systemes/${sid}/comptes${q === undefined ? '' : `?q=${encodeURIComponent(q)}`}`, headers: h ?? {} });
   return { app, antor, lea, admin, sys, base, id, sug };
 }
-const noms = (r: { json(): { comptes: { username: string }[] } }) => r.json().comptes.map((c) => c.username);
+const noms = (r: { json(): { comptes: { compteId: number; nom: string }[] } }) => r.json().comptes.map((c) => c.nom);
 
 test('admin : « le » propose lea, « mi » rien car mira est MJ du système, forme {comptes:[{username}]}', async () => {
   const w = await monde();
   const le = await w.sug(w.admin, 'le');
   assert.equal(le.statusCode, 200);
-  assert.deepEqual(le.json(), { comptes: [{ username: 'lea' }] });
+  assert.deepEqual(noms(le), ['lea']); assert.deepEqual(Object.keys(le.json().comptes[0]), ['compteId', 'nom']);
   assert.deepEqual((await w.sug(w.admin, 'mi')).json(), { comptes: [] });
   assert.deepEqual((await w.sug(w.admin, 'MI')).json(), { comptes: [] });
   // antor, retiré, redevient proposable ; l'ajout exclut à nouveau
