@@ -28,7 +28,7 @@ Screen E-28 (map editor), the creation entry of E-10, the assistant's tools, ski
 
 Address `/univers/:id/outils/battlemap/cartes/:cid`; GM outside player mode only. A player, a GM in player mode, a non-member and an unknown or hidden-to-him map get « Page introuvable. »; so does a disabled tool, and E-10 lists no composed map then. Deleting the map is done from E-10.
 
-**Layout.** Centre, the canvas (grid, floors, walls, elements) with zoom 10–400 % (wheel, pinch, `+` / `−` / « Ajuster » at the bottom right) and pan (space-drag, middle-drag, two fingers); the view starts fitted to the map. Left, the **tool column**: Sélection (V), Sol (F), Mur (W), Porte (D), Poser un asset (A), Gomme (E), and an « Aimanter à la grille » switch. Right, tabs **Bibliothèque**, **Calques**, **Propriétés**. Top bar: the map name, size and cell size, undo and redo, « Jouer ».
+**Layout.** Centre, the canvas (grid, floors, walls, elements) with zoom 10–400 % (wheel, pinch, `+` / `−` / « Ajuster » at the bottom right) and pan (space-drag, middle-drag, two fingers); the view starts fitted to the map. Left, the **tool column**: Sélection (V), Sol (F), Mur (W), Porte (D), Poser un asset (A), Gomme (E), and an « Aimanter à la grille » switch. Right, tabs **Bibliothèque**, **Calques**, **Propriétés**. The map name, the commands and « Jouer » are the surface frame's (« Pill and commands » below).
 
 **Tools.**
 - Sélection selects one element by click, several by shift-click or a rubber band, moves them by drag (snapped when « Aimanter » is on), rotates by 90° with R, mirrors with M, deletes with Suppr.
@@ -45,7 +45,7 @@ Address `/univers/:id/outils/battlemap/cartes/:cid`; GM outside player mode only
 
 **States.** Loading « Chargement de la carte… »; read failure `Alerte` « Impossible de charger la carte. » + « Réessayer »; save failing « Enregistrement impossible, nouvelle tentative… » (changes kept locally); stale « Cette carte a changé » + « Recharger »; full `Alerte` « Carte pleine » with « Retirez des éléments ou agrandissez la carte. » and the offending gesture rolled back; « Asset retiré », a hatched neutral placeholder the size of the footprint, selectable and deletable, never a broken image; « Fiche introuvable » in Properties; offline, the shell `Banner` « Connexion perdue » and the queue kept; empty map, the hint « Choisissez un outil à gauche, puis cliquez sur la grille. » until the first command.
 
-**Phone and tablet.** At 1024 px and above: canvas, tool column and side panel. Below 760 px the panel is a sheet opened by a « Panneau » button. Below 600 px the editor is read only: read, zoom, pan and select; the drawing tools are hidden and a `Bandeau` says « Le dessin demande un pointeur : utilisez un écran plus large. »; 44 px targets.
+**Phone and tablet.** At 1024 px and above: canvas, tool column and side panel. From 601 to 759 px the panel is a sheet opened by « Panneau », a line of « Commandes ». At 600 px and below the editor is read only: read, zoom, pan and select; no side panel and none of the editor's commands (« Panneau », « Annuler », « Rétablir », « Raccourcis », « Taille de la carte… », « Visible des joueurs »), the drawing tools are hidden and a `Bandeau` says « Le dessin demande un pointeur : utilisez un écran plus large. »; 44 px targets.
 
 ## E-10 and E-20 pieces
 
