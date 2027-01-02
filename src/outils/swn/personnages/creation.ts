@@ -3,6 +3,7 @@
 import { verifierBase, type BaseImportee } from './base.js'
 import { calculerEtat, classesEffectives, REPARTITION, type Classes } from './calcul.js'
 import { ATTRS, compBonusDe, estPsy, indexer, SANS_PROGRESSION, type Index } from './indexation.js'
+import { fautes } from './problemes.js'
 import type { Catalogue, Creation, Entree, EtapeCreation, Histoire, NoteCreation, Reglages } from './types.js'
 
 /** The part of a history a creation writes. */
@@ -517,6 +518,22 @@ export function relireCreation(choix: ChoixCreation, { catalogue, reglages }: Co
   const efface = !c.classe || ix.classes[c.classe] ? retirerSansPlace(c, ix) : []
   efface.push(...retirerFautifs(c, ix, reglages, -Infinity).efface)
   return { choix: c, efface }
+}
+
+/**
+ * The words of what a stored draft holds that must change (a fault, never a thing left to do), in the replay's order: `[]` when it
+ * may be saved (AD-personnages-creer-5, 6). An imported base is judged by its one check. Throws on choices that cannot be read.
+ */
+export function fautesCreation(choix: ChoixCreation, { catalogue, reglages }: ContexteCreation): string[] {
+  const ix = indexer(catalogue)
+  const c = lus(choix)
+  if (c.creation.methode === 'import') {
+    const r = verifierBase({ classe: c.classe, partielles: c.partielles, instantane: c.creation.instantane }, catalogue)
+    return 'refus' in r ? [r.refus.raison] : []
+  }
+  // The kit is not read by the replay: its note is the one `notesDe` adds
+  const paquetage = notesDe(c, ix, reglages).filter((n) => n.sur === 'paquetage').map((n) => n.raison)
+  return [...fautes(calculerEtat(histoireDe(c), ix, reglages)), ...paquetage]
 }
 
 /** What each step lacks; a step that holds a fault is not done either. */

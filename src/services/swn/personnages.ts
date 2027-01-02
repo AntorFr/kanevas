@@ -1,6 +1,9 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
-import { appliquerAction, calculer, etapesNiveau, lireEtatJeu, normaliserJeu, NATURES, type ActionNiveau, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import {
+  appliquerAction, calculer, departDe, ETAPES_CREATION, etapesCreation, etapesNiveau, fautesCreation, lireChoix, lireEtatJeu, normaliserJeu, NATURES, resumerCreation,
+  type ActionNiveau, type Catalogue, type ChoixCreation, type Entree, type Histoire, type Jeu, type Nature, type Reglages, type Resultat,
+} from '../../outils/swn/personnages/index.js';
 import { calculerEtat } from '../../outils/swn/personnages/calcul.js';
 import { compBonusDe, indexer, SANS_PROGRESSION } from '../../outils/swn/personnages/indexation.js';
 import { resoudreElements } from '../catalogues.js';
@@ -12,7 +15,7 @@ import type { FichierRow } from '../fichiers.js';
 import { ErreurActionPersonnage, ErreurService, introuvable, refuse } from '../erreurs.js';
 import { ecrire, type DetailLigne, type LigneHistorique, type LigneRow } from '../historique.js';
 import { brancherPersonnagesAuCoeur } from '../crochets-personnages.js';
-import { lireLigneOutil } from '../outils.js';
+import { lireLigneOutil, resoudreOutil } from '../outils.js';
 import type { Acteur, Role } from '../types.js';
 
 // The characters of the tool `swn/personnages` (kanevas-personnages-socle, AD-personnages-4, 5, socle-2 to 5).
@@ -200,9 +203,19 @@ export function catalogueDe(db: Db, acteur: Acteur, universId: number): Catalogu
   return catalogueResolu(db, universId, vueMJ(role, acteur));
 }
 
-function reglagesDe(db: Db, universId: number): Reglages {
-  // No setting yet (the tool declares none): the module's defaults stand, only the version rides.
-  return { version: versionsDe(db, universId).reglages };
+/**
+ * The settings every calculation reads: their version and the house rule `report_au_dela_de_18` (AD-personnages-creer-4). A
+ * universe the tool does not apply to keeps the module's default.
+ */
+export function reglagesDe(db: Db, universId: number): Reglages {
+  const version = versionsDe(db, universId).reglages;
+  try {
+    const report = resoudreOutil(db, universId, OUTIL_PERSONNAGES).reglages.report_au_dela_de_18?.valeur;
+    return { version, ...(typeof report === 'string' ? { report_au_dela_de_18: report } : {}) };
+  } catch (e) {
+    if (e instanceof ErreurService && e.code === 'introuvable') return { version };
+    throw e;
+  }
 }
 
 const parse = <T>(texte: string | null, defaut: T): T => {
@@ -282,32 +295,39 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
     if (compteId !== null && roleDe(db, universId, compteId) === null) {
       throw new ErreurService('invalide', "Ce compte n'est pas membre de l'univers.", undefined, 'compteId');
     }
-    const prise = db.prepare('SELECT 1 FROM swn_personnages WHERE univers_id = ? AND cle = ?');
-    let cle: string;
-    if (entree.cle !== undefined) {
-      if (!cleFicheValide(entree.cle) || entree.cle.length > 64) throw new ErreurService('invalide', 'Clé invalide.', undefined, 'cle');
-      if (prise.get(universId, entree.cle) !== undefined) throw new ErreurService('conflit', 'Cette clé est déjà prise.', 'cle_prise');
-      cle = entree.cle;
-    } else cle = suffixer(slug(nom) || 'personnage', Math.min(64, CLE_FICHE_MAX), (c) => prise.get(universId, c) !== undefined);
-
-    // xp, credits and « modification libre » are columns, never part of the stored history.
-    const { xp: _xp, credits: _credits, libre: _libre, ...histoireStockee } = h;
-    const { portrait, fiche } = entree.liens ?? {};
-    const histoire: Histoire = { ...histoireStockee, identite: { ...h.identite, nom, ...(portrait === undefined ? {} : { portrait }) } };
-    const jeu = entree.etat_jeu ?? {};
-    const catalogue = catalogueResolu(db, universId);
-    const reglages = reglagesDe(db, universId);
-    const resultat = calculer({ ...histoire, xp, credits, libre: false }, catalogue, reglages, jeu);
-    if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
-    const versions = versionsDe(db, universId);
-    const id = Number(db.prepare(`INSERT INTO swn_personnages
-      (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat,
-        fiche_id, portrait_import, fiche_import)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(universId, cle, compteId, JSON.stringify(histoire), JSON.stringify(jeu), xp, credits, versions.reglages, versions.catalogue,
-        enCache(resultat), fiche ?? null, portrait ?? null, fiche ?? null).lastInsertRowid);
-    return { id, cle };
+    return insererPersonnage(db, universId, { ...entree, nom, histoire: h, xp, credits, compteId });
   }, entree.geste ?? 'creer');
+}
+
+/** The insertion `poserPersonnage` and « Créer » share: inside the caller's write, whose right and entry are already checked. */
+function insererPersonnage(db: Db, universId: number,
+  entree: Omit<EntreePersonnage, 'geste'> & { xp: number; credits: number; compteId: number | null }): { id: number; cle: string } {
+  const { nom, histoire: h, xp, credits, compteId } = entree;
+  const prise = db.prepare('SELECT 1 FROM swn_personnages WHERE univers_id = ? AND cle = ?');
+  let cle: string;
+  if (entree.cle !== undefined) {
+    if (!cleFicheValide(entree.cle) || entree.cle.length > 64) throw new ErreurService('invalide', 'Clé invalide.', undefined, 'cle');
+    if (prise.get(universId, entree.cle) !== undefined) throw new ErreurService('conflit', 'Cette clé est déjà prise.', 'cle_prise');
+    cle = entree.cle;
+  } else cle = suffixer(slug(nom) || 'personnage', Math.min(64, CLE_FICHE_MAX), (c) => prise.get(universId, c) !== undefined);
+
+  // xp, credits and « modification libre » are columns, never part of the stored history.
+  const { xp: _xp, credits: _credits, libre: _libre, ...histoireStockee } = h;
+  const { portrait, fiche } = entree.liens ?? {};
+  const histoire: Histoire = { ...histoireStockee, identite: { ...h.identite, nom, ...(portrait === undefined ? {} : { portrait }) } };
+  const jeu = entree.etat_jeu ?? {};
+  const catalogue = catalogueResolu(db, universId);
+  const reglages = reglagesDe(db, universId);
+  const resultat = calculer({ ...histoire, xp, credits, libre: false }, catalogue, reglages, jeu);
+  if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
+  const versions = versionsDe(db, universId);
+  const id = Number(db.prepare(`INSERT INTO swn_personnages
+    (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat,
+      fiche_id, portrait_import, fiche_import)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(universId, cle, compteId, JSON.stringify(histoire), JSON.stringify(jeu), xp, credits, versions.reglages, versions.catalogue,
+      enCache(resultat), fiche ?? null, portrait ?? null, fiche ?? null).lastInsertRowid);
+  return { id, cle };
 }
 
 // ---- import (kanevas-personnages-import, AD-personnages-import-4, 5) ----
@@ -523,7 +543,7 @@ const joueurDe = (db: Db, compteId: number | null): { nom: string } | null => {
 };
 
 /** The characters the caller may read, by name; a player's own, with no count of the others. `resultat` (the cache) is read here only. */
-export function listerPersonnages(db: Db, acteur: Acteur, universId: number): { personnages: PersonnageListe[] } {
+export function listerPersonnages(db: Db, acteur: Acteur, universId: number): { personnages: PersonnageListe[]; brouillon: boolean } {
   if (roleDe(db, universId, acteur.compteId) === null) throw introuvable();
   const lignes = db.prepare('SELECT * FROM swn_personnages WHERE univers_id = ?').all(universId) as LignePersonnage[];
   const versions = versionsDe(db, universId);
@@ -539,7 +559,8 @@ export function listerPersonnages(db: Db, acteur: Acteur, universId: number): { 
     };
   });
   personnages.sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.id - b.id);
-  return { personnages };
+  // Whether the caller has a draft of their own: nothing is ever said of another's (AD-personnages-creer-5).
+  return { personnages, brouillon: ligneBrouillon(db, universId, acteur.compteId) !== undefined };
 }
 
 /** The file of the portrait the history holds, `undefined` when it names none or the file is gone from the library. */
@@ -864,6 +885,221 @@ export function blocDeFiche(db: Db, acteur: Acteur, universId: number, ficheId: 
 }
 
 brancherCrochetsPersonnages({ delierCompte, delierFiche, blocDeFiche });
+
+// ---- the draft and « Créer » (kanevas-personnages-creer, AD-personnages-creer-5, 6, 10) ----
+
+interface LigneBrouillon { choix: string; etape: string; modifie_le: string }
+
+/** The only read of a draft: the caller's own row, never another account's. */
+const ligneBrouillon = (db: Db, universId: number, compteId: number): LigneBrouillon | undefined =>
+  db.prepare('SELECT choix, etape, modifie_le FROM swn_personnages_brouillons WHERE univers_id = ? AND compte_id = ?')
+    .get(universId, compteId) as LigneBrouillon | undefined;
+
+const MAX_CHOIX = 50_000;
+
+/** A member may create for themselves (`peut(creer)`); no role is the `introuvable` of an unknown address. */
+function exigerCreateur(db: Db, acteur: Acteur, universId: number): { ref: RefPersonnage; mj: boolean } {
+  const role = roleDe(db, universId, acteur.compteId);
+  if (role === null) throw introuvable();
+  const ref = { universId, compteId: acteur.compteId };
+  if (!peut(db, acteur, ref, 'creer')) throw refuse();
+  return { ref, mj: vueMJ(role, acteur) };
+}
+
+type Tenables = 'classes' | 'especes' | 'origines' | 'competences' | 'talents' | 'techniques' | 'equipement';
+const chaines = (...x: unknown[]): string[] => x.flatMap((v) => (typeof v === 'string' && v ? v.split('|') : []));
+
+/**
+ * The catalogue keys a draft holds, by nature: those its choices name, and those the module gives for them (a background's free
+ * skill, a talent's bonus, a discipline's basic power, the objects of a kit).
+ */
+function clesTenues(db: Db, universId: number, choix: ChoixCreation): Record<Tenables, Set<string>> {
+  const C = choix.creation;
+  const I = (C.instantane ?? {}) as Record<string, any>;
+  const catalogue = catalogueResolu(db, universId);
+  const fiche = calculer({ ...choix }, catalogue, reglagesDe(db, universId)).fiche;
+  const talents: any[] = [...(C.talents ?? []), ...(Array.isArray(I.talents) ? I.talents : []), ...(fiche.talents ?? [])];
+  const kit = (catalogue.natures.equipement ?? []).find((o) => o.cle === (C.paquetage as { cle?: string } | undefined)?.cle);
+  return {
+    classes: new Set(chaines(choix.classe, ...choix.partielles)),
+    especes: new Set(chaines(C.espece)),
+    origines: new Set(chaines(C.historique)),
+    competences: new Set(chaines(
+      C.choix_gratuite, C.discipline_partielle, I.discipline_partielle, C.loisir, ...(C.competences_psy ?? []),
+      ...(C.gains_historique ?? []).flatMap((g: any) => [g?.code, g?.choix, g?.remplacement]),
+      ...talents.flatMap((t) => [t?.competence, t?.competence_bonus, t?.bonus, t?.remplacement]),
+      ...Object.keys(I.competences ?? {}), ...(fiche.competences ?? []).map((c: any) => c.cle),
+    )),
+    talents: new Set(chaines(...talents.map((t) => t?.id))),
+    techniques: new Set(chaines(...(C.techniques ?? []), ...(Array.isArray(I.techniques) ? I.techniques : []), ...(fiche.techniques ?? []).map((t: any) => t.id))),
+    equipement: new Set(chaines(kit?.cle, ...((kit?.donnees?.contenu ?? []) as any[]).map((o) => o?.cle))),
+  };
+}
+
+/** The hidden entries a draft holds (V-3, AD-personnages-creer-3): what the browser adds to its catalogue and never offers. */
+function elementsTenus(db: Db, universId: number, choix: ChoixCreation): Catalogue['natures'] {
+  const tenues = clesTenues(db, universId, choix);
+  const toutes = catalogueResolu(db, universId).natures;
+  const sortie: Catalogue['natures'] = {};
+  for (const nature of NATURES) {
+    // A discipline is held with its skill, under the same key.
+    const ok: Set<string> | undefined = nature === 'disciplines' ? tenues.competences : tenues[nature as Tenables];
+    if (!ok) continue;
+    const visibles = clesVisibles(db, universId, nature);
+    const masques = (toutes[nature] ?? []).filter((e) => ok.has(e.cle) && !visibles.has(e.cle));
+    if (masques.length > 0) sortie[nature] = masques;
+  }
+  return sortie;
+}
+
+/**
+ * The catalogue a caller's choices are judged on: everything for a GM outside player mode; else what is visible and what the
+ * stored draft already holds, so that a hidden element newly named is refused as an unknown one (AD-personnages-creer-3).
+ */
+function catalogueDesChoix(db: Db, universId: number, mj: boolean, tenu: ChoixCreation | null): Catalogue {
+  if (mj) return catalogueResolu(db, universId);
+  const visible = catalogueResolu(db, universId, false);
+  const tenus = tenu === null ? {} : elementsTenus(db, universId, tenu);
+  // As for a level: a talent whose bonus skills are all hidden, a technique of a hidden discipline, are hidden with them.
+  const permis = visiblesDe(db, universId, {});
+  const natures: Catalogue['natures'] = {};
+  for (const nature of NATURES) {
+    let liste = visible.natures[nature] ?? [];
+    if (nature === 'talents' || nature === 'techniques') liste = liste.filter((e) => permis[nature].has(e.cle));
+    const presentes = new Set(liste.map((e) => e.cle));
+    natures[nature as Nature] = [...liste, ...(tenus[nature] ?? []).filter((e) => !presentes.has(e.cle))];
+  }
+  return { ...visible, natures };
+}
+
+export interface VueBrouillon {
+  brouillon: { choix: ChoixCreation; etape: string; modifieLe: string } | null;
+  reglages: Reglages;
+  /** The hidden entries the draft's choices hold, by nature; `{}` for a GM outside player mode, whose catalogue has them. */
+  elements_tenus: Catalogue['natures'];
+  droits: { choisirJoueur: boolean; relancer: boolean; poserBase: boolean };
+}
+
+/** The caller's own draft of the universe, as stored: nothing is computed, nothing taken off. */
+export function lireBrouillon(db: Db, acteur: Acteur, universId: number): VueBrouillon {
+  const { ref, mj } = exigerCreateur(db, acteur, universId);
+  const l = ligneBrouillon(db, universId, acteur.compteId);
+  const choix = l ? parse<ChoixCreation | null>(l.choix, null) : null;
+  return {
+    brouillon: l && choix ? { choix, etape: l.etape, modifieLe: l.modifie_le } : null,
+    reglages: reglagesDe(db, universId),
+    elements_tenus: mj || !choix ? {} : elementsTenus(db, universId, choix),
+    droits: { choisirJoueur: peut(db, acteur, ref, 'lier'), relancer: peut(db, acteur, ref, 'relancer'), poserBase: peut(db, acteur, ref, 'importer') },
+  };
+}
+
+const progressionAbsente = (): ErreurService => new ErreurService('invalide', SANS_PROGRESSION, 'progression_absente');
+
+/** Refuses, with the module's words, choices that hold a fault against the catalogue given and the house rule of now. */
+function exigerSansFaute(db: Db, universId: number, choix: ChoixCreation, catalogue: Catalogue): void {
+  let faute: string | undefined;
+  try {
+    faute = fautesCreation(choix, { catalogue, reglages: reglagesDe(db, universId) })[0];
+  } catch {
+    faute = 'Choix illisibles.';
+  }
+  if (faute !== undefined) throw new ErreurActionPersonnage(faute, 'action_refusee');
+}
+
+/** Saves the caller's draft whole, replacing the former one; a fault, or a base from who may not lay one, writes nothing. */
+export function enregistrerBrouillon(db: Db, acteur: Acteur, universId: number, entree: { choix: unknown; etape: unknown }): VueBrouillon {
+  ecrire(db, acteur.compteId, () => {
+    const { ref, mj } = exigerCreateur(db, acteur, universId);
+    const lu = lireChoix(entree?.choix);
+    if ('erreur' in lu) throw new ErreurService('invalide', lu.erreur.raison, undefined, lu.erreur.chemin);
+    const etape = entree.etape;
+    if (typeof etape !== 'string' || (etape !== 'base' && !(ETAPES_CREATION as readonly string[]).includes(etape))) {
+      throw new ErreurService('invalide', 'Étape inconnue.', undefined, 'etape');
+    }
+    const texte = JSON.stringify(lu.choix);
+    if (texte.length > MAX_CHOIX) throw new ErreurService('invalide', 'Brouillon trop long.', undefined, 'choix');
+    if (lu.choix.creation.methode === 'import' && !peut(db, acteur, ref, 'importer')) throw refuse();
+    if (!indexer(catalogueResolu(db, universId)).progression) throw progressionAbsente();
+    const avant = ligneBrouillon(db, universId, acteur.compteId);
+    exigerSansFaute(db, universId, lu.choix, catalogueDesChoix(db, universId, mj, avant ? parse<ChoixCreation | null>(avant.choix, null) : null));
+    db.prepare(`INSERT INTO swn_personnages_brouillons (compte_id, univers_id, choix, etape, modifie_le) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (compte_id, univers_id) DO UPDATE SET choix = excluded.choix, etape = excluded.etape, modifie_le = excluded.modifie_le`)
+      .run(acteur.compteId, universId, texte, etape, new Date().toISOString());
+  }, 'brouillon');
+  return lireBrouillon(db, acteur, universId);
+}
+
+/** Drops the caller's draft; without one, nothing happens. */
+export function abandonnerBrouillon(db: Db, acteur: Acteur, universId: number): void {
+  ecrire(db, acteur.compteId, () => {
+    exigerCreateur(db, acteur, universId);
+    db.prepare('DELETE FROM swn_personnages_brouillons WHERE univers_id = ? AND compte_id = ?').run(universId, acteur.compteId);
+  }, 'brouillon');
+}
+
+/**
+ * « Créer »: the character from the caller's draft, its starting equipment, and the draft deleted, in one transaction. No sheet
+ * of the base is created. A GM outside player mode may name a member or nobody (`joueur`); anyone else, only themselves.
+ */
+export function creerPersonnage(db: Db, acteur: Acteur, universId: number, entree: { joueur?: unknown }): { id: number } {
+  return ecrire(db, acteur.compteId, () => {
+    const { ref } = exigerCreateur(db, acteur, universId);
+    const l = ligneBrouillon(db, universId, acteur.compteId);
+    const choix = l ? parse<ChoixCreation | null>(l.choix, null) : null;
+    if (!choix) throw new ErreurService('invalide', "Ce brouillon n'existe plus : il a été créé ou abandonné ailleurs.", 'brouillon_absent');
+    const base = choix.creation.methode === 'import';
+    if (base && !peut(db, acteur, ref, 'importer')) throw refuse();
+    const catalogue = catalogueResolu(db, universId);
+    if (!indexer(catalogue).progression) throw progressionAbsente();
+    exigerSansFaute(db, universId, choix, catalogue);
+    const reste = etapesCreation(choix, { catalogue, reglages: reglagesDe(db, universId) }).find((e) => !e.fait);
+    if (reste) throw new ErreurService('invalide', reste.manque[0]!, 'creation_incomplete', reste.etape);
+
+    const joueur = entree?.joueur === undefined ? acteur.compteId : entree.joueur;
+    if (joueur !== acteur.compteId) {
+      if (!peut(db, acteur, { universId, compteId: null }, 'lier')) throw refuse();
+      if (joueur !== null && (typeof joueur !== 'number' || !Number.isInteger(joueur) || roleDe(db, universId, joueur) === null)) {
+        throw new ErreurService('invalide', "Ce compte n'est plus membre de l'univers.", undefined, 'joueur');
+      }
+    }
+    const depart = departDe(choix, catalogue);
+    if ('refus' in depart) throw new ErreurActionPersonnage(depart.refus.raison, depart.refus.code);
+    const nom = choix.identite.nom!.trim();
+    const histoire: Histoire = {
+      version: 1, identite: { nom }, classe: choix.classe, partielles: choix.partielles, creation: choix.creation,
+      niveaux: [], equipement: depart.equipement, ligne_suivante: depart.ligne_suivante,
+    };
+    const { id } = insererPersonnage(db, universId, { nom, histoire, xp: 0, credits: depart.credits, compteId: joueur as number | null });
+    db.prepare('DELETE FROM swn_personnages_brouillons WHERE univers_id = ? AND compte_id = ?').run(universId, acteur.compteId);
+    return { id };
+  }, 'creer');
+}
+
+/**
+ * What each line of the caller's draft says (B-192, R-13): the choices before it (kept by the line) against those after it (the
+ * next line that kept them, else the row now). Nothing once the values are purged. No guard: the journal's reader holds its own.
+ */
+export function motsDeBrouillon(db: Db, acteur: Acteur, universId: number, lignes: (LigneRow & { geste: string | null })[]): Map<number, string> {
+  const sortie = new Map<number, string>();
+  if (lignes.length === 0) return sortie;
+  const catalogue = catalogueResolu(db, universId);
+  const courant = ligneBrouillon(db, universId, acteur.compteId);
+  const suivante = db.prepare(`SELECT valeur_avant FROM historique WHERE univers_id = ? AND compte_id = ? AND objet = 'brouillon' AND id > ?
+    AND json_type(valeur_avant, '$.choix') IS NOT NULL ORDER BY id LIMIT 1`);
+  const choixDe = (texte: string | null) => parse<{ choix?: ChoixCreation }>(texte, {}).choix ?? null;
+  for (const l of lignes) {
+    if (l.action === 'supprimee') {
+      sortie.set(l.id, l.geste === 'creer' ? 'Personnage créé' : resumerCreation(choixDe(l.valeur_avant), null, catalogue));
+      continue;
+    }
+    const avant = l.action === 'creee' ? null : choixDe(l.valeur_avant);
+    if (l.action !== 'creee' && !avant) continue;
+    const s = suivante.get(universId, acteur.compteId, l.id) as { valeur_avant: string } | undefined;
+    const apres = s ? choixDe(s.valeur_avant) : courant ? parse<ChoixCreation | null>(courant.choix, null) : null;
+    if (apres) sortie.set(l.id, resumerCreation(avant, apres, catalogue));
+  }
+  return sortie;
+}
 
 // ---- reading for the history (kanevas-personnages-gerer, AD-personnages-gerer-5) ----
 // The history's detail reads a character's row and recomputes a kept `histoire` here, never in `historique.ts` (this file alone reads `swn_personnages`).

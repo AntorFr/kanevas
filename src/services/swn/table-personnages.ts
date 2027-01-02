@@ -2,7 +2,7 @@ import type { Db } from '../../db/db.js';
 import { CLE_PJ, type AmorcePj, type ContextePj } from '../../outils/swn/seance/pj.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 import type { Acteur } from '../types.js';
-import { catalogueDe, imageDeTable, lirePersonnage, listerPersonnages, OUTIL_PERSONNAGES, personnageParCle, versionsDe } from './personnages.js';
+import { catalogueDe, imageDeTable, lirePersonnage, listerPersonnages, OUTIL_PERSONNAGES, personnageParCle, reglagesDe, versionsDe } from './personnages.js';
 
 // The characters as the session of play reads them (session model § 4.2, § 9.2): the adaptors of the genre `swn/pj` that the
 // contribution of `swn/seance` calls. READ ONLY, and only through the functions of the Characters tool: no SQL here, no
@@ -65,5 +65,5 @@ export function imagesPersonnages(db: Db, universId: number, participants: reado
 
 /** The share of the package the module needs (`ContextePj`): the resolved catalogue of the characters and the settings of the tool. */
 export function descendrePersonnages(db: Db, acteur: Acteur, universId: number): ContextePj['personnages'] {
-  return { catalogue: catalogueDe(db, acteur, universId), reglages: { version: versionsDe(db, universId).reglages } };
+  return { catalogue: catalogueDe(db, acteur, universId), reglages: reglagesDe(db, universId) };
 }

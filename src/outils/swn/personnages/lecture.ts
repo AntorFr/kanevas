@@ -1,6 +1,7 @@
 // Reading of a character file (kanevas-personnages-import, AD-personnages-import-4): `lireHistoire` and `lireEtatJeu` check the
 // format and the bounds of `docs/donnees.md` and hand back the value kept, or `{erreur: {chemin, raison}}`. Pure: no import
 // outside this folder, so no schema library either.
+import type { ChoixCreation } from './creation.js'
 import type { Histoire, Jeu } from './types.js'
 
 export const MAX_NIVEAUX = 20
@@ -88,6 +89,47 @@ export function lireHistoire(brut: unknown): { histoire: Histoire } | { erreur: 
     h.ligne_suivante = Math.max(...lignes.map((l) => l.ligne)) + 1
   }
   return { histoire: h }
+}
+
+// The choices of a draft (AD-personnages-creer-5): their form only, what they are worth is the replay's to judge. A draft is a
+// history in the making: nothing is required, and it carries no level, equipment nor note.
+const TEXTES_CREATION = ['methode', 'remplace14', 'espece', 'historique', 'historique_nom', 'mode_historique', 'choix_gratuite',
+  'discipline_partielle', 'loisir', 'source']
+const LISTES_CREATION: Record<string, 'texte' | 'objet'> = { gains_historique: 'objet', talents: 'objet', techniques: 'texte', competences_psy: 'texte' }
+const OBJETS_CREATION = ['attributs', 'des_attributs', 'paquetage', 'instantane']
+const NOMBRES_CREATION = ['de_pv', 'pv']
+const court = (v: unknown, max = 80) => typeof v === 'string' && v.length <= max
+
+export function lireChoix(brut: unknown): { choix: ChoixCreation } | { erreur: ErreurLecture } {
+  if (!objet(brut)) return fautif('choix', 'Les choix sont un objet.')
+  const e0 = inconnue(brut, ['identite', 'classe', 'partielles', 'creation'], 'choix')
+  if (e0) return e0
+  const identite = brut.identite ?? {}
+  if (!objet(identite)) return fautif('choix.identite', "L'identité est un objet.")
+  const e1 = inconnue(identite, ['nom'], 'choix.identite')
+  if (e1) return e1
+  if (identite.nom !== undefined && !court(identite.nom)) return fautif('choix.identite.nom', 'Le nom doit faire de 1 à 80 caractères.')
+  const classe = brut.classe ?? ''
+  if (!court(classe, 64)) return fautif('choix.classe', 'Classe : une clé du catalogue.')
+  const partielles = brut.partielles ?? []
+  if (!Array.isArray(partielles) || partielles.length > 8 || partielles.some((p) => !court(p, 64))) return fautif('choix.partielles', 'Partielles : une liste de clés.')
+  const creation = brut.creation ?? {}
+  if (!objet(creation)) return fautif('choix.creation', 'La création est un objet.')
+  for (const [k, v] of Object.entries(creation)) {
+    const liste = Object.hasOwn(LISTES_CREATION, k) ? LISTES_CREATION[k] : undefined
+    let bon: boolean
+    if (TEXTES_CREATION.includes(k)) bon = court(v)
+    else if (liste) bon = Array.isArray(v) && v.length <= 40 && v.every(liste === 'texte' ? (x) => court(x) : objet)
+    else if (OBJETS_CREATION.includes(k)) bon = objet(v)
+    else if (NOMBRES_CREATION.includes(k)) bon = v === null || typeof v === 'number'
+    else return fautif(`choix.creation.${k}`, 'Champ inconnu.')
+    if (!bon) return fautif(`choix.creation.${k}`, 'Valeur illisible.')
+  }
+  if (creation.instantane !== undefined && creation.methode !== 'import') {
+    return fautif('choix.creation.instantane', "L'instantané n'appartient qu'à une base importée.")
+  }
+  const nom = typeof identite.nom === 'string' ? identite.nom.trim() : ''
+  return { choix: { identite: nom ? { nom } : {}, classe: classe as string, partielles: partielles as string[], creation } }
 }
 
 const ETATS_LIGNE = ['pret', 'range', 'bord']

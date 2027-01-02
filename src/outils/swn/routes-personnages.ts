@@ -2,9 +2,10 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, preHa
 
 import { acteur } from '../../routes/fiches.js';
 import { ErreurService } from '../../services/erreurs.js';
-import { lireJournalPersonnage } from '../../services/swn/journal-personnages.js';
+import { lireJournalBrouillon, lireJournalPersonnage } from '../../services/swn/journal-personnages.js';
 import {
-  agirPersonnage, catalogueDe, changerIdentite, donnerXp, jouerPersonnage, lierFiche, lierJoueur, listerPersonnages, lirePersonnage, poserLibre, supprimerPersonnage,
+  abandonnerBrouillon, agirPersonnage, catalogueDe, changerIdentite, creerPersonnage, donnerXp, enregistrerBrouillon, jouerPersonnage, lierFiche, lierJoueur,
+  listerPersonnages, lireBrouillon, lirePersonnage, poserLibre, supprimerPersonnage,
 } from '../../services/swn/personnages.js';
 
 const BASE = '/api/univers/:id/outils/swn/personnages';
@@ -28,6 +29,33 @@ export function routesPersonnages(app: FastifyInstance, garde: (cle: string) => 
 
   app.get(`${BASE}`, opts, async (request) => listerPersonnages(app.db, acteur(request), univers(request)));
   app.get(`${BASE}/catalogue`, opts, async (request) => catalogueDe(app.db, acteur(request), univers(request)));
+
+  // The caller's draft and « Créer » (AD-personnages-creer-5, 6): no parameter names another account's.
+  app.get(`${BASE}/brouillon`, opts, async (request) => lireBrouillon(app.db, acteur(request), univers(request)));
+  app.put(`${BASE}/brouillon`, opts, async (request) => {
+    const corps = request.body;
+    if (corps === null || typeof corps !== 'object' || Array.isArray(corps)) throw new ErreurService('invalide', 'Requête invalide.', undefined, 'corps');
+    const inconnue = Object.keys(corps).find((k) => k !== 'choix' && k !== 'etape');
+    if (inconnue !== undefined) throw new ErreurService('invalide', 'Champ inconnu.', undefined, inconnue);
+    return enregistrerBrouillon(app.db, acteur(request), univers(request), corps as { choix: unknown; etape: unknown });
+  });
+  app.delete(`${BASE}/brouillon`, opts, async (request, reply) => {
+    abandonnerBrouillon(app.db, acteur(request), univers(request));
+    return reply.code(204).send();
+  });
+  app.get(`${BASE}/brouillon/journal`, opts, async (request) => {
+    const brut = (request.query as { avant?: unknown }).avant;
+    const avant = brut === undefined ? undefined : entier(brut);
+    return { lignes: lireJournalBrouillon(app.db, acteur(request), univers(request), avant === undefined ? {} : { avant }) };
+  });
+  app.post(`${BASE}`, opts, async (request, reply) => {
+    const corps = request.body ?? {};
+    if (typeof corps !== 'object' || Array.isArray(corps)) throw new ErreurService('invalide', 'Requête invalide.', undefined, 'corps');
+    const inconnue = Object.keys(corps).find((k) => k !== 'joueur');
+    if (inconnue !== undefined) throw new ErreurService('invalide', 'Champ inconnu.', undefined, inconnue);
+    return reply.code(201).send(creerPersonnage(app.db, acteur(request), univers(request), corps as { joueur?: unknown }));
+  });
+
   app.get(`${BASE}/:pid(\\d+)`, opts, async (request) => lirePersonnage(app.db, acteur(request), univers(request), personnage(request)));
   app.put(`${BASE}/:pid(\\d+)/jeu`, opts, async (request) => {
     const corps = request.body;

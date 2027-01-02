@@ -4,7 +4,7 @@ import type { Acteur } from '../types.js';
 import type { BlocFiche, CibleCatalogue, DeclarationAide, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
 import { jsonCanonique } from '../../outils/catalogue-json.js';
 import { CLE_PROGRESSION } from '../../outils/swn/personnages/indexation.js';
-import { NATURES, type Nature, type Progression } from '../../outils/swn/personnages/types.js';
+import { NATURES, REPORTS_AU_DELA_DE_18, type Nature, type Progression } from '../../outils/swn/personnages/types.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 
 // The catalogue of the character tool (AD-personnages-6, 17, AD-personnages-socle-2): nine natures written as those of the ship
@@ -208,7 +208,14 @@ export function brancherCrochetsPersonnages(c: CrochetsPersonnages): void { croc
 export const declarationPersonnages: DeclarationAide = {
   cle: 'swn/personnages', libelle: 'Personnages', description: 'La fiche de personnage, calculée depuis son histoire et le catalogue du système.',
   type: 'aide', portee: 'avec-systeme', dependances: [],
-  visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
+  visibiliteParDefaut: { mj: true, joueur: true }, usages: [],
+  // The house rule (AD-personnages-creer-4): written by the generic route, its values are the words E-20 prints.
+  reglages: {
+    report_au_dela_de_18: {
+      libelle: "Bonus d'attribut au-delà de 18", niveau: 'systeme+univers',
+      forme: { type: 'choix', valeurs: [...REPORTS_AU_DELA_DE_18] }, defaut: REPORTS_AU_DELA_DE_18[0],
+    },
+  },
   catalogue: cataloguePersonnages,
   membreRetire: (db, universId, compteId) => crochets?.delierCompte(db, universId, compteId),
   ficheSupprimee: (db, universId, ficheId) => crochets?.delierFiche(db, universId, ficheId),

@@ -16,7 +16,7 @@ export { appliquerAction, type ActionNiveau, type Contexte, type Refus } from '.
 export { etapesNiveau, type Etape } from './etapes.js'
 export { marcheurAleatoire, type Marche } from './marcheur.js'
 export {
-  appliquerCreation, choixVides, EDITIONS_CREATION, ETAPES_CREATION, etapesCreation, offresCreation, relireCreation,
+  appliquerCreation, choixVides, EDITIONS_CREATION, ETAPES_CREATION, etapesCreation, fautesCreation, offresCreation, relireCreation,
   type ChoixCreation, type ContexteCreation, type EditionCreation, type Etat as EtatEtapeCreation, type IssueCreation,
   type OffreCreation, type Paquetage, type PlaceTalent,
 } from './creation.js'
@@ -25,7 +25,7 @@ export { departDe, type Depart } from './depart.js'
 export { chancesTables } from './chances.js'
 export { resumerCreation } from './resume.js'
 export * from './des.js'
-export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
+export { lireChoix, lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
 
 const borne = (v: unknown, min: number, max: number, defaut: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.trunc(v))) : defaut)
 
