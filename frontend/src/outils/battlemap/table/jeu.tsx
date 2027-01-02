@@ -632,8 +632,10 @@ function Partie({
       )}
       {gm && outil !== 'pions' && (
         <PanneauSurface cote="haut" etiquette="Geste du brouillard">
-          <ChoixSegmente flottant legende="Geste" options={MODES} valeur={mode} onChange={setMode} />
-          {mode === 'pinceau' && <ChoixSegmente flottant legende="Taille du pinceau" options={TAILLES} valeur={taillePinceau} onChange={setTaillePinceau} />}
+          <div className="reglages-geste">
+            <ChoixSegmente flottant legende="Geste" options={MODES} valeur={mode} onChange={setMode} />
+            {mode === 'pinceau' && <ChoixSegmente flottant legende="Taille du pinceau" options={TAILLES} valeur={taillePinceau} onChange={setTaillePinceau} />}
+          </div>
         </PanneauSurface>
       )}
 

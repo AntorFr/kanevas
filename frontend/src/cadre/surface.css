@@ -103,6 +103,19 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 .panneau-surface:has(> .colonne-outils.flottante), .panneau-surface:has(> .choix-segmente-groupe) { bottom: auto; width: auto; padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
 .colonne-outils.flottante { border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
 .panneau-surface.haut { left: 50%; transform: translateX(-50%); top: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)); max-width: calc(100% - 2 * var(--bord-ecran)); padding: 0; display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--e-2); justify-content: center; overflow: visible; background: transparent; border: 0; box-shadow: none; }
+/* The settings of the tool in hand (E-29). Only the segments take the pointer: the box around them lets the clicks through. From
+   760 px they are centred on the window while the room allows, and stay between the tools column (64 px) and the right panel
+   (300 px; E-43, 360 px) otherwise, wrapping onto two lines if need be: they never cover either. */
+.panneau-surface.haut, .reglages-geste { pointer-events: none; }
+.reglages-geste { display: flex; flex-wrap: wrap; gap: var(--e-2); justify-content: center; min-width: 0; }
+.reglages-geste > * { pointer-events: auto; }
+@media (min-width: 760px) {
+  .panneaux-surface:has(> .panneau-surface.droite, > .panneau-annexe) > .panneau-surface.haut { --reserve-droite: 300px;
+    left: calc(env(safe-area-inset-left, 0px) + var(--bord-ecran)); right: calc(env(safe-area-inset-right, 0px) + var(--bord-ecran)); transform: none; max-width: none;
+    display: grid; grid-template-columns: minmax(64px, 1fr) fit-content(100%) minmax(var(--reserve-droite), 1fr); column-gap: var(--bord-ecran); }
+  .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.haut { --reserve-droite: 360px; }
+  .panneaux-surface:has(> .panneau-surface.droite, > .panneau-annexe) > .panneau-surface.haut > .reglages-geste { grid-column: 2; }
+}
 .commandes-outil .etat-sauvegarde { order: -1; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 36px; color: var(--texte-2); }
 .commandes-outil .etat-sauvegarde.alarme { color: var(--danger); }
 .commandes-outil .ecran-joueurs { position: relative; display: inline-flex; }
