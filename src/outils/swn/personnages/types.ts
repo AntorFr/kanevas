@@ -44,7 +44,11 @@ export interface Catalogue {
  *  - disciplines : { competence?: key (default: its own key), effort_seuils?: number[] }
  *  - techniques  : { discipline, niveau, base?, repetable?, defense? }   (`base`: the discipline's basic power, level 0)
  *  - equipement  : { categorie, ca?, bouclier?, enc?, charges?, degats?, competence?, attribut?, proprietes?, bonus_toucher?,
- *                    sans_jet?, degats_fixes?, choc?, portee?, chargeur?, modes?, effet_calc?, reduction_degats?, notes_fiche? }
+ *                    sans_jet?, degats_fixes?, choc?, portee?, chargeur?, modes?, effet_calc?, reduction_degats?, notes_fiche?,
+ *                    prix?, cible?: CibleMod, sans_mod? }
+ *      `prix` (AD-personnages-equiper-3): an integer of at least 1 means the object is for sale; a text or nothing means it is
+ *      not, and the text is shown. `categorie: 'mod'`: a mod, with its `cible` and `effet_calc`. `categorie: 'paquetage'`: a
+ *      starting kit, never offered. `sans_mod`: a piece of `materiel` that takes none (ammunition, a drug).
  *  - especes     : no effect (AD-personnages-6)
  *  - progression : one entry of key `progression`, its `donnees` a whole `Progression` (AD-personnages-17)
  * `defense`: what answers a blow in session, read by the fight on the ground (`schemaDefense`, `seance/sol.ts`); this tool ignores it.
@@ -67,6 +71,12 @@ export interface Reglages {
   /** House rule (B-185): an attribute bonus above 18 is carried to another attribute (default true) or lost (false). */
   report_surplus?: boolean
 }
+
+/**
+ * The objects a mod goes on: `arme` a category that starts with `arme`, `arme_a_feu` `arme_distance`, `armure` `armure`,
+ * `appareil` `materiel` without `sans_mod: true`.
+ */
+export type CibleMod = 'arme' | 'arme_a_feu' | 'armure' | 'arme_ou_armure' | 'appareil'
 
 /** Equipment line of the history. */
 export interface LigneEquipement {

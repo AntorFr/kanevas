@@ -17,18 +17,20 @@ const aplatir = (o: any) => ({ ...(o.donnees ?? {}), id: o.cle, nom: o.nom, resu
 export function equiper(E: any, P: any, ix: Index, jeu?: Jeu) {
   const m = E.mods, eq: any[] = P.equipement || []
   E.equipement = []
-  const objets = eq.map(e => ({ e, o: ix.objets[e.id] ? aplatir(ix.objets[e.id]) : null })).filter((x): x is { e: any; o: any } => {
-    if (!x.o) E.erreurs.push(`Équipement : objet inconnu « ${x.e.id} » : absent du catalogue`)
-    return !!x.o
+  // A line whose object left the catalogue stays in the inventory (AD-personnages-equiper-2): it weighs nothing and has no effect.
+  const lignes = eq.map(e => {
+    const o = ix.objets[e.id] ? aplatir(ix.objets[e.id]) : null
+    if (!o) E.erreurs.push(`Équipement : objet inconnu « ${e.id} » : absent du catalogue`)
+    for (const id of e.mods || []) if (!ix.objets[id]) E.erreurs.push(`Équipement : modification inconnue « ${id} » : absente du catalogue`)
+    return { e, o }
   })
-  const modsDe = (e: any) => (e.mods || []).map((id: string) => {
-    const o = ix.objets[id]
-    if (!o) E.erreurs.push(`Équipement : modification inconnue « ${id} » : absente du catalogue`)
-    return o ? aplatir(o) : null
-  }).filter(Boolean)
+  const objets = lignes.filter((x): x is { e: any; o: any } => !!x.o)
+  /** The mods that have an effect: those the catalogue holds. */
+  const modsDe = (e: any) => (e.mods || []).flatMap((id: string) => (ix.objets[id] ? [aplatir(ix.objets[id])] : []))
 
   // Encumbrance of an object: a number; « 1# » = 3 for 1; « 1/* » = variants (picked by e.variante); « * » = none.
   const enc = (x: { e: any; o: any }) => {
+    if (!x.o) return 0
     let v = x.e.enc !== undefined ? x.e.enc : x.o.enc; const q = x.e.qte || 1
     if (typeof v === 'string' && v.includes('/')) v = v.split('/')[x.e.variante || 0]
     if (typeof v === 'number') return v * q
@@ -38,16 +40,18 @@ export function equiper(E: any, P: any, ix: Index, jeu?: Jeu) {
   }
   const pretMax = Math.floor((E.attributs.FOR ?? 0) / 2), rangeMax = E.attributs.FOR ?? 0
   // State: « pret » (ready), « range » (stowed), « bord » (left aboard: noted, no weight, no effect). Absent = the module's
-  // default: ready if the place allows, else stowed.
+  // default, in the order of the lines (AD-personnages-equiper-4): ready if the lines before leave the place, else stowed. A
+  // later line set ready never moves an earlier one: the load goes past its limit and says so.
   let pretPris = 0
   const etats = new Map<any, string>()
-  for (const x of objets) {
+  const sansPlace = new Set<any>()
+  for (const x of lignes) {
     const dit = jeu?.lignes?.[String(x.e.ligne)]?.etat
-    if (dit === 'pret' || dit === 'range' || dit === 'bord') { etats.set(x, dit); if (dit === 'pret') pretPris += enc(x) }
-  }
-  for (const x of objets) {
-    if (etats.has(x)) continue
-    if (pretPris + enc(x) <= pretMax) { etats.set(x, 'pret'); pretPris += enc(x) } else etats.set(x, 'range')
+    const ecrit = dit === 'pret' || dit === 'range' || dit === 'bord'
+    const etat = ecrit ? dit : pretPris + enc(x) <= pretMax ? 'pret' : 'range'
+    etats.set(x, etat)
+    if (etat === 'pret') pretPris += enc(x)
+    else if (!ecrit) sansPlace.add(x)
   }
   const etat = (x: any) => etats.get(x)!
   const aBord = (x: any) => etat(x) === 'bord'
@@ -100,6 +104,8 @@ export function equiper(E: any, P: any, ix: Index, jeu?: Jeu) {
   const exces = Math.max(Math.ceil(Math.max(0, E.enc.pret - E.enc.pret_max) / 2), Math.ceil(Math.max(0, E.enc.range - E.enc.range_max) / 4))
   E.enc.etat = ['normal', 'légèrement encombré', 'lourdement encombré'][Math.min(exces, 2)] || 'normal'
   E.enc.mouvement = [10, 7, 5][Math.min(exces, 2)]
+  // Present only past the heaviest load.
+  if (exces > 2) E.enc.trop = true
   if (exces > 2) E.erreurs.push(`Encombrement : trop d'objets (prêts ${E.enc.pret}/${E.enc.pret_max}, rangés ${E.enc.range}/${E.enc.range_max}), même lourdement encombré`)
   else if (exces) E.avertissements.push(`Encombrement : ${E.enc.etat} (prêts ${E.enc.pret}/${E.enc.pret_max}, rangés ${E.enc.range}/${E.enc.range_max}) : déplacement ${E.enc.mouvement} m par round au lieu de 10`)
   // Upkeep score of the mods = INT mod + CON mod + 3 × the upkeep skill; without the skill, none.
@@ -109,10 +115,16 @@ export function equiper(E: any, P: any, ix: Index, jeu?: Jeu) {
   E.entretien = { score: niv === undefined ? 0 : Math.max(0, m.INT + m.CON + 3 * niv), installes }
   if (installes > E.entretien.score) E.avertissements.push(`Mods : ${installes} installé(s) sur son équipement pour un score d'entretien de ${E.entretien.score} : un autre technicien doit entretenir le reste`)
   // The inventory as the sheet reads it
-  E.equipement = objets.map(x => ({
-    ligne: x.e.ligne, cle: x.o.id, nom: x.e.nom || x.o.nom, qte: x.e.qte || 1, etat: etat(x), enc: enc(x), charges: chargesDe.get(x) ?? null,
-    mods: modsDe(x.e).map((md: any) => ({ cle: md.id, nom: md.nom, resume: md.resume, description: md.description })),
-    resume: x.o.resume, description: x.o.description, categorie: x.o.categorie ?? null,
+  E.equipement = lignes.map(x => ({
+    ligne: x.e.ligne, cle: x.e.id, nom: x.e.nom || x.o?.nom || x.e.id, nom_fiche: x.e.nom || null, nom_catalogue: x.o?.nom ?? null,
+    qte: x.e.qte || 1, etat: etat(x), raison_etat: sansPlace.has(x) ? `rangé : plus de place prête (${E.enc.pret} / ${E.enc.pret_max})` : null,
+    enc: enc(x), charges: chargesDe.get(x) ?? null,
+    mods: (x.e.mods || []).map((id: string) => {
+      const o = ix.objets[id]
+      return { cle: id, nom: o?.nom ?? id, resume: o?.resume ?? null, description: o?.description ?? null, inconnu: !o }
+    }),
+    resume: x.o?.resume ?? null, description: x.o?.description ?? null, categorie: x.o?.categorie ?? null, sans_mod: !!x.o?.sans_mod,
+    inconnu: !x.o,
   }))
 }
 

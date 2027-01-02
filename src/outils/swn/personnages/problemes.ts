@@ -13,6 +13,8 @@ const PAS_UNE_FAUTE = [
   /^Niveau \d+ : PV -?\d+ impossibles/,
   // the load follows the state of play (ready, stowed, left aboard), which the history does not carry
   /^Encombrement : /,
+  // an object or a mod gone from the catalogue is no choice of a level and locks none (AD-personnages-equiper-1)
+  /^Équipement : (objet inconnu|modification inconnue) /,
 ]
 
 /** The one function that says what a fault is, among the errors of a replayed state (AD-personnages-monter-1). */
@@ -37,7 +39,8 @@ function competencesNommees(P: Histoire): string[] {
 }
 
 const entreeAbsente = (P: Histoire, ix: Index, erreurs: string[]): boolean =>
-  erreurs.some((e) => /: absente? du catalogue/.test(e)) || competencesNommees(P).some((c) => !ix.comp[c])
+  // The equipment aside: the levels are judged as if an unknown line were not there.
+  erreurs.some((e) => /: absente? du catalogue/.test(e) && !e.startsWith('Équipement : ')) || competencesNommees(P).some((c) => !ix.comp[c])
 
 /**
  * One choice of a level: how to put it back, and how its line names it, from the skills of the replay so far and the

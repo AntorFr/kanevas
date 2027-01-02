@@ -20,7 +20,8 @@ export type Geste =
   | { k: 'effort_point'; etat: 'plein' | 'demi' }
   | { k: 'fin_de_scene' }
   | { k: 'apres_une_nuit' }
-  | { k: 'charge'; ligne: number; restantes: number };
+  | { k: 'charge'; ligne: number; restantes: number }
+  | { k: 'etat'; ligne: number; etat: 'pret' | 'range' | 'bord' };
 
 export const pvDe = (fiche: FichePersonnage, jeu: Jeu) => jeu.pv_actuels ?? fiche.pv.max;
 export const tensionDe = (jeu: Jeu) => jeu.tension ?? 0;
@@ -45,6 +46,7 @@ export function appliquer(fiche: FichePersonnage, jeu: Jeu, geste: Geste): Jeu {
     case 'fin_de_scene': suivant = effort(0, jour); break;
     case 'apres_une_nuit': suivant = effort(0, 0); break;
     case 'charge': suivant = { ...jeu, lignes: { ...(jeu.lignes ?? {}), [String(geste.ligne)]: { ...(jeu.lignes?.[String(geste.ligne)] ?? {}), charges_restantes: geste.restantes } } }; break;
+    case 'etat': suivant = { ...jeu, lignes: { ...(jeu.lignes ?? {}), [String(geste.ligne)]: { ...(jeu.lignes?.[String(geste.ligne)] ?? {}), etat: geste.etat } } }; break;
   }
   return normaliser(fiche, suivant);
 }

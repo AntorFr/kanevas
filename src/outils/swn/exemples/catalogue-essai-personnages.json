@@ -39,12 +39,15 @@
     { "cle": "lecture-de-surface", "nom": "Lecture de surface", "donnees": { "discipline": "resonance", "niveau": 1 } }
   ],
   "equipement": [
-    { "cle": "pistolet-d-essai", "nom": "Pistolet d'essai", "donnees": { "categorie": "arme_distance", "degats": "1d6", "attribut": "DEX", "competence": "visee", "enc": 1, "charges": 10 } },
-    { "cle": "lame-d-essai", "nom": "Lame d'essai", "donnees": { "categorie": "arme_melee", "degats": "1d8", "attribut": "FOR/DEX", "competence": "corps-a-corps", "enc": 1 } },
-    { "cle": "grenade-d-essai", "nom": "Grenade d'essai", "donnees": { "categorie": "arme_lourde", "degats": "2d6", "degats_fixes": true, "sans_jet": true, "enc": "1#" } },
-    { "cle": "cuirasse-d-essai", "nom": "Cuirasse d'essai", "donnees": { "categorie": "armure", "ca": 14, "enc": 2 } },
-    { "cle": "targe-d-essai", "nom": "Targe d'essai", "donnees": { "categorie": "armure", "bouclier": true, "ca": 12, "enc": 1 } },
-    { "cle": "besace", "nom": "Besace", "donnees": { "categorie": "divers", "enc": 1 } }
+    { "cle": "pistolet-d-essai", "nom": "Pistolet d'essai", "donnees": { "categorie": "arme_distance", "degats": "1d6", "attribut": "DEX", "competence": "visee", "enc": 1, "charges": 10, "prix": 200 } },
+    { "cle": "lame-d-essai", "nom": "Lame d'essai", "donnees": { "categorie": "arme_melee", "degats": "1d8", "attribut": "FOR/DEX", "competence": "corps-a-corps", "enc": 1, "prix": 50 } },
+    { "cle": "grenade-d-essai", "nom": "Grenade d'essai", "donnees": { "categorie": "arme_lourde", "degats": "2d6", "degats_fixes": true, "sans_jet": true, "enc": "1#", "prix": 20 } },
+    { "cle": "cuirasse-d-essai", "nom": "Cuirasse d'essai", "donnees": { "categorie": "armure", "ca": 14, "enc": 2, "prix": 500 } },
+    { "cle": "targe-d-essai", "nom": "Targe d'essai", "donnees": { "categorie": "armure", "bouclier": true, "ca": 12, "enc": 1, "prix": 100 } },
+    { "cle": "besace", "nom": "Besace", "donnees": { "categorie": "divers", "enc": 1 } },
+    { "cle": "carabine-d-essai", "nom": "Carabine d'essai", "donnees": { "categorie": "arme_distance", "degats": "1d10", "attribut": "DEX", "competence": "visee", "enc": 2, "prix": 300 } },
+    { "cle": "visee-d-essai", "nom": "Visée d'essai", "resume": "+1 au toucher", "donnees": { "categorie": "mod", "cible": "arme_a_feu", "effet_calc": { "toucher": 1 }, "prix": 400 } },
+    { "cle": "doublure-d-essai", "nom": "Doublure d'essai", "resume": "+1 à la classe d'armure", "donnees": { "categorie": "mod", "cible": "armure", "effet_calc": { "ca": 1 }, "prix": 250 } }
   ],
   "especes": [
     { "cle": "humain", "nom": "Humaine", "description": "Sans effet", "donnees": {} }

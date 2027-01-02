@@ -58,6 +58,7 @@ export * from './liste-cochable';
 export * from './case-valeur';
 export * from './ligne-valeur';
 export * from './aide-depliable';
+export * from './valeur-saisie';
 export * from './compteur';
 export * from './entree-jet';
 export * from './panneau-jets';

@@ -18,6 +18,10 @@
 .ligne-valeur.grisee .ligne-valeur-nom, .ligne-valeur.grisee .ligne-valeur-valeur { color: var(--texte-3); }
 @media (max-width: 760px) { .ligne-valeur-texte { display: block; } .ligne-valeur-nom, .ligne-valeur-pourquoi { display: block; } }
 
+/* `sous`: what unfolds under a row. The « ? » of `aidePres` stays beside the name, narrow too. */
+.ligne-valeur-sous { padding-bottom: var(--e-2); }
+@media (max-width: 760px) { .ligne-valeur-texte > .ligne-valeur-nom:has(+ .aide-bouton) { display: inline; margin-right: var(--e-2); } }
+
 .aide-bouton { flex: none; min-width: 24px; min-height: 24px; padding: 0; border: 1px solid var(--bord-fort); border-radius: 50%;
   background: transparent; color: var(--texte-2); font: inherit; font-size: var(--t-12); font-weight: 600; cursor: pointer; }
 .aide-bouton:hover, .aide-bouton[aria-expanded="true"] { background: var(--surface-2); color: var(--texte); }

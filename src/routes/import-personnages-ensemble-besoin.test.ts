@@ -110,7 +110,7 @@ test('B-186 nominal : un MJ importe le catalogue puis deux personnages, sans fic
   const c = await w.cat(n);
   assert.equal(c.statusCode, 200, c.body);
   const nat = c.json().natures;
-  const attendu: Record<string, number> = { competences: 7, origines: 1, classes: 6, talents: 4, disciplines: 1, techniques: 2, equipement: 6, especes: 1 };
+  const attendu: Record<string, number> = { competences: 7, origines: 1, classes: 6, talents: 4, disciplines: 1, techniques: 2, equipement: 9, especes: 1 };
   for (const [nom, k] of Object.entries(attendu)) {
     assert.deepEqual(nat[nom], { ajoutes: 1, modifies: 0, inchanges: k, refuses: 0 }, nom);
   }

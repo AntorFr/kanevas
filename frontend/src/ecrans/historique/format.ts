@@ -35,6 +35,8 @@ export interface DetailVue {
   empreinte?: string;
   /** A character's modification, in words. */
   changements?: { libelle: string; avant: string; apres: string }[];
+  /** A character's equipment line, in words (AD-personnages-equiper-5). */
+  resume?: string;
   /** A character's deletion: the character as it was. */
   personnage?: { nom: string; niveau: number | null; xp: number; credits: number; fiche: Record<string, any> | null };
 }

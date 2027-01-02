@@ -286,9 +286,66 @@ button.case-jet { display: block; text-align: inherit; }
 .barre-xp { box-sizing: border-box; height: 8px; margin-top: 5px; overflow: hidden; border: 1px solid var(--pj-trait); border-radius: 6px; background: var(--pj-bloc-2); }
 .barre-xp i { display: block; height: 100%; background: linear-gradient(90deg, var(--pj-combat), var(--pj-montee)); }
 
+/* The loads: a short bar in the family's colours (the text beside it says the figures). */
+.barre-xp.charge { display: inline-block; vertical-align: middle; flex: none; width: 110px; height: 10px; margin-top: 0; border-color: var(--ct); background: var(--cf); }
+.barre-xp.charge i { background: var(--ct); }
+
+/* Family « objet » (docs/charte.md « kanevas-personnages-equiper »): `BlocFamille` `objet` carries `pj-objet`. */
+.personnage-page .valeur-saisie { --vs-trait: var(--pj-encre-3); }
+/* The state of an object: joined segments, the active one filled with the family's ink. */
+.pj-objet .choix-segmente.petit { gap: 0; padding: 0; border: 0; background: transparent; }
+.pj-objet .choix-segmente.petit [role="radio"] { min-height: 30px; height: auto; margin-left: -1px; padding: 0 9px; border: 1px solid var(--pj-encre-3); border-radius: 0; background: var(--pj-bloc); color: var(--pj-encre); font-size: 12px; }
+.pj-objet .choix-segmente.petit [role="radio"]:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
+.pj-objet .choix-segmente.petit [role="radio"]:last-child { border-radius: 0 6px 6px 0; }
+.pj-objet .choix-segmente.petit [role="radio"][aria-checked="true"] { position: relative; border-color: var(--ct); background: var(--ct); color: var(--pj-bloc); font-weight: 700; box-shadow: none; }
+.pj-objet .choix-segmente.petit [role="radio"]:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--focus); outline-offset: 1px; }
+/* The quantity: a boxed figure in the family's ink between two small round keys. */
+.pj-objet .compteur .vx-stepper { gap: var(--e-1); }
+.pj-objet .compteur .vx-stepper > button { min-width: 28px; min-height: 28px; padding: 0; border: 1.5px solid var(--pj-encre-3); border-radius: 50%; background: var(--pj-bloc); color: var(--pj-encre); }
+.pj-objet .compteur .compteur-saisie { min-height: 28px; border-color: var(--pj-encre-3); background: var(--pj-bloc); color: var(--pj-encre); font-weight: 700; }
+/* The kinds of the catalogue (`Segments`, its legend hidden): a filter, the family's colour under the active one. */
+.pj-objet .segments-groupe legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pj-objet .segments { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+.pj-objet .segments [role="radio"] { flex: 0 0 auto; padding: 0 var(--e-3); }
+.pj-objet .segments [role="radio"][aria-checked="true"] { background: var(--pj-objet); color: var(--pj-sur-tete); font-weight: 700; }
+
 /* Tablet: every command of a level is a 44 px target. */
 @media (pointer: coarse) {
   .bouton.petit.achat, .bouton.pj-cmd, .bouton.petit.pj-annuler, .bouton.petit.pj-lien, .pj-pv-niveau .bouton, .pj-pv-des .champ input, .personnage-page .etat .bouton, .bandeau-etapes .bouton, .bandeau-etapes-choisir, .carte-talent .bouton, .carte-talent .champ select { min-height: 44px; }
   .bandeau-etapes-choisir, .pj-annuler, .pj-pv-des .champ input { min-width: 44px; }
   .carte-talent .aide-bouton, .pj-gratuites .aide-bouton { min-width: 44px; min-height: 44px; }
+  /* Equipment: every command of the objects' block (B-189). */
+  .pj-objet .bouton, .pj-objet .aide-bouton, .pj-objet .compteur .compteur-saisie, .pj-objet .compteur .vx-stepper > button, .pj-objet .choix-segmente.petit [role="radio"], .pj-objet .segments [role="radio"] { min-height: 44px; }
+  .pj-objet .bouton, .pj-objet .aide-bouton, .pj-objet .compteur .vx-stepper > button, .pj-objet .choix-segmente.petit [role="radio"] { min-width: 44px; }
+}
+
+/* The « Équipement » tab of who may equip (docs/charte.md « Components of kanevas-personnages-equiper »). */
+.pj-equipement { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+@media (min-width: 900px) { .pj-equipement { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.pj-equipement .etat.alerte { margin-top: 0; }
+.pj-enc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-2); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--pj-objet-texte); }
+.pj-enc > span { display: inline-flex; align-items: center; gap: var(--e-2); font-variant-numeric: tabular-nums; }
+.pj-enc-mots { margin: 0 0 var(--e-2); font-size: var(--t-13); font-weight: 600; color: var(--pj-encre-2); }
+/* A line holds in one row when its name is short, its controls in a second one otherwise. */
+.personnage-page .pj-equipement .ligne-valeur-tete { flex-wrap: wrap; row-gap: 2px; }
+.personnage-page .pj-equipement .ligne-valeur-texte { flex: 1 1 10rem; }
+.personnage-page .pj-equipement .ligne-valeur-nom { font-weight: 600; }
+.personnage-page .pj-equipement .ligne-valeur-pourquoi { display: contents; }
+.pj-equipement .pj-raison { display: block; flex-basis: 100%; }
+.personnage-page .pj-equipement .ligne-valeur-action { order: 0; flex: 0 1 auto; flex-basis: auto; max-width: 100%; margin-left: auto; padding-bottom: 0; }
+.personnage-page .pj-equipement .ligne-valeur-action .compteur-saisie { width: 4ch; box-sizing: content-box; text-align: center; }
+.pj-equipement .jeu-charges { justify-content: flex-start; }
+.pj-detail { display: flex; flex-direction: column; gap: var(--e-2); margin-top: var(--e-2); }
+.pj-detail .champ { margin: 0; max-width: 320px; }
+.pj-detail h3 { margin: 0; font-size: 13px; color: var(--pj-encre); }
+.pj-detail .case { color: var(--pj-encre); }
+.pj-detail .case small { color: var(--pj-encre-3); }
+.pj-recherche { display: flex; flex-direction: column; gap: var(--e-2); margin-bottom: var(--e-2); }
+.pj-recherche .champ, .pj-recherche .segments-groupe { margin: 0; }
+.pj-recherche input { box-sizing: border-box; width: 100%; }
+@media (pointer: coarse) {
+  .pj-objet .champ input, .pj-objet .case { min-height: 44px; }
+  .pj-objet .compteur .compteur-saisie { min-width: 44px; }
+  .pj-objet .bouton-icone { width: 44px; height: 44px; }
+  .pj-equipement .jeu-charges .jeton-point { width: 44px; }
 }

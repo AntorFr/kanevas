@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import './valeurs.css';
 
@@ -21,12 +21,14 @@ export function useAide(nom: string) {
   };
 }
 
-export function TexteAide({ id, texte }: { id: string; texte: string }) {
+/** The unfolded text; `children` is a structured content written under it. */
+export function TexteAide({ id, texte, children }: { id: string; texte?: string | null; children?: ReactNode }) {
   return (
     <div id={id} className="aide-texte" role="region" aria-label="Aide">
-      {texte.split(/\n{2,}/).map((p, i) => (
+      {texte?.split(/\n{2,}/).map((p, i) => (
         <p key={i}>{p}</p>
       ))}
+      {children}
     </div>
   );
 }

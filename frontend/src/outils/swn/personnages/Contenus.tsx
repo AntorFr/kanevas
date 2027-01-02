@@ -5,6 +5,7 @@ import { BlocFamille } from './bloc-famille';
 import { PastillesNiveau } from './pastilles-niveau';
 import { ContexteEnJeu } from './en-jeu';
 import { ContexteEnNiveau } from './en-niveau';
+import { ContexteEnEquipement } from './en-equipement';
 import { seLance } from '../../../../../src/outils/swn/personnages/des';
 import { ATTRIBUTS, signe } from './format';
 import type { FichePersonnage } from './types';
@@ -95,7 +96,7 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
                 <LigneValeur
                   key={`${a.nom}-${i}`}
                   nom={jets && seLance(a) ? <button type="button" className="nom-jet" onClick={() => jets.arme(a)}>{a.nom}</button> : a.nom}
-                  pourquoi={[a.portee, a.notes.join(', ')].filter(Boolean).join(' · ')}
+                  pourquoi={[a.etat === 'range' ? 'rangé' : null, a.portee, a.notes.join(', ')].filter(Boolean).join(' · ')}
                   valeur={[a.toucher === null ? 'sans jet' : signe(a.toucher), a.degats].filter(Boolean).join(' · ')}
                   aide={aideDe(a.nom, a.resume, a.description)}
                 />
@@ -208,6 +209,9 @@ export function OngletPsy({ f }: { f: FichePersonnage }) {
 
 export function OngletEquipement({ f }: { f: FichePersonnage }) {
   const enJeu = useContext(ContexteEnJeu);
+  // Who may equip gets the tab with its gestures; without a provider it is read (E-24, E-46, the print).
+  const gere = useContext(ContexteEnEquipement);
+  if (gere) return gere;
   return (
     <div className="personnage-colonne">
       <BlocFamille famille="objet" titre="Équipement">

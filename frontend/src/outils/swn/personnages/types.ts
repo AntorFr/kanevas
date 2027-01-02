@@ -27,7 +27,14 @@ export interface Arme { nom: string; toucher: number | null; degats: string; por
 export interface Objet {
   ligne: number; nom: string; qte: number; etat: string; enc: number;
   charges: { max: number; restantes: number } | null;
-  mods: { cle: string; nom: string }[]; resume: string | null; description: string | null;
+  mods: { cle: string; nom: string; resume?: string | null; inconnu?: boolean }[]; resume: string | null; description: string | null;
+  /** The catalogue's key; `nom_fiche`: the name given on the sheet, `nom_catalogue`: the catalogue's. */
+  cle?: string; nom_fiche?: string | null; nom_catalogue?: string | null;
+  /** Why a line stowed by default is (AD-personnages-equiper-4). */
+  raison_etat?: string | null;
+  categorie?: string | null; sans_mod?: boolean;
+  /** The object left the catalogue. */
+  inconnu?: boolean;
 }
 
 /** The level's hit points: the dice or the typed maximum, and the figures the module computed. */
@@ -101,7 +108,7 @@ export interface FichePersonnage {
   mods: Record<string, number>; malus_tests: Record<string, number>;
   ca: number; ca_source: string; reduction: string | null; notes_combat: string[];
   armes: Arme[]; equipement: Objet[];
-  enc: { pret: number; pret_max: number; range: number; range_max: number; etat: string };
+  enc: { pret: number; pret_max: number; range: number; range_max: number; etat: string; mouvement?: number; trop?: boolean };
   talents: Talent[]; techniques: Technique[]; disciplines: Discipline[];
   reserves?: Record<string, number>;
   creation: { methode: string | null; attributs: Record<string, number> | null; des_attributs: Record<string, number[]> | null; mode_historique: string | null; loisir: string | null };
@@ -115,7 +122,7 @@ export interface Jeu {
   versions_enregistrees?: { catalogue?: string | number; reglages?: string | number };
 }
 
-export interface DroitsPersonnage { identite: boolean; supprimer: boolean; xp: boolean; lier: boolean; libre: boolean; monter: boolean; relancer: boolean }
+export interface DroitsPersonnage { equiper: boolean; identite: boolean; supprimer: boolean; xp: boolean; lier: boolean; libre: boolean; monter: boolean; relancer: boolean }
 
 export interface VuePersonnage {
   id: number; nom: string; joueur: { nom: string } | null;
@@ -125,6 +132,9 @@ export interface VuePersonnage {
   version_jeu: number; etat_jeu: Jeu;
   /** The catalogue has no level progression: `fiche` is empty, the page says why (AD-personnages-progression-3). */
   manque?: 'progression';
+  /** The version of the catalogue of now: the page reads the catalogue again when it moved. */
+  version_catalogue: string;
+  credits: number;
   droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
   ficheDeLaBase: { id: number; titre: string; illustration: Image | null } | null; portrait: Portrait | null;
 }
@@ -137,4 +147,6 @@ export interface LigneJournal {
   valeurAvant?: unknown;
   /** What a level gesture named: its level, the element bought, undone or taken. */
   detail?: { niveau?: number; nom?: string };
+  /** The words of an equipment line (AD-personnages-equiper-5). */
+  resume?: string;
 }

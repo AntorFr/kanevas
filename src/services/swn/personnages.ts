@@ -1,6 +1,6 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
-import { appliquerAction, calculer, etapesNiveau, lireEtatJeu, normaliserJeu, NATURES, type ActionNiveau, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import { appliquerAction, calculer, estEquipement, etapesNiveau, GESTES_EQUIPEMENT, lireEtatJeu, normaliserJeu, NATURES, resumerEquipement, type Action, type ActionEquipement, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { calculerEtat } from '../../outils/swn/personnages/calcul.js';
 import { compBonusDe, indexer, SANS_PROGRESSION } from '../../outils/swn/personnages/indexation.js';
 import { resoudreElements } from '../catalogues.js';
@@ -510,6 +510,8 @@ export interface VuePersonnage {
   gestes_niveau: GestesNiveau;
   /** The catalogue has no level progression: `fiche` is empty (AD-personnages-progression-3); absent otherwise. */
   manque?: 'progression';
+  /** The version of the catalogue of now, the one `GET …/catalogue` answers (AD-personnages-equiper-2). */
+  version_catalogue: string;
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
   ficheDeLaBase: { id: number; titre: string; illustration: Image | null } | null; portrait: Portrait | null;
   /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
@@ -632,6 +634,7 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? identite?.nom ?? l.cle, joueur: joueurDe(db, l.compte_id),
     fiche, non_apprises, options, erreurs: r.erreurs, problemes: r.problemes, ...(r.manque ? { manque: r.manque } : {}), droits,
     gestes_niveau: gestesNiveau(db, l, r.options?.niveau),
+    version_catalogue: versionsDe(db, universId).catalogue,
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
     perime: estPerime(db, l),
     ficheDeLaBase: base ? { id: base.id, titre: base.titre, illustration: illustrationLue(db, acteur, universId, base.id) } : null, portrait,
@@ -661,36 +664,41 @@ const exigerVersion = (l: LignePersonnage, version: unknown): void => {
 };
 
 /** Rewrites the cache of a row after a write that moves the calculation; `version` moves with it. */
-function recalculer(db: Db, l: LignePersonnage, champs: Partial<Pick<LignePersonnage, 'xp' | 'libre' | 'histoire'>>): void {
+function recalculer(db: Db, l: LignePersonnage, champs: Partial<Pick<LignePersonnage, 'xp' | 'libre' | 'histoire' | 'credits'>>): void {
   const n = { ...l, ...champs };
   const resultat = exigerCalcul(calculerLigne(db, n));
   const versions = versionsDe(db, l.univers_id);
-  const r = db.prepare(`UPDATE swn_personnages SET xp = ?, libre = ?, histoire = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
+  const r = db.prepare(`UPDATE swn_personnages SET xp = ?, credits = ?, libre = ?, histoire = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
     version = version + 1 WHERE id = ? AND version = ?`)
-    .run(n.xp, n.libre, n.histoire, versions.reglages, versions.catalogue, enCache(resultat), l.id, l.version);
+    .run(n.xp, n.credits, n.libre, n.histoire, versions.reglages, versions.catalogue, enCache(resultat), l.id, l.version);
   if (r.changes !== 1) throw perime();
 }
 
-// ---- level actions (kanevas-personnages-monter, AD-personnages-monter-4, 9) ----
+// ---- level and equipment actions (AD-personnages-monter-4, 9, AD-personnages-equiper-6) ----
 
 /** The body's form: the fields an action names are of their type; what they are worth is the module's to judge. */
-function lireAction(brut: unknown): ActionNiveau {
+function lireAction(brut: unknown): Action {
   const faute = (champ: string) => new ErreurService('invalide', 'Action illisible.', undefined, champ);
   if (brut === null || typeof brut !== 'object' || Array.isArray(brut)) throw faute('action');
   const a = brut as Record<string, unknown>;
   if (typeof a.geste !== 'string') throw faute('action.geste');
-  for (const k of ['type', 'id', 'competence', 'competence_bonus']) {
+  for (const k of ['type', 'id', 'competence', 'competence_bonus', 'mod']) {
     if (a[k] !== undefined && (typeof a[k] !== 'string' || a[k].length > 100)) throw faute(`action.${k}`);
   }
   if (a.niveau !== undefined && !(typeof a.niveau === 'number' && Number.isInteger(a.niveau))) throw faute('action.niveau');
-  return a as unknown as ActionNiveau;
+  return a as unknown as Action;
 }
 
 /**
  * Does the action name an element to take that this reader has no option on? Unknown and hidden are the same answer
  * (AD-personnages-monter-9). Undoing names what the character holds already, which stays (V-3): the module answers it.
  */
-function nommeUnElementAbsent(db: Db, l: LignePersonnage, mj: boolean, action: ActionNiveau): boolean {
+function nommeUnElementAbsent(db: Db, l: LignePersonnage, mj: boolean, action: Action): boolean {
+  // An object or a mod to add. `retirer_mod` names what the line holds, hidden or not; the GM's unknown key is the module's.
+  if (action.geste === 'ajouter_objet' || action.geste === 'ajouter_mod') {
+    const cle = action.geste === 'ajouter_objet' ? action.id : action.mod;
+    return !mj && !clesVisibles(db, l.univers_id, 'equipement').has(cle);
+  }
   const nommes: [keyof ReturnType<typeof visiblesDe>, string | undefined][] = [];
   if (action.geste === 'acheter' && action.type === 'competence') nommes.push(['competences', action.id]);
   if (action.geste === 'acheter' && action.type === 'technique') nommes.push(['techniques', action.id]);
@@ -710,9 +718,10 @@ function nommeUnElementAbsent(db: Db, l: LignePersonnage, mj: boolean, action: A
 }
 
 /**
- * One level action of the linked player or the GM (`relancer`: the GM alone), under the history's counter, and the view after it.
- * The module edits a copy and judges it; accepted, the history is written and the cache recomputed, the journal line named by the
- * action. `etat_jeu` and `version_jeu` are never touched.
+ * One level or equipment action of the linked player or the GM (`relancer`: the GM alone), under the history's counter, and the view
+ * after it. The module edits a copy and judges it; accepted, the history (and the credits, for the equipment) is written in one row
+ * and the cache recomputed, the journal line named by the action. An equipment action that changes nothing writes nothing.
+ * `etat_jeu` and `version_jeu` are never touched.
  */
 export function agirPersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number,
   entree: { action: unknown; version: unknown }): VuePersonnage {
@@ -720,7 +729,8 @@ export function agirPersonnage(db: Db, acteur: Acteur, universId: number, person
   ecrire(db, acteur.compteId, () => {
     lisible(db, acteur, universId, personnageId);
     const action = lireAction(entree?.action);
-    const l = pourGeste(db, acteur, universId, personnageId, action.geste === 'relancer' ? 'relancer' : 'monter');
+    const l = pourGeste(db, acteur, universId, personnageId,
+      estEquipement(action) ? 'equiper' : action.geste === 'relancer' ? 'relancer' : 'monter');
     exigerVersion(l, entree.version);
     // Before the choice is judged: without a progression nothing of the sheet is computed (AD-personnages-progression-3).
     if (!indexer(catalogueResolu(db, l.univers_id)).progression) throw new ErreurService('invalide', SANS_PROGRESSION, 'progression_absente');
@@ -728,10 +738,19 @@ export function agirPersonnage(db: Db, acteur: Acteur, universId: number, person
     if (nommeUnElementAbsent(db, l, vueMJ(role, acteur), action)) {
       throw new ErreurActionPersonnage("Ce choix n'existe pas dans le catalogue.", 'action_refusee');
     }
-    const issue = appliquerAction(parse<Histoire>(l.histoire, {} as Histoire), action, {
+    const avant = parse<Histoire>(l.histoire, {} as Histoire);
+    const issue = appliquerAction(avant, action, {
       catalogue: catalogueResolu(db, l.univers_id), reglages: reglagesDe(db, l.univers_id), xp: l.xp, libre: l.libre === 1,
+      credits: l.credits,
     });
     if ('refus' in issue) throw new ErreurActionPersonnage(issue.refus.raison, issue.refus.code);
+    if (estEquipement(action)) {
+      // A history left as it was keeps its stored text: the journal's line then holds the credits alone.
+      const meme = canonique(issue.histoire) === canonique(avant);
+      if (meme && issue.credits === l.credits) return;
+      recalculer(db, l, { histoire: meme ? l.histoire : JSON.stringify(issue.histoire), credits: issue.credits });
+      return;
+    }
     let histoire = JSON.stringify(issue.histoire);
     // The journal's trigger writes a line only for a changed text, and a re-roll that lands on the same dice is still to be
     // traced (B-196): the same history is then written with, or without, a trailing newline.
@@ -963,6 +982,37 @@ export function detailsDeNiveau(db: Db, universId: number, lignes: (LigneRow & {
   return sortie;
 }
 
+// ---- what an equipment line of the journal says (AD-personnages-equiper-5) ----
+
+const estGesteEquipement = (geste: string | null): geste is ActionEquipement['geste'] => geste !== null && Object.hasOwn(GESTES_EQUIPEMENT, geste);
+
+/**
+ * The words of each equipment line: from what it changed while its value before is kept (`gardee`), the state after being the one
+ * `valeurApres` finds; the gesture alone afterwards. No guard: the journal's reader holds its own.
+ */
+export function resumesEquipement(db: Db, universId: number, lignes: LigneRow[], gardee: (l: LigneRow) => boolean): Map<number, string> {
+  const sortie = new Map<number, string>();
+  let catalogue: Catalogue | undefined;
+  const courants = new Map<string, Required<ValeursPersonnage> | null>();
+  for (const l of lignes) {
+    const geste = l.geste;
+    if (!estGesteEquipement(geste) || l.action !== 'modifiee') continue;
+    sortie.set(l.id, GESTES_EQUIPEMENT[geste]);
+    if (l.valeur_avant === null || l.objet_cle === null || !gardee(l)) continue;
+    const cle = l.objet_cle;
+    if (!courants.has(cle)) courants.set(cle, valeursCourantesPersonnage(db, universId, cle));
+    const courant = courants.get(cle)!;
+    const avant = JSON.parse(l.valeur_avant) as ValeursPersonnage;
+    // A column the line did not keep is one it did not change.
+    const histoire = valeurApres(db, l, 'histoire', courant) as Histoire | undefined;
+    const credits = valeurApres(db, l, 'credits', courant) as number | undefined;
+    if (!histoire || credits === undefined) continue;
+    catalogue ??= catalogueResolu(db, universId);
+    sortie.set(l.id, resumerEquipement(geste, { histoire: avant.histoire ?? histoire, credits: avant.credits ?? credits }, { histoire, credits }, catalogue));
+  }
+  return sortie;
+}
+
 // ---- the history detail of a character line (AD-personnages-gerer-5), asked by `historique.ts` through its hook ----
 
 const lireAvant = <T>(l: LigneRow): T | null => (l.valeur_avant === null ? null : (JSON.parse(l.valeur_avant) as T));
@@ -1034,7 +1084,8 @@ function detailPersonnage(db: Db, l: LigneRow, ligne: LigneHistorique, gardee: b
     return { ligne, avant: null, courante: null, personnage: { nom: l.fiche_titre, niveau, xp: v.xp ?? 0, credits: v.credits ?? 0, fiche } };
   }
   const changements = l.action === 'modifiee' && gardee ? changementsDePersonnage(db, l) : undefined;
-  return { ligne, avant: null, courante: null, ...(changements === undefined ? {} : { changements }) };
+  const resume = resumesEquipement(db, l.univers_id, [l], () => gardee).get(l.id);
+  return { ligne, avant: null, courante: null, ...(changements === undefined ? {} : { changements }), ...(resume === undefined ? {} : { resume }) };
 }
 
 brancherPersonnagesAuCoeur({ exigerIdentite, changerIdentite, detailHistorique: detailPersonnage });

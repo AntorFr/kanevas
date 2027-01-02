@@ -162,8 +162,11 @@ function corpsPersonnage(d: DetailVue) {
       </>
     );
   }
+  const resume = d.resume ? <p className="intro">{d.resume}</p> : null;
   if (d.changements && d.changements.length > 0) {
     return (
+      <>
+      {resume}
       <dl className="personnage-changements">
         {d.changements.map((c) => (
           <div key={c.libelle}>
@@ -174,9 +177,10 @@ function corpsPersonnage(d: DetailVue) {
           </div>
         ))}
       </dl>
+      </>
     );
   }
-  return <p className="intro">{l.valeurConservee ? 'Cette ligne n’a pas de valeur précédente.' : NON_CONSERVEE}</p>;
+  return <>{resume}<p className="intro">{l.valeurConservee ? 'Cette ligne n’a pas de valeur précédente.' : NON_CONSERVEE}</p></>;
 }
 
 /** The detail of a line: previous and current value, and the restoration when it exists. */

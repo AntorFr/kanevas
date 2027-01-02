@@ -5,6 +5,7 @@ import { calculerEtat, classesEffectives, niveauDe, niveauDeBase, pluriel, type 
 import { ATTRS, compBonusDe, estPsy, indexer, niveauPourXp, progressionDe, SANS_PROGRESSION, xpPourNiveau, type Index } from './indexation.js'
 import { fautes, problemesDe } from './problemes.js'
 import { MAX_NIVEAUX } from './lecture.js'
+import { agirEquipement, estEquipement, type ActionEquipement, type CodeRefusEquipement } from './inventaire.js'
 import type { Achat, Catalogue, Histoire, Niveau, Reglages } from './types.js'
 
 /** The closed list of the level actions (AD-personnages-11). `geste` names the action, as the journal does. */
@@ -20,6 +21,9 @@ export type ActionNiveau =
   | { geste: 'retirer_technique_gratuite'; id: string }
   | { geste: 'relancer'; jet: { type: 'pv_niveau'; niveau: number }; des: number[] }
 
+/** Every action of the one `appliquerAction`: the level's and the equipment's. */
+export type Action = ActionNiveau | ActionEquipement
+
 export interface Contexte {
   catalogue: Catalogue
   reglages?: Reglages | null
@@ -27,10 +31,14 @@ export interface Contexte {
   xp: number
   /** « Modification libre ». */
   libre: boolean
+  /** Credits of the character (0 when not given): what a purchase debits. */
+  credits?: number
 }
 
-export interface Refus { code: 'action_refusee' | 'action_inconnue' | 'xp_insuffisante' | 'niveau_max' | 'rien_a_annuler'; raison: string }
-export type Issue = { histoire: Histoire } | { refus: Refus }
+export interface Refus { code: 'action_refusee' | 'action_inconnue' | 'xp_insuffisante' | 'niveau_max' | 'rien_a_annuler' | CodeRefusEquipement; raison: string }
+export type Issue = { histoire: Histoire; credits: number } | { refus: Refus }
+/** A judged action: `credits` only when it moves them. */
+export type Jugement = { histoire: Histoire; credits?: number } | { refus: Refus }
 
 /** A history judged once, to try several actions on it. */
 export interface Situation {
@@ -43,6 +51,8 @@ export interface Situation {
   rompu: string | null
   /** The replay before the level in progress, shared by every action judged on it. */
   acquis: Acquis
+  /** Read by the equipment actions alone. */
+  credits?: number
 }
 
 const copie = <T>(o: T): T => JSON.parse(JSON.stringify(o))
@@ -59,8 +69,8 @@ const niveauEnCours = (P: Histoire): Niveau | undefined => {
 /** The gestures that add something: none is offered nor accepted on a broken history. */
 const AJOUTS = ['passer_niveau', 'acheter', 'choisir_talent', 'prendre_technique_gratuite']
 
-export function appliquerAction(histoire: Histoire, action: ActionNiveau, contexte: Contexte): Issue {
-  const { catalogue, reglages, xp, libre } = contexte
+export function appliquerAction(histoire: Histoire, action: Action, contexte: Contexte): Issue {
+  const { catalogue, reglages, xp, libre, credits = 0 } = contexte
   try {
     const P: Histoire = { ...histoire, xp, libre }
     const ix = indexer(catalogue)
@@ -68,12 +78,12 @@ export function appliquerAction(histoire: Histoire, action: ActionNiveau, contex
     const etat = calculerEtat(P, ix, reglages)
     // A replay without a fault has no problem: the level by level search is spared
     const rompu = fautes(etat).length ? problemesDe(P, catalogue, reglages)?.[0] ?? null : null
-    const s: Situation = { histoire: P, ix, reglages, etat, rompu, acquis: {} }
+    const s: Situation = { histoire: P, ix, reglages, etat, rompu, acquis: {}, credits }
     const r = juger(s, action)
     if ('refus' in r) return r
     // The context's columns are not part of the history: it comes back with its own.
     const { xp: _x, libre: _l, ...rendue } = copie(r.histoire)
-    return { histoire: { ...rendue, ...('xp' in histoire ? { xp: histoire.xp } : {}), ...('libre' in histoire ? { libre: histoire.libre } : {}) } }
+    return { histoire: { ...rendue, ...('xp' in histoire ? { xp: histoire.xp } : {}), ...('libre' in histoire ? { libre: histoire.libre } : {}) }, credits: r.credits ?? credits }
   } catch (e) {
     return non(`Histoire illisible : ${e instanceof Error ? e.message : String(e)}`)
   }
@@ -175,8 +185,9 @@ function dependants(s: Situation, Q: Histoire): string[] {
 const desValides = (des: unknown, L: number): des is number[] => Array.isArray(des) && des.length === L && des.every((x) => Number.isInteger(x) && x >= 1 && x <= 6)
 
 /** Applies `action` to a copy of the judged history: the edited history, or why it is refused. */
-export function juger(s: Situation, action: ActionNiveau): Issue {
+export function juger(s: Situation, action: Action): Jugement {
   const { histoire: P, ix, rompu } = s
+  if (estEquipement(action)) return agirEquipement({ histoire: P, ix, credits: s.credits ?? 0, rompu }, action)
   const geste = action?.geste
   if (rompu !== null && AJOUTS.includes(geste)) return non(rompu)
   const Q = aEditer(P)

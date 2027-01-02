@@ -5,7 +5,7 @@ The gestures on a character. The character import writes whole characters, not t
 | Route | Gesture | Verdict | Door or reason |
 |---|---|---|---|
 | `PUT /api/univers/:id/outils/swn/personnages/:pid/jeu` | save the play state of a character | exception | awaited: kanevas-personnages-assistant, its MCP tool that plays a character |
-| `POST /api/univers/:id/outils/swn/personnages/:pid/actions` | level a character up, or make a level choice | exception | awaited: kanevas-personnages-assistant, its MCP tool that levels a character |
+| `POST /api/univers/:id/outils/swn/personnages/:pid/actions` | level a character up, make a level choice, or change its objects and credits | exception | awaited: kanevas-personnages-assistant, its MCP tools that level and equip a character |
 | `POST /api/univers/:id/outils/swn/personnages/:pid/xp` | give experience | exception | awaited: kanevas-personnages-assistant, its MCP tool that gives experience |
 | `PUT /api/univers/:id/outils/swn/personnages/:pid/joueur` | link a character to its player | exception | awaited: kanevas-personnages-assistant, its MCP tool that links a player |
 | `PUT /api/univers/:id/outils/swn/personnages/:pid/fiche` | link a character to a sheet | exception | awaited: kanevas-personnages-assistant, its MCP tool that links a sheet |

@@ -122,13 +122,14 @@ function deplier(a: AmorcePj, ctx: ContextePj): Pick<EtatPj, 'derive' | 'jeu'> {
   const { fiche, erreurs } = calculer({ ...a.histoire, xp: a.xp, credits: a.credits, libre: a.libre }, catalogue, reglages, a.jeu);
   if (!fiche.pv) throw new Error(`${CLE_PJ}: this history cannot be computed (${erreurs[0] ?? 'no sheet'}).`);
   const calculees = new Map<string, { etat: Lieu; charges: { max: number; restantes: number } | null }>(
-    (fiche.equipement as { ligne: number; etat: Lieu; charges: { max: number; restantes: number } | null }[]).map((l) => [String(l.ligne), l]));
+    (fiche.equipement as { ligne: number; etat: Lieu; charges: { max: number; restantes: number } | null; inconnu: boolean }[])
+      .filter((l) => !l.inconnu).map((l) => [String(l.ligne), l]));
   const lignes: EtatPj['jeu']['lignes'] = {};
   const charges: Record<string, number> = {};
   const stock: EtatPj['derive']['stock'] = {};
   for (const l of lignesDe(a.histoire)) {
     const cle = String(l.ligne);
-    // An object the catalogue no longer has is left out of the sheet, not of the inventory.
+    // An object the catalogue no longer has takes no part in the session's sheet, but stays in the inventory.
     const c = calculees.get(cle);
     lignes[cle] = { etat: c?.etat ?? 'range', ...(c?.charges ? { charges_restantes: c.charges.restantes } : {}) };
     if (c?.charges) charges[cle] = c.charges.max;
