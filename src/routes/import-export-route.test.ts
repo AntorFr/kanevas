@@ -189,34 +189,51 @@ test('contre-pression : le client n\'a lu qu\'une ligne d\'un gros univers, le s
       app.db.prepare("INSERT INTO sections (fiche_id, titre, contenu, ordre, joueurs_lisent, modifie_le, cle) VALUES (?, 'S', ?, 0, 1, '2026-01-01T00:00:00.000Z', 'sg' || ?)").run(id, gros, id);
     }
   })();
-  const total = (await exporter(url(), jeton(antor))).corps.length;
-  assert.ok(total > 20_000_000, `univers trop petit pour le test : ${total}`);
-  const avant = new Set(sockets);
-  await new Promise<void>((resolve, reject) => {
-    const req = request(`${origine}${url()}`, { headers: jeton(antor) }, (rep) => {
-      rep.pause();
-      rep.once('readable', () => undefined);
-      setTimeout(async () => {
-        const srv = [...sockets].filter((s) => !avant.has(s));
-        const ecrits = srv.reduce((n, s) => n + s.bytesWritten, 0);
-        try {
-          assert.ok(ecrits < total / 4, `le serveur a écrit ${ecrits} octets sur ${total} pour un client arrêté`);
-          rep.destroy(); // le client part en cours de flux
-          req.destroy();
-          resolve();
-        } catch (e) { reject(e); }
-      }, 700);
+  let req: ReturnType<typeof request> | undefined;
+  // Even after a failure: a request nobody reads would hold app.close() forever.
+  try {
+    const total = (await exporter(url(), jeton(antor))).corps.length;
+    assert.ok(total > 20_000_000, `univers trop petit pour le test : ${total}`);
+    const avant = new Set(sockets);
+    const neufs = () => [...sockets].filter((s) => !avant.has(s));
+    // A connection of its own: a kept-alive one, reused from an earlier test, would be missing from the count.
+    req = request(`${origine}${url()}`, { headers: jeton(antor), agent: false });
+    await new Promise<void>((resolve, reject) => {
+      req!.once('response', (rep) => {
+        rep.on('error', () => undefined);
+        rep.pause();
+        rep.once('readable', () => undefined);
+        resolve();
+      });
+      req!.on('error', reject);
+      req!.end();
     });
-    req.on('error', () => undefined);
-    req.end();
-  });
-  await pause(500);
-  // La connexion de lecture est fermée : le WAL se vide sans lecteur retenu.
-  const busy = app.db.pragma('wal_checkpoint(TRUNCATE)') as { busy: number }[];
-  assert.equal(busy[0]!.busy, 0);
-  assert.equal([...sockets].filter((s) => !avant.has(s) && !s.destroyed).length, 0);
-  app.db.prepare("DELETE FROM sections WHERE fiche_id IN (SELECT id FROM fiches WHERE titre LIKE 'Gros %')").run();
-  app.db.prepare("DELETE FROM fiches WHERE titre LIKE 'Gros %'").run();
+    // The server writes what the connection's buffers take, then stops: wait until the count no longer moves.
+    let ecrits = -1;
+    for (let egales = 1; egales < 10;) {
+      await pause(50);
+      const lus = neufs().reduce((n, s) => n + s.bytesWritten, 0);
+      egales = lus === ecrits ? egales + 1 : 1;
+      ecrits = lus;
+    }
+    assert.ok(ecrits > 0 && ecrits < total / 2, `le serveur a écrit ${ecrits} octets sur ${total} pour un client arrêté`);
+    req.destroy(); // le client part en cours de flux
+    // La connexion de lecture est fermée : le WAL se vide sans lecteur retenu.
+    const limite = Date.now() + 20_000;
+    let occupe: number;
+    let ouvertes: number;
+    do {
+      await pause(50);
+      occupe = (app.db.pragma('wal_checkpoint(TRUNCATE)') as { busy: number }[])[0]!.busy;
+      ouvertes = neufs().filter((s) => !s.destroyed).length;
+    } while ((occupe !== 0 || ouvertes !== 0) && Date.now() < limite);
+    assert.equal(occupe, 0);
+    assert.equal(ouvertes, 0);
+  } finally {
+    req?.destroy();
+    app.db.prepare("DELETE FROM sections WHERE fiche_id IN (SELECT id FROM fiches WHERE titre LIKE 'Gros %')").run();
+    app.db.prepare("DELETE FROM fiches WHERE titre LIKE 'Gros %'").run();
+  }
 });
 
 test('erreur après la première ligne : le flux est coupé sans ligne fin', async () => {
