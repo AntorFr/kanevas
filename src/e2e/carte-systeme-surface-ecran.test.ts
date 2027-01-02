@@ -1,4 +1,5 @@
 // ecrans: cartes
+// sujet: cadre
 // Browser test of kanevas-navigation-univers-cartes-rendu-systeme (E-23, B-163, B-169, B-174, AD-cartes-rendu-1 and 4): the map of a
 // system in the surface frame, with its « Contenu » panel. Written from the exit criterion. Real server in stub mode, real SQLite, real
 // Chromium; neutral fixture (AD-131). Screenshots go to /tmp/cap-systeme-surface.

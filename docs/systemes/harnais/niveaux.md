@@ -43,17 +43,17 @@ Besides the levels, the keys under `tests:` are not levels:
 
 `avancement: resultats-avancement.tap` (git-ignored, never the `rapport:` file) keeps what a run finished, so that a proof cut by its deadline is resumed on the same commit and plays only the rest ([AD-avancement-1](../../adr/ad-avancement-1-tests-avancement-report-declared.md)). The same path is the constant `AVANCEMENT` of `scripts/avancement-tests.mjs`.
 
-- A unit is one test file ([AD-avancement-2](../../adr/ad-avancement-2-one-unit-is-one-test-file-written.md)). At its start the report gets `# en jeu : <file>`; at its end, in one append, its block (`# Subtest: <file>`, its tests with the names of `resultats.tap`, then `ok <n> - <file>` or `not ok`, and `duration_ms:`). Both writes are whole-line appends, so a kill leaves finished blocks and the `en jeu` lines of running files, never half a block. The report is emptied at the start of a run.
-- `tests-attestes.mjs` runs a pool of `--concurrence` children (default 2), each a `node --test` on one file with the reporters `spec`, `tap` (gathered into `resultats.tap`, files in list order) and `avancement-tests.mjs` ([AD-avancement-3](../../adr/ad-avancement-3-one-node-test-per-file-and-a.md)). The reporter is shared by every level, `--jouer` included.
+- A unit is one test file ([AD-avancement-2](../../adr/ad-avancement-2-one-unit-is-one-test-file-written.md)). At its start the report gets `# en jeu : <file>`; at its end, in one append, its block (`# Subtest: <file>`, its tests with their names as declared, unescaped and with no `# SKIP` or `# TODO` (a failing `todo` test reads `not ok` in a file that stays `ok`), then `ok <n> - <file>` or `not ok`, and `duration_ms:`). Both writes are whole-line appends, so a kill leaves finished blocks, never half a block; an `en jeu` line stays once its file has ended, so the files in play are those with a line and no block. The report is emptied when a run starts, once all its arguments are accepted and before its first step; a refused launch leaves it, and `resultats.tap`, untouched. With a level that chooses no file, `--faits` is not read, so a missing path is not refused. A test that plays the launcher does so in a copy of `scripts/`, never at the root of the repository (except an invalid `--concurrence`, refused before anything else).
+- `tests-attestes.mjs` runs a pool of `--concurrence` children (default `min(CPUs, 2)`), each a `node --test` on one file with the reporters `spec`, `tap` (gathered into `resultats.tap`, files in list order) and `avancement-tests.mjs` ([AD-avancement-3](../../adr/ad-avancement-3-one-node-test-per-file-and-a.md)). The reporter is shared by every level, `--jouer` included.
 - `--faits <path>` (placeholder `{faits}`, after the other arguments, in `commande:` and `fiche:` only) is a list of files not to play again, one per line, whichever level chose them; a missing or empty list removes nothing and an unknown name is ignored. With nothing left, no typecheck, no build, no Playwright: `1..0`, exit 0 ([AD-avancement-4](../../adr/ad-avancement-4-faits-is-a-path-to-a-list.md)).
 - The chain's rules (`avancement:` needs `jouer:` and `{faits}` in `commande:` and `fiche:`; `{faits}` needs `avancement:`) are applied by a script test that reads `.sdlc.yaml` ([AD-avancement-5](../../adr/ad-avancement-5-the-slice-declares-nothing-about-socle-liste.md)).
 
 ## The socle
 
-The socle (rule R37) is the set of test files that `{base}..HEAD` can change the outcome of, played once by `jouer:`.
+The socle (rule R37) is the set of test files that `{base}..HEAD` can change the outcome of, less the screen tests a common file leaves to a later level (« A common file »), played once by `jouer:`.
 
-- `socle_liste:` is `npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste socle {base}`: no build, no Wasm, no Playwright, no test. Standard output holds only tracked `*.test.ts` paths of `src/` or `frontend/src/`, one per line, sorted; a base that is no commit or an unreadable file exits non-zero and the chain falls back to the fiche level ([AD-socle-1](../../adr/ad-socle-1-the-socle-is-computed-by-the-level.md)).
-- A screen test is in the socle exactly when the screen levels choose it ([AD-socle-2](../../adr/ad-socle-2-a-screen-test.md)).
+- `socle_liste:` is `npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste socle {base}`: no build, no Wasm, no Playwright, no test. Standard output holds only tracked `*.test.ts` paths of `src/` or `frontend/src/`, one per line, sorted; a base that is no commit, an unreadable file or an invalid `// temoin:` or `// sujet:` line (whatever the change) exits non-zero and the chain falls back to the fiche level ([AD-socle-1](../../adr/ad-socle-1-the-socle-is-computed-by-the-level.md)).
+- A screen test is in the socle exactly when the screen levels choose it ([AD-socle-2](../../adr/ad-socle-2-a-screen-test.md)), except for a common file, below.
 - An off-screen test is in the socle when it changed, when a touched file is in its reach (value imports and re-exports followed transitively, `import()` and `import.meta.glob` included, type-only imports excluded), when a touched file is read, run or served by it, or when what prepares it changed ([AD-socle-3](../../adr/ad-socle-3-an-off-screen-test-file-is-in.md)).
 - Read, run and served, by literal path: a string literal that names a tracked file or folder is an edge (`readFileSync('scripts/x.mjs')`, `readdirSync('src/services')`, `spawn('node', ['scripts/y.mjs'])`). A test whose reach holds `dist`, `FRONTEND_DIR` or a run of `npm run build` is served built and reaches `src/`, `frontend/`, `rust/`, the build configuration and the package files. A non-literal read with no explaining literal is in doubt: the test is played for any touched path that is not documentation ([AD-socle-4](../../adr/ad-socle-4-read-run-and-served-by-literal-path.md)).
 - In an application source, a literal is a read only where it builds a path that a read, a listing, a run or an `import()` receives; how a server test keeps its reach narrow is [portee.md](portee.md) ([AD-sous-systeme-1](../../adr/ad-sous-systeme-1-an-application-literal-is-a-read-only-in-a-path.md)).
@@ -63,6 +63,22 @@ The socle (rule R37) is the set of test files that `{base}..HEAD` can change the
 - An empty list runs `build:wasm` and `typecheck`, skips `build` and Playwright, writes `1..0` and exits 0 ([AD-socle-8](../../adr/ad-socle-8-an-empty-list-is-a-green-with.md)).
 - `socle_liste:` and `jouer:` are declared together, with `fichiers:` and `outillage:`; `src/scripts-tests/sdlc-declaration-socle-jouer.test.ts` checks both keys, `{base}` in the first, `{fichiers}` in the second, and that neither stands alone ([AD-socle-9](../../adr/ad-socle-9-the-declaration-is-made-together-and-read.md)).
 - The traps are tests of the script: `src/scripts-tests/socle-*.test.ts` build small repositories and prove the seven outcomes ([AD-socle-10](../../adr/ad-socle-10-a-trap-is-a-test-of-the.md)).
+
+### A common file: its tests and one witness per screen
+
+A file of the frame (`Cadre.tsx`, `cadre.css`, `cadre/**`) or of the interface library (`ui/**`) whose change would choose at least 80 % of the screen tests is **common**: in the socle it chooses, among the tests that open a screen it touches, those that declare it as their subject and the witnesses of the screens it touches ([AD-temoin-1](../../adr/ad-temoin-1-a-common-file-takes-its-tests-and-the-witnesses.md)). A file of `ui/` that only the frame imports is placed by that import; any other path that no rule places is not common. Two header lines of the screen tests say so, `// temoin:` and `// sujet:` ([AD-temoin-2](../../adr/ad-temoin-2-a-screen-test-says-it-is-a-witness-or-whose.md)).
+
+| A change of | Screen tests in the socle |
+|---|---|
+| a common file | its subject tests, and the witnesses of the screens it touches; all the tests of a touched screen that has no witness |
+| a file of `ui/` or `cadre/` that chooses less than 80 % of them | every test of the screens it touches |
+| the harness, an unplaced path | every screen test |
+| a deleted file that is neither documentation nor a test | every test |
+| a reading in doubt (a reader had both versions and could not bound the change) | every test of the screens the file then touches, usually all |
+| a page's own file, any other shared file (`api.ts`, `Barre.tsx`, `registre.ts`…) | every test of the screens it touches |
+| a screen test | itself |
+
+A change of several files adds up their choices. `fiche:`, `ecrans:` and `ecrans_liste:` keep every screen test of the touched screens: a regression far from the change is seen there, before `main`. The guard `src/scripts-tests/temoins-ecrans.test.ts` fails on a screen that has tests and no witness, and above 100 screen tests for a change of the frame ([AD-temoin-3](../../adr/ad-temoin-3-a-screen-that-has-tests-has-a-witness.md)).
 
 ## Rejected
 

@@ -1,4 +1,5 @@
 // ecrans: jetons
+// temoin: jetons
 // E-23 « Mes jetons d'API » (B-94, P-25), written from the task's critère de sortie and docs/ecrans.md, not from the code.
 // The real app runs in this process in stub mode on an in-memory SQLite, driven by a real Chromium.
 // Captures go to $JETONS_CAPTURES (default /tmp/jetons-captures), outside the tree.

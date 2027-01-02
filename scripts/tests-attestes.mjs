@@ -38,9 +38,6 @@ if (!Number.isSafeInteger(concurrence) || concurrence < 1) {
   process.exit(2);
 }
 
-// The report of an earlier run is never read as this one's (AD-avancement-2).
-repartir();
-
 // `--faits <path>`: files of an earlier attempt (missing or empty list: nothing removed, unknown names ignored).
 function lireFaits() {
   const i = args.indexOf('--faits');
@@ -111,6 +108,7 @@ if (niveau) {
   fichiers = liste.stdout.split('\n').filter(Boolean);
   if (!fichiers.length) {
     console.log(`Level ${niveau}: no test chosen for ${base}..HEAD, nothing to play.`);
+    repartir();
     writeFileSync(TAP, 'TAP version 13\n1..0\n');
     process.exit(0);
   }
@@ -121,10 +119,15 @@ if (faits.size && !jouer) {
   fichiers = fichiers.filter((f) => !faits.has(f));
   if (!fichiers.length) {
     console.log('--faits: every chosen file was already played, nothing to play.');
+    repartir();
     writeFileSync(TAP, 'TAP version 13\n1..0\n');
     process.exit(0);
   }
 }
+
+// The launch is accepted: the report of an earlier run is never read as this one's. Not before: a refused
+// launch writes and removes nothing (AD-avancement-2). The two early exits above do the same.
+repartir();
 
 if (!local && fichiers.some((f) => f.startsWith('src/e2e/'))) assurerPlaywright();
 

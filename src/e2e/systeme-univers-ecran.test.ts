@@ -1,4 +1,5 @@
 // ecrans: systeme-univers
+// temoin: systeme-univers
 // Écran de kanevas-espace-systeme-univers-ecran (E-41, docs/ecrans.md) : « Vos univers » d'un système, lu par ce que le compte voit.
 // Les droits (aucun nom d'un univers sans rôle) ont leur porte dans l'API des systèmes ; ici, ce que l'utilisateur lit.
 import assert from 'node:assert/strict';

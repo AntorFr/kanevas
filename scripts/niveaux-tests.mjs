@@ -797,18 +797,27 @@ function ecransDuCss(base, tete, fichiers, lire, graphe) {
   }
 }
 
-/** The screens touched by the changed files `touches` (AD-niveau-2 and 3): a Set of screen names. */
-export function ecransTouches(touches, fichiers, lire, lireBase = () => null) {
+/**
+ * The screens one changed file touches, `f → { atteints, doute }`, the graph read once. `doute`: a reader of
+ * AD-ecrans-ui-3 to 5 had both versions of the file and could not bound the change (AD-temoin-1).
+ * `inconnu`: no rule places the path, so it touches every screen by default.
+ */
+function lecteurDEcrans(fichiers, lire, lireBase) {
   const ecrans = ecransDe(fichiers);
   const { graphe, ecartes, demandes } = lireGraphe(fichiers, lire);
   const touchesTous = new Set(ecrans.keys());
-  const atteints = new Set();
-  for (const f of touches) {
-    if (HARNAIS.test(f)) { touchesTous.forEach((n) => atteints.add(n)); continue; }
-    if (TEST_ECRAN.test(f)) continue; // selected itself, touches no screen
+  const existants = new Set(fichiers);
+  return (f) => {
+    const atteints = new Set();
+    let doute = false;
+    let inconnu = false;
+    const rendre = () => ({ atteints, doute, inconnu });
+    const deuxVersions = () => existants.has(f) && lireBase(f) != null;
+    if (HARNAIS.test(f)) { touchesTous.forEach((n) => atteints.add(n)); return rendre(); }
+    if (TEST_ECRAN.test(f)) return rendre(); // selected itself, touches no screen
     if (f === 'package.json') {
       const avant = lireBase(f), apres = lire(f);
-      if (avant != null && apres != null && packageSans(avant, apres)) continue; // AD-ecrans-ui-2
+      if (avant != null && apres != null && packageSans(avant, apres)) return rendre(); // AD-ecrans-ui-2
     }
     if (f === BARREL) {
       const lus = nomsDuBarrel(fichiers, lire, lireBase);
@@ -818,13 +827,15 @@ export function ecransTouches(touches, fichiers, lire, lireBase = () => null) {
           if (demande === undefined) continue;
           if (demande === true || [...demande].some((n) => lus.noms.has(n) || !lus.declares.has(n))) atteints.add(nom);
         }
-        continue;
+        return rendre();
       }
+      doute = deuxVersions();
     }
     if (f === UI_CSS && [...graphe.values()].some((vus) => vus.has(f))) {
       const avant = lireBase(f), apres = lire(f);
       const lus = avant != null && apres != null ? ecransDuCss(avant, apres, fichiers, lire, graphe) : null;
-      if (lus) { lus.forEach((n) => atteints.add(n)); continue; }
+      if (lus) { lus.forEach((n) => atteints.add(n)); return rendre(); }
+      doute = avant != null && apres != null;
     }
     if (f !== BARREL && f.startsWith(DOSSIER_UI) && /\.tsx?$/.test(f) && !f.endsWith('.test.ts')) {
       const reçus = [...demandes.values()].filter((d) => d.has(f));
@@ -836,20 +847,28 @@ export function ecransTouches(touches, fichiers, lire, lireBase = () => null) {
           if (demande === undefined) continue;
           if (demande === true || [...demande].some((n) => lus.noms.has(n) || !lus.declares.has(n))) atteints.add(nom);
         }
-        continue;
+        return rendre();
       }
+      doute = apres != null;
     }
     const noeud = MODULE_RUST.exec(f);
     const atteint = (vus) => (noeud ? vus.has(`wasm:${nomDeModule(noeud[1])}`) : CARGO.includes(f) ? [...vus].some((v) => v.startsWith('wasm:')) : vus.has(f));
     const lies = [...graphe].filter(([, vus]) => atteint(vus)).map(([n]) => n);
-    if (lies.length) { lies.forEach((n) => atteints.add(n)); continue; }
+    if (lies.length) { lies.forEach((n) => atteints.add(n)); return rendre(); }
     const m = PAGE.exec(f);
-    if (m) { atteints.add(m[1]); continue; } // a deleted page
-    if (ecartes.has(f)) continue; // seen by a page only through an erased type link or a symbol it does not import
-    if (HORS_ECRAN.some((regle) => regle(f))) continue;
+    if (m) { atteints.add(m[1]); return rendre(); } // a deleted page
+    if (ecartes.has(f)) return rendre(); // seen by a page only through an erased type link or a symbol it does not import
+    if (HORS_ECRAN.some((regle) => regle(f))) return rendre();
+    inconnu = true;
     touchesTous.forEach((n) => atteints.add(n)); // unknown path: when in doubt, we play
-  }
-  return atteints;
+    return rendre();
+  };
+}
+
+/** The screens touched by the changed files `touches` (AD-niveau-2 and 3): a Set of screen names. */
+export function ecransTouches(touches, fichiers, lire, lireBase = () => null) {
+  const lecteur = lecteurDEcrans(fichiers, lire, lireBase);
+  return new Set(touches.flatMap((f) => [...lecteur(f).atteints]));
 }
 
 /** AD-niveau-4 and 5: the screen test files to play for `touches`, sorted. */
@@ -1087,12 +1106,111 @@ export function porteesSocle(fichiers, lire) {
   return portees;
 }
 
+// ---------------------------------------------------------------------------------------------
+// A common file in the socle (AD-temoin-1 and 2): the tests it is the subject of and one witness per screen.
+// ---------------------------------------------------------------------------------------------
+
+const CADRE = /^frontend\/src\/(Cadre\.tsx$|cadre\.css$|cadre\/)/;
+const PEUT_ETRE_COMMUN = (f) => (CADRE.test(f) || f.startsWith(DOSSIER_UI)) && !f.endsWith('.test.ts');
+const PART_COMMUNE = 0.8;
+
+/** True when a `// sujet:` name covers `f`: `cadre` any frame file, `ui/<name>` the files of `ui/` named `<name>.…`. */
+function couvre(sujet, f) {
+  if (sujet === 'cadre') return CADRE.test(f);
+  return f.startsWith(DOSSIER_UI) && sujet === `ui/${f.slice(DOSSIER_UI.length).split('.')[0]}`;
+}
+
+/** The files the frame imports, transitively: no page reaches the frame, so the screen graph places none of them. */
+function importesParLeCadre(fichiers, lire) {
+  const { analyse, cible } = outilsModules(fichiers, lire);
+  const vus = new Set();
+  const pile = fichiers.filter((f) => CADRE.test(f) && !f.endsWith('.test.ts'));
+  while (pile.length) {
+    const f = pile.pop();
+    if (vus.has(f)) continue;
+    vus.add(f);
+    const a = analyse(f);
+    for (const i of a ? [...a.imports, ...a.reexports.filter((r) => !r.type)] : []) {
+      const t = cible(i.spec, f);
+      if (t) pile.push(t);
+    }
+  }
+  return vus;
+}
+
+/**
+ * AD-temoin-2: `{ ecrans, temoins, sujets }` from the leading comment block of a screen test; throws on an
+ * invalid `// temoin:` or `// sujet:` line.
+ */
+export function temoinsDeclares(source, ecransConnus, fichiers, fichier = '') {
+  const ecrans = ecransDeclares(source, ecransConnus, fichier) ?? [];
+  const lues = new Map();
+  for (const ligne of source.split(/\r?\n/)) {
+    const l = ligne.trim();
+    if (l === '') continue;
+    if (!l.startsWith('//')) break;
+    const m = /^\/\/\s*(temoin|sujet)\s*:(.*)$/.exec(l);
+    if (!m) continue;
+    const [, cle, suite] = m;
+    if (lues.has(cle)) throw new Error(`${fichier}: « // ${cle}: » is written twice.`);
+    const noms = suite.split(',').map((n) => n.trim());
+    if (noms.some((n) => n === '')) throw new Error(`${fichier}: « // ${cle}: » holds an empty name.`);
+    lues.set(cle, [...new Set(noms)]);
+  }
+  const temoins = lues.get('temoin') ?? [];
+  const sujets = lues.get('sujet') ?? [];
+  for (const n of temoins) {
+    if (!ecrans.includes(n)) throw new Error(`${fichier}: « // temoin: » names « ${n} », which is not in « // ecrans: ».`);
+  }
+  for (const s of sujets) {
+    if (!fichiers.some((f) => couvre(s, f))) throw new Error(`${fichier}: « // sujet: » « ${s} » matches no tracked file (« cadre » or « ui/<name> »).`);
+  }
+  return { ecrans, temoins, sujets };
+}
+
+/**
+ * AD-temoin-1: the screen tests of the socle, chosen touched file by touched file. A common file takes, among
+ * those the screen levels choose for it, its subject tests and the witnesses of the screens it touches.
+ */
+function choisirTestsEcranSocle(touches, fichiers, lire, lireBase) {
+  const choisis = choisirTestsEcran(touches, fichiers, lire, lireBase);
+  const connus = ecransDe(fichiers);
+  // Read for every screen test: an invalid line is an error whatever the change.
+  const entetes = new Map(fichiers.filter((f) => TEST_ECRAN.test(f)).map((f) => [f, temoinsDeclares(lire(f), connus, fichiers, f)]));
+  const temoignes = new Set([...entetes.values()].flatMap((e) => e.temoins));
+  const ouvre = (entete, atteints) => entete.ecrans.filter((n) => atteints.has(n));
+  const lecteur = lecteurDEcrans(fichiers, lire, lireBase);
+  const duCadre = importesParLeCadre(fichiers, lire);
+  const communs = [];
+  const pleins = new Set();
+  for (const f of touches) {
+    const { atteints, doute, inconnu } = lecteur(f);
+    // A frame file is placed by its path, a file the frame imports by that import; elsewhere, a path no rule places is not common.
+    const place = !inconnu || CADRE.test(f) || duCadre.has(f);
+    const part = () => [...entetes.values()].filter((e) => ouvre(e, atteints).length).length;
+    if (PEUT_ETRE_COMMUN(f) && !doute && place && part() >= PART_COMMUNE * entetes.size) communs.push({ f, atteints });
+    else atteints.forEach((n) => pleins.add(n));
+  }
+  const modifies = new Set(touches);
+  const nommables = touches.filter((f) => SANS_EFFET.has(f));
+  return choisis.filter((t) => {
+    const entete = entetes.get(t);
+    if (modifies.has(t) || ouvre(entete, pleins).length) return true;
+    if (nommables.some((n) => lire(t).includes(n))) return true;
+    return communs.some(({ f, atteints }) => {
+      const ouverts = ouvre(entete, atteints);
+      if (!ouverts.length) return false;
+      return entete.sujets.some((s) => couvre(s, f)) || entete.temoins.some((n) => atteints.has(n)) || ouverts.some((n) => !temoignes.has(n));
+    });
+  });
+}
+
 /**
  * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
- * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ * those `choisirTestsEcran` chooses (AD-socle-2), reduced for a common file (AD-temoin-1). When in doubt, every test.
  */
 export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
-  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+  const ecrans = choisirTestsEcranSocle(touches, fichiers, lire, lireBase);
   const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
   const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
   const existants = new Set(fichiers);
