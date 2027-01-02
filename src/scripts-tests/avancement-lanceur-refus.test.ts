@@ -96,7 +96,7 @@ describe('un lancement refusé laisse l’avancement et resultats.tap intacts', 
 });
 
 describe('un lancement accepté ne laisse rien d’un avancement antérieur', () => {
-  // The run that plays to its end is held by `avancement-ensemble-besoin.test.ts`.
+  // The run that plays to its end is held by `avancement-coupure.test.ts`.
   const acceptes: Array<[string, string[], number, Record<string, number>]> = [
     ['il échoue au typage', ['--jouer', 'liste.txt'], 3, { typecheck: 3 }],
     ['il échoue à la construction', ['--jouer', 'liste.txt'], 5, { build: 5 }],
