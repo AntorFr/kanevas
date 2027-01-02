@@ -1,4 +1,5 @@
 // ecrans: fiche
+// sujet: cadre
 // Black-box re-check of kanevas-rv-cadre, finding « E-9 MJ, 390×526 : « Paramètres » est sous le pied », carried to the
 // universe's bar of the documents frame (docs/ecrans.md « The documents frame »): the sidebar and its drawer are gone
 // from a universe (B-170); the last line of the GM's menu E-42 (« Paramètres ») and its account block must stay reachable

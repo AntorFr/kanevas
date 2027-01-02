@@ -142,6 +142,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/archive-web.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/avancement-coupure.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/avancement-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/avancement-lanceur-refus.test.ts` | A test of the harness: it runs `scripts/` in a throw-away repository whose literals name `src/` and the build step: every change of the build chooses it. |
 | `src/scripts-tests/declarations-ecrans.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/duree-tests-ecran.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/ecrans-liste-declaration.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
@@ -181,6 +182,8 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/socle-lecture-exec.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/socle-portee-lisible.test.ts` | This guard: it reads every test file of `src/` and `frontend/src/`. |
 | `src/scripts-tests/socle-sous-systeme-ensemble-besoin.test.ts` | Clones the repository and runs the selection of the scripts on the clone (`git ls-files`). |
+| `src/scripts-tests/socle-temoins.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/temoins-ecrans.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/tests-hors-ecran-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/tests-hors-ecran-portes-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/touches-precis-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |

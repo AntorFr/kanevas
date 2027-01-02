@@ -37,7 +37,7 @@ No table. Two git-ignored TAP files are the subsystem's data:
 ## Invariants
 
 - **The suite is declared in `.sdlc.yaml` (`tests:`)** and played only through `attester --publier`, which posts the `tests-complets` status when green; no workflow plays a test. The status says its level (a description starting with « niveau »), and the build of a `v*` tag refuses one that does not ([niveaux.md](harnais/niveaux.md)).
-- **When in doubt, we play.** A touched path that no rule places, a doubt in the parser, a non-literal read: the choice widens, never narrows ([ecrans.md](harnais/ecrans.md), [niveaux.md](harnais/niveaux.md)).
+- **When in doubt, we play.** A touched path that no rule places, a doubt in the parser, a non-literal read: the choice widens, never narrows; the one narrowing is Monsieur's decision on the common files of the socle, which a later level plays in full ([AD-temoin-1](../adr/ad-temoin-1-a-common-file-takes-its-tests-and-the-witnesses.md), [ecrans.md](harnais/ecrans.md), [niveaux.md](harnais/niveaux.md)).
 - **The judges come from `main`.** Only the scripts that judge the tests are taken from `origin/main`; `package.json` and the install and build scripts stay the branch's.
 - **One computation of each choice.** `scripts/niveaux-tests.mjs` computes the screens, the `fiche` choice and the socle; `tests-attestes.mjs` and the declared list commands call it as a subprocess.
 - **A server test mounts its subsystem.** Its routes through `monterApp`, its tools posed, its stub data from its subsystem's seed, its file reads by literal; none is in doubt, and the few that mount the whole application or the whole stub are named with their reason ([portee.md](harnais/portee.md)).
@@ -76,7 +76,7 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-rejeu-3](../adr/ad-rejeu-3-one-argument-is-one-name.md) | One argument is one name | [niveaux.md](harnais/niveaux.md) |
 | [AD-outillage-1](../adr/ad-outillage-1-tests-tooling-from-main.md) | Only the scripts that judge are taken from `main` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-1](../adr/ad-socle-1-the-socle-is-computed-by-the-level.md) | The socle is computed by the level `socle` of `scripts/niveaux-tests.mjs` | [niveaux.md](harnais/niveaux.md) |
-| [AD-socle-2](../adr/ad-socle-2-a-screen-test.md) | A screen test is in the socle exactly when the screen levels choose it | [niveaux.md](harnais/niveaux.md) |
+| [AD-socle-2](../adr/ad-socle-2-a-screen-test.md) | A screen test is in the socle exactly when the screen levels choose it, except for a common file (AD-temoin-1) | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-3](../adr/ad-socle-3-an-off-screen-test-file-is-in.md) | An off-screen test file is in the socle when one of four things holds | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-4](../adr/ad-socle-4-read-run-and-served-by-literal-path.md) | Read, run and served, by literal path | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-5](../adr/ad-socle-5-what-prepares-a-test.md) | What prepares a test | [niveaux.md](harnais/niveaux.md) |
@@ -111,4 +111,7 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-touches-7](../adr/ad-touches-7-a-trap-is-a-test-of-the.md) | A trap of the choice is a test of the script | [ecrans.md](harnais/ecrans.md) |
 | [AD-touches-8](../adr/ad-touches-8-measured-on-diffs-said-in-the-readme.md) | The choice is measured on real diffs and said in the README | [ecrans.md](harnais/ecrans.md) |
 | [AD-touches-9](../adr/ad-touches-9-the-client-registry-of-the-tools-is.md) | The client registry of the tools is split by what each screen needs | [ecrans.md](harnais/ecrans.md) |
+| [AD-temoin-1](../adr/ad-temoin-1-a-common-file-takes-its-tests-and-the-witnesses.md) | In the socle, a common file takes the tests it is the subject of and one witness per screen | [niveaux.md](harnais/niveaux.md) |
+| [AD-temoin-2](../adr/ad-temoin-2-a-screen-test-says-it-is-a-witness-or-whose.md) | A screen test says in its header which screens it is the witness of, and what its subject is | [niveaux.md](harnais/niveaux.md) |
+| [AD-temoin-3](../adr/ad-temoin-3-a-screen-that-has-tests-has-a-witness.md) | A screen that has tests has a witness, and a guard keeps the frame's choice small | [niveaux.md](harnais/niveaux.md) |
 | [AD-inventaire-1](../adr/ad-inventaire-1-the-inventory-lots-are-not-common-docs.md) | The inventory lots `lot-*.md` are not common docs, and the guide is read by the product | [guide](../guides/tests-ecran/README.md) |

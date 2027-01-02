@@ -1,4 +1,5 @@
 // ecrans: carte
+// sujet: cadre
 // Review tests of kanevas-navigation-univers-surfaces-cartes, written from its exit criterion and docs/ecrans.md
 // « Surface frame » (E-11 Map, matrix) and AD-surfaces-6 / AD-surfaces-7: E-11 fills the screen, its text and lists live in the
 // panel, its commands are in the frame's layers. Real server in stub mode + real Chromium; expected texts are literals.

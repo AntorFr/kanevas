@@ -1,4 +1,5 @@
 // ecrans: fiche, cartes
+// sujet: cadre
 // kanevas-navigation-univers-menu-assistant : le bouton de l'assistant (E-12) vit dans l'emplacement #assistant-bouton de la barre du haut.
 //
 // TEST PLAN (valeurs écrites à la main, depuis le critère de la fiche)
