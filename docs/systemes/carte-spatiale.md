@@ -18,6 +18,7 @@ The Stars Without Number galaxy tool (`src/outils/swn/`, `services/swn/`): galax
 | [Modes](carte-spatiale/rendu-modes.md) | Consult, travel and create; the address; the trip simulation. |
 | [Zones, routes and jump points](carte-spatiale/rendu-formations.md) | Zones, routes, jump points, previews, the illustration of a formation and full screen. |
 | [The sky of a system](carte-spatiale/rendu-ciel.md) | Star field, belts, gas clouds, hour marks, comets and the night side on E-23. |
+| [Recipes](carte-spatiale/recipes.md) | Hands-on checks in stub mode and by API: settings, atlas, writing the map, modes, system maps, previews, sky, elements. |
 
 ## Needs
 

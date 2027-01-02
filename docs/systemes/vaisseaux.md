@@ -11,6 +11,7 @@ The ship designer of the Stars Without Number tool: hulls, fittings, defences, w
 | [format-catalogue.md](vaisseaux/format-catalogue.md) | The seven natures, the closed lists of effects and capacities, cross rules, storage, the sheet columns, AD-blindage-1 |
 | [regles.md](vaisseaux/regles.md) | The ledger of the book's rules and the verdict on each (L-1 to L-64) |
 | [inventaire.md](vaisseaux/inventaire.md) | The 104 components walked one by one and the fields of the real data placed in the tables |
+| [recipes.md](vaisseaux/recipes.md) | Hands-on checks in stub mode and by API: design import, catalogue fields and effects, rule sheets, capacities and ship settings |
 
 ## Needs
 
