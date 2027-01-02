@@ -13,7 +13,7 @@ import {
   Settings2,
   ShieldCheck,
   ContactRound,
-  type LucideIcon,
+  type LucideIcon, UserRound,
 } from 'lucide-react';
 
 import type { EntreeOutil } from './outils/types';
@@ -94,6 +94,7 @@ export const LIGNES_UNIVERS: Ligne[] = [
 /** The lines of the account block: it takes today's account menu entries (the theme and the sign-out have no address). */
 export const LIGNES_COMPTE: Ligne[] = [
   { cle: 'jetons', bloc: 'compte', libelle: 'Mes jetons d’API', icone: KeyRound, chemin: () => '/compte/jetons' },
+  { cle: 'compte', bloc: 'compte', libelle: 'Mon compte', icone: UserRound, chemin: () => '/compte' },
 ];
 
 /**

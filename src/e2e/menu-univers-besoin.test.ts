@@ -105,7 +105,7 @@ test('B-158/B-159 : le MJ a toutes les lignes de son rôle, rien de grisé, pas 
   await sur(antor, FICHE);
   const l = await lignes(await ouvrirMenuUnivers(antor));
   for (const attendu of ['Base de connaissance', 'Cartes', 'Médiathèque', 'Sons', 'Membres', 'Paramètres', 'Accès par API', 'Historique',
-    'Changer d’univers', 'Systèmes de jeu', 'Sonothèque', 'Mes jetons d’API', 'Se déconnecter', 'Thème', 'Clair', 'Sombre', 'Système']) {
+    'Changer d’univers', 'Systèmes de jeu', 'Sonothèque', 'Mon compte', 'Mes jetons d’API', 'Se déconnecter', 'Thème', 'Clair', 'Sombre', 'Système']) {
     assert.ok(l.includes(attendu), `ligne « ${attendu} » dans ${JSON.stringify(l)}`);
   }
   assert.ok(!l.includes('Administration'), 'un MJ non administrateur ne voit pas « Administration »');
@@ -117,7 +117,7 @@ test('B-158/B-159 : le MJ a toutes les lignes de son rôle, rien de grisé, pas 
 test('B-159 : Léa (joueuse) n’a ni « Membres », ni « Paramètres », ni « Accès par API », ni « Historique », ni la bascule de mode', opts, async () => {
   await sur(lea, VUE);
   const l = await lignes(await ouvrirMenuUnivers(lea));
-  for (const attendu of ['Base de connaissance', 'Cartes', 'Médiathèque', 'Changer d’univers', 'Systèmes de jeu', 'Mes jetons d’API', 'Se déconnecter']) {
+  for (const attendu of ['Base de connaissance', 'Cartes', 'Médiathèque', 'Changer d’univers', 'Systèmes de jeu', 'Mon compte', 'Mes jetons d’API', 'Se déconnecter']) {
     assert.ok(l.includes(attendu), `ligne « ${attendu} » dans ${JSON.stringify(l)}`);
   }
   for (const absent of ['Membres', 'Paramètres', 'Accès par API', 'Historique', 'Administration']) {

@@ -14,6 +14,7 @@ import { ConnexionClaude } from './services/assistant/connexion-claude.js';
 import { ConnexionCodex } from './services/images/connexion-codex.js';
 import type { ConfigAssistant } from './services/assistant/disponibilite.js';
 import type { DepsRepondre } from './services/assistant/repondre.js';
+import { purgerClesConnexion } from './services/comptes.js';
 import { purgerHistorique } from './services/historique.js';
 import { chargerCleSession } from './services/session.js';
 import { poserModules, verifierRegistre } from './outils/registre.js';
@@ -111,9 +112,14 @@ export async function monterApp(parties: PartiesApp = {}) {
   for (const enregistrer of parties.instance ?? []) app.routesInstance((scope) => enregistrer(scope, app));
   for (const enregistrer of parties.ouvertes ?? []) await enregistrer(app);
 
-  // The history keeps 30 days of values and 90 of lines (B-93): purged at mount, then every 24 hours.
-  purgerHistorique(db, app.horloge());
-  const minuterie = setInterval(() => purgerHistorique(db, app.horloge()), 24 * 60 * 60 * 1000);
+  // The history keeps 30 days of values and 90 of lines (B-93), a left login or mail stays reserved 30 days
+  // (AD-connexion-10): purged at mount, then every 24 hours.
+  const purger = () => {
+    purgerHistorique(db, app.horloge());
+    purgerClesConnexion(db, app.horloge());
+  };
+  purger();
+  const minuterie = setInterval(purger, 24 * 60 * 60 * 1000);
   minuterie.unref();
   app.addHook('onClose', async () => clearInterval(minuterie));
   await registerSessionRoutes(app, parties.gardees ?? []);

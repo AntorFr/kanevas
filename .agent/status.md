@@ -1,11 +1,11 @@
 # Status — kanevas
 
-Un état, pas un journal. Historique : `git log` et Releases ; plan et différé : le magasin.
+Un état, pas un journal. Historique : `git log` et Releases.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0073, AD-51) et frontend
-  React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0074, AD-51) et frontend
+  React/Vite, une image, un pod. OIDC (second fournisseur : invités), bouchon `KANEVAS_STUB=1` ; rôles lus à chaque requête (`membres`).
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte ; chaque sous-système (`sous_systemes` de `.sdlc.yaml`) a sa
   page `docs/systemes/<nom>.md`, ses sous-pages, et ses ADR dans `docs/adr/` (un par `AD-n`, indexé dans `Decisions`).
   Maquettes : `docs/maquettes/` ; charte : `docs/charte.md` ; tests d'écran : `docs/guides/tests-ecran/` (lots `lot-*.md`
@@ -13,13 +13,15 @@ Un état, pas un journal. Historique : `git log` et Releases ; plan et différé
   dans son commit (AD-inventaire-1). Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : suite attestée et niveaux dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose `tests-complets` sur le
   commit poussé. Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie, `ffmpeg`/`ffprobe`.
-- **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
-- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement : un changement de `k8s-home-lab`.
+- **Rust → Wasm** : `rust/modules/`, `npm run build:wasm` ; aucun Rust à l’exécution.
+- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (attestée) ; déploiement : `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
   ouverture rapide E-44, annexe E-43, galaxie E-21 et système E-23 en surface ; doc : `socle/navigation.md`.
-- **Gestes de l'écran** : une route d'écriture neuve écrit sa ligne dans `docs/guides/gestes-api/` (branche d'avant
-  la garde : à son rattrapage). Doc : `api/gestes-ecran.md`.
-- **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
+- **Connexion** : `services/comptes.ts` écrit seul `cles_connexion` ; un identifiant ou un mail quitté reste réservé
+  30 jours (AD-connexion-10), E-5 libère. Doc : `socle/acces.md`.
+- **Gestes de l'écran** : une route d'écriture neuve écrit sa ligne dans `docs/guides/gestes-api/` (branche antérieure à
+  la garde : à son rattrapage de `main`). Doc : `api/gestes-ecran.md`.
+- **`kanevas-factions`** : sur sa branche, doc à l’ancienne ; son rattrapage de `main` range le texte selon la
   correspondance de `kanevas-docs-regime`.
 - **`kanevas-personnages`** (dans `main` jusqu'à `-jouer`, plus `-progression` et le portrait à l'import,
   AD-import-portrait-1 à 3 ; `-monter` sur la seule epic) : fiche SWN, E-45, import, `-gerer`, `-jouer` (`des.ts`,
@@ -32,7 +34,7 @@ Un état, pas un journal. Historique : `git log` et Releases ; plan et différé
   À vérifier : la carte sur l'iPad.
   Manque : « une fiche a changé » dans l'app. Doc : `outils/seance.md`, `outils/seance-ecrans.md`.
 - **Doc de navigation en double** : `outils/navigation*.md` (copie de `kanevas-personnages`) est à retirer ; `socle/navigation*.md` fait foi.
-- **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance, ce n'est pas un rouge.
+- **Suite lente** : socle entier > 120 min (`delai:` 180) ; coupé par l'échéance, il se relance : pas un rouge.
 - **Pellicule** : `mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique,
   vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
@@ -78,8 +80,8 @@ Un état, pas un journal. Historique : `git log` et Releases ; plan et différé
   leur rattrapage de `main` (AD-sous-systeme-8).
 - **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette ; `KANEVAS_SANS_SEMIS=1` le coupe.
   Jamais hors bouchon.
-- **Production sans `/data`** : base en mémoire ; clé de session : `SESSION_SECRET`, sinon `<data>/session.key`.
+- **Sans `/data`** : base en mémoire ; clé de session : `SESSION_SECRET`, sinon `<data>/session.key`.
 - **Scripts qui jugent** : la chaîne prend ceux d'`origin/main` (`tests.outillage`, AD-outillage-1) ; une branche qui les
   change peut y être rouge et verte en local : rejouer sur ses scripts avant de conclure.
 - **Régime des docs** : un texte neuf s'écrit en anglais, au présent, dans la page de son sous-système, sans historique ni
-  date ; le pourquoi va dans un ADR ; ce fichier reste sous 8 000 octets, sans chronique.
+  date ; le pourquoi dans un ADR ; ce fichier reste sous 8 000 octets.

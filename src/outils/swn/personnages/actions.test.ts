@@ -187,13 +187,19 @@ describe('histoire rompue', () => {
   })
 })
 
-test('marcheur : 50 graines sans option offerte puis refusée ni faute, en moins de 10 s', () => {
-  const debut = performance.now()
+test('marcheur : 50 graines sans option offerte puis refusée ni faute, pour un travail borné', (t) => {
+  // The work is bounded, not the time, which grows with the load of the machine: the reads of the progression entry over the
+  // 50 walks, the same on every run (AD-personnages-monter-3).
+  let lectures = 0
+  const donnees = new Proxy(PROGRESSION_ESSAI.donnees, { get: (cible, cle, receveur) => (lectures++, Reflect.get(cible, cle, receveur)) })
+  const compte: Catalogue = { ...CATALOGUE, natures: { ...CATALOGUE.natures, progression: [{ ...PROGRESSION_ESSAI, donnees }] } }
   for (let graine = 1; graine <= 50; graine++) {
-    const m = marcheurAleatoire(CATALOGUE, graine)
+    const m = marcheurAleatoire(compte, graine)
     assert.deepEqual([m.refus, m.erreurs], [[], []], `graine ${graine}`)
     assert.equal(m.etapes.length, 200)
   }
-  const duree = performance.now() - debut
-  assert.ok(duree < 10_000, `${Math.round(duree)} ms`)
+  t.diagnostic(`${lectures} reads of the progression entry`)
+  // Measured: 1,578,143 reads; 2,546,656 when every action judged replays the whole history. A wanted change of the module
+  // that moves the count is measured again.
+  assert.ok(lectures < 2_000_000, `${lectures} reads of the progression entry`)
 })
