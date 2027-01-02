@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { type ChildProcess, spawn } from 'node:child_process';
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
@@ -8,7 +7,8 @@ import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { setTimeout as delai } from 'node:timers/promises';
+
+import { lancerServeur, portLibre, type ServeurVrai } from './serveur-vrai.js';
 
 // Besoin « seconde connexion OIDC pour des invités » (Précision de Monsieur, 20/12), vu de l'extérieur :
 // le vrai serveur en production, deux faux fournisseurs OIDC en TLS (Authelia et un second), HTTP réel.
@@ -21,21 +21,10 @@ const IDP_CERT_PATH = new URL('../e2e/fixtures/fake-idp-cert.pem', import.meta.u
 type Claims = Record<string, unknown>;
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const srv = createNetServer();
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address() as { port: number };
-      srv.close(() => resolve(port));
-    });
-    srv.on('error', reject);
-  });
-}
-
 /** Faux fournisseur OIDC standard : découverte, jwks, token (id_token signé), userinfo. `claims` se change entre deux connexions. */
 async function faussairePourFournisseur(clientId: string) {
-  const port = await freePort();
-  const issuer = `https://127.0.0.1:${port}`;
+  // Known once it listens, on a port the system gives: no request arrives before.
+  let issuer = '';
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
   const etat: { claims: Claims; idTokenClaims: Claims; refuserCode: boolean } = { claims: {}, idTokenClaims: {}, refuserCode: false };
@@ -71,7 +60,8 @@ async function faussairePourFournisseur(clientId: string) {
     if (url.pathname === '/userinfo') return json(200, etat.claims);
     res.writeHead(404).end();
   });
-  await new Promise<void>((r) => server.listen(port, '127.0.0.1', r));
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  issuer = `https://127.0.0.1:${(server.address() as { port: number }).port}`;
   return { issuer, etat, stop: () => server.close() };
 }
 
@@ -82,60 +72,41 @@ interface Monde {
 }
 
 async function avecMonde(
-  opts: { second?: boolean; extraEnv?: Record<string, string> },
+  opts: { second?: boolean; extraEnv?: Record<string, string>; port?: () => Promise<number> },
   fn: (m: Monde) => Promise<void>,
 ): Promise<void> {
   const authelia = await faussairePourFournisseur('kanevas');
   const second = opts.second === false ? null : await faussairePourFournisseur('kanevas-invites');
   const dir = mkdtempSync(join(tmpdir(), 'kanevas-invites-'));
-  const port = await freePort();
-  const base = `http://127.0.0.1:${port}`;
-  const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), NODE_ENV: 'production', NODE_EXTRA_CA_CERTS: IDP_CERT_PATH, DB_PATH: join(dir, 'k.db') };
-  for (const k of Object.keys(env)) if (k.startsWith('OIDC_') || k === 'KANEVAS_STUB' || k === 'APP_VERSION') delete env[k];
-  Object.assign(env, {
-    OIDC_ISSUER: authelia.issuer,
-    OIDC_CLIENT_ID: 'kanevas',
-    OIDC_CLIENT_SECRET: 's3cret',
-    OIDC_REDIRECT_URI: `${base}/api/auth/oidc/callback`,
-  });
-  if (second) {
+  const envPour = (base: string) => {
+    const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production', NODE_EXTRA_CA_CERTS: IDP_CERT_PATH, DB_PATH: join(dir, 'k.db') };
+    for (const k of Object.keys(env)) if (k.startsWith('OIDC_') || k === 'KANEVAS_STUB' || k === 'APP_VERSION') delete env[k];
     Object.assign(env, {
-      OIDC_SECOND_ISSUER: second.issuer,
-      OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
-      OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
-      OIDC_SECOND_REDIRECT_URI: `${base}/api/auth/oidc/second/callback`,
+      OIDC_ISSUER: authelia.issuer,
+      OIDC_CLIENT_ID: 'kanevas',
+      OIDC_CLIENT_SECRET: 's3cret',
+      OIDC_REDIRECT_URI: `${base}/api/auth/oidc/callback`,
     });
-  }
-  Object.assign(env, opts.extraEnv ?? {});
-  let child: ChildProcess | null = null;
+    if (second) {
+      Object.assign(env, {
+        OIDC_SECOND_ISSUER: second.issuer,
+        OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
+        OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
+        OIDC_SECOND_REDIRECT_URI: `${base}/api/auth/oidc/second/callback`,
+      });
+    }
+    return Object.assign(env, opts.extraEnv ?? {});
+  };
+  let serveur: ServeurVrai | null = null;
   try {
-    child = spawn('node', ['--import', 'tsx', 'src/server.ts'], { env, stdio: 'ignore' });
-    await attendreServeur(child, base);
-    await fn({ base, authelia, second });
+    serveur = await lancerServeur(envPour, opts.port);
+    await fn({ base: serveur.base, authelia, second });
   } finally {
-    (child as ChildProcess | null)?.kill('SIGKILL');
+    serveur?.arreter();
     authelia.stop();
     second?.stop();
     rmSync(dir, { recursive: true, force: true });
   }
-}
-
-/** Attend que `/healthz` réponde ; échoue si le processus sort avant ou si 90 s passent. */
-async function attendreServeur(child: ChildProcess, base: string): Promise<void> {
-  let sorti = false;
-  child.once('exit', () => (sorti = true));
-  const fin = Date.now() + 90_000;
-  while (Date.now() < fin) {
-    if (sorti) throw new Error('le serveur est sorti avant de répondre');
-    try {
-      if ((await fetch(`${base}/healthz`)).ok) return;
-    } catch {
-      /* pas encore prêt */
-    }
-    await delai(250);
-  }
-  child.kill('SIGKILL');
-  throw new Error('le serveur n\'a pas démarré en 90 s');
 }
 
 const PRINCIPAL = '/api/auth/oidc';
@@ -177,6 +148,38 @@ const moi = async (m: Monde, cookie: string) => (await api(m, cookie, 'GET', '/a
 const AUTHELIA_LEA = { sub: 'a-lea', preferred_username: 'lea', groups: ['joueurs'] };
 const AUTHELIA_ADMIN = { sub: 'a-admin', preferred_username: 'maitre', groups: ['parents'] };
 const INVITE = { sub: 'c-1', email: 'zoe@invites.example' };
+
+// ---- 0. Lancement du serveur
+
+test('lancement : le premier port donné est pris, le serveur repart sur un autre, avec les adresses de retour de ce port', async () => {
+  const occupant = createNetServer();
+  await new Promise<void>((r) => occupant.listen(0, '127.0.0.1', r));
+  const pris = (occupant.address() as { port: number }).port;
+  let essais = 0;
+  try {
+    await avecMonde({ port: async () => (essais++ === 0 ? pris : portLibre()) }, async (m) => {
+      assert.notEqual(new URL(m.base).port, String(pris));
+      const res = await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+      assert.equal(new URL(res.headers.get('location')!).searchParams.get('redirect_uri'), `${m.base}${SECOND}/callback`);
+    });
+    assert.ok(essais >= 2);
+  } finally {
+    occupant.close();
+  }
+});
+
+test('lancement : un serveur qui sort pour une autre raison échoue sans relance, la cause dans le message', async () => {
+  let essais = 0;
+  const port = () => {
+    essais++;
+    return portLibre();
+  };
+  await assert.rejects(
+    avecMonde({ port, extraEnv: { OIDC_SECOND_REDIRECT_URI: 'http://127.0.0.1/mauvais' } }, async () => assert.fail('le serveur ne doit pas démarrer')),
+    /OIDC_SECOND_REDIRECT_URI must end with/,
+  );
+  assert.equal(essais, 1);
+});
 
 // ---- 1. Fournisseurs
 
