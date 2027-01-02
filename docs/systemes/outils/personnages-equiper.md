@@ -53,7 +53,7 @@ The same tab in the creation (E-46), in the read-only sheet of E-24 and on the p
 | broken history (the rules mark is red) | at the top of « Sur soi » the first problem, then « Les objets attendent que ce niveau soit repris. »: adding, removing, quantity, name and mods are inert; the states, the charges and the credits stay |
 | object gone from the catalogue | its name on the sheet, else its key, in the third ink, « Cet objet n'est plus au catalogue. »; « × » alone; it weighs nothing and has no effect, and neither the rules mark nor a level minds it |
 | 200 lines | every « Acheter » and « Ajouter gratuit » is inert, « Au plus 200 lignes d'équipement. » once above the list |
-| invalid value | quantity: « Entre 1 et 999. » under it; credits: « Entre 0 et 10 000 000. »; a name stops at 80 characters in its field; nothing sent, the last value back |
+| invalid value | nothing is sent. Quantity: « Entre 1 et 999. » under it, the last value back; credits: « Entre 0 et 10 000 000. » under the field, which stays open on the typed text (Escape brings the last amount back); a name stops at 80 characters in its field |
 | long content | 200 lines in one list; a name of 80 characters wraps, the controls keep their row; nothing scrolls sideways at 834 px |
 
 ## Look and components
@@ -81,7 +81,7 @@ Characters: the seed's Marta Venn (Force 14, 10 credits, linked to Léa: a pisto
 - Given both loads past « lourdement » (invented character), then « trop chargé : retirez un objet ou laissez-le à bord » shows and an addition is still accepted.
 - Given a line whose object left the catalogue, then « Cet objet n'est plus au catalogue. » shows with « × » alone, and removing it works.
 - Given a character whose level 3 no longer holds, then the problem and « Les objets attendent que ce niveau soit repris. » show, « Acheter » is inert, « prêt » and the credits still write.
-- Given the header's credits typed « 10000001 » or « abc », then « Entre 0 et 10 000 000. » shows, nothing is sent and the last amount is back.
+- Given the header's credits typed « 10000001 » or « abc », then « Entre 0 et 10 000 000. » shows and nothing is sent; Escape brings the last amount back.
 - Given a catalogue that waits, then « Chargement du catalogue… » shows in its block and the inventory is usable; given an empty inventory, an empty catalogue, 200 lines, a catalogue that fails or a server not reached (invented views), then their words show; « Réessayer » reads the catalogue again.
 - Given a name of 80 characters and 200 lines (invented view), then the name wraps, its controls stay reachable and nothing scrolls sideways at 834 px.
 - Given the network cut, when she taps « prêt », then « Connexion perdue — rien n'a été enregistré. » + « Réessayer » and the state is the saved one.

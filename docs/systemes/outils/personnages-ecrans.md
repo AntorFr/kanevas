@@ -101,7 +101,7 @@ While the dialog shows the sheet's illustration, the hint under the drop area re
 
 ### E-45 in reading — what the slice `kanevas-personnages-socle` builds
 
-The slice builds the **list**, the **page** and its tabs **in reading**, on the maquette `docs/maquettes/e45-fiche-personnage.html`; every control of a gesture (rolls, `−` / `+`, tokens, « Prendre », « Acheter », « Passer au niveau », the « ⋯ » menu, the GM's menu, « Nouveau personnage », the level-up banner, the last-rolls panel) is **absent** — not greyed: it comes with the slice of its gesture (`jouer`, `monter`, `equiper`, `gerer`, `creer`; `jouer`, `gerer` and `monter` have since added theirs, see « E-45 » above). What stays on the page in the socle:
+The slice builds the **list**, the **page** and its tabs **in reading**, on the maquette `docs/maquettes/e45-fiche-personnage.html`; every control of a gesture (rolls, `−` / `+`, tokens, « Prendre », « Acheter », « Passer au niveau », the « ⋯ » menu, the GM's menu, « Nouveau personnage », the level-up banner, the last-rolls panel) is **absent** — not greyed: it comes with the slice of its gesture (`jouer`, `monter`, `equiper`, `gerer`, `creer`; `jouer`, `gerer`, `monter` and `equiper` have since added theirs, see « E-45 » above). What stays on the page in the socle:
 
 | Part | In reading |
 |---|---|

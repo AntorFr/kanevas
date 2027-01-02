@@ -24,11 +24,11 @@ Un état, pas un journal. Historique : `git log` et Releases.
 - **`kanevas-factions`** : sur sa branche, doc à l’ancienne ; son rattrapage de `main` range le texte selon la
   correspondance de `kanevas-docs-regime`.
 - **`kanevas-personnages`** (dans `main` jusqu'à `-jouer`, plus `-progression` et le portrait à l'import,
-  AD-import-portrait-1 à 3 ; `-monter` sur la seule epic) : fiche SWN, E-45, import, `-gerer`, `-jouer` (`des.ts`,
-  `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`).
-  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre ; `resultat` : par `enCache` seul.
-  La progression (0071) s'importe avant les personnages, sinon aucun ne se calcule.
-  Reste : `creer`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
+  AD-import-portrait-1 à 3 ; `-monter`, `-equiper` sur la seule epic) : fiche SWN, E-45, import, `-gerer`, `-jouer` (`des.ts`,
+  `PUT /:pid/jeu` sous `version_jeu`), `-monter` (`actions.ts`, `POST /:pid/actions`), `-equiper` (`inventaire.ts`).
+  Pièges : `/catalogue` avant `/:pid` ; illisible = 404 de route inconnue ; aucun texte du livre ; `resultat` par `enCache` seul.
+  La progression (0071) s'importe avant les personnages, sinon rien ne se calcule.
+  Reste : `creer`, E-46, impression, assistant. Doc : `personnages*.md`.
 - **Séance de jeu** (epic `kanevas-table`) : préparation, écran de jeu, régie, écran des joueurs, accueil `/table`.
   Bouchon : « Les Confins d'essai » (une séance prête, une à préparer).
   À vérifier : la carte sur l'iPad.
