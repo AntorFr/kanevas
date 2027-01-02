@@ -57,15 +57,20 @@ describe('socle_liste : ce qu’un changement peut atteindre', () => {
     }
   });
 
-  test('un changement du cadre commun rend tous les écrans', () => {
+  test('un changement du cadre commun rend au plus 100 tests d’écran, au moins un par écran qui a des tests', () => {
     retour();
-    appendFileSync(join(clone, 'frontend/src/Cadre.tsx'), '\nexport const zzEnsemble = 1;\n');
+    appendFileSync(join(clone, 'frontend/src/cadre.css'), '\n.zz-ensemble { color: red; }\n');
+    touche('frontend/src/cadre/Ariane.tsx');
     commit();
-    const l = lignes(socle(base).stdout);
-    const ecrans = git('ls-files', 'src/e2e').split('\n').filter((f) => f.endsWith('.test.ts'));
-    assert.ok(ecrans.length > 200, `${ecrans.length} écrans dans le dépôt`);
-    const manquants = ecrans.filter((f) => !l.includes(f));
-    assert.deepEqual(manquants, [], 'chaque test d’écran est dans le socle');
+    const r = socle(base);
+    assert.equal(r.status, 0, r.stderr);
+    const choisis = lignes(r.stdout).filter((f) => f.startsWith('src/e2e/'));
+    assert.ok(choisis.length <= 100, `${choisis.length} tests d’écran`);
+    const ouverts = (f: string) => /^\/\/ ecrans:(.*)$/m.exec(readFileSync(join(clone, f), 'utf8'))?.[1].split(',').map((n) => n.trim()) ?? [];
+    const tous = git('ls-files', 'src/e2e').split('\n').filter((f) => f.endsWith('.test.ts'));
+    const couverts = new Set(choisis.flatMap(ouverts));
+    const manquants = [...new Set(tous.flatMap(ouverts))].filter((n) => !couverts.has(n));
+    assert.deepEqual(manquants, [], 'chaque écran qui a des tests est ouvert par un test choisi');
   });
 
   test('un test de plus ou modifié est dans le socle', () => {
@@ -196,5 +201,141 @@ describe('jouer : une liste de fichiers', () => {
       const nom = l.replace(/^\s*(not )?ok \d+ - /, '').replace(/ # .*$/, '');
       for (const part of nom.split(' > ')) assert.ok(titres.some((t) => t.test(part)), `test hors échantillon : ${nom}`);
     }
+  });
+});
+
+// Ensemble tests of kanevas-tests-ecrans-communs, written from the « Livre » and « Précision » messages only: on the
+// real repository, a common file takes its subject tests and a witness per screen; nothing else narrows.
+const tousEcrans = () => git('ls-files', 'src/e2e').split('\n').filter((f) => f.endsWith('.test.ts')).sort();
+const entete = (f: string, cle: string) => new RegExp(`^// ${cle}:(.*)$`, 'm').exec(readFileSync(join(clone, f), 'utf8'))?.[1].split(',').map((n) => n.trim()).filter(Boolean) ?? [];
+const avecTests = () => [...new Set(tousEcrans().flatMap((f) => entete(f, 'ecrans')))].sort();
+const liste = (niveau: string) => {
+  const r = spawnSync(process.execPath, ['scripts/niveaux-tests.mjs', '--liste', niveau, base], { cwd: clone, encoding: 'utf8', env: env() });
+  assert.equal(r.status, 0, r.stderr);
+  return lignes(r.stdout).filter((f) => f.startsWith('src/e2e/')).sort();
+};
+// A new rule on a class the screens already use: a class nothing uses would leave the reading of ui.css in doubt.
+const REGLE: Record<string, string> = { 'frontend/src/ui/ui.css': '.bouton-contenu-masque { outline: 0; }' };
+const changer = (...fs: string[]) => {
+  retour();
+  for (const f of fs) appendFileSync(join(clone, f), f.endsWith('.css') ? `\n${REGLE[f] ?? '.zz-ensemble { color: red; }'}\n` : '\n// changement de test\n');
+  git('add', '-A');
+  commit();
+};
+const CADRE_COMMUN = ['frontend/src/cadre.css', 'frontend/src/cadre/Ariane.tsx'];
+const manquants = (attendus: string[], choisis: string[]) => attendus.filter((f) => !choisis.includes(f));
+
+describe('socle : un fichier commun, sur le dépôt réel', () => {
+  after(retour);
+
+  test('un changement du cadre prend tous les tests dont le cadre est le sujet', () => {
+    changer(...CADRE_COMMUN);
+    const sujets = tousEcrans().filter((f) => entete(f, 'sujet').includes('cadre'));
+    assert.ok(sujets.length > 0, 'des tests déclarent le cadre comme sujet');
+    assert.deepEqual(manquants(sujets, liste('socle')), []);
+  });
+
+  test('le fichier principal du cadre seul : pas tous les tests, et un témoin déclaré pour chaque écran qui a des tests', () => {
+    changer('frontend/src/Cadre.tsx');
+    const choisis = liste('socle');
+    assert.ok(choisis.length <= 100, `${choisis.length} tests d’écran`);
+    const temoignes = new Set(choisis.flatMap((f) => entete(f, 'temoin')));
+    assert.deepEqual(avecTests().filter((e) => !temoignes.has(e)), []);
+  });
+
+  for (const [composant, fichier] of [['ui/tokens', 'frontend/src/ui/tokens.css'], ['ui/ui', 'frontend/src/ui/ui.css']]) {
+    test(`un ajout à ${fichier} : pas tous les tests, et ceux dont ${composant} est le sujet en sont`, () => {
+      changer(fichier);
+      const choisis = liste('socle');
+      assert.ok(choisis.length <= 100, `${choisis.length} tests d’écran`);
+      const sujets = tousEcrans().filter((f) => entete(f, 'sujet').includes(composant));
+      assert.ok(sujets.length > 0, `des tests déclarent ${composant} comme sujet`);
+      assert.deepEqual(manquants(sujets, choisis), []);
+    });
+  }
+
+  test('une règle d’ui.css que la lecture ne sait pas borner (classe que rien n’emploie) : tous les tests d’écran', () => {
+    retour();
+    appendFileSync(join(clone, 'frontend/src/ui/ui.css'), `\n.${['zz', 'regle', 'neuve'].join('-')} { color: red; }\n`);
+    git('add', '-A');
+    commit();
+    assert.deepEqual(liste('socle'), tousEcrans());
+  });
+
+  test('le niveau fiche et le niveau écrans gardent tous les tests d’écran pour un changement du cadre', () => {
+    changer(...CADRE_COMMUN);
+    for (const niveau of ['fiche', 'ecrans']) assert.deepEqual(liste(niveau), tousEcrans(), niveau);
+  });
+
+  test('le harnais des tests ou un chemin que rien ne place : tous les tests d’écran, témoins déclarés ou non', () => {
+    changer('src/e2e/harnais.ts');
+    assert.deepEqual(liste('socle'), tousEcrans(), 'harnais');
+    retour();
+    writeFileSync(join(clone, 'zz-orphelin.dat'), 'x');
+    git('add', '-A');
+    commit();
+    assert.deepEqual(liste('socle'), tousEcrans(), 'chemin inconnu');
+  });
+
+  test('le fichier d’une page joue les tests de cette page, seul comme avec un changement du cadre', () => {
+    changer('frontend/src/ecrans/jetons.tsx');
+    const page = liste('ecrans');
+    const delaPage = tousEcrans().filter((f) => entete(f, 'ecrans').includes('jetons'));
+    assert.ok(delaPage.length > 1, 'plusieurs tests ouvrent la page');
+    assert.deepEqual(manquants(delaPage, page), []);
+    assert.deepEqual(liste('socle'), page, 'seul : comme le niveau écrans');
+    changer('frontend/src/ecrans/jetons.tsx', ...CADRE_COMMUN);
+    assert.deepEqual(manquants(delaPage, liste('socle')), [], 'avec le cadre');
+  });
+
+  test('un test d’écran modifié se joue, même s’il n’est ni témoin ni sujet', () => {
+    const autre = tousEcrans().find((f) => !entete(f, 'temoin').length && !entete(f, 'sujet').length);
+    assert.ok(autre, 'un test d’écran ordinaire existe');
+    changer(...CADRE_COMMUN);
+    assert.ok(!liste('socle').includes(autre), `${autre} n’est pas choisi par le cadre seul`);
+    changer(...CADRE_COMMUN, autre);
+    assert.ok(liste('socle').includes(autre), autre);
+  });
+});
+
+describe('la garde « un témoin par écran »', () => {
+  after(retour);
+
+  const garde = () => {
+    git('add', '-A');
+    git('commit', '-q', '--allow-empty', '-m', 'changement');
+    const r = spawnSync(process.execPath, ['--import', 'tsx', '--test', '--test-reporter=tap', 'src/scripts-tests/temoins-ecrans.test.ts'], { cwd: clone, encoding: 'utf8', env: env(), maxBuffer: 1 << 26 });
+    return { code: r.status, sortie: `${r.stdout}${r.stderr}` };
+  };
+
+  test('verte sur le dépôt livré', () => {
+    retour();
+    const r = garde();
+    assert.equal(r.code, 0, r.sortie);
+  });
+
+  test('rouge, en nommant l’écran, quand un écran qui a des tests perd ses témoins', () => {
+    retour();
+    const ecran = 'historique';
+    const temoins = tousEcrans().filter((f) => entete(f, 'temoin').includes(ecran));
+    assert.ok(temoins.length > 0, 'l’écran a un témoin avant');
+    for (const f of temoins) {
+      const chemin = join(clone, f);
+      writeFileSync(chemin, readFileSync(chemin, 'utf8').replace(/^\/\/ temoin:.*\n/m, ''));
+    }
+    const r = garde();
+    assert.notEqual(r.code, 0, r.sortie);
+    assert.ok(r.sortie.includes(`« ${ecran} »`), r.sortie);
+  });
+
+  test('verte sur un écran neuf sans aucun test, rouge dès qu’un test sans témoin l’ouvre', () => {
+    retour();
+    writeFileSync(join(clone, 'frontend/src/ecrans/zz-neuf.tsx'), 'export default {};\n');
+    const sans = garde();
+    assert.equal(sans.code, 0, sans.sortie);
+    writeFileSync(join(clone, 'src/e2e/zz-neuf.test.ts'), "// ecrans: zz-neuf\nimport { test } from 'node:test';\ntest('x', () => {});\n");
+    const avec = garde();
+    assert.notEqual(avec.code, 0, avec.sortie);
+    assert.ok(avec.sortie.includes('« zz-neuf »'), avec.sortie);
   });
 });

@@ -1,4 +1,5 @@
 // ecrans: seance-accueil, seance-jeu, seance-affichage
+// temoin: seance-accueil, seance-jeu, seance-affichage
 // One evening on two real screens, the GM's tablet and the television of the players, on the demonstration session of the stub.
 // Only what no other test can see: that the two screens follow each other, that nothing of the GM reaches the television, and that
 // the turned tablet keeps to its frame. What a gesture writes is proved at its door (`src/outils/table/`, `src/outils/swn/seance/`).
