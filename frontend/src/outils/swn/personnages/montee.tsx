@@ -57,7 +57,7 @@ export function AlertesNiveau({ n }: { n: Niveau }) {
       {n.horsLigne ? (
         <>
           <Alerte action={<Bouton petit onClick={n.verifier}>Vérifier la connexion</Bouton>}>Connexion perdue — rien n'a été enregistré.</Alerte>
-          <p className="pj-hors-connexion" role="status">Hors connexion : les choix du niveau attendent la connexion.</p>
+          <p className="pj-hors-connexion" role="status">Hors connexion : {n.coupeEquipement ? 'les objets et les crédits' : 'les choix du niveau'} attendent la connexion.</p>
         </>
       ) : n.echec?.k === 'serveur' ? (
         <Alerte action={<Bouton petit ecrit onClick={() => n.echec?.k === 'serveur' && void n.agir(n.echec.action)}>Réessayer</Bouton>}>

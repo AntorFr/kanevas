@@ -318,3 +318,34 @@ button.case-jet { display: block; text-align: inherit; }
   .pj-objet .bouton, .pj-objet .aide-bouton, .pj-objet .compteur .compteur-saisie, .pj-objet .compteur .vx-stepper > button, .pj-objet .choix-segmente.petit [role="radio"], .pj-objet .segments [role="radio"] { min-height: 44px; }
   .pj-objet .bouton, .pj-objet .aide-bouton, .pj-objet .compteur .vx-stepper > button, .pj-objet .choix-segmente.petit [role="radio"] { min-width: 44px; }
 }
+
+/* The « Équipement » tab of who may equip (docs/charte.md « Components of kanevas-personnages-equiper »). */
+.pj-equipement { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+@media (min-width: 900px) { .pj-equipement { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.pj-equipement .etat.alerte { margin-top: 0; }
+.pj-enc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-2); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--pj-objet-texte); }
+.pj-enc > span { display: inline-flex; align-items: center; gap: var(--e-2); font-variant-numeric: tabular-nums; }
+.pj-enc-mots { margin: 0 0 var(--e-2); font-size: var(--t-13); font-weight: 600; color: var(--pj-encre-2); }
+/* A line holds in one row when its name is short, its controls in a second one otherwise. */
+.personnage-page .pj-equipement .ligne-valeur-tete { flex-wrap: wrap; row-gap: 2px; }
+.personnage-page .pj-equipement .ligne-valeur-texte { flex: 1 1 10rem; }
+.personnage-page .pj-equipement .ligne-valeur-nom { font-weight: 600; }
+.personnage-page .pj-equipement .ligne-valeur-pourquoi { display: contents; }
+.pj-equipement .pj-raison { display: block; flex-basis: 100%; }
+.personnage-page .pj-equipement .ligne-valeur-action { order: 0; flex: 0 1 auto; flex-basis: auto; max-width: 100%; margin-left: auto; padding-bottom: 0; }
+.personnage-page .pj-equipement .ligne-valeur-action .compteur-saisie { width: 4ch; box-sizing: content-box; text-align: center; }
+.pj-equipement .jeu-charges { justify-content: flex-start; }
+.pj-detail { display: flex; flex-direction: column; gap: var(--e-2); margin-top: var(--e-2); }
+.pj-detail .champ { margin: 0; max-width: 320px; }
+.pj-detail h3 { margin: 0; font-size: 13px; color: var(--pj-encre); }
+.pj-detail .case { color: var(--pj-encre); }
+.pj-detail .case small { color: var(--pj-encre-3); }
+.pj-recherche { display: flex; flex-direction: column; gap: var(--e-2); margin-bottom: var(--e-2); }
+.pj-recherche .champ, .pj-recherche .segments-groupe { margin: 0; }
+.pj-recherche input { box-sizing: border-box; width: 100%; }
+@media (pointer: coarse) {
+  .pj-objet .champ input, .pj-objet .case { min-height: 44px; }
+  .pj-objet .compteur .compteur-saisie { min-width: 44px; }
+  .pj-objet .bouton-icone { width: 44px; height: 44px; }
+  .pj-equipement .jeu-charges .jeton-point { width: 44px; }
+}

@@ -1,3 +1,4 @@
+import { GESTES_EQUIPEMENT } from '../../../../../src/outils/swn/personnages/resume-equipement';
 import { ErreurApi } from '../../../api';
 import type { LigneJournal } from './types';
 
@@ -25,6 +26,8 @@ export const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)
 
 /** The words of the journal's gestures, the player's and not the code's; a gesture the table does not know reads « inconnu ». */
 const MOTS_GESTES: Readonly<Record<string, string>> = {
+  // The objects' and the credits': what a line says without its words (E-24's list, a value purged).
+  ...GESTES_EQUIPEMENT,
   creer: 'Personnage créé', jeu: 'Jeu', xp: 'XP donnée', identite: 'Identité modifiée', joueur: 'Joueur changé',
   fiche: 'Lien à la fiche de la base changé', libre: 'Modification libre posée ou levée', base: 'Base', supprimer: 'Personnage supprimé',
   brouillon: 'Brouillon', import: 'Importé', passer_niveau: 'Niveau passé', annuler_niveau: 'Niveau annulé', acheter: 'Achat',

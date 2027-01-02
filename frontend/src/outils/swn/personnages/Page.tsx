@@ -4,8 +4,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
-import { Alerte, Avatar, Bouton, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
+import { Alerte, Avatar, Bouton, Chargement, ErreurChargement, Onglets, PageIntrouvable, ValeurSaisie, idPanneau } from '../../../ui';
 import { SANS_PROGRESSION } from '../../../../../src/outils/swn/personnages/indexation';
+import { MAX_CREDITS } from '../../../../../src/outils/swn/personnages/inventaire';
 import { BlocFamille } from './bloc-famille';
 import { adresseFiche } from '../galaxie/Liens';
 import { Gestes } from './Gestes';
@@ -18,6 +19,7 @@ import { AlertesNiveau, BandeauNiveau, BoutonsNiveau, Experience, PastilleLibre,
 import { cartesDuNiveau, TechniquesDues } from './talents-niveau';
 import { Journal } from './Journal';
 import { MarqueRegles } from './marque-regles';
+import { FournisseurEquipement } from './FournisseurEquipement';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
 import { ONGLETS, ongletDe, texteErreur } from './format';
 import type { VuePersonnage } from './types';
@@ -96,6 +98,7 @@ function PageLue({ universId, initiale, suffixe, onManque, onRelire, onIntrouvab
   const niveau = useNiveau(universId, jeu, suffixe, onRelire);
   // A refused write takes the controls of the level away with those of play.
   const monte = jeu.jouable;
+  const equipe = monte && vue.droits.equiper;
   // « Compétences » is one list, the skills not learnt included: each can be rolled (B-178).
   const f = useMemo(() => ({ ...vue.fiche, competences: [...vue.fiche.competences, ...vue.non_apprises] }), [vue]);
   const psychique = f.disciplines.length > 0;
@@ -132,7 +135,15 @@ function PageLue({ universId, initiale, suffixe, onManque, onRelire, onIntrouvab
         <div className="personnage-entete-droite">
           <Experience vue={vue} />
           <PastilleLibre vue={vue} />
-          {f.credits !== null && <p className="personnage-entete-sous">{f.credits} crédits</p>}
+          {f.credits !== null && (
+            <p className="personnage-entete-sous">
+              Crédits{' '}
+              <ValeurSaisie
+                nom="Crédits" valeur={vue.credits ?? f.credits} minimum={0} maximum={MAX_CREDITS} desactive={niveau.inerte}
+                {...(equipe ? { onChange: (credits: number) => void niveau.agir({ geste: 'changer_credits', credits }) } : {})}
+              />
+            </p>
+          )}
           <div className="personnage-entete-actions">
             {monte && <BoutonsNiveau vue={vue} n={niveau} />}
             <Gestes
@@ -169,7 +180,9 @@ function PageLue({ universId, initiale, suffixe, onManque, onRelire, onIntrouvab
           )}
           {onglet === 'psy' && <OngletPsy f={f} />}
         </FournisseurEnNiveau>
-        {onglet === 'equipement' && <OngletEquipement f={f} />}
+        <FournisseurEquipement universId={universId} suffixe={suffixe} vue={vue} n={niveau} actif={equipe && onglet === 'equipement'}>
+          {onglet === 'equipement' && <OngletEquipement f={f} />}
+        </FournisseurEquipement>
         {onglet === 'creation' && <OngletCreation f={f} />}
         {onglet === 'journal' && (
           <BlocFamille famille="ident" titre="Journal">
