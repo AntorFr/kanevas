@@ -270,3 +270,54 @@ describe('socle : ce qui prépare, le build, les types, les suppressions, Rust',
     assert.deepEqual(socle({ '.nvmrc': '20' }), tous);
   });
 });
+
+// Documentation read by tests (AD-doc-lue-1 and 2): pages and readers added to the tree.
+const ecranLit = (ligne: string) => `// ecrans: fiche\nimport { readFileSync } from 'node:fs';\n${ligne}`;
+
+const DOC_LUE: Record<string, string> = {
+  'src/e2e/chemin.test.ts': ecranLit("test('p', () => { readFileSync('docs/seule.md', 'utf8'); });"),
+  'src/e2e/aide.ts': "import { readdirSync } from 'node:fs';\nexport const pages = () => readdirSync('docs/dossier');",
+  'src/e2e/dossier.test.ts': "// ecrans: fiche\nimport { pages } from './aide';\ntest('d', () => { pages(); });",
+  'src/e2e/titre.test.ts': "// ecrans: fiche\ntest('the values of docs/charte.md', () => {});\ntest(`again docs/charte.md ${1}`, () => {});",
+  'src/e2e/copie.test.ts': "// ecrans: fiche\ntest('c', () => { for (const f of ['src', 'docs']) void f; });",
+  'src/services/hors.test.ts': "import { readFileSync } from 'node:fs';\ntest('h', () => { readFileSync('docs/hors.md', 'utf8'); });",
+  'docs/seule.md': 'x',
+  'docs/dossier/une.md': 'x',
+  'docs/charte.md': 'x',
+  'docs/hors.md': 'x',
+  'docs/maquettes/nav.css': 'a{}',
+};
+
+describe('socle : la doc lue', () => {
+  const docLue = (modifs: Record<string, string | null>) => socle(modifs, DOC_LUE);
+
+  test('une page nommée par son chemin : le test d’écran qui la lit', () => {
+    assert.deepEqual(docLue({ 'docs/seule.md': 'y' }), ['src/e2e/chemin.test.ts']);
+  });
+
+  test('un dossier lu par une aide de src/e2e : le test d’écran, page modifiée ou ajoutée', () => {
+    assert.deepEqual(docLue({ 'docs/dossier/une.md': 'y' }), ['src/e2e/dossier.test.ts']);
+    assert.deepEqual(docLue({ 'docs/dossier/neuve.md': 'x' }), ['src/e2e/dossier.test.ts']);
+  });
+
+  test('une page supprimée : le test d’écran qui la lit, par son chemin ou par son dossier vidé', () => {
+    assert.deepEqual(docLue({ 'docs/seule.md': null }), ['src/e2e/chemin.test.ts']);
+    assert.deepEqual(docLue({ 'docs/dossier/une.md': null }), ['src/e2e/dossier.test.ts']);
+  });
+
+  test('une page supprimée : le test hors écran qui la nomme', () => {
+    assert.deepEqual(docLue({ 'docs/hors.md': null }), ['src/services/hors.test.ts']);
+  });
+
+  test('une page que rien ne lit : aucun test, modifiée', () => {
+    assert.deepEqual(docLue({ 'docs/note.md': 'y' }), []);
+  });
+
+  test('une page citée dans un titre, un dossier listé pour être copié : pas une lecture', () => {
+    assert.deepEqual(docLue({ 'docs/charte.md': 'y' }), []);
+  });
+
+  test('un .css de doc supprimé : la commande réussit', () => {
+    assert.deepEqual(docLue({ 'docs/maquettes/nav.css': null }), []);
+  });
+});
