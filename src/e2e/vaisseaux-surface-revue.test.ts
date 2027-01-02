@@ -1,4 +1,6 @@
 // ecrans: outil, fiche
+// temoin: outil
+// sujet: cadre
 // Revue de kanevas-navigation-univers-surfaces-vaisseaux : une conception (`?fiche=`) s'ouvre en cadre surface, la liste reste un
 // document (E-22, B-162, AD-surfaces-1). Navigateur piloté (serveur bouchon + semis, Chromium) ; chaque geste attend ce que
 // l'utilisateur voit. L'effet d'« Enregistrer » se prouve par sa porte (GET …/conceptions/:fid), pas par l'écran.

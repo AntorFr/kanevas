@@ -1,4 +1,6 @@
 // ecrans: cartes, carte
+// temoin: cartes, carte
+// sujet: cadre
 // Verification tests of kanevas-navigation-univers-surfaces, written from the fiche (« Livre », « Critère de sortie »), docs/parcours.md (P-46, P-47, B-163,
 // B-169, B-172) — never from the diff. Stub mode, real server, real Chromium. No datum or right changes: the tests read what Antor (GM) and Léa (player) see.
 //

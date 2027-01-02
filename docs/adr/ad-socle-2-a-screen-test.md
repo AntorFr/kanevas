@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force. Amended by AD-temoin-1: a common file (frame, interface library) that touches nearly every screen takes only its own tests and the witnesses.
 
 ## Context
 
@@ -10,8 +10,8 @@ Two rules for screens would drift.
 
 ## Decision
 
-A screen test (`src/e2e/*.test.ts`) is in the socle exactly when `choisirTestsEcran` chooses it: it is modified, or it names a touched screen in its `// ecrans:` line (AD-niveau-4 and 5). A common-frame file reaches every screen: a harness file (`src/e2e/harnais*.ts`, `src/e2e/fixtures/`) and any path the import graph and the exclusion list do not place.
+Except for a common file (AD-temoin-1), a screen test (`src/e2e/*.test.ts`) is in the socle exactly when `choisirTestsEcran` chooses it: it is modified, or it names a touched screen in its `// ecrans:` line (AD-niveau-4 and 5). A harness file (`src/e2e/harnais*.ts`, `src/e2e/fixtures/`) and any path the import graph, the exclusion list and AD-temoin-1 do not place reach every screen.
 
 ## Consequences
 
-The socle never lists fewer screen tests than `--liste ecrans`, nor more.
+The socle lists the screen tests of `--liste ecrans`, fewer only for a common file; more only for a deleted file (AD-socle-6).

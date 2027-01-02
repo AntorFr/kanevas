@@ -1,4 +1,5 @@
 // ecrans: carte
+// sujet: cadre
 // Black-box tests of kanevas-navigation-univers-annexe-cartes (E-11, AD-annexe-4, AD-annexe-6), written from its exit
 // criterion: every role selects a token or a node, « Fiche » opens the sheet at the side (E-43), « Ouvrir la fiche » then
 // « Retour à la carte » give the selection and the tab back, a map hidden meanwhile answers « Page introuvable. ».

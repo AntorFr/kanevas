@@ -1,4 +1,6 @@
 // ecrans: demo-composants
+// temoin: demo-composants
+// sujet: ui/ui
 // kanevas-carte-spatiale-reglages-charte, in a real Chromium on /demo-composants (stub mode): the five shared
 // components of E-24 (docs/charte.md § 4 « Onglets », « Curseur », « Champ couleur », « Liste de choix à
 // vignettes », « Barre d'application »). Expected values are literals from the fiche and the charte.

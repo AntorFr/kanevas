@@ -1,4 +1,5 @@
 // ecrans: sons-globale, sons
+// temoin: sons-globale, sons
 // Black-box tests of kanevas-sons-globale-ecrans, written from its exit criterion and docs/ecrans.md « E-33 », « E-32 ».
 // Real server in stub mode + real Chromium. The effects (visibility, import, 404) are proved by src/routes/sons-globale-routes-revue.test.ts.
 import assert from 'node:assert/strict';

@@ -1,4 +1,5 @@
 // ecrans: historique, fiche
+// temoin: historique
 // E-24 « Historique de l’univers » (P-26), written from the task's exit criterion: the three lines, the restoration and its
 // toast, the stale refusal with « Recharger », the sheet's ⋯ entry, the player's absence, the deleted sheet read-only, offline.
 // The effects (rows, rights, codes) are proved by `src/routes/historique.test.ts`; here only what the GM sees.

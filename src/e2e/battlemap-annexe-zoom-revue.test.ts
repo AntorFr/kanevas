@@ -1,4 +1,5 @@
 // ecrans: cartes
+// sujet: cadre
 // Review of kanevas-navigation-univers-annexe-battlemap (E-29 with E-43 open): « None of the three covers another » (docs/ecrans.md).
 //
 // TEST PLAN

@@ -1,4 +1,5 @@
 // ecrans: cartes
+// sujet: cadre
 // Black-box tests of kanevas-navigation-univers-annexe on the battle map (E-29 play, E-43 annex panel, E-9 whole sheet, E-44),
 // written from the besoins B-166 / B-167 / B-168, the journeys P-44 / P-47 and the exit criterion of the feature.
 // Real server in stub mode + real Chromium; every expected text is a literal of the besoin.
