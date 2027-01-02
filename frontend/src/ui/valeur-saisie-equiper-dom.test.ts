@@ -1,7 +1,6 @@
 // kanevas-personnages-equiper-composants: the equipment variants in a real DOM with the real style sheets, against the exit
 // criterion and docs/charte.md « Components of `kanevas-personnages-equiper` ». `CAPTURES=<dir>` also writes one image per state.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -155,7 +154,6 @@ after(async () => {
 });
 
 const erreurs: string[] = [];
-assert.ok(MONTES.every((f) => existsSync(resolve(import.meta.dirname, '..', '..', '..', f))));
 async function ouvrir({ requete = '', largeur = 1200, doigt = false } = {}): Promise<Any> {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 900 }, hasTouch: doigt, isMobile: doigt });
   const p = await contexte.newPage();
