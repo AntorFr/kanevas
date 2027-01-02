@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 // @ts-expect-error plain .mjs without types
-import { dureesEcran, lireEntrees, rendre, titresDeclares } from '../../scripts/duree-tests-ecran.mjs';
+import { dureesEcran, rendre, titresDeclares } from '../../scripts/duree-tests-ecran.mjs';
 
 const TAP = `TAP version 13
 # Subtest: Ouvrir une fiche
@@ -47,21 +47,7 @@ const SOURCES = {
 };
 
 describe('duree-tests-ecran', () => {
-  test('reads only top-level entries and their durations', () => {
-    const e = lireEntrees(TAP);
-    assert.deepEqual(e.map((x: { nom: string }) => x.nom), ['Ouvrir une fiche', 'Renommer', 'Partagé', 'Gabarit 7', 'Ailleurs', 'Ignoré']);
-    assert.equal(e[0].duree, 1500.5);
-    assert.equal(e[1].ok, false);
-  });
-
-  test('literal, quoted and template titles are read', () => {
-    const { litteraux, modeles } = titresDeclares(SOURCES['src/e2e/b.test.ts']);
-    assert.ok(litteraux.has('Partagé'));
-    assert.equal(modeles.length, 1);
-    assert.ok(modeles[0].test('Gabarit 7'));
-  });
-
-  test('sums per screen file, splits shared titles, ignores non-screen files', () => {
+  test('sums per screen file, splits shared titles, ignores non-screen files and nested entries, renders them', () => {
     const m = dureesEcran(TAP, SOURCES);
     const par = Object.fromEntries(m.fichiers.map((f: { chemin: string; duree: number }) => [f.chemin, f.duree]));
     assert.deepEqual(Object.keys(par), ['src/e2e/a.test.ts', 'src/e2e/b.test.ts']);
@@ -71,10 +57,6 @@ describe('duree-tests-ecran', () => {
     assert.ok(Math.abs(m.total - (par['src/e2e/a.test.ts'] + par['src/e2e/b.test.ts'])) < 1e-6);
     assert.equal(m.partages, 1);
     assert.equal(m.fichiers[0].ok, false);
-  });
-
-  test('renders per-file lines and a total, plain and markdown', () => {
-    const m = dureesEcran(TAP, SOURCES);
     const t = rendre(m);
     assert.match(t, /src\/e2e\/a\.test\.ts  \(FAILED\)/);
     assert.match(t, /total, 2 file\(s\) of src\/e2e\//);

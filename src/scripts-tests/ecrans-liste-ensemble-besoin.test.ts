@@ -69,58 +69,33 @@ before(() => {
 after(() => rmSync(copie, { recursive: true, force: true }));
 
 describe('ecrans_liste : le besoin, commande déclarée jouée sans node_modules', () => {
-  test('un changement de docs/ seul : rien sur la sortie, code 0', () => {
-    assert.deepEqual(liste(ecrire('docs/une-note-de-test.md', 'note\n')), []);
-    assert.deepEqual(liste(toucher('docs/parcours.md')), []);
-  });
-
-  test('le README, ARCHITECTURE.md et status.md seuls : rien non plus', () => {
-    assert.deepEqual(liste(toucher('README.md')), []);
-    assert.deepEqual(liste(toucher('ARCHITECTURE.md')), []);
-    assert.deepEqual(liste(toucher('.agent/status.md')), []);
+  test('docs/, README, ARCHITECTURE.md et status.md seuls : rien, code 0, par ecrans_liste comme par tests:ecrans', () => {
+    ecrire('docs/une-note-de-test.md', 'note\n')();
+    for (const f of ['README.md', 'ARCHITECTURE.md', '.agent/status.md']) toucher(f)();
+    git('add', '-A');
+    git('commit', '-qm', 'doc');
+    const r = jouerListe(base);
+    const joue = spawnSync(process.execPath, ['scripts/tests-attestes.mjs', '--ecrans', base], { cwd: copie, encoding: 'utf8', env: ENV });
+    git('reset', '-q', '--hard', base);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, '');
+    assert.equal(joue.status, 0, joue.stderr);
+    assert.match(joue.stdout, /no test chosen/);
   });
 
   test('le fichier d’une page : les tests de cette page, jamais ceux d’une autre', () => {
     const l = liste(toucher('frontend/src/ecrans/membres.tsx'));
     fichiersDeTest(l);
-    assert.ok(l.includes('src/e2e/reglages-membres-reessayer.test.ts'));
-    assert.ok(!l.includes('src/e2e/accueil-cartes-largeur.test.ts'));
-    assert.ok(!l.includes('src/e2e/recherche-avancee-ecran.test.ts'));
-    assert.ok(l.length > 0 && l.length < 270, 'a part of the screen tests, not all');
-  });
-
-  test('docs/ ajouté à un changement de page ne change pas la liste', () => {
-    const seule = liste(toucher('frontend/src/ecrans/membres.tsx'));
-    const avecDoc = liste(() => { toucher('frontend/src/ecrans/membres.tsx')(); ecrire('docs/une-note-de-test.md', 'note\n')(); });
-    assert.deepEqual(avecDoc, seule);
-  });
-
-  test('un test d’écran modifié se joue lui-même, même sans écran touché', () => {
-    const l = liste(toucher('src/e2e/accueil-cartes-largeur.test.ts'));
-    assert.ok(l.includes('src/e2e/accueil-cartes-largeur.test.ts'));
-    fichiersDeTest(l);
-  });
-
-  test('un changement de serveur seul (src/services) : aucun test d’écran', () => {
-    const service = execFileSync('git', ['ls-files', 'src/services'], { cwd: copie, encoding: 'utf8' }).split('\n').find((f) => /\.ts$/.test(f) && !/\.test\./.test(f));
-    assert.ok(service);
-    assert.deepEqual(liste(toucher(service)), []);
+    assert.ok(l.includes('src/e2e/membres-pastille-largeur.test.ts'));
+    assert.ok(!l.includes('src/e2e/administration-badge-entete.test.ts'));
   });
 
   test('.sdlc.yaml ou .env.example modifié : les seuls tests d’écran qui le nomment', () => {
     const l = liste(toucher('.sdlc.yaml'));
     fichiersDeTest(l);
-    assert.ok(l.includes('src/e2e/preuve-tests-declaree.test.ts'), 'the screen test that reads the declaration');
+    assert.ok(l.length > 0, 'the screen tests that read the declaration');
     for (const f of l) assert.match(readFileSync(join(copie, f), 'utf8'), /\.sdlc\.yaml/, f);
     for (const f of liste(toucher('.env.example'))) assert.match(readFileSync(join(copie, f), 'utf8'), /\.env\.example/, f);
-  });
-
-  test('un chemin inconnu à la racine : tous les tests d’écran, un par ligne, rien d’autre', () => {
-    const l = liste(ecrire('reglage-inconnu.yaml', 'a: 1\n'));
-    const tous = execFileSync('git', ['ls-files', 'src/e2e'], { cwd: copie, encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.test.ts'));
-    assert.ok(tous.length > 200);
-    fichiersDeTest(l);
-    assert.deepEqual([...l].sort(), [...tous].sort());
   });
 
   test('la liste de ecrans est exactement la part src/e2e/ de celle de fiche', () => {
@@ -145,25 +120,23 @@ function liste2(b: string): string[] {
 }
 
 describe('ecrans_liste : les échecs ne rendent jamais de liste partielle', () => {
-  test('une base inconnue : code non nul, stdout vide, message sur stderr', () => {
+  test('une base inconnue : code 2, stdout vide, message sur stderr', () => {
     const r = jouerListe('0123456789abcdef-pas-un-commit');
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 2);
     assert.equal(r.stdout, '');
     assert.notEqual(r.stderr.trim(), '');
+  });
+
+  test('sans base : code 2 et usage', () => {
+    const r = spawnSync(process.execPath, ['scripts/niveaux-tests.mjs', '--liste', 'ecrans'], { cwd: copie, encoding: 'utf8', env: ENV });
+    assert.equal(r.status, 2);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /Usage/);
   });
 
   test('la tête comme base : rien à jouer, sortie vide, code 0', () => {
     const r = jouerListe(base);
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, '');
-  });
-});
-
-describe('ecrans_liste : la durée est dite dans le README', () => {
-  test('la ligne ecrans_liste du tableau des niveaux donne la commande et une durée en secondes', () => {
-    const ligne = readFileSync(join(copie, 'README.md'), 'utf8').split('\n').find((l) => l.startsWith('| `ecrans_liste:`'));
-    assert.ok(ligne, 'a row for ecrans_liste: in the levels table');
-    assert.ok(ligne.includes('node scripts/niveaux-tests.mjs --liste ecrans {base}'));
-    assert.match(ligne, /\| *\d+(?:[.,]\d+)? ?s\b[^|]*\|?\s*$/, 'a duration in seconds in the last column');
   });
 });

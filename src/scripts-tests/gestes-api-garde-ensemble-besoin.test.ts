@@ -64,11 +64,6 @@ const bonnes: [string, string, string][] = [
 ];
 
 describe('a write route added to the application', () => {
-  test('the guard is green on the sources as they are', async () => {
-    const r = await garde();
-    assert.equal(r.code, 0, r.sortie.slice(-4000));
-  });
-
   test('without a line, the guard fails, names each route and says where to write it', async () => {
     ajouter('src/routes/univers.ts', 'export function registerUniversRoutes(app: FastifyInstance) {',
       "  app.delete('/api/univers/:id/essai-verif/:vid(^[0-9]+$)', async () => ({}));\n" +

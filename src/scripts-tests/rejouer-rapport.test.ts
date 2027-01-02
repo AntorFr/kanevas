@@ -46,29 +46,23 @@ const rejoue = (d: string, ...noms: string[]) => lance(d, ...noms, '--rapport', 
 const rapport = (d: string) => readFileSync(join(d, 'resultats.tap'), 'utf8');
 
 describe('rejeu : le rapport resultats.tap', () => {
-  test('un test nommé vert est écrit « ok » dans resultats.tap, sous son describe', () => {
-    const d = depot();
-    const r = rejoue(d, 'X > vert');
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    const tap = rapport(d);
-    assert.match(tap, /^TAP version/m);
-    assert.match(tap, /# Subtest: X$/m);
-    assert.match(tap, /^\s+ok \d+ - vert$/m);
-  });
-
-  test('un test nommé rouge est écrit « not ok », et la sortie est non nulle', () => {
-    const d = depot(FICHIER);
-    const r = rejoue(d, 'X > rouge');
-    assert.notEqual(r.status, 0);
-    assert.match(rapport(d), /^\s+not ok \d+ - rouge$/m);
-  });
-
   test('nommer vert à côté de rouge : sortie non nulle, les deux lignes au rapport', () => {
     const d = depot(FICHIER);
     const r = rejoue(d, 'X > vert');
     assert.notEqual(r.status, 0);
     assert.match(rapport(d), /^\s+ok \d+ - vert$/m);
     assert.match(rapport(d), /^\s+not ok \d+ - rouge$/m);
+  });
+
+  test('un test nommé vert est écrit « ok » dans resultats.tap, sous son describe, lisible aussi sur la sortie', () => {
+    const d = depot();
+    const r = rejoue(d, 'X > vert');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /vert/);
+    const tap = rapport(d);
+    assert.match(tap, /^TAP version/m);
+    assert.match(tap, /# Subtest: X$/m);
+    assert.match(tap, /^\s+ok \d+ - vert$/m);
   });
 
   test("un rapport laissé par un run précédent est remplacé, jamais lu comme celui du rejeu", () => {
@@ -100,11 +94,5 @@ describe('rejeu : le rapport resultats.tap', () => {
   test('--rapport sans fichier est refusé', () => {
     const r = lance(depot(), 'X > vert', '--rapport');
     assert.equal(r.status, 2);
-  });
-
-  test('le rapport lisible reste sur la sortie standard', () => {
-    const d = depot();
-    const r = rejoue(d, 'X > vert');
-    assert.match(r.stdout, /vert/);
   });
 });

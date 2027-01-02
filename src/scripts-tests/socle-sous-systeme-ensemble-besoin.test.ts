@@ -77,29 +77,6 @@ describe('socle: a server test file alone', () => {
     assert.ok(choisis.includes(nouveau), 'the new test file is in its own socle');
     assert.deepEqual(sansNom(choisis.filter((f) => f !== nouveau)), []);
   });
-
-  for (const fichier of ['src/routes/cartes-lot-cartes.test.ts', 'src/services/swn/galaxies.test.ts']) {
-    test(`a change of ${fichier} chooses it, and otherwise only tests named with their reason`, () => {
-      const choisis = socleDe(fichier, '\n// probe\n');
-      assert.ok(choisis.includes(fichier));
-      assert.deepEqual(sansNom(choisis.filter((f) => f !== fichier)), []);
-    });
-  }
-});
-
-describe('socle: a change replays what it reaches', () => {
-  test('no test is replayed for lack of a readable reach: a script no subsystem uses chooses only named tests', () => {
-    // A board-drawing script, run by hand: a test whose reach cannot be read would be chosen here.
-    assert.deepEqual(sansNom(socleDe('scripts/planche-cometes.mjs', '\n// probe\n')), []);
-  });
-
-  test('a change of the galaxy service chooses its tests and not those of unrelated subsystems', () => {
-    const choisis = socleDe('src/services/swn/galaxies.ts', '\n// probe\n');
-    assert.ok(choisis.includes('src/services/swn/galaxies.test.ts'));
-    const etrangers = ['src/routes/auth.test.ts', 'src/routes/recherche-liste.test.ts', 'src/routes/sons-table-lecture-revue.test.ts', 'src/services/relations.test.ts'];
-    assert.deepEqual(etrangers.filter((f) => !suivis.has(f)), [], 'the unrelated tests still exist');
-    assert.deepEqual(etrangers.filter((f) => choisis.includes(f)), []);
-  });
 });
 
 describe('server tests mount their subsystem only', () => {

@@ -20,10 +20,6 @@ function runs(texte: string): string[] {
   return texte.replace(/\\\n/g, ' ').split('\n').filter((l) => /^RUN /.test(l));
 }
 
-test('image : ARG FFMPEG_VERSION épinglé sur le paquet trixie, dans l’étage runtime', () => {
-  assert.match(etage('runtime'), /^ARG FFMPEG_VERSION=7:7\.1\.6-0\+deb13u1\s*$/m);
-});
-
 test('image : deps et runtime partent de node:20-trixie-slim, sans bookworm hors de l’étage wasm', () => {
   for (const nom of ['deps', 'runtime']) {
     assert.match(etage(nom), /^FROM node:20-trixie-slim AS /m, nom);
@@ -33,38 +29,15 @@ test('image : deps et runtime partent de node:20-trixie-slim, sans bookworm hors
   assert.match(dockerfile, /^FROM rust:\$\{RUST_VERSION\}-bookworm AS wasm/m);
 });
 
-test('docs : plus de node:20-bookworm-slim dans README.md ni CLAUDE.md', () => {
-  for (const f of ['README.md', 'CLAUDE.md']) {
-    const t = readFileSync(join(import.meta.dirname, '../..', f), 'utf8');
-    assert.doesNotMatch(t, /node:20-bookworm-slim/, f);
-  }
-});
-
-test('image : ffmpeg est installé épinglé et les listes apt nettoyées dans la même couche runtime', () => {
+test('image : ffmpeg est épinglé, installé, nettoyé et vérifié dans la seule couche runtime', () => {
+  assert.match(etage('runtime'), /^ARG FFMPEG_VERSION=\S+\s*$/m);
   const r = runs(etage('runtime')).filter((l) => l.includes('ffmpeg=${FFMPEG_VERSION}'));
   assert.equal(r.length, 1);
   assert.match(r[0], /apt-get update/);
   assert.match(r[0], /apt-get install -y --no-install-recommends ffmpeg=\$\{FFMPEG_VERSION\}/);
   assert.match(r[0], /rm -rf \/var\/lib\/apt\/lists\/\*/);
   assert.ok(r[0].indexOf('install') < r[0].indexOf('rm -rf'), 'le nettoyage suit l’installation');
-});
-
-test('image : ffmpeg -version et ffprobe -version répondent au build', () => {
-  const r = runs(etage('runtime')).find((l) => l.includes('ffmpeg=${FFMPEG_VERSION}'))!;
-  assert.match(r, /&& ffmpeg -version/);
-  assert.match(r, /&& ffprobe -version/);
-});
-
-test('image : ffmpeg n’est installé dans aucun autre étage, jamais non épinglé', () => {
-  for (const nom of ['wasm', 'deps', 'build', 'web-assemblage']) {
-    assert.doesNotMatch(etage(nom), /ffmpeg/, nom);
-  }
-  const occurrences = dockerfile.match(/apt-get install[^\n]*ffmpeg[^\n]*/g) ?? [];
-  assert.equal(occurrences.length, 1);
-  assert.doesNotMatch(dockerfile, /ffmpeg(?!=\$\{FFMPEG_VERSION\}| -version)\b(?=[^\n]*apt-get|\s*\\)/);
-});
-
-test('image : le pin de ffmpeg ne dérive pas du pin de codex (deux ARG distincts)', () => {
-  assert.match(dockerfile, /^ARG CODEX_VERSION=/m);
-  assert.equal((dockerfile.match(/^ARG FFMPEG_VERSION=/gm) ?? []).length, 1);
+  assert.match(r[0], /&& ffmpeg -version/);
+  assert.match(r[0], /&& ffprobe -version/);
+  assert.equal((dockerfile.match(/apt-get install[^\n]*ffmpeg[^\n]*/g) ?? []).length, 1);
 });

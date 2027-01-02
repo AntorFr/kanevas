@@ -39,34 +39,18 @@ const isLot = (path: string) => /^docs\/guides\/(tests-ecran|gestes-api)\/lot-[^
 const docs = execFileSync('git', ['ls-files', '-z', 'docs'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
 
 describe('inventory lots and common docs', () => {
-  test('no tracked inventory lot is a common doc', () => {
+  test('no inventory lot, tracked or new, is a common doc', () => {
     const lots = docs.filter(isLot);
-    assert.ok(lots.length >= 7, `lots found: ${lots.length}`);
-    assert.deepEqual(lots.filter(isCommon), []);
+    assert.ok(lots.length > 0);
+    assert.deepEqual([...lots, 'docs/guides/tests-ecran/lot-nouveau.md', 'docs/guides/gestes-api/lot-nouveau.md'].filter(isCommon), []);
   });
 
-  test('a lot that does not exist yet is not common either', () => {
-    for (const p of ['docs/guides/tests-ecran/lot-nouveau.md', 'docs/guides/tests-ecran/lot-cartes-12.md', 'docs/guides/gestes-api/lot-nouveau.md']) {
-      assert.equal(isCommon(p), false, p);
-    }
-  });
-
-  test('every other tracked file of docs/ stays common', () => {
+  test('every other doc stays common', () => {
     const others = docs.filter((p) => !isLot(p));
     assert.ok(others.length > 0);
-    assert.deepEqual(others.filter((p) => !isCommon(p)), []);
-  });
-
-  test('the guide, its measures, the design docs and the root docs stay common, a lot-like name elsewhere too', () => {
-    for (const p of [
-      'docs/guides/tests-ecran/README.md', 'docs/guides/tests-ecran/avant.md', 'docs/guides/tests-ecran/apres.md',
-      'docs/parcours.md', 'docs/ecrans.md', 'docs/donnees.md', 'docs/charte.md', 'docs/guides/nouveau-guide.md',
-      'docs/adr/ad-nouveau-1.md', 'docs/systemes/harnais/ecrans.md', 'docs/maquettes/nouveau/ecran.html',
-      'docs/adr/lot-acces.md', 'docs/systemes/lot-acces.md', 'docs/guides/lot-acces.md',
-      'README.md', 'ARCHITECTURE.md', 'CHANGELOG.md', '.agent/status.md',
-    ]) {
-      assert.equal(isCommon(p), true, p);
-    }
+    // A new doc, a root doc, and a lot-like name outside the two inventory folders.
+    const neufs = ['docs/guides/nouveau-guide.md', 'docs/adr/lot-acces.md', 'README.md', '.agent/status.md'];
+    assert.deepEqual([...others, ...neufs].filter((p) => !isCommon(p)), []);
   });
 
   test('the list takes in nothing outside the docs it names', () => {

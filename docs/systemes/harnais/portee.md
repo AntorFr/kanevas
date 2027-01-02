@@ -139,14 +139,10 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/routes/surcharge-detachement.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/routes/surcharge-socle.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/routes/systemes-elements-lien.test.ts` | Serves the built application: every change of the build chooses it. |
-| `src/scripts-tests/archive-web.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/avancement-coupure.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
-| `src/scripts-tests/avancement-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/declarations-ecrans.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/duree-tests-ecran.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
-| `src/scripts-tests/ecrans-liste-declaration.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/ecrans-liste-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
-| `src/scripts-tests/ecrans-ui-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/fichiers-communs-inventaire-besoin.test.ts` | Clones the repository and runs the selection of the scripts on the clone; it lists `docs/` with `git ls-files`. |
 | `src/scripts-tests/gestes-api-garde-ensemble-besoin.test.ts` | Plays the guard of the screen gestures on a copy of `src/`, `scripts/` and `docs/` in which routes are added: the whole application is its subject, as for `src/routes/gestes-api.test.ts`. |
 | `src/scripts-tests/harnais-attentes-fixes.test.ts` | Scans every test source of `src/`, `frontend/src/` and `scripts/` for fixed waits. |
@@ -156,12 +152,10 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/niveau-local-ensemble.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/niveaux-base-refusee.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/niveaux-ecrans-choix.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
-| `src/scripts-tests/niveaux-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/niveaux-tests.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/niveaux-ui-css.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/niveaux-ui-declarations.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/niveaux-ui-index.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
-| `src/scripts-tests/outillage-isole-ensemble-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/planche-carte-comparer.test.ts` | Runs `scripts/planche-carte.mjs`, which names the build it serves: every change of the build chooses it. |
 | `src/scripts-tests/planche-carte-ensemble.test.ts` | Runs `scripts/planche-carte.mjs`, which names the build it serves: every change of the build chooses it. |
 | `src/scripts-tests/registre-outils-lecteurs.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
@@ -171,7 +165,6 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/rejouer-rapport.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/rejouer-sans-etat-garde.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/rejouer-titres-decodes.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
-| `src/scripts-tests/sdlc-declaration-socle-jouer.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/sdlc-niveaux-declares.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/serveurs-vite-cache.test.ts` | Scans every test source of `frontend/src/` for a Vite dev server without its own `cacheDir`. |
 | `src/scripts-tests/socle-choix.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
@@ -183,7 +176,6 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/socle-sous-systeme-ensemble-besoin.test.ts` | Clones the repository and runs the selection of the scripts on the clone (`git ls-files`). |
 | `src/scripts-tests/tests-hors-ecran-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/tests-hors-ecran-portes-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
-| `src/scripts-tests/touches-precis-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/web-publie-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/services/assistant/elements-source-scan.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/assistant/outils-sons.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |

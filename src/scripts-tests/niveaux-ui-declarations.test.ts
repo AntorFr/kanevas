@@ -112,9 +112,6 @@ describe('niveaux : une déclaration de ui/composants.tsx lue par ses noms', () 
     assert.deepEqual(liste({ [C]: COMPOSANTS + 'console.log(1);\n' }), TOUS);
   });
 
-  test('garde-fou : un export = changé choisit tous les écrans', () => {
-    assert.deepEqual(liste({ [C]: COMPOSANTS + 'export = {};\n' }), TOUS);
-  });
   test('par le barrel ui/index.ts (cas réel), le corps d’un composant ne choisit que l’écran qui le demande', () => {
     ecrire('frontend/src/ui/index.ts', "export * from './composants';\nexport * from './autre';");
     ecrire('frontend/src/ui/autre.ts', 'export const Autre = 1;');

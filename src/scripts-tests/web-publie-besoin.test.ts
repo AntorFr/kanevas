@@ -52,7 +52,7 @@ function arreter(e: ChildProcess): Promise<number | null> {
   });
 }
 
-describe('web publié : contenu de l\'archive', () => {
+describe('web publié : archive et lancement du bouchon avec Node seul', () => {
   before(() => {
     travail = mkdtempSync(join(tmpdir(), 'webpub-'));
     racine = join(travail, 'archive');
@@ -76,28 +76,36 @@ describe('web publié : contenu de l\'archive', () => {
     const r = spawnSync('node', [join(REPO, 'scripts', 'assembler-web.mjs'), join(travail, 'x')], { encoding: 'utf8' });
     assert.notEqual(r.status, 0);
   });
-});
 
-describe('web publié : lancement du bouchon avec Node seul', () => {
-  before(() => {
-    travail = mkdtempSync(join(tmpdir(), 'webpub-'));
-    racine = join(travail, 'archive');
-    const r = spawnSync('node', [join(REPO, 'scripts', 'assembler-web.mjs'), racine, VERSION], { encoding: 'utf8' });
-    assert.equal(r.status, 0, r.stderr);
-    symlinkSync(join(REPO, 'node_modules'), join(racine, 'node_modules'));
-  });
-  after(() => rmSync(travail, { recursive: true, force: true }));
-
-  test('le bouchon sert la page sur le port demandé et s\'arrête sur SIGTERM', async () => {
+  test('le bouchon sert la page construite et le wasm sur le port demandé, même avec un OIDC_* hérité, et s\'arrête sur SIGTERM', async () => {
     const port = await portLibre();
-    const l = await lancer(['--port', String(port)]);
+    const l = await lancer(['--port', String(port)], { OIDC_ISSUER: 'https://exemple.invalid', OIDC_CLIENT_ID: 'x', NODE_ENV: 'test' });
     assert.equal(l.adresse, `http://127.0.0.1:${port}/`);
-    const h = await fetch(`http://127.0.0.1:${port}/healthz`);
-    assert.equal(h.status, 200);
-    const page = await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual' });
-    assert.ok([200, 302, 303].includes(page.status), 'statut ' + page.status);
-    const connexion = await fetch(`http://127.0.0.1:${port}/connexion-bouchon`);
+    const sante = await fetch(`${l.adresse}healthz`);
+    assert.equal(sante.status, 200);
+    assert.ok((await sante.text()).includes(VERSION));
+    // Anonymous, the page is behind the session guard: the stub sign-in page is what answers.
+    const anonyme = await fetch(l.adresse, { redirect: 'manual' });
+    assert.equal(anonyme.status, 302);
+    assert.match(anonyme.headers.get('location') ?? '', /connexion/);
+    const connexion = await fetch(`${l.adresse}connexion-bouchon`);
     assert.equal(connexion.status, 200);
+    assert.match(await connexion.text(), /name="compte"/);
+    const ouverture = await fetch(`${l.adresse}connexion-bouchon`, {
+      method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'compte=antor',
+    });
+    const cookie = (ouverture.headers.getSetCookie()[0] ?? '').split(';')[0]!;
+    assert.match(cookie, /^kanevas_session=/);
+    const accueil = await fetch(l.adresse, { headers: { cookie } });
+    assert.equal(accueil.status, 200);
+    const reference = readFileSync(join(racine, 'dist/public/index.html'), 'utf8').match(/\/assets\/[^"']+\.js/)?.[0];
+    assert.ok(reference, 'the built index.html names no script');
+    assert.ok((await accueil.text()).includes(reference), 'GET / is not the built index.html');
+    const wasms = readdirSync(join(racine, 'dist/public/assets')).filter((f) => f.endsWith('.wasm'));
+    assert.ok(wasms.length > 0, 'no wasm in the built page');
+    const wasm = await fetch(`${l.adresse}assets/${wasms[0]}`, { headers: { cookie } });
+    assert.equal(wasm.status, 200);
+    assert.equal(wasm.headers.get('content-type')?.split(';')[0], 'application/wasm');
     await arreter(l.enfant);
     await assert.rejects(fetch(`http://127.0.0.1:${port}/healthz`));
   });
@@ -106,13 +114,6 @@ describe('web publié : lancement du bouchon avec Node seul', () => {
     const r = spawnSync('node', [join(racine, 'lancer-bouchon.mjs'), '--port', '0'], { encoding: 'utf8', cwd: tmpdir(), timeout: 30000 });
     assert.notEqual(r.status, 0);
     assert.doesNotMatch(r.stdout, /http:\/\//);
-  });
-
-  test('un OIDC_* hérité de l\'environnement ne empêche pas le bouchon de démarrer', async () => {
-    const port = await portLibre();
-    const l = await lancer(['--port', String(port)], { OIDC_ISSUER: 'https://exemple.invalid', OIDC_CLIENT_ID: 'x' });
-    assert.equal((await fetch(`${l.adresse}healthz`)).status, 200);
-    await arreter(l.enfant);
   });
 
   test('--data garde la base après l\'arrêt', async () => {

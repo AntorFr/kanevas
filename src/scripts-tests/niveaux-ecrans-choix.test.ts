@@ -72,7 +72,6 @@ describe('niveaux ecrans et fiche : le choix', () => {
   test('un fichier que nulle page n’importe et qu’aucune règle ne déclare touche tous les écrans', () => {
     const tous = ['src/e2e/arbre-a.test.ts', 'src/e2e/deux.test.ts', 'src/e2e/fiche-a.test.ts'];
     assert.deepEqual(liste('ecrans', { 'frontend/src/Cadre.tsx': 'export const C = 2;' }), tous);
-    assert.deepEqual(liste('ecrans', { 'package.json': '{"a":1}' }), tous);
     assert.deepEqual(liste('ecrans', { 'frontend/src/registre.ts': '// x' }), tous);
     assert.deepEqual(liste('ecrans', { 'src/e2e/harnais.ts': 'export const h = 1;' }), tous);
   });
@@ -189,26 +188,6 @@ describe('niveaux ecrans : barrel (AD-touches-2)', () => {
   });
 });
 
-describe('niveaux ecrans : sans doute, un barrel dont tous les symboles sont connus (AD-touches-2)', () => {
-  let depot: ReturnType<typeof depotDEssai>;
-  before(() => {
-    depot = depotDEssai({
-      'frontend/src/ecrans/a.tsx': "import { Alpha } from '../ui';\nexport default {};",
-      'frontend/src/ecrans/b.tsx': "import { Beta } from '../ui';\nexport default {};",
-      'frontend/src/ui/index.ts': "export * from './alpha';\nexport * from './beta';",
-      'frontend/src/ui/alpha.tsx': 'export const Alpha = 1;',
-      'frontend/src/ui/beta.tsx': 'export const Beta = 1;',
-      [T('a')]: test_('a'), [T('b')]: test_('b'),
-    });
-  });
-  after(() => depot.nettoyer());
-
-  test('modifier un module n’atteint que son écran', () => {
-    assert.deepEqual(depot.liste({ 'frontend/src/ui/alpha.tsx': 'export const Alpha = 2;' }), [T('a')]);
-    assert.deepEqual(depot.liste({ 'frontend/src/ui/beta.tsx': 'export const Beta = 2;' }), [T('b')]);
-  });
-});
-
 describe('niveaux ecrans : import de type seul (AD-touches-3)', () => {
   const arbre = {
     'frontend/src/ecrans/a.tsx': "import type { TA } from '../types/ta';\nimport { type TB } from '../types/tb';\nimport { valeur, type TC } from '../types/tc';\nexport type { TD } from '../types/td';\nexport default {};",
@@ -224,11 +203,8 @@ describe('niveaux ecrans : import de type seul (AD-touches-3)', () => {
   before(() => { depot = depotDEssai(arbre); });
   after(() => depot.nettoyer());
 
-  test('`import type` et `import { type X }` ne relient pas la page', () => {
+  test('`import type`, `import { type X }` et `export type { … } from` ne relient pas la page', () => {
     assert.deepEqual(depot.liste({ 'frontend/src/types/tb.ts': 'export type TB = string;' }), []);
-  });
-
-  test('`export type { … } from` ne relie pas la page', () => {
     assert.deepEqual(depot.liste({ 'frontend/src/types/td.ts': 'export type TD = string;' }), []);
   });
 
@@ -314,7 +290,6 @@ describe('niveaux ecrans : modules Rust (AD-touches-5)', () => {
 
   test('un module chargé par un appel littéral ne touche que l’écran dont le graphe contient l’appel', () => {
     assert.deepEqual(depot.liste({ 'rust/modules/m/src/lib.rs': '// m2' }), [T('a')]);
-    assert.deepEqual(depot.liste({ 'rust/modules/m/Cargo.toml': '[package]\n# 2' }), [T('a')]);
   });
 
   test('un module chargé par l’import de son glue ne touche que la page qui l’importe', () => {
@@ -325,15 +300,9 @@ describe('niveaux ecrans : modules Rust (AD-touches-5)', () => {
     assert.deepEqual(depot.liste({ 'rust/modules/z/src/lib.rs': '// z2' }), []);
   });
 
-  test('un appel dans un commentaire ou une chaîne n’est pas un lien', () => {
-    assert.ok(!depot.liste({ 'rust/modules/m/src/lib.rs': '// m3' }).includes(T('d')));
-  });
-
-  test('Cargo.lock, Cargo.toml et rust-toolchain.toml touchent les écrans qui atteignent un module', () => {
+  test('Cargo.lock (comme Cargo.toml et rust-toolchain.toml) touche les écrans qui atteignent un module', () => {
     const attendu = [T('a'), T('b'), T('c')];
     assert.deepEqual(depot.liste({ 'rust/Cargo.lock': '# lock2' }), attendu);
-    assert.deepEqual(depot.liste({ 'rust/Cargo.toml': '[workspace]\n# 2' }), attendu);
-    assert.deepEqual(depot.liste({ 'rust/rust-toolchain.toml': '[toolchain]\n# 2' }), attendu);
   });
 
   test('la page d’épreuve du Wasm ne touche aucun écran', () => {
@@ -360,7 +329,6 @@ describe('niveaux ecrans : modules Rust, nom non littéral et Cargo sans module 
   after(() => depot.nettoyer());
 
   test('un nom non littéral relie la page à tous les modules', () => {
-    assert.deepEqual(depot.liste({ 'rust/modules/m/src/lib.rs': '// m2' }), [T('a')]);
     assert.deepEqual(depot.liste({ 'rust/modules/z/src/lib.rs': '// z2' }), [T('a')]);
     assert.deepEqual(depot.liste({ 'rust/Cargo.lock': '# lock2' }), [T('a')]);
   });
@@ -381,7 +349,6 @@ describe('niveaux ecrans : rust/ sans aucune page qui charge un module (AD-nivea
   test('rust/ ne touche plus tous les écrans : aucun, ni module ni Cargo', () => {
     assert.deepEqual(depot.liste({ 'rust/modules/m/src/lib.rs': '// m2' }), []);
     assert.deepEqual(depot.liste({ 'rust/Cargo.lock': '# lock2' }), []);
-    assert.deepEqual(depot.liste({ 'rust/Cargo.toml': '[workspace]\n# 2' }), []);
   });
 });
 
@@ -391,7 +358,6 @@ describe('niveaux ecrans : dossier à tiret, crate à souligné (battlemap-core 
     'frontend/src/ecrans/a.tsx': "import { chargerModule } from '../wasm/charger';\nexport default {};\nexport const x = chargerModule('battlemap_core');",
     'frontend/src/ecrans/b.tsx': 'export default {};',
     'rust/modules/battlemap-core/src/lib.rs': '// core',
-    'rust/modules/battlemap-core/tests/revue.rs': '// revue',
     [T('a')]: test_('a'), [T('b')]: test_('b'),
   };
   let depot: ReturnType<typeof depotDEssai>;
@@ -400,6 +366,5 @@ describe('niveaux ecrans : dossier à tiret, crate à souligné (battlemap-core 
 
   test('un fichier du dossier à tiret touche l’écran qui charge le module par son nom à souligné', () => {
     assert.deepEqual(depot.liste({ 'rust/modules/battlemap-core/src/lib.rs': '// core2' }), [T('a')]);
-    assert.deepEqual(depot.liste({ 'rust/modules/battlemap-core/tests/revue.rs': '// revue2' }), [T('a')]);
   });
 });

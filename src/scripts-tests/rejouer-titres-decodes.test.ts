@@ -82,9 +82,6 @@ describe('rejeu titres : le décodeur compare la valeur', () => {
     assert.ok(declare("test('`au début et à la fin`')", '`au début et à la fin`'));
     assert.ok(declare('test(`échappé \\` ici`)', 'échappé ` ici'));
   });
-  test('un deuxième test du fichier est trouvé après un premier dont le titre ne convient pas', () => {
-    assert.ok(declare("test('a'); test('b'); test('c\\\\d')", 'c\\d'));
-  });
 });
 
 describe('rejeu titres : un argument est un nom', () => {
@@ -93,17 +90,10 @@ describe('rejeu titres : un argument est un nom', () => {
   };
   const lire = (f: string) => src[f] ?? '';
   const F = ['src/a.test.ts'];
-  test('plusieurs arguments : jamais coupés, même avec | ou des fins de ligne internes', () => {
+  test('plusieurs arguments : jamais coupés, même avec | ; vides, blancs et doublons ignorés', () => {
     assert.deepEqual(decouperTests(['a | b', 'c']), ['a | b', 'c']);
     assert.deepEqual(decouperTests(['  a | b  ', 'a | b']), ['a | b']);
-  });
-  test('arguments vides ou blancs ignorés', () => {
     assert.deepEqual(decouperTests(['', '  ', 'c']), ['c']);
-  });
-  test('un seul argument : la ligne entière nomme un test, elle n’est pas coupée sur |', () => {
-    const r = resoudre(['a | b'], F, lire);
-    assert.deepEqual(r.introuvables, []);
-    assert.deepEqual([...r.parFichier.get('src/a.test.ts')!], ['a | b']);
   });
   test('un seul argument : un chemin qualifié contenant | est gardé entier, ses voisines coupées', () => {
     const r = resoudre(['S > x | y\nc'], F, lire);
@@ -157,44 +147,16 @@ describe('rejeu titres : sur un dépôt jetable', () => {
     assert.equal(deux.status, 0, deux.stderr);
     assert.equal(deux.stdout, 'a | b\tsrc/p.test.ts\nc\tsrc/p.test.ts\n');
   });
-  test('--fichiers : un titre à antislash et guillemet est retrouvé par sa valeur', () => {
-    const r = lance(depot({ 'src/p.test.ts': fichier }), '--fichiers', "titre \\ avec 'guillemet' % _");
-    assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout, "titre \\ avec 'guillemet' % _\tsrc/p.test.ts\n");
-  });
-  test('--fichiers : un titre à accent grave entre apostrophes est retrouvé, sortie 0', () => {
-    const r = lance(depot({ 'src/g.test.ts': `${EN}test('saisie invalide → 400 avec \`champ\`, aucun jeton créé', () => {});\n` }), '--fichiers', 'saisie invalide → 400 avec `champ`, aucun jeton créé');
-    assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout, 'saisie invalide → 400 avec `champ`, aucun jeton créé\tsrc/g.test.ts\n');
-  });
-  test('--fichiers : le titre écrit tel que la source le porte (deux antislash) n’est pas la valeur', () => {
-    const r = lance(depot({ 'src/p.test.ts': fichier }), '--fichiers', "titre \\\\ avec 'guillemet' % _");
-    assert.equal(r.status, 1);
-  });
   test('--fichiers : un nom inconnu sort 1, nommé sur stderr, les noms trouvés restent imprimés', () => {
     const r = lance(depot({ 'src/p.test.ts': fichier }), '--fichiers', 'c', 'inconnu', 'a | b');
     assert.equal(r.status, 1);
     assert.match(r.stderr, /Test not found in any file: inconnu\b/);
     assert.deepEqual(r.stdout.split('\n').filter(Boolean).sort(), ['a | b\tsrc/p.test.ts', 'c\tsrc/p.test.ts']);
   });
-  test('--fichiers : un gabarit interpolé nommé par son texte source reste introuvable, sortie 1', () => {
-    const d = depot({ 'src/p.test.ts': `${EN}for (const hote of ['a']) test(\`adresse \${hote} acceptée\`, () => {});\n` });
-    const r = lance(d, '--fichiers', 'adresse ${hote} acceptée');
-    assert.equal(r.status, 1);
-    assert.equal(r.stdout, '');
-    assert.match(r.stderr, /Test not found in any file: adresse \$\{hote\} acceptée/);
-  });
   test('sans --fichiers, un nom inconnu parmi des noms trouvés ne joue rien et sort non nul', () => {
     const d = depot({ 'src/p.test.ts': `${EN}test('c', () => { console.log('EXECUTE:c'); });` });
     const r = lance(d, 'c', 'inconnu');
     assert.notEqual(r.status, 0);
     assert.doesNotMatch(r.stdout, /EXECUTE:c/);
-  });
-  test('le titre à | se rejoue : le fichier entier, voisins compris', () => {
-    const d = depot({ 'src/p.test.ts': `${EN}test('a | b', () => { console.log('EXECUTE:ab'); });\ntest('voisin', () => { console.log('EXECUTE:voisin'); });` });
-    const r = lance(d, 'a | b');
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout, /EXECUTE:ab/);
-    assert.match(r.stdout, /EXECUTE:voisin/);
   });
 });

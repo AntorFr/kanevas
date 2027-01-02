@@ -1,8 +1,8 @@
 // Progress of the suite, file by file (AD-avancement-1 to 5), written from the exit criterion:
 // a run killed while a slow file is in play keeps the finished files (`ok`/`not ok`, `duration_ms`) and names the
 // slow one `# en jeu :`, with no half block; played again with `--faits` it plays only the rest; a `--faits` that
-// lists everything is `1..0`, exit 0, no build; the report is never the `rapport:` file. The second half reads the
-// real `.sdlc.yaml` and applies the three rules of `TestSuite.Check`, one by one.
+// lists everything is `1..0`, exit 0, no build; the report is never the `rapport:` file. The declarations of
+// `.sdlc.yaml` are held by sdlc-niveaux-declares.
 // The real scripts run in a throw-away repository whose npm steps are fake and leave a trace.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -71,19 +71,20 @@ const attendre = async (cond: () => boolean, quoi: string) => {
 const nomFixture = (n: string) => Object.keys(FIXTURES).find((k) => k.endsWith(`/${n}.test.ts`))!;
 
 /** Starts the suite on the fixtures and kills it, children included, while `src/c.test.ts` is in play. */
-async function coupee(d: string): Promise<void> {
+async function coupee(d: string, autre?: string): Promise<void> {
   const enfant = spawn(process.execPath, ['scripts/tests-attestes.mjs', '--local'], { cwd: d, env: env(), stdio: 'ignore', detached: true });
   const fini = new Promise((r) => enfant.on('close', r));
-  await attendre(() => existsSync(join(d, 'lent.demarre'))
+  await attendre(() => existsSync(join(d, 'lent.demarre')) && (!autre || existsSync(join(d, autre)))
     && ['a', 'b', 'd'].every((n) => lit(d, AVANCEMENT).includes(`# Subtest: ${nomFixture(n)}`)), 'the slow file in play and the others finished');
   process.kill(-enfant.pid!, 'SIGKILL');
   await fini;
 }
 
-describe('un run coupé par SIGKILL pendant que le lent est en jeu', () => {
-  test('le rapport garde les fichiers finis avec leur verdict et leur durée, nomme le lent en jeu, sans bloc à moitié écrit', async () => {
+describe('un run coupé par SIGKILL pendant que des lents sont en jeu', () => {
+  test('le rapport garde les fichiers finis avec leur verdict et leur durée, nomme chaque lent en jeu, sans bloc à moitié écrit', async () => {
     const d = poche();
-    await coupee(d);
+    writeFileSync(join(d, 'src/l.test.ts'), lent.replace('lent.demarre', 'l.demarre').replace('le lent', 'un second lent'));
+    await coupee(d, 'l.demarre');
     const rapport = lit(d, AVANCEMENT);
     assert.ok(rapport.endsWith('\n'), 'a trailing partial line');
     assert.match(rapport, /^ok \d+ - src\/a\.test\.ts$/m);
@@ -98,27 +99,23 @@ describe('un run coupé par SIGKILL pendant que le lent est en jeu', () => {
     }
     // the slow one: its line « en jeu », no block, no verdict
     assert.match(rapport, /^# en jeu : src\/c\.test\.ts$/m);
+    assert.match(rapport, /^# en jeu : src\/l\.test\.ts$/m);
     assert.ok(!rapport.includes('# Subtest: src/c.test.ts'), rapport);
     assert.ok(!/ok \d+ - src\/c\.test\.ts/.test(rapport), rapport);
+    // it is another file than the `rapport:` one
+    assert.ok(!lit(d, 'resultats.tap').includes('en jeu'), 'en jeu in resultats.tap');
+    assert.ok(!rapport.includes('TAP version'), 'the avancement is not resultats.tap');
     // every line is whole: the report holds only known shapes
     for (const l of rapport.split('\n').filter(Boolean)) {
       assert.match(l, /^(# en jeu : \S+|# Subtest: \S+|\s*(not )?ok \d+ - .+|\s+---|\s+duration_ms: [\d.]+|\s+\.\.\.)$/, `line « ${l} »`);
     }
   });
 
-  test('le rapport n’est jamais le fichier de rapport: (resultats.tap) et resultats.tap n’a rien de la ligne en jeu', async () => {
-    const d = poche();
-    await coupee(d);
-    assert.notEqual(AVANCEMENT, 'resultats.tap');
-    assert.ok(!lit(d, 'resultats.tap').includes('en jeu'), 'en jeu in resultats.tap');
-    assert.ok(!lit(d, AVANCEMENT).includes('TAP version'), 'the avancement is not resultats.tap');
-  });
-
   test('relancé avec --faits = les fichiers finis, il ne joue que le reste, et sans le lent rouge ni les finis', async () => {
     const d = poche();
     await coupee(d);
     writeFileSync(join(d, 'rapide'), '1');
-    writeFileSync(join(d, 'faits.txt'), 'src/a.test.ts\nsrc/b.test.ts\nsrc/d.test.ts\n');
+    writeFileSync(join(d, 'faits.txt'), '\nsrc/a.test.ts\n\nsrc/a.test.ts\nsrc/b.test.ts\nsrc/d.test.ts\n\n'); // blank lines and doubles
     const r = joue(d, ['--faits', 'faits.txt']);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const tap = lit(d, 'resultats.tap');
@@ -175,64 +172,13 @@ describe('un run coupé par SIGKILL pendant que le lent est en jeu', () => {
   test('un fichier qui échoue donne not ok dans le rapport et la sortie 1 ; les totaux de resultats.tap sont ceux des fichiers joués', () => {
     const d = poche();
     writeFileSync(join(d, 'rapide'), '1');
+    writeFileSync(join(d, 'src/e.test.ts'), "throw new Error('plante au chargement');\n");
     const r = joue(d, []);
     assert.equal(r.status, 1);
     const tap = lit(d, 'resultats.tap');
-    assert.match(tap, /^1\.\.4$/m);
+    assert.match(tap, /^1\.\.5$/m);
     assert.match(tap, /^not ok \d+ - titre de b$/m);
     assert.match(lit(d, AVANCEMENT), /^not ok \d+ - src\/b\.test\.ts$/m);
-  });
-});
-
-describe('.sdlc.yaml : les trois règles de TestSuite.Check, une à une', () => {
-  type Tests = Map<string, string>;
-  const lignes = readFileSync(join(RACINE, '.sdlc.yaml'), 'utf8').split('\n');
-  const debut = lignes.findIndex((l) => l === 'tests:');
-  const declare: Tests = new Map();
-  for (const l of lignes.slice(debut + 1)) {
-    if (/^\S/.test(l)) break;
-    const m = l.match(/^ {2}(\w+):\s*(.*)$/);
-    if (m) declare.set(m[1], m[2].trim());
-  }
-  const avec = (modif: (t: Tests) => void): Tests => { const t = new Map(declare); modif(t); return t; };
-
-  const COMMANDES = ['commande', 'fiche', 'local', 'ecrans', 'rejouer', 'jouer', 'fichiers', 'installation', 'socle_liste', 'ecrans_liste'];
-  // (a) avancement posé ⇒ {faits} dans commande: (et fiche: si déclaré)
-  const regleA = (t: Tests): boolean => !t.get('avancement') || (!!t.get('commande')?.includes('{faits}') && (!t.has('fiche') || t.get('fiche')!.includes('{faits}')));
-  // (b) avancement posé ⇒ jouer: déclaré, sans {faits}
-  const regleB = (t: Tests): boolean => !t.get('avancement') || (!!t.get('jouer') && !t.get('jouer')!.includes('{faits}'));
-  // (c) {faits} dans une commande ⇒ avancement posé
-  const regleC = (t: Tests): boolean => !COMMANDES.some((c) => t.get(c)?.includes('{faits}')) || !!t.get('avancement');
-
-  test('le vrai .sdlc.yaml déclare avancement, le rapport est un autre fichier', () => {
-    assert.equal(declare.get('avancement'), 'resultats-avancement.tap');
-    assert.equal(declare.get('rapport'), 'resultats.tap');
-    assert.notEqual(declare.get('avancement'), declare.get('rapport'));
-    assert.match(readFileSync(join(RACINE, '.gitignore'), 'utf8'), /^resultats-avancement\.tap$/m);
-  });
-
-  test('(a) {faits} dans commande: et dans fiche: ; pas dans local:, ecrans:, rejouer:, jouer:', () => {
-    assert.ok(regleA(declare));
-    assert.ok(declare.get('commande')!.includes('{faits}'));
-    if (declare.has('fiche')) assert.ok(declare.get('fiche')!.includes('{faits}'));
-    for (const c of ['local', 'ecrans', 'rejouer', 'jouer']) assert.ok(!declare.get(c)?.includes('{faits}'), `${c} carries {faits}`);
-    assert.ok(!regleA(avec((t) => t.set('commande', 'npm ci && node scripts/tests-attestes.mjs'))), 'the rule must catch a commande without {faits}');
-    if (declare.has('fiche')) assert.ok(!regleA(avec((t) => t.set('fiche', 'npm ci && node scripts/tests-attestes.mjs --fiche {base}'))));
-  });
-
-  test('(b) jouer: déclaré, sans {faits}', () => {
-    assert.ok(regleB(declare));
-    assert.ok(declare.get('jouer'));
-    assert.ok(!regleB(avec((t) => t.delete('jouer'))));
-    assert.ok(!regleB(avec((t) => t.set('jouer', `${declare.get('jouer')} --faits {faits}`))));
-  });
-
-  test('(c) {faits} dans une commande ⇒ avancement posé, et la constante AVANCEMENT du script est la clé déclarée', async () => {
-    assert.ok(regleC(declare));
-    assert.ok(!regleC(avec((t) => t.delete('avancement'))));
-    const { AVANCEMENT: constante } = await import(join(RACINE, 'scripts/avancement-tests.mjs'));
-    assert.equal(constante, declare.get('avancement'));
-    assert.notEqual(constante, declare.get('rapport'));
-    assert.ok(declare.get('outillage')!.includes('scripts/avancement-tests.mjs'), 'the reporter judges: it is part of the tooling');
+    assert.match(lit(d, AVANCEMENT), /^not ok \d+ - src\/e\.test\.ts$/m, 'a file that crashes at load still ends with a verdict');
   });
 });

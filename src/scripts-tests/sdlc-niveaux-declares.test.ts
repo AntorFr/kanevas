@@ -1,5 +1,5 @@
-// `.sdlc.yaml` declares the levels, the installation, the files lookup and the tooling under `tests:`;
-// the npm scripts and the paths they call exist.
+// `.sdlc.yaml` declares the levels, the installation, the files lookup and the tooling under `tests:`; the npm
+// scripts and the paths they call exist; the README says the measured durations.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
@@ -16,44 +16,49 @@ const outillage = (): string[] =>
   (cle('outillage')?.match(/^\[(.*)\]$/)?.[1] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 describe('niveaux déclarés dans .sdlc.yaml', () => {
-  test('les clés installation, fichiers, outillage, local, ecrans, fiche, rejouer sont déclarées', () => {
-    for (const nom of ['installation', 'fichiers', 'outillage', 'local', 'ecrans', 'fiche', 'rejouer']) {
-      assert.ok(cle(nom), `tests.${nom} manque`);
-    }
-    assert.equal(cle('installation'), 'npm ci && npm run build:wasm');
-    assert.equal(cle('fichiers'), 'node scripts/rejouer-tests.mjs --fichiers {tests}');
+  test('les commandes et le rapport sont déclarés tels quels : juges appelés sans npm run, {base} avant --installe', () => {
+    const attendu = {
+      installation: 'npm ci && npm run build:wasm',
+      fichiers: 'node scripts/rejouer-tests.mjs --fichiers {tests}',
+      commande: 'npm ci && node scripts/tests-attestes.mjs --faits {faits}',
+      local: 'npm ci && node scripts/tests-attestes.mjs --local',
+      fiche: 'npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}',
+      ecrans: 'node scripts/tests-attestes.mjs --ecrans {base} --installe',
+      ecrans_liste: 'npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste ecrans {base}',
+      socle_liste: 'npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste socle {base}',
+      jouer: 'npm ci && node scripts/tests-attestes.mjs --jouer {fichiers}',
+      rejouer: 'node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe',
+      rapport: 'resultats.tap',
+      format: 'tap',
+      avancement: 'resultats-avancement.tap',
+    };
+    for (const [nom, valeur] of Object.entries(attendu)) assert.equal(cle(nom), valeur, `tests.${nom}`);
+    assert.match(cle('delai') ?? '', /^[1-9]\d*m\b/);
+    assert.match(lire('.gitignore'), /^resultats-avancement\.tap$/m);
+    const { scripts } = JSON.parse(lire('package.json'));
+    for (const n of ['tests:local', 'tests:fiche', 'tests:ecrans', 'tests:attestes']) assert.ok(scripts[n], `${n} stays`);
   });
-  test('les niveaux appellent tests-attestes.mjs directement ; {base} précède --installe', () => {
-    assert.equal(cle('commande'), 'npm ci && node scripts/tests-attestes.mjs --faits {faits}');
-    assert.equal(cle('local'), 'npm ci && node scripts/tests-attestes.mjs --local');
-    assert.equal(cle('ecrans'), 'node scripts/tests-attestes.mjs --ecrans {base} --installe');
-    assert.equal(cle('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}');
-    for (const nom of ['commande', 'local', 'ecrans', 'fiche']) assert.doesNotMatch(cle(nom) ?? '', /npm run/, `${nom} passe par package.json`);
-  });
-  test('rejouer ne réinstalle pas et passe --installe après les noms', () => {
-    assert.equal(cle('rejouer'), 'node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe');
-  });
-  test("chaque chemin d'outillage existe et couvre les scripts que les commandes lancent", () => {
-    const chemins = outillage();
-    assert.ok(chemins.length > 0, 'tests.outillage est vide');
-    for (const c of chemins) assert.ok(existsSync(`${racine}${c}`), `outillage : ${c} n'existe pas`);
-    const commandes = bloc.map((l) => l.replace(/^\s+\S+:\s*/, '')).join('\n');
-    const lances = new Set<string>();
-    for (const m of commandes.matchAll(/node\s+(\S+\.mjs)/g)) lances.add(m[1]);
-    assert.ok(lances.size > 0);
-    for (const s of lances) {
-      assert.ok(existsSync(`${racine}${s}`), `${s} n'existe pas`);
-      assert.ok(chemins.includes(s), `${s} n'est pas nommé par l'outillage`);
-    }
-  });
-  test("l'outillage ne nomme que des scripts de jugement : ni package.json, ni dossier, ni installation ou construction", () => {
+  test("l'outillage nomme exactement les scripts qui jugent, dont tous ceux que les commandes lancent", () => {
     const chemins = outillage();
     assert.deepEqual([...chemins].sort(), [
       'scripts/avancement-tests.mjs', 'scripts/niveaux-tests.mjs', 'scripts/playwright.mjs', 'scripts/rejouer-tests.mjs', 'scripts/tests-attestes.mjs',
     ]);
-    for (const c of chemins) {
-      assert.match(c, /^scripts\/[\w.-]+\.mjs$/, `${c} n'est pas un script .mjs exact`);
-      assert.doesNotMatch(c, /package(-lock)?\.json|rust-wasm|copier-wasm/, `${c} installe ou construit`);
+    for (const c of chemins) assert.ok(existsSync(`${racine}${c}`), `outillage : ${c} n'existe pas`);
+    const commandes = bloc.map((l) => l.replace(/^\s+\S+:\s*/, '')).join('\n');
+    const lances = [...commandes.matchAll(/node\s+(\S+\.mjs)/g)].map((m) => m[1]);
+    assert.ok(lances.length > 0);
+    for (const s of lances) assert.ok(chemins.includes(s), `${s} n'est pas nommé par l'outillage`);
+  });
+});
+
+describe('README : les durées mesurées', () => {
+  test('les niveaux, à côté de la suite, et l’installation seule', () => {
+    const readme = lire('README.md');
+    for (const niveau of ['ecrans', 'fiche', 'commande', 'rejouer', 'ecrans_liste']) {
+      const ligne = readme.split('\n').find((l) => l.startsWith(`| \`${niveau}:\``));
+      assert.ok(ligne, `ligne du niveau ${niveau}`);
+      assert.match(ligne, /\b\d[\d\s,.]* ?s\b/, `une durée en secondes pour ${niveau}:`);
     }
+    assert.match(readme, /installation alone \(`npm ci` \+ `build:wasm`\) took \d+ s/);
   });
 });

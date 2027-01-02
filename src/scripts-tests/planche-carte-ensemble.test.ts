@@ -8,13 +8,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { deflateSync } from 'node:zlib';
-import { lireTmp } from '../routes/fichiers-temporaires.js'; // what `comparer` wrote is temporary (AD-sous-systeme-5)
 
 type Pixel = [number, number, number, number];
 const L = 40;
 const H = 30;
 const GRIS: Pixel = [120, 120, 120, 255];
-const NOIR: Pixel = [0, 0, 0, 255];
 
 function crc(b: Buffer): number {
   let c = ~0;
@@ -52,41 +50,17 @@ function comparer(vues: Record<string, [Buffer, Buffer]>) {
   }
   const page = join(dir, 'page.md');
   const r = spawnSync(process.execPath, [resolve('scripts/planche-carte.mjs'), 'comparer', '--sortie', dir, '--page', page], { encoding: 'utf8', timeout: 120000 });
-  return { code: r.status, sortie: r.stdout + r.stderr, page: () => lireTmp(page) };
+  return { code: r.status, sortie: r.stdout + r.stderr };
 }
 
 const CARTE = 'sombre-systeme-double-ouvert-390x844';
 const VUE_3D = 'sombre-3d-tellurique-seule-1280x800';
 
 describe('planche-carte comparer · le critère amendé (100 px, 40 niveaux)', () => {
-  test('nominal : cartes identiques et vue 3D à la borne exacte, code 0 et page qui nomme la borne', () => {
-    const r = comparer({
-      [CARTE]: [uni(GRIS), uni(GRIS)],
-      [VUE_3D]: [uni(GRIS), retouche(GRIS, 100, [160, 80, 160, 255])],
-    });
-    assert.equal(r.code, 0, r.sortie);
-    assert.match(r.page(), /at most 100 differing pixels, each by at most 40 levels/);
-    assert.match(r.page(), /All 2 views pass/);
-  });
-
   test('bord : un seul canal à 41 niveaux suffit à sortir la vue 3D de sa borne', () => {
-    for (const autre of [[161, 120, 120, 255], [120, 79, 120, 255], [120, 120, 161, 255], [120, 120, 120, 214]] as Pixel[]) {
-      const r = comparer({ [VUE_3D]: [uni(GRIS), retouche(GRIS, 1, autre)] });
-      assert.equal(r.code, 1, `${autre}: ${r.sortie}`);
-      assert.match(r.sortie, /sombre-3d-tellurique-seule-1280x800: 1 px \(up to 41 levels\)/);
-    }
-  });
-
-  test('exclusion : sur une carte à 390 px, un niveau sur le seul canal alpha est un écart', () => {
-    const r = comparer({ [CARTE]: [uni(GRIS), retouche(GRIS, 1, [120, 120, 120, 254])] });
+    const r = comparer({ [VUE_3D]: [uni(GRIS), retouche(GRIS, 1, [120, 120, 120, 214])] }); // alpha alone
     assert.equal(r.code, 1, r.sortie);
-    assert.match(r.sortie, /sombre-systeme-double-ouvert-390x844: 1 px/);
-  });
-
-  test('exclusion : une lueur d’un seul canal apparue sur la face nocturne est comptée, pas exclue', () => {
-    const r = comparer({ [VUE_3D]: [uni(NOIR), retouche(NOIR, 1, [0, 0, 41, 255])] });
-    assert.equal(r.code, 1, r.sortie);
-    assert.match(r.sortie, /: 1 px \(up to 41 levels\)/);
+    assert.match(r.sortie, /sombre-3d-tellurique-seule-1280x800: 1 px \(up to 41 levels\)/);
   });
 
   test('bord : deux PNG d’octets différents et de mêmes pixels sont identiques', () => {

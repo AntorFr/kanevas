@@ -34,9 +34,11 @@ describe('docker-publish: the web job', () => {
     assert.match(web, /type=local/);
   });
 
-  test('contents: write is on this job only', () => {
+  test('contents: write is on this job only; the image build carries no web step; the default stays read-only', () => {
     assert.match(web, /^ {4}permissions:\n {6}contents: write\s*$/m);
     assert.equal((workflow.match(/contents: write/g) ?? []).length, 1);
+    assert.doesNotMatch(bloc('build'), /target: web|gh release/);
+    assert.match(workflow.split('\njobs:')[0], /^permissions:\n {2}contents: read\n {2}packages: write$/m);
   });
 
   test('it uploads kanevas-web-<version>.tar.gz and its .sha256, creating the Release only when missing', () => {
@@ -45,38 +47,15 @@ describe('docker-publish: the web job', () => {
     assert.match(web, /gh release upload .*--clobber/);
     assert.match(web, /if ! gh release view/);
     assert.match(web, /gh release create .*--verify-tag/s);
-    assert.match(web, /--prerelease/);
-  });
-
-  test('the image build job carries no web step', () => {
-    const build = bloc('build');
-    assert.doesNotMatch(build, /target: web|gh release|contents: write/);
-  });
-
-  test('the Release is created inside the « missing » branch only, and the upload comes after it', () => {
+    assert.match(web, /case "\$tag" in \*-\*\) pre="--prerelease"/);
     const view = web.indexOf('if ! gh release view');
     const create = web.indexOf('gh release create');
     const fi = web.indexOf('\n          fi', create);
-    const upload = web.indexOf('gh release upload');
     assert.ok(view >= 0 && create > view && fi > create, 'create must sit between the test and its fi');
-    assert.ok(upload > fi, 'upload must follow the closed branch');
+    assert.ok(web.indexOf('gh release upload') > fi, 'upload must follow the closed branch');
     assert.equal((web.match(/gh release create/g) ?? []).length, 1);
-  });
-
-  test('the pre-release flag depends on a « - » in the tag', () => {
-    assert.match(web, /case "\$tag" in \*-\*\) pre="--prerelease"/);
-    assert.match(web, /--verify-tag/);
-  });
-
-  test('the archive is taken from the exported stage, version from the metadata, and checksummed', () => {
     assert.match(web, /steps\.meta\.outputs\.version/);
     assert.match(web, /tar -C "\$RUNNER_TEMP\/web" -czf/);
     assert.match(web, /sha256sum "\$archive" > "\$archive\.sha256"/);
-  });
-
-  test('the workflow default stays read-only and the web job is gated by the attestation alone', () => {
-    const haut = workflow.split('\njobs:')[0];
-    assert.match(haut, /^permissions:\n {2}contents: read\n {2}packages: write$/m);
-    assert.doesNotMatch(bloc('attestation'), /contents: write/);
   });
 });

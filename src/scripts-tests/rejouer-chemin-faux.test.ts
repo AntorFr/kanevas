@@ -39,6 +39,10 @@ describe('rejeu : chemin describe inexistant', () => {
     assert.notEqual(r.status, 0, r.stdout + r.stderr);
     assert.ok(!/EXECUTE:ok/.test(r.stdout));
   });
+  test('sans nom : usage, code 2', () => {
+    const r = spawnSync(process.execPath, ['scripts/rejouer-tests.mjs'], { cwd: depot(), encoding: 'utf8' });
+    assert.equal(r.status, 2);
+  });
   test('le bon chemin est joué, sortie 0', () => {
     const r = rejoue(depot(), 'X > un titre');
     assert.equal(r.status, 0, r.stdout + r.stderr);

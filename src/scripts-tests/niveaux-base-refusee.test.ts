@@ -18,11 +18,9 @@ describe('niveaux ecrans et fiche : base refusée', () => {
       assert.equal(r.status, 2);
       assert.match(r.stderr, new RegExp(`--${niveau} expects a base commit`));
       assert.equal(tap(), avant);
-    });
-    test(`--${niveau} suivi d'une option n'est pas une base`, () => {
-      const r = jouer(`--${niveau}`, '--concurrence', '1');
-      assert.equal(r.status, 2);
-      assert.match(r.stderr, /expects a base commit/);
+      const option = jouer(`--${niveau}`, '--concurrence', '1'); // an option is not a base
+      assert.equal(option.status, 2);
+      assert.match(option.stderr, /expects a base commit/);
     });
     test(`--${niveau} avec une base inconnue sort en 2 et nomme la base`, () => {
       const avant = tap();

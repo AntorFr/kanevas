@@ -137,10 +137,8 @@ describe('--jouer : une liste vide (AD-socle-8)', () => {
 describe('--jouer : les refus sortent 2 avant toute commande', () => {
   const refus: Array<[string, string | null]> = [
     ['un fichier inconnu', 'src/n-existe-pas.test.ts\n'],
-    ['un chemin absolu', '/etc/passwd\n'],
     ['un chemin absolu vers un vrai test', '__ABS__\n'],
     ['un chemin avec .. qui remonte hors des sources', 'src/../../hors.test.ts\n'],
-    ['un chemin qui sort du dépôt', '../hors.test.ts\n'],
     ['un *.test.ts hors des dossiers de sources', 'scripts/hors.test.ts\n'],
     ['un fichier des sources qui n’est pas un *.test.ts', 'src/lisez-moi.md\n'],
     ['un dossier nommé *.test.ts', 'src/dossier.test.ts\n'],

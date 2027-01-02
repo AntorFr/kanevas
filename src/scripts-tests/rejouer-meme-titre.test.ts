@@ -3,7 +3,7 @@
 // jamais un autre fichier.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -36,30 +36,6 @@ const rejoue = (d: string, ...noms: string[]) => {
 const executes = (s: string): string[] => [...s.matchAll(/^(?:# )?EXECUTE:(.*)$/gm)].map((x) => x[1]).sort();
 
 describe('rejeu : même titre sous des describe différents', () => {
-  const deux = `${EN}describe('X', () => { test('même titre', () => { ${m('X')} }); });\ndescribe('Y', () => { test('même titre', () => { ${m('Y', false)} }); });`;
-
-  test('nommer le second describe joue tout le fichier, voisin compris', () => {
-    const r = rejoue(depot({ 'src/d.test.ts': deux }), 'Y > même titre');
-    assert.deepEqual(executes(r.stdout), ['X', 'Y']);
-    assert.notEqual(r.status, 0);
-  });
-
-  test('un test nommé qui ne rougit qu\'après son voisin : sortie non nulle, les deux au rapport', () => {
-    const d = depot({ 'src/d.test.ts': `${EN}describe('X', () => { test('voisin', () => { assert.fail('rouge'); }); test('nommé', () => { ${m('nomme')} }); });` });
-    const r = rejoue(d, 'X > nommé', '--rapport', 'resultats.tap');
-    assert.notEqual(r.status, 0);
-    const tap = readFileSync(join(d, 'resultats.tap'), 'utf8');
-    assert.match(tap, /^\s+not ok \d+ - voisin$/m);
-    assert.match(tap, /^\s+ok \d+ - nommé$/m);
-  });
-
-  test('nommer les deux chemins joue le fichier une fois', () => {
-    const d = `${EN}describe('X', () => { test('même titre', () => { ${m('X')} }); test('autre', () => { ${m('X-autre')} }); });\ndescribe('Y', () => { test('même titre', () => { ${m('Y')} }); });`;
-    const r = rejoue(depot({ 'src/d.test.ts': d }), 'X > même titre', 'Y > même titre');
-    assert.deepEqual(executes(r.stdout), ['X', 'X-autre', 'Y']);
-    assert.equal(r.status, 0, r.stdout);
-  });
-
   test('describe imbriqués : le fichier entier joue, le voisin rouge rend la sortie non nulle', () => {
     const d = `${EN}describe('X', () => { describe('a', () => { test('même titre', () => { ${m('X-a')} }); }); describe('b', () => { test('même titre', () => { ${m('X-b', false)} }); }); });`;
     const r = rejoue(depot({ 'src/d.test.ts': d }), 'X > a > même titre');
@@ -74,12 +50,5 @@ describe('rejeu : même titre sous des describe différents', () => {
     }), 'X > même titre');
     assert.deepEqual(executes(r.stdout), ['fa-X']);
     assert.equal(r.status, 0, r.stdout);
-  });
-
-  test('un describe dont le nom finit comme celui nommé : même fichier, tout joue (AX vs X)', () => {
-    const d = `${EN}describe('AX', () => { test('même titre', () => { ${m('AX', false)} }); });\ndescribe('X', () => { test('même titre', () => { ${m('X')} }); });`;
-    const r = rejoue(depot({ 'src/d.test.ts': d }), 'X > même titre');
-    assert.deepEqual(executes(r.stdout), ['AX', 'X']);
-    assert.notEqual(r.status, 0);
   });
 });

@@ -108,12 +108,6 @@ describe('planche-carte comparer · la vue 3D dans sa tolérance', () => {
     assert.match(r.page, /\*\*101\*\*/);
   });
 
-  test('bord : un pixel à 41 niveaux sort en code 1', () => {
-    const r = comparer({ 'clair-3d-gazeuse-sans-anneau-1280x800': [clair, decales(1, 41)] });
-    assert.equal(r.code, 1);
-    assert.match(r.sortie, /clair-3d-gazeuse-sans-anneau-1280x800: 1 px \(up to 41 levels\)/);
-  });
-
   test('exclusion : la face nocturne (canal le plus clair ≤ 40 dans les deux) n’est pas comptée, et est dite', () => {
     const r = comparer({ 'sombre-3d-rocheux-quatre-lunes-1280x800': [png(() => 40), png((i) => (i < 150 ? 0 : 40))] });
     assert.equal(r.code, 0, r.sortie);

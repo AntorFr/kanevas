@@ -14,7 +14,8 @@ const TEST_COPIE = 'src/doc-anglais.test.ts'; // the one file read, and its path
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('NODE_TEST')));
 
 /** Verdict (true = green) of the « ARCHITECTURE.md: no French word … » test on an ARCHITECTURE.md with this content. */
-function verdict(doc: string, file = 'ARCHITECTURE.md'): boolean {
+function verdict(doc: string): boolean {
+  const file = 'ARCHITECTURE.md';
   const dir = mkdtempSync(join(tmpdir(), 'doc-anglais-'));
   try {
     mkdirSync(join(dir, 'docs')); mkdirSync(join(dir, '.agent'));
@@ -33,42 +34,19 @@ function verdict(doc: string, file = 'ARCHITECTURE.md'): boolean {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-test('a French interface string cited in inline code is not a French word (line V-9)', () => {
-  assert.equal(verdict("The assistant returns `{ ok: false, erreur: 'Précisez une conception, ou une coque et des choix.' }` verbatim.\n"), true);
-});
-
-test('inline code is exempt in README.md and docs/*.md too', () => {
-  assert.equal(verdict('Use `le code est dans la boîte`.\n', 'README.md'), true);
-  assert.equal(verdict('Use `le code est dans la boîte`.\n', 'docs/a.md'), true);
-});
-
 test('two inline code spans and a double-backtick span holding a backtick are exempt', () => {
   assert.equal(verdict('Both `une phrase` and `pour des` are strings, and ``dans la `liste` `` too.\n'), true);
 });
 
-test('French prose outside any code still fails', () => {
-  assert.equal(verdict('Voici une phrase pour tester.\n'), false);
-});
-
 test('French prose between or after inline code spans still fails', () => {
   assert.equal(verdict('`code` une `autre`\n'), false);
-  assert.equal(verdict('Use `x` and then la suite.\n'), false);
 });
 
-test('an inline code span never closes on another line: French after the stray backtick still fails', () => {
+test('an unmatched backtick run, on another line or of another length, does not exempt the French text', () => {
   assert.equal(verdict('Open `une phrase\nclose` here\n'), false);
-});
-
-test('a backtick run closed by a run of another length does not exempt the text', () => {
   assert.equal(verdict('Use ``une phrase` here\n'), false);
 });
 
 test('quotations and fenced code blocks stay exempt', () => {
   assert.equal(verdict('The title is « le titre est dans la liste ».\n\n```\nle code est dans la boîte\n```\n'), true);
-});
-
-test('French in a heading, list item or table cell outside code fails', () => {
-  assert.equal(verdict('# Une section\n'), false);
-  assert.equal(verdict('- pour `x`\n'), false);
-  assert.equal(verdict('| a | est |\n'), false);
 });

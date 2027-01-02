@@ -61,13 +61,14 @@ describe('niveaux : package.json et ui/index.ts lus par ce qui change', () => {
     assert.deepEqual(liste('ecrans', { 'package.json': pkg((p) => { p.scripts['tests:local'] = 'y'; p.scripts['tests:neuf'] = 'z'; }) }), []);
   });
 
-  test('fiche : même choix, la suite moins les écrans non choisis', () => {
-    const l = liste('fiche', { 'package.json': pkg((p) => { p.name = 'autre'; }) });
-    assert.ok(!l.some((f) => f.startsWith('src/e2e/')), l.join(','));
-  });
-
   test('ui/index.ts : un export * d’un module qu’un seul écran emploie ne choisit que cet écran', () => {
     assert.deepEqual(liste('ecrans', { [BARREL]: ARBRE[BARREL] + "export * from './gamma';\n" }), ['src/e2e/nouveau.test.ts']);
+  });
+
+  test('ui/index.ts : l’export ajouté d’un module que personne n’emploie ne choisit aucun écran', () => {
+    ecrire('frontend/src/ecrans/nouveau.tsx', "import { Alpha } from '../ui';\nexport default {};");
+    git('add', '-A'); git('commit', '-qm', 'connu');
+    assert.deepEqual(liste('ecrans', { [BARREL]: ARBRE[BARREL] + "export * from './delta';\n", 'frontend/src/ui/delta.tsx': 'export const Delta = 1;' }), []);
   });
 
   test('garde-fou : une dépendance ajoutée choisit tous les écrans', () => {

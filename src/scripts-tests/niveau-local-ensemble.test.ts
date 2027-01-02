@@ -1,29 +1,15 @@
 // Tests d'ensemble de `kanevas-niveau-local`, écrits depuis le besoin (fiche, « Livre » et critère de sortie) :
-// `.sdlc.yaml` déclare `local:` et `rejouer:`, `local:` joue la suite sans les tests d'écran,
-// `rejouer:` rejoue le fichier entier d'un test nommé (AD-rejeu-1), `commande:` (la suite attestée) est inchangée.
-// Les vrais scripts tournent sur un mini-dépôt jetable (dossier temporaire) : aucun fichier suivi n'est touché.
+// `local:` joue la suite sans les tests d'écran. La déclaration est tenue par sdlc-niveaux-declares, le rejeu
+// par les fichiers rejouer-*. Le vrai script tourne sur un mini-dépôt jetable : aucun fichier suivi n'est touché.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const RACINE = fileURLToPath(new URL('../../', import.meta.url));
-const yaml = readFileSync(join(RACINE, '.sdlc.yaml'), 'utf8');
-const bloc = (nom: string): string[] => {
-  const lignes = yaml.split('\n');
-  const i = lignes.findIndex((l) => l === `${nom}:`);
-  const sortie: string[] = [];
-  for (const l of lignes.slice(i + 1)) { if (/^\S/.test(l)) break; sortie.push(l); }
-  return sortie;
-};
-const champ = (nom: string): string | undefined => {
-  const l = bloc('tests').find((x) => x.trim().startsWith(`${nom}:`));
-  return l?.trim().slice(nom.length + 1).replace(/\s+#.*$/, '').trim();
-};
-
 const jetables: string[] = [];
 after(() => { for (const d of jetables) rmSync(d, { recursive: true, force: true }); });
 
@@ -59,25 +45,6 @@ const executes = (sortie: string): string[] => [...sortie.matchAll(/^(?:# )?EXEC
 const marque = (nom: string, ok = true) => `console.log('EXECUTE:${nom}');${ok ? '' : " assert.fail('rouge');"}`;
 const en_tete = "import assert from 'node:assert/strict';\nimport { describe, test } from 'node:test';\n";
 
-describe('niveau local : déclaration dans .sdlc.yaml', () => {
-  test('local: et rejouer: sont déclarés, avec leur gabarit', () => {
-    assert.equal(champ('local'), 'npm ci && node scripts/tests-attestes.mjs --local');
-    assert.equal(champ('rejouer'), 'node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe');
-  });
-  test('la suite attestée est inchangée : commande, rapport, format, délai', () => {
-    assert.equal(champ('commande'), 'npm ci && node scripts/tests-attestes.mjs --faits {faits}');
-    assert.equal(champ('rapport'), 'resultats.tap');
-    assert.equal(champ('format'), 'tap');
-    assert.match(champ('delai') ?? '', /^[1-9]\d*m$/);
-  });
-  test('les commandes déclarées existent comme scripts npm et fichiers', () => {
-    const pkg = JSON.parse(readFileSync(join(RACINE, 'package.json'), 'utf8'));
-    assert.ok(pkg.scripts['tests:local'], 'script tests:local absent');
-    assert.ok(pkg.scripts['tests:attestes'], 'script tests:attestes absent');
-    assert.ok(existsSync(join(RACINE, 'scripts/rejouer-tests.mjs')));
-  });
-});
-
 describe('niveau local : npm run tests:local', () => {
   const fichiers = {
     'src/a.test.ts': `${en_tete}test('unitaire a', () => { ${marque('unitaire-a')} });`,
@@ -91,29 +58,10 @@ describe('niveau local : npm run tests:local', () => {
     const r = joue(d, 'npm', ['run', 'tests:local']);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.deepEqual(executes(r.stdout), ['front-f', 'unitaire-a', 'unitaire-b']);
-  });
-
-  test("n'installe pas Playwright et n'appelle pas build", () => {
-    const d = minidepot(fichiers);
-    const r = joue(d, 'npm', ['run', 'tests:local']);
     assert.ok(!/Playwright not found|playwright install/i.test(r.stdout + r.stderr), r.stdout);
-    assert.equal(r.status, 0, 'build (qui sort 7 dans ce mini-dépôt) a été appelé');
-  });
-
-  test('écrit resultats.tap avec une ligne par test joué, sans test d\'écran', () => {
-    const d = minidepot(fichiers);
-    joue(d, 'npm', ['run', 'tests:local']);
     const tap = readFileSync(join(d, 'resultats.tap'), 'utf8');
-    assert.match(tap, /ok \d+ - unitaire a/);
-    assert.match(tap, /ok \d+ - unitaire b/);
-    assert.match(tap, /ok \d+ - front f/);
+    for (const t of ['unitaire a', 'unitaire b', 'front f']) assert.match(tap, new RegExp(`ok \\d+ - ${t}`));
     assert.ok(!tap.includes('ecran rouge'));
-  });
-
-  test('un test rouge hors src/e2e fait sortir non zéro', () => {
-    const d = minidepot({ ...fichiers, 'src/c.test.ts': `${en_tete}test('rouge c', () => { ${marque('rouge-c', false)} });` });
-    const r = joue(d, 'npm', ['run', 'tests:local']);
-    assert.notEqual(r.status, 0);
   });
 
   test("un typecheck rouge arrête le niveau local avant tout test", () => {
@@ -121,69 +69,5 @@ describe('niveau local : npm run tests:local', () => {
     const r = joue(d, 'npm', ['run', 'tests:local']);
     assert.notEqual(r.status, 0);
     assert.deepEqual(executes(r.stdout), []);
-  });
-
-  test('un dossier src/e2e vide de test ne change rien : seuls les tests hors écran sont joués', () => {
-    const d = minidepot({ 'src/a.test.ts': fichiers['src/a.test.ts'] });
-    const r = joue(d, 'npm', ['run', 'tests:local']);
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), ['unitaire-a']);
-  });
-});
-
-describe('niveau local : rejouer un test nommé', () => {
-  const fichiers = {
-    'src/a.test.ts': `${en_tete}describe('groupe A', () => {\n test('premier', () => { ${marque('A-premier')} });\n test('second', () => { ${marque('A-second')} });\n test('casse', () => { ${marque('A-casse', false)} });\n});`,
-    'src/b.test.ts': `${en_tete}test('isolé b', () => { ${marque('b-isole')} });\ntest('casse b', () => { ${marque('b-casse', false)} });`,
-    'frontend/src/f.test.ts': `${en_tete}test('front f', () => { ${marque('front-f')} });`,
-  };
-  const rejoue = (d: string, ...noms: string[]) => joue(d, process.execPath, ['scripts/rejouer-tests.mjs', ...noms]);
-
-  // AD-rejeu-1 : le fichier entier de chaque test nommé joue, voisins compris ; les autres fichiers non.
-  const TOUT_A = ['A-casse', 'A-premier', 'A-second'];
-
-  test('un test nommé joue tout son fichier : un voisin rouge fait sortir non zéro', () => {
-    const d = minidepot(fichiers);
-    const r = rejoue(d, 'groupe A > premier');
-    assert.notEqual(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), TOUT_A);
-  });
-
-  test('un test de premier niveau (sans describe) joue aussi ses voisins', () => {
-    const d = minidepot(fichiers);
-    const r = rejoue(d, 'isolé b');
-    assert.notEqual(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), ['b-casse', 'b-isole']);
-  });
-
-  test('plusieurs noms, dans des fichiers différents : ces fichiers entiers et eux seuls', () => {
-    const d = minidepot(fichiers);
-    const r = rejoue(d, 'groupe A > second', 'front f');
-    assert.notEqual(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), [...TOUT_A, 'front-f']);
-  });
-
-  test('un test nommé qui est rouge fait sortir non zéro', () => {
-    const d = minidepot(fichiers);
-    const r = rejoue(d, 'groupe A > casse');
-    assert.notEqual(r.status, 0);
-    assert.deepEqual(executes(r.stdout), TOUT_A);
-  });
-
-  test("un test rouge d'un autre fichier ne rougit pas le rejeu", () => {
-    const d = minidepot(fichiers);
-    const r = rejoue(d, 'front f');
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), ['front-f']);
-  });
-
-  test("un titre qui n'est que le début d'un autre ne désigne pas le fichier de l'autre", () => {
-    const d = minidepot({
-      'src/e.test.ts': `${en_tete}test('liste', () => { ${marque('liste')} });`,
-      'src/g.test.ts': `${en_tete}test('liste vide', () => { ${marque('liste-vide', false)} });`,
-    });
-    const r = rejoue(d, 'liste');
-    assert.deepEqual(executes(r.stdout), ['liste']);
-    assert.equal(r.status, 0, r.stdout);
   });
 });

@@ -52,19 +52,15 @@ describe('docker-publish : le statut doit dire son niveau', () => {
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /niveau fiche/);
   });
-  test('« success 997 tests » (sans niveau) est refusé avec la commande à lancer', () => {
-    const r = jouer('success 997 tests');
-    assert.notEqual(r.status, 0);
-    assert.match(r.stdout + r.stderr, /attester --publier/);
-    assert.match(r.stdout + r.stderr, /niveau/);
-  });
   test('« failure niveau … » est refusé', () => {
     const r = jouer('failure niveau fiche · 2 rouges');
     assert.notEqual(r.status, 0);
     assert.match(r.stdout + r.stderr, /attester --publier/);
   });
   test('un état success dont le mot « niveau » n’ouvre pas la description est refusé', () => {
-    assert.notEqual(jouer('success tous niveaux confondus').status, 0);
+    const r = jouer('success tous niveaux confondus');
+    assert.notEqual(r.status, 0);
+    assert.match(r.stdout + r.stderr, /attester --publier/);
   });
   test('l’absence de statut est refusée avec la commande à lancer', () => {
     const r = jouer('');

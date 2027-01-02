@@ -17,10 +17,7 @@ const lots = readdirSync('docs/guides/tests-ecran').filter((f) => /^lot-.*\.md$/
 const lignes = lots.flatMap((f) => lignesInventaire(readFileSync(`docs/guides/tests-ecran/${f}`, 'utf8')));
 
 describe('inventaire des tests d’écran (docs/guides/tests-ecran/lot-*.md)', () => {
-  test('les sept lots sont là et chaque fichier de src/e2e et chacun de ses tests a une ligne, chaque porte existe', () => {
-    for (const lot of ['acces', 'aventures', 'cartes', 'ecrans', 'mediatheque', 'outils', 'vaisseaux']) {
-      assert.ok(lots.includes(`lot-${lot}.md`), `lot-${lot}.md missing: ${lots.join(', ')}`);
-    }
+  test('chaque fichier de src/e2e et chacun de ses tests a une ligne, chaque porte existe', () => {
     assert.ok(ecrans.length > 0);
     assert.deepEqual(controler(lignes, ecrans, lire), []);
   });

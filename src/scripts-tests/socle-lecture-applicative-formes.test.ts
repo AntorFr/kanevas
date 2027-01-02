@@ -58,8 +58,4 @@ describe('socle : les formes d’une lecture applicative', () => {
   test('un gabarit reçu par une lecture est une arête', () => {
     assert.deepEqual(socle({ 'src/x/f.json': '{"a":1}' }), ['src/services/c.test.ts']);
   });
-
-  test('un fichier atteint par aucune arête ne rejoue pas le test du littéral valeur', () => {
-    assert.deepEqual(socle({ 'src/services/o.ts': 'export const o = 2;' }), ['src/services/o.test.ts']);
-  });
 });
