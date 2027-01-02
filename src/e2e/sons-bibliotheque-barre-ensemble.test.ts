@@ -1,4 +1,5 @@
 // ecrans: sons, administration
+// sujet: cadre, ui/barre-lecteur
 // Ensemble screen tests of kanevas-sons-bibliotheque, from the card and docs/ecrans.md (E-31, E-34, E-5 « Limites »), parcours P-33 step 2, P-34.
 // The effects (rights, 413, 409, ranges) are proved by src/routes/sons-bibliotheque-ensemble.test.ts; here only what the user sees.
 import assert from 'node:assert/strict';

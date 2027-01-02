@@ -1,12 +1,11 @@
 # Status — kanevas
 
-Un état, pas un journal. L'historique est dans `git log` et les
-Releases ; le plan et le différé, dans le magasin.
+Ce qui existe, ce qui reste, les pièges encore vrais. L'historique : `git log` et les Releases.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0073, AD-51) et frontend
-  React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0074, AD-51) et frontend
+  React/Vite, une image, un pod. OIDC (second fournisseur : invités), bouchon `KANEVAS_STUB=1` ; rôles lus à chaque requête (`membres`).
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte ; chaque sous-système (`sous_systemes` de `.sdlc.yaml`) a sa
   page `docs/systemes/<nom>.md`, ses sous-pages, et ses ADR dans `docs/adr/` (un par `AD-n`, indexé dans `Decisions`).
   Maquettes : `docs/maquettes/` ; charte : `docs/charte.md` ; tests d'écran : `docs/guides/tests-ecran/` (lots `lot-*.md`
@@ -14,11 +13,13 @@ Releases ; le plan et le différé, dans le magasin.
   dans son commit (AD-inventaire-1). Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : suite attestée et niveaux dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose `tests-complets` sur le
   commit poussé. Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie, `ffmpeg`/`ffprobe`.
-- **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
-- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement : un changement de `k8s-home-lab`.
+  Socle réduit : AD-temoin-1.
+- **Rust → Wasm** : `rust/modules/`, compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
+- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (attestée) ; déploiement : `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
-  ouverture rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface ;
-  doc : `socle/navigation.md`.
+  ouverture rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface ; doc : `socle/navigation.md`.
+- **Connexion** : `services/comptes.ts` écrit seul `cles_connexion` ; un identifiant ou un mail quitté reste réservé
+  30 jours (AD-connexion-10), E-5 libère. Doc : `socle/acces.md`.
 - **Gestes de l'écran** : une route d'écriture neuve écrit sa ligne dans `docs/guides/gestes-api/` (branche antérieure à
   la garde : à son rattrapage de `main`). Doc : `api/gestes-ecran.md`.
 - **`kanevas-factions`** : sur sa branche, doc à l'ancienne ; son rattrapage de `main` range son texte selon la
@@ -34,7 +35,7 @@ Releases ; le plan et le différé, dans le magasin.
   À vérifier : la carte sur l'iPad.
   Manque : « une fiche a changé » dans l'app. Doc : `outils/seance.md`, `outils/seance-ecrans.md`.
 - **Doc de navigation en double** : `outils/navigation*.md` (copie de `kanevas-personnages`) est à retirer ; `socle/navigation*.md` fait foi.
-- **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance, ce n'est pas un rouge.
+- **Suite lente** : socle entier > 120 min (`delai:` 180) ; coupé par l'échéance, il se relance : pas un rouge.
 - **Pellicule** : `mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique,
   vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
@@ -66,8 +67,8 @@ Releases ; le plan et le différé, dans le magasin.
 - **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `bouchon/semis/`) et lit le dépôt
   par un littéral. `socle-portee-lisible.test.ts` juge la portée : `portee.md`. Les branches d'epic suivent cette règle à
   leur rattrapage de `main` (AD-sous-systeme-8).
-- **Production sans `/data`** : base en mémoire ; clé de session : `SESSION_SECRET`, sinon `<data>/session.key`.
+- **Sans `/data`** : base en mémoire ; clé de session : `SESSION_SECRET`, sinon `<data>/session.key`.
 - **Scripts qui jugent** : la chaîne prend ceux d'`origin/main` (`tests.outillage`, AD-outillage-1) ; une branche qui les
   change peut y être rouge et verte en local : rejouer sur ses scripts avant de conclure.
 - **Régime des docs** : un texte neuf s'écrit en anglais, au présent, dans la page de son sous-système, sans historique ni
-  date ; le pourquoi va dans un ADR ; ce fichier reste sous 8 000 octets, sans chronique.
+  date ; le pourquoi dans un ADR ; ce fichier reste sous 8 000 octets.

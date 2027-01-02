@@ -8,7 +8,11 @@
 .tableau-donnees tbody tr.choisie td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
 .tableau-nom { display: block; max-width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .tableau-nom-texte { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tableau-choisie { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tableau-choisie, .tableau-lecteurs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Without selection */
+.tableau-donnees.sans-selection td { overflow-wrap: anywhere; }
+.tableau-donnees td.tableau-actions { text-align: right; white-space: nowrap; }
+.panneau .tableau-donnees.sans-selection { background: none; border: 0; }
 @media (max-width: 760px) {
   .tableau-donnees, .tableau-donnees tbody, .tableau-donnees tr, .tableau-donnees td { display: block; max-width: none; }
   .tableau-donnees thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -16,4 +20,6 @@
   .tableau-donnees tbody tr:last-child { border-bottom: 0; }
   .tableau-donnees td { border: 0; padding: var(--e-1) var(--e-3); }
   .tableau-donnees td::before { content: attr(data-l); display: block; font-size: var(--t-12); font-weight: 600; color: var(--texte-3); }
+  .tableau-donnees td.tableau-actions::before { content: none; }
+  .tableau-donnees td.tableau-actions .bouton { width: 100%; justify-content: center; }
 }

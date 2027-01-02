@@ -67,7 +67,7 @@ On desktop the sheet header has two columns: on the left the **illustration**, a
 
 ## E-1 as cards
 
-« Mes univers » is a **card grid**, like E-8 and the game systems list. The header (« Mes univers », « Connecté en tant que antor », « Créer un univers »), the « 2 univers » count and the ordering by name are those of the first screen; the E-2 states stay. Grid: a column at most 1 120 px wide, `repeat(auto-fill, minmax(288px, 1fr))`, 24 px between cards; one column on phones. **The whole card leads to E-3.** Each card (the « Carte d'univers » component of `docs/charte.md`):
+« Mes univers » is a **card grid**, like E-8 and the game systems list. The header (« Mes univers », « Connecté en tant que antor », « Créer un univers » for who may create, AD-connexion-6), the « 2 univers » count and the ordering by name are those of the first screen; the E-2 states stay. Grid: a column at most 1 120 px wide, `repeat(auto-fill, minmax(288px, 1fr))`, 24 px between cards; one column on phones. **The whole card leads to E-3.** Each card (the « Carte d'univers » component of `docs/charte.md`):
 
 - a **drawn header** at 2:1 (3:1 on phones), computed from the name by the frontend: two hills in contour lines (a territory), the peak ink-tinted, and the universe **seal** (its initial, article omitted) at the bottom left; the role badge (« MJ » amber, « Joueur » green) at the top right;
 - the **name** (Fraunces 18 px, one line, « … », tooltip);
@@ -78,7 +78,7 @@ On desktop the sheet header has two columns: on the left the **illustration**, a
 
 | State | What is shown | Available actions |
 |---|---|---|
-| Empty | « Aucun univers pour l'instant. » and both paths (« Créer un univers », the identifier to give the GM) | « Créer un univers » |
+| Empty | « Aucun univers pour l'instant. » and the identifier to give the GM, plus « Créer un univers » for who may create | « Créer un univers », for who may create |
 | Loading | Three skeleton cards (header, name, two lines) and « Chargement de vos univers… » | — |
 | Error | « Impossible de charger vos univers. » | « Réessayer » |
 | Connection lost | Banner; the loaded grid remains; « Créer un univers » disabled | Open a universe |

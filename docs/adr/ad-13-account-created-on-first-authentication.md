@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force; the account is found or created by the provider's key, login or mail (AD-connexion-3).
 
 ## Context
 

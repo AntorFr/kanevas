@@ -140,7 +140,7 @@ export function listerConceptions(db: Db, acteur: Acteur, universId: number): Li
     // Same count as the workshop view: the retired elements are blocking alerts computed now (V-3, B-75).
     const retirees = resoudreChoix(db, universId, { coque: l.ligne.coque_cle, choix: JSON.parse(l.ligne.choix) as LigneChoix[] }, porteDe(l.ligne)).retirees;
     const auteur = l.section.auteur_id === null ? null
-      : db.prepare('SELECT id, username AS nom FROM comptes WHERE id = ?').get(l.section.auteur_id) as { id: number; nom: string } | undefined ?? null;
+      : db.prepare('SELECT id, nom_affiche AS nom FROM comptes WHERE id = ?').get(l.section.auteur_id) as { id: number; nom: string } | undefined ?? null;
     conceptions.push({
       ficheId: fiche_id, titre: l.titre, coque: r.coque, prix: r.prix,
       perime: l.section.source_version !== courante,

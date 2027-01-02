@@ -24,7 +24,7 @@ const fiche = { id: 1, universId: 1, type: 'personnage', titre: 'Maître Aldric'
 const rendre = (role: 'mj' | 'joueur', section: Record<string, unknown>) =>
   renderToStaticMarkup(
     createElement(PanneauSection, {
-      universId: '1', fiche, role, suffixeMode: '', joueurs: [{ compteId: 2, username: 'lea' }],
+      universId: '1', fiche, role, suffixeMode: '', joueurs: [{ compteId: 2, username: 'lea', nom: 'lea' }],
       premiere: true, derniere: true, rafraichir: async () => {}, onMonter: async () => {}, onDescendre: async () => {},
       section: { id: 1, titre: 'Apparence', ordre: 1, contenu: 'Grand.', html: '<p>Grand.</p>', version: 1, modifieLe: '', peutEcrire: false, ...section },
     } as never),

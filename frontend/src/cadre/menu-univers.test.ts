@@ -278,7 +278,7 @@ describe('Changer d’univers', () => {
 });
 
 describe('le bloc compte', () => {
-  test('tête du compte, Thème (le courant marqué), Mes jetons d’API, Se déconnecter', async () => {
+  test('tête du compte, Thème (le courant marqué), Mon compte, Mes jetons d’API, Se déconnecter', async () => {
     const { page, ctx } = await monter({});
     await ouvrir(page);
     const compte = page.locator('.bloc-compte');
@@ -286,6 +286,7 @@ describe('le bloc compte', () => {
     assert.equal(await compte.locator('button[aria-pressed="true"]').innerText(), 'Clair');
     await compte.getByRole('button', { name: 'Sombre' }).click();
     assert.equal(await page.evaluate(() => (window as Any).__theme), 'sombre');
+    assert.equal(await compte.getByRole('link', { name: 'Mon compte' }).getAttribute('href'), '/compte');
     assert.equal(await compte.getByRole('link', { name: 'Mes jetons d’API' }).getAttribute('href'), '/compte/jetons');
     await compte.getByRole('button', { name: 'Se déconnecter' }).click();
     assert.equal(await page.evaluate(() => (window as Any).__deconnexions), 1);

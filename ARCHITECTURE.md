@@ -11,8 +11,8 @@ Everything else — needs, journeys, screens, data, routes, the invariants of on
 
 One Node process serves everything: the Fastify API, the built React application and the two token doors (`/api/v1` and
 `/mcp`). One SQLite file holds all structured data; the bytes of files live beside it on the same volume. One pod, one image,
-no other service. Sign-in is delegated to the instance's identity provider (OIDC); who may do what in a universe is read from
-the members table, never from the identity provider. The only network calls out of the process are the identity provider, the
+no other service. Sign-in is delegated to the instance's identity provider (OIDC), plus an optional second one for guests; who may do what
+in a universe is read from the members table, never from a provider. The only network calls out of the process are these providers, the
 assistant's model (Claude, with the subscription token) and the image engine (`codex`).
 
 ```
@@ -120,7 +120,7 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
   routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator. Every
   write route of the screens is listed in `docs/guides/gestes-api/` with its token door, its exception or its gap, and a
   test fails on a route with no line ([gestes-ecran.md](docs/systemes/api/gestes-ecran.md)).
-- **Identity provider**: OIDC login and callback only; an identity, never a role.
+- **Identity providers**: OIDC login and callback only, the main one and an optional second one for guests; an identity, never a role, and only the main one's groups count.
 - **Model and image engine**: reached through ports (`AgentTransport`, the image adapters), each with a stub for tests and
   an explicit « unavailable » state — never a silent fallback to the stub.
 - **Volume**: the database file, the session key, the model token file and `attachments/` (written only through

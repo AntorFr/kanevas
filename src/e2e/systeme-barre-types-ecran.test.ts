@@ -1,4 +1,6 @@
 // ecrans: systeme, systeme-ancien, systeme-fiche, systeme-parametres, systeme-membres
+// temoin: systeme-fiche, systeme-ancien
+// sujet: cadre
 // Écran de kanevas-espace-systeme-barre-ecrans-types, écrit depuis le critère de la fiche (docs/ecrans.md, E-15 refondu) :
 // un système se parcourt par sa barre, sans onglet ni puce ; l'atterrissage et les anciennes adresses suivent la règle.
 // Les droits (refus de l'API) ont leur porte dans src/routes/systemes*.test.ts ; ici, ce que l'utilisateur voit.

@@ -1,4 +1,5 @@
 // ecrans: systeme, systeme-ancien, systeme-fiche, systeme-parametres, systeme-membres
+// sujet: cadre
 // Ensemble de kanevas-espace-systeme-barre, écrit depuis le critère de sortie de la fiche (tel qu’amendé le 2026-12-01) et docs/ecrans.md E-15 :
 // un système se parcourt par sa barre ; la barre et « Paramètres » suivent la matrice rôle × entrée ; les anciennes adresses atterrissent selon la règle.
 // L’attendu est écrit en dur depuis le besoin, pas depuis le code.

@@ -1,4 +1,6 @@
 // ecrans: fiche, cartes
+// temoin: fiche, cartes
+// sujet: cadre
 // kanevas-navigation-univers-menu-cadre : le cadre documents (barre du haut, arbre, menu sur le bouton de l'univers, pied).
 //
 // TEST PLAN (valeurs écrites à la main, depuis la fiche de tâche)
