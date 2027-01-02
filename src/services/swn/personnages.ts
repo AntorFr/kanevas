@@ -1,7 +1,7 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
 import {
-  appliquerAction, calculer, departDe, ETAPES_CREATION, etapesCreation, etapesNiveau, fautesCreation, lireChoix, lireEtatJeu, normaliserJeu, NATURES, resumerCreation,
+  appliquerAction, calculer, departDe, ETAPES_CREATION, etapesCreation, etapesNiveau, fautes, fautesCreation, lireChoix, lireEtatJeu, normaliserJeu, NATURES, resumerCreation,
   type ActionNiveau, type Catalogue, type ChoixCreation, type Entree, type Histoire, type Jeu, type Nature, type Reglages, type Resultat,
 } from '../../outils/swn/personnages/index.js';
 import { calculerEtat } from '../../outils/swn/personnages/calcul.js';
@@ -301,7 +301,8 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
 
 /** The insertion `poserPersonnage` and « Créer » share: inside the caller's write, whose right and entry are already checked. */
 function insererPersonnage(db: Db, universId: number,
-  entree: Omit<EntreePersonnage, 'geste'> & { xp: number; credits: number; compteId: number | null }): { id: number; cle: string } {
+  entree: Omit<EntreePersonnage, 'geste'> & { xp: number; credits: number; compteId: number | null },
+  refusees: (r: Resultat) => string[] = (r) => r.erreurs): { id: number; cle: string } {
   const { nom, histoire: h, xp, credits, compteId } = entree;
   const prise = db.prepare('SELECT 1 FROM swn_personnages WHERE univers_id = ? AND cle = ?');
   let cle: string;
@@ -319,7 +320,8 @@ function insererPersonnage(db: Db, universId: number,
   const catalogue = catalogueResolu(db, universId);
   const reglages = reglagesDe(db, universId);
   const resultat = calculer({ ...histoire, xp, credits, libre: false }, catalogue, reglages, jeu);
-  if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
+  const refusee = refusees(resultat)[0];
+  if (refusee !== undefined) throw new ErreurService('invalide', refusee, 'histoire_invalide', 'histoire');
   const versions = versionsDe(db, universId);
   const id = Number(db.prepare(`INSERT INTO swn_personnages
     (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat,
@@ -960,12 +962,14 @@ function catalogueDesChoix(db: Db, universId: number, mj: boolean, tenu: ChoixCr
   if (mj) return catalogueResolu(db, universId);
   const visible = catalogueResolu(db, universId, false);
   const tenus = tenu === null ? {} : elementsTenus(db, universId, tenu);
-  // As for a level: a talent whose bonus skills are all hidden, a technique of a hidden discipline, are hidden with them.
+  const tenues = tenu === null ? null : clesTenues(db, universId, tenu);
+  // As for a level: a talent whose bonus skills are all hidden, a technique of a hidden discipline, are hidden with them,
+  // unless the draft holds it already.
   const permis = visiblesDe(db, universId, {});
   const natures: Catalogue['natures'] = {};
   for (const nature of NATURES) {
     let liste = visible.natures[nature] ?? [];
-    if (nature === 'talents' || nature === 'techniques') liste = liste.filter((e) => permis[nature].has(e.cle));
+    if (nature === 'talents' || nature === 'techniques') liste = liste.filter((e) => permis[nature].has(e.cle) || tenues?.[nature].has(e.cle));
     const presentes = new Set(liste.map((e) => e.cle));
     natures[nature as Nature] = [...liste, ...(tenus[nature] ?? []).filter((e) => !presentes.has(e.cle))];
   }
@@ -1069,7 +1073,8 @@ export function creerPersonnage(db: Db, acteur: Acteur, universId: number, entre
       version: 1, identite: { nom }, classe: choix.classe, partielles: choix.partielles, creation: choix.creation,
       niveaux: [], equipement: depart.equipement, ligne_suivante: depart.ligne_suivante,
     };
-    const { id } = insererPersonnage(db, universId, { nom, histoire, xp: 0, credits: depart.credits, compteId: joueur as number | null });
+    // Only a fault refuses: a base laid at a level holds no experience for it, which is not one (B-183).
+    const { id } = insererPersonnage(db, universId, { nom, histoire, xp: 0, credits: depart.credits, compteId: joueur as number | null }, fautes);
     db.prepare('DELETE FROM swn_personnages_brouillons WHERE univers_id = ? AND compte_id = ?').run(universId, acteur.compteId);
     return { id };
   }, 'creer');

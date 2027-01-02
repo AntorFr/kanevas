@@ -84,7 +84,9 @@ export function lireJournalBrouillon(
     AND NOT (h.action = 'modifiee' AND h.valeur_avant IS NOT NULL AND json_type(h.valeur_avant, '$.choix') IS NULL)
     ${avant === undefined ? '' : 'AND h.id < ?'} ORDER BY h.id DESC LIMIT ${LIGNES_PAR_PAGE}`)
     .all(...[universId, acteur.compteId, ...(avant === undefined ? [] : [avant])]) as Ligne[];
-  const mots = motsDeBrouillon(db, acteur, universId, rows.filter((l) => !expiree(l, maintenant)));
+  // A draft's first line keeps no former value: only its age ends its words.
+  const mots = motsDeBrouillon(db, acteur, universId,
+    rows.filter((l) => !expiree(l.action === 'creee' ? { ...l, valeur_avant: '' } : l, maintenant)));
   return rows.map((l): LigneJournalPersonnage => {
     const ligne = ligneDeJournal(l, maintenant);
     const dit = mots.get(l.id);
