@@ -66,7 +66,7 @@ The socle (rule R37) is the set of test files that `{base}..HEAD` can change the
 
 ### A common file: its tests and one witness per screen
 
-A file of the frame (`Cadre.tsx`, `cadre.css`, `cadre/**`) or of the interface library (`ui/**`) whose change would choose at least 80 % of the screen tests is **common**: in the socle it chooses the tests that declare it as their subject and the witnesses of the screens it touches ([AD-temoin-1](../../adr/ad-temoin-1-a-common-file-takes-its-tests-and-the-witnesses.md)). Two header lines of the screen tests say so, `// temoin:` and `// sujet:` ([AD-temoin-2](../../adr/ad-temoin-2-a-screen-test-says-it-is-a-witness-or-whose.md)).
+A file of the frame (`Cadre.tsx`, `cadre.css`, `cadre/**`) or of the interface library (`ui/**`) whose change would choose at least 80 % of the screen tests is **common**: in the socle it chooses the tests that declare it as their subject and the witnesses of the screens it touches ([AD-temoin-1](../../adr/ad-temoin-1-a-common-file-takes-its-tests-and-the-witnesses.md)). A file of `ui/` that only the frame imports is placed by that import; any other path that no rule places is not common. Two header lines of the screen tests say so, `// temoin:` and `// sujet:` ([AD-temoin-2](../../adr/ad-temoin-2-a-screen-test-says-it-is-a-witness-or-whose.md)).
 
 | A change of | Screen tests in the socle |
 |---|---|

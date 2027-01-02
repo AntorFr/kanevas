@@ -16,7 +16,7 @@ A touched file is **common** when the three hold:
 
 1. its path is in the frame (`frontend/src/Cadre.tsx`, `frontend/src/cadre.css`, `frontend/src/cadre/**`) or in the interface library (`frontend/src/ui/**`), `*.test.ts` excluded;
 2. the screens it touches by the existing rules (AD-niveau-2 and 3, AD-ecrans-ui-3 to 5) choose, for this file alone, at least 80 % of the screen tests of the repository;
-3. that reading was not in doubt: a reader of AD-ecrans-ui-3 to 5 that had both versions of the file and could not bound the change is a doubt. A new file has no base version: the graph places it, it is not a doubt. A frame file is placed by its path.
+3. that reading was not in doubt: a reader of AD-ecrans-ui-3 to 5 that had both versions of the file and could not bound the change is a doubt. A new file has no base version: the graph places it, it is not a doubt. A frame file is placed by its path, a file of `ui/` that the frame imports by that import (no page reaches the frame, so the screen graph places neither); any other path that no rule places is not common.
 
 A common file chooses, among the screen tests the existing rules choose for it: those that declare it as their subject, and those that are a witness of a screen it touches (AD-temoin-2). A touched screen that has tests and no witness keeps all its tests.
 
