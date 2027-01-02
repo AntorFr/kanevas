@@ -50,9 +50,9 @@ Besides the levels, the keys under `tests:` are not levels:
 
 ## The socle
 
-The socle (rule R37) is the set of test files that `{base}..HEAD` can change the outcome of, played once by `jouer:`.
+The socle (rule R37) is the set of test files that `{base}..HEAD` can change the outcome of, less the screen tests a common file leaves to a later level (« A common file »), played once by `jouer:`.
 
-- `socle_liste:` is `npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste socle {base}`: no build, no Wasm, no Playwright, no test. Standard output holds only tracked `*.test.ts` paths of `src/` or `frontend/src/`, one per line, sorted; a base that is no commit or an unreadable file exits non-zero and the chain falls back to the fiche level ([AD-socle-1](../../adr/ad-socle-1-the-socle-is-computed-by-the-level.md)).
+- `socle_liste:` is `npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste socle {base}`: no build, no Wasm, no Playwright, no test. Standard output holds only tracked `*.test.ts` paths of `src/` or `frontend/src/`, one per line, sorted; a base that is no commit, an unreadable file or an invalid `// temoin:` or `// sujet:` line (whatever the change) exits non-zero and the chain falls back to the fiche level ([AD-socle-1](../../adr/ad-socle-1-the-socle-is-computed-by-the-level.md)).
 - A screen test is in the socle exactly when the screen levels choose it ([AD-socle-2](../../adr/ad-socle-2-a-screen-test.md)), except for a common file, below.
 - An off-screen test is in the socle when it changed, when a touched file is in its reach (value imports and re-exports followed transitively, `import()` and `import.meta.glob` included, type-only imports excluded), when a touched file is read, run or served by it, or when what prepares it changed ([AD-socle-3](../../adr/ad-socle-3-an-off-screen-test-file-is-in.md)).
 - Read, run and served, by literal path: a string literal that names a tracked file or folder is an edge (`readFileSync('scripts/x.mjs')`, `readdirSync('src/services')`, `spawn('node', ['scripts/y.mjs'])`). A test whose reach holds `dist`, `FRONTEND_DIR` or a run of `npm run build` is served built and reaches `src/`, `frontend/`, `rust/`, the build configuration and the package files. A non-literal read with no explaining literal is in doubt: the test is played for any touched path that is not documentation ([AD-socle-4](../../adr/ad-socle-4-read-run-and-served-by-literal-path.md)).
@@ -66,13 +66,15 @@ The socle (rule R37) is the set of test files that `{base}..HEAD` can change the
 
 ### A common file: its tests and one witness per screen
 
-A file of the frame (`Cadre.tsx`, `cadre.css`, `cadre/**`) or of the interface library (`ui/**`) whose change would choose at least 80 % of the screen tests is **common**: in the socle it chooses the tests that declare it as their subject and the witnesses of the screens it touches ([AD-temoin-1](../../adr/ad-temoin-1-a-common-file-takes-its-tests-and-the-witnesses.md)). A file of `ui/` that only the frame imports is placed by that import; any other path that no rule places is not common. Two header lines of the screen tests say so, `// temoin:` and `// sujet:` ([AD-temoin-2](../../adr/ad-temoin-2-a-screen-test-says-it-is-a-witness-or-whose.md)).
+A file of the frame (`Cadre.tsx`, `cadre.css`, `cadre/**`) or of the interface library (`ui/**`) whose change would choose at least 80 % of the screen tests is **common**: in the socle it chooses, among the tests that open a screen it touches, those that declare it as their subject and the witnesses of the screens it touches ([AD-temoin-1](../../adr/ad-temoin-1-a-common-file-takes-its-tests-and-the-witnesses.md)). A file of `ui/` that only the frame imports is placed by that import; any other path that no rule places is not common. Two header lines of the screen tests say so, `// temoin:` and `// sujet:` ([AD-temoin-2](../../adr/ad-temoin-2-a-screen-test-says-it-is-a-witness-or-whose.md)).
 
 | A change of | Screen tests in the socle |
 |---|---|
 | a common file | its subject tests, and the witnesses of the screens it touches; all the tests of a touched screen that has no witness |
 | a file of `ui/` or `cadre/` that chooses less than 80 % of them | every test of the screens it touches |
-| the harness, an unplaced path, a deleted file, a reading in doubt | every test the other rules give, usually all of them |
+| the harness, an unplaced path | every screen test |
+| a deleted file that is neither documentation nor a test | every test |
+| a reading in doubt (a reader had both versions and could not bound the change) | every test of the screens the file then touches, usually all |
 | a page's own file, any other shared file (`api.ts`, `Barre.tsx`, `registre.ts`…) | every test of the screens it touches |
 | a screen test | itself |
 

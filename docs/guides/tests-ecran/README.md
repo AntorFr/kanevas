@@ -21,7 +21,8 @@ does not re-prove through the browser what a route or a service already guarante
 ## The header
 
 The first line names the screens the test opens; two optional lines say what it stands for when a
-file common to nearly every screen changes (AD-temoin-2):
+file common to nearly every screen changes (AD-temoin-2). All three stay in the leading comment
+block: a line placed after the first line of code is ignored without an error.
 
 ```
 // ecrans: fiche, cartes
@@ -29,7 +30,8 @@ file common to nearly every screen changes (AD-temoin-2):
 // sujet: cadre, ui/dialogue
 ```
 
-- `// temoin:`: the screens, among those of `// ecrans:`, whose nominal display this test looks at.
+- `// temoin:`: the screens, among those of `// ecrans:`, whose nominal display this test looks at;
+  a test of an error, of a refusal or of one dialogue is no witness.
   **The first test of a screen is its witness**: a screen that has tests and no witness fails
   `src/scripts-tests/temoins-ecrans.test.ts`.
 - `// sujet:`: only when the test is about the frame (`cadre`) or a component of
