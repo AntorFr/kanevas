@@ -7,6 +7,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import Database from 'better-sqlite3';
 
 const RACINE = mkdtempSync(join(tmpdir(), 'import-export-route-'));
 process.env.NODE_ENV = 'test';
@@ -179,7 +180,15 @@ test('cliché : une écriture faite entre la première ligne et la suite n\'entr
   assert.ok(apres.corps.includes('Fiche-nee-pendant'));
 });
 
-test('contre-pression : le client n\'a lu qu\'une ligne d\'un gros univers, le serveur n\'a pas tout écrit ; son départ libère la lecture', async () => {
+test('contre-pression : le client n\'a lu qu\'une ligne d\'un gros univers, le serveur n\'a pas tout écrit ; son départ libère la lecture', async (t) => {
+  // Every connection that reads is held: one the route forgot to close would else be closed by the garbage collector before
+  // the bound below, and the leak would pass.
+  const tenues = new Set<object>();
+  const preparer = Database.prototype.prepare;
+  t.mock.method(Database.prototype, 'prepare', function (this: InstanceType<typeof Database>, sql: string) {
+    tenues.add(this);
+    return preparer.call(this, sql);
+  });
   const gros = 'x'.repeat(20_000);
   const ins = app.db.prepare("INSERT INTO fiches (univers_id, type, titre, charge, cree_le, modifie_le, cle, creee_via) VALUES (?, 'lieu', ?, '{}', ?, ?, ?, 'ecran')");
   const d = new Date().toISOString();
