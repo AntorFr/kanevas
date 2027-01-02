@@ -1,4 +1,5 @@
 // ecrans: outil, cartes
+// sujet: cadre
 // Browser test of kanevas-carte-rendu-modes-consulter (B-121, P-28, P-30, E-21, E-23, AD-modes-2, CS-35, CG-6, CG-17, CG-20, CG-29, M-4),
 // written from the exit criterion and docs/ecrans.md « The modes in detail », not from the code. Neutral fixture (AD-131): the seed
 // « Éneria d'essai » (Port-Sel, Vael, Hesper) plus a zone shown by default, a zone that is not, and a system with two bodies.

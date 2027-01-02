@@ -1,4 +1,5 @@
 // ecrans: recherche, fiche, cartes
+// sujet: cadre
 // Second black-box pass on kanevas-navigation-univers-ouverture-rapide (E-44 « Ouvrir… », B-160, B-166, P-45), written from the
 // fiche's « Livre » (« sur tout écran de l'univers »), docs/parcours.md (B-160, B-166, P-45) and docs/ecrans.md (E-44), never from the code.
 //

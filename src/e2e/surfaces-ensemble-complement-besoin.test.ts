@@ -1,4 +1,5 @@
 // ecrans: cartes, carte
+// sujet: cadre
 // Complement of the ensemble tests of kanevas-navigation-univers-surfaces, written from docs/ecrans.md
 // (« Screen details for `kanevas-navigation-univers-surfaces` »: the mode control, « Commandes », the matrix), never from the diff.
 // Stub mode, real server, real Chromium.

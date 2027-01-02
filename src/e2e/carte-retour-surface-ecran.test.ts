@@ -1,4 +1,5 @@
 // ecrans: cartes, systeme, fiche
+// sujet: cadre
 // Browser test of kanevas-navigation-univers-cartes-rendu-retour (E-21, E-23, B-166, B-168, AD-cartes-rendu-6): « Retour à la
 // galaxie » and « Retour à la carte du système » give the map back as it was left. Written from the exit criterion and the tranche's
 // design, not from the code. Real server in stub mode, real SQLite, real Chromium; the trial galaxy (Port-Sel 0,0 · Vael 7,0) plus
