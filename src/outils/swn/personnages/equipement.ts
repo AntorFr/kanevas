@@ -40,17 +40,18 @@ export function equiper(E: any, P: any, ix: Index, jeu?: Jeu) {
   }
   const pretMax = Math.floor((E.attributs.FOR ?? 0) / 2), rangeMax = E.attributs.FOR ?? 0
   // State: « pret » (ready), « range » (stowed), « bord » (left aboard: noted, no weight, no effect). Absent = the module's
-  // default: ready if the place allows, else stowed.
+  // default, in the order of the lines (AD-personnages-equiper-4): ready if the lines before leave the place, else stowed. A
+  // later line set ready never moves an earlier one: the load goes past its limit and says so.
   let pretPris = 0
   const etats = new Map<any, string>()
-  for (const x of lignes) {
-    const dit = jeu?.lignes?.[String(x.e.ligne)]?.etat
-    if (dit === 'pret' || dit === 'range' || dit === 'bord') { etats.set(x, dit); if (dit === 'pret') pretPris += enc(x) }
-  }
   const sansPlace = new Set<any>()
   for (const x of lignes) {
-    if (etats.has(x)) continue
-    if (pretPris + enc(x) <= pretMax) { etats.set(x, 'pret'); pretPris += enc(x) } else { etats.set(x, 'range'); sansPlace.add(x) }
+    const dit = jeu?.lignes?.[String(x.e.ligne)]?.etat
+    const ecrit = dit === 'pret' || dit === 'range' || dit === 'bord'
+    const etat = ecrit ? dit : pretPris + enc(x) <= pretMax ? 'pret' : 'range'
+    etats.set(x, etat)
+    if (etat === 'pret') pretPris += enc(x)
+    else if (!ecrit) sansPlace.add(x)
   }
   const etat = (x: any) => etats.get(x)!
   const aBord = (x: any) => etat(x) === 'bord'
