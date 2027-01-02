@@ -2,6 +2,7 @@ import type { Db } from '../db/db.js';
 import { introuvable } from './erreurs.js';
 import {
   ajouterMembreNoyau,
+  type Designation,
   changerRoleNoyau,
   listerMembresNoyau,
   retirerMembreNoyau,
@@ -55,12 +56,12 @@ export function ajouterMembreInstance(
   db: Db,
   acteur: ActeurInstance,
   universId: number,
-  username: string,
+  designation: Designation,
   role: Role,
 ): Membre {
   exigerAdmin(acteur);
   exigerUnivers(db, universId);
-  return ajouterMembreNoyau(db, universId, username, role);
+  return ajouterMembreNoyau(db, universId, designation, role);
 }
 
 export function changerRoleInstance(
@@ -123,8 +124,8 @@ export function exigerAdminDeSysteme(db: Db, acteur: ActeurInstance, systemeId: 
   return espaceOuIntrouvable(db, systemeId);
 }
 
-export function ajouterMJSysteme(db: Db, acteur: ActeurInstance, systemeId: number, username: string): Membre {
-  return ajouterMembreNoyau(db, exigerAdminDeSysteme(db, acteur, systemeId), username, 'mj', {
+export function ajouterMJSysteme(db: Db, acteur: ActeurInstance, systemeId: number, designation: Designation): Membre {
+  return ajouterMembreNoyau(db, exigerAdminDeSysteme(db, acteur, systemeId), designation, 'mj', {
     jamaisConnecte: 'Aucun compte ne porte cet identifiant.',
     dejaMembre: 'Ce compte est déjà MJ de ce système.',
   });

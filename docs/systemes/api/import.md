@@ -8,7 +8,7 @@ Base: `https://kanevas.<domaine>/api/v1/univers/:u` (`:u` the universe key or id
 
 | Route | Role |
 |---|---|
-| `GET /` | the universe, the token's account, `types` with their activation, `statuts` (`en_preparation`, `prete`, `en_cours`, `terminee`), `limites` (section content 100,000 characters, aliases and labels per sheet, report entries, `fichiersJointsParSection` 100, `relationsParSection` 100) |
+| `GET /` | the universe, the token's account (`compte: {id, username}`: `username` is the displayed name — pseudo, else login, else mail, AD-connexion-4 — never null and not stable, `id` is), `types` with their activation, `statuts` (`en_preparation`, `prete`, `en_cours`, `terminee`), `limites` (section content 100,000 characters, aliases and labels per sheet, report entries, `fichiersJointsParSection` 100, `relationsParSection` 100; keys `contenuSection`, `entreesRapport`, `aliasParFiche`, `longueurAlias`, `etiquettesParFiche`, `longueurEtiquette` and the two above); `univers` is `{id, nom}`, `types` a list of `{type, active}` |
 | `POST /lots`, `GET /lots/:lid`, `POST /lots/:lid/clore` | open a batch (201 with `lotId`, what `?lot=` takes, or 200 on resumption: a token with an open batch of the same kind, content or one tool, gets that one, **whatever the universe of the address**), read it, close it (returns the report: counters, refusals, warnings) |
 | `PUT /fiches/:cle` | ensure a sheet (below) |
 | `DELETE /fiches/:cle` | delete the sheet; 204, even for an unknown key; carries `?lot=` |
@@ -70,7 +70,7 @@ A batch (`lots_import`, `services/lots.ts` the only writer, `noterDansLot` the o
 
 **P-10 — Prepare then replay the Kanka collection import** (Monsieur, GM, a Saturday, Mac and browser). Antor has his Kanka collection on his Mac; his script reads it and pushes it into Kanevas. He first wants a disposable trial, then the real collection, without duplicates or leaks.
 
-1. Home (E-1) → « Créer un univers » (E-2) « Essai Kanka »; he is its GM.
+1. Home (E-1) → « Créer un univers » (E-2) « Essai Kanka » (as instance admin, AD-connexion-6); he is its GM.
 2. Settings (E-14): he attaches the universe to his system, then in « Types de fiche » forces « Vaisseau » to enabled.
 3. « Mes jetons d'API » (E-23): a token « Script Kanka — Mac », 30 days, the universe at « Lecture + écriture »; he copies the value shown once into the script's configuration.
 4. *Outside Kanevas*, the script opens a **batch**, pushes the adventures first, then the sheets, parents first (origin key, type, title, parent, aliases, labels, Markdown sections with their `[[…]]` links and GM blocks, images, audience; session reports with their adventure key), then relations, and closes the batch. Files, images and documents go first into the **media library** (E-19), each with its visibility — `mj` for what Kanka shows only in GM content, `joueurs` otherwise — including those no sheet uses; sheets reference them.
