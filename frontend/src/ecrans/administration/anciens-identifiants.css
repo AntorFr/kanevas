@@ -1,0 +1,10 @@
+/* E-5 panel « Anciens identifiants et adresses »: the last one, under « Jetons d'API ». */
+.anciens-identifiants { margin-top: var(--e-4); }
+.anciens-identifiants > h2 { font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texte-3); margin-bottom: var(--e-2); }
+.ancienne-valeur { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); min-width: 0; max-width: 100%; }
+.ancienne-valeur > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+/* A date wraps between its words only; the name gives way first, so that the table fits beside the sidebar above 760 px. */
+.ancienne-date { overflow-wrap: normal; }
+.ancien-compte { display: block; max-width: clamp(6rem, 14vw, 16rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .ancien-compte { max-width: 100%; } }
+@media (min-width: 1001px) { .ancienne-date { white-space: nowrap; } }

@@ -7,7 +7,7 @@ delete process.env.DB_PATH;
 
 const { monterApi } = await import('./monde-routes-api.js');
 const { creerJeton, empreinteDe, revoquerJeton, listerJetons } = await import('../services/jetons.js');
-const { trouverCompte } = await import('../services/comptes.js');
+const { trouverCompte, modifierCompte } = await import('../services/comptes.js');
 const { changerRoleNoyau } = await import('../services/membres.js');
 type App = Awaited<ReturnType<typeof monterApi>>;
 
@@ -349,4 +349,25 @@ test('migration : clés uniques par univers (fiches) et par fiche (sections), ja
     0,
   );
   assert.throws(() => ss.run(null, s1), 'a section key is never NULL');
+});
+
+test('AD-connexion-4 : GET univers nomme le compte par son pseudo, sinon son login (jamais son mail alors), sur les deux adresses', async () => {
+  const { app, u, id, bearer, jeton } = await monter();
+  const { valeur } = jeton();
+  const ecrire = (champs: { pseudo?: string | null; mail?: string | null; login?: string | null }) =>
+    modifierCompte(app.db, id('antor'), champs);
+  const compteId = id('antor');
+  const lu = async (nom: string) => {
+    for (const url of [`/api/v1/univers/${u.id}`, `/api/import/v1/univers/${u.id}`]) {
+      const r = await app.inject({ method: 'GET', url, headers: bearer(valeur) });
+      assert.equal(r.statusCode, 200, r.body);
+      assert.deepEqual(r.json().compte, { id: compteId, username: nom }, url);
+    }
+  };
+  ecrire({ mail: 'maitre@exemple.test' });
+  await lu('antor');
+  ecrire({ pseudo: 'Maître Antor' });
+  await lu('Maître Antor');
+  ecrire({ pseudo: null });
+  await lu('antor');
 });

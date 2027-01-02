@@ -64,7 +64,7 @@ test('liste des univers : id, nom, nombre de membres, par nom sans casse, rien d
 test('membres d’un univers sans rôle pour l’admin ; ajout, doublon, jamais connecté', () => {
   const { db, adm, landes, mira } = monde();
   assert.deepEqual(listerMembresInstance(db, adm, landes.id), [
-    { compteId: mira.id, username: 'mira', role: 'mj' },
+    { compteId: mira.id, username: 'mira', nom: 'mira', role: 'mj' },
   ]);
   const m = ajouterMembreInstance(db, adm, landes.id, 'lea', 'mj');
   assert.equal(m.role, 'mj');

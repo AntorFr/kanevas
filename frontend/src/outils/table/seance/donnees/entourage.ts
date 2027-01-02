@@ -79,8 +79,8 @@ export function entourageHttp(univers: number, reseau: Reseau = {}): Entourage {
       return toutes;
     },
     async listerMembres() {
-      const membres = await api<{ compteId: number; username: string; role: string }[]>('GET', `${racine}/membres`);
-      return membres.map((m) => ({ compteId: m.compteId, nom: m.username, mj: m.role === 'mj' }));
+      const membres = await api<{ compteId: number; nom: string; role: string }[]>('GET', `${racine}/membres`);
+      return membres.map((m) => ({ compteId: m.compteId, nom: m.nom, mj: m.role === 'mj' }));
     },
     listerAPart: async (seance) => (await api<z.infer<typeof schemaJournauxAnnexesLus>>('GET', aPart(seance))).journaux,
     async lireAPart(seance, id, apres) {
