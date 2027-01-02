@@ -254,6 +254,60 @@ describe('E-11 en cadre surface (revue de kanevas-navigation-univers-surfaces-ca
     }
   });
 
+  for (const pointeur of ['fin', 'tactile'] as const) {
+    it(`760 à 999 px, pointeur ${pointeur}, noms de 80 caractères : la loupe reste dans la pastille et ouvre E-44, « Cartes » est entier, la pastille et les commandes sont disjointes`, async () => {
+      const ctx = pointeur === 'tactile' ? await browser.newContext({ baseURL: srv.base, hasTouch: true, isMobile: true, viewport: { width: 760, height: 900 } }) : null;
+      const page = ctx ? (await ctx.newPage()) : antor;
+      const long = 'Titre très long '.repeat(6).slice(0, 80);
+      const renommer = async (univers: string, ville: string, factions: string) => {
+        assert.equal((await requete(antor, 'PATCH', api, { nom: univers, description: '' })).status < 300, true);
+        assert.equal((await requete(antor, 'PATCH', `${api}/cartes/${illustree}`, { titre: ville })).status < 300, true);
+        assert.equal((await requete(antor, 'PATCH', `${api}/cartes/${graphe}`, { titre: factions })).status < 300, true);
+      };
+      try {
+        if (ctx) {
+          await page.goto('/connexion-bouchon');
+          await page.getByRole('button', { name: /^Se connecter en tant que Antor$/i }).click();
+          await attendre(page);
+        }
+        await renommer(long, long, long);
+        for (const id of [illustree, graphe]) {
+          for (const largeur of [760, 834, 900, 999]) {
+            const ou = `carte ${id === graphe ? 'graphe' : 'illustrée'}, ${largeur} px`;
+            await page.setViewportSize({ width: largeur, height: 900 });
+            await ouvrir(page, id);
+            assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), pointeur === 'tactile');
+            const loupe = page.locator('.pastille-cadre').getByRole('button', { name: rxExact('Rechercher') });
+            assert.equal(await loupe.isVisible(), true, `${ou} : la loupe est visible`);
+            const l = await boite(page, '.pastille-cadre button[aria-label="Rechercher"]');
+            const p = await boite(page, '.pastille-cadre');
+            const c = await boite(page, '.commandes');
+            const sceau = await boite(page, '.pastille-cadre .bouton-univers');
+            const minimum = pointeur === 'tactile' ? 44 : 36;
+            assert.ok(l.w >= minimum - 0.5 && l.h >= minimum - 0.5, `${ou} : cible de la loupe ${l.w}x${l.h}`);
+            assert.ok(l.x >= p.x && l.r <= p.r + 0.5, `${ou} : la loupe dans la pastille ${JSON.stringify({ l, p })}`);
+            assert.ok(sceau.w >= 30, `${ou} : le sceau reste (${sceau.w})`);
+            assert.ok(p.r <= c.x + 0.5, `${ou} : pastille (→${p.r}) / commandes (${c.x}→)`);
+            assert.ok(c.r <= largeur + 0.5, `${ou} : les commandes dans l’écran`);
+            const outil = await page.locator('.pastille-cadre .nom-outil .tronque').evaluate((e: HTMLElement) => ({ texte: e.textContent, vu: e.clientWidth, plein: e.scrollWidth }));
+            assert.ok(outil.texte === 'Cartes' && outil.vu > 0 && outil.plein <= outil.vu, `${ou} : « Cartes » entier ${JSON.stringify(outil)}`);
+            if (process.env['CAPTURES_DIR']) await page.screenshot({ path: `${process.env['CAPTURES_DIR']}/loupe-${pointeur}-${id}-${largeur}.png` });
+            // A plain click: Playwright refuses it if something covers the button.
+            await loupe.click({ timeout: 5000 });
+            const palette = page.getByRole('dialog');
+            await palette.waitFor();
+            await page.keyboard.press('Escape');
+            await palette.waitFor({ state: 'detached' });
+          }
+        }
+      } finally {
+        await renommer('Brume', 'La ville de Brume', 'Les factions');
+        await ctx?.close();
+        await antor.setViewportSize({ width: 1280, height: 720 });
+      }
+    });
+  }
+
   it('Léa : ni « Propriétés », ni « Renommer », ni « Ajouter une fiche », ni « Fond », ni bascule de Mode ; « Panneau » seul', async () => {
     for (const id of [illustree, graphe]) {
       await ouvrir(lea, id);
