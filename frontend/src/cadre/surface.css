@@ -137,6 +137,13 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   .cadre-surface:has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 84px + 64px + var(--h-pied, 0px)); }
 }
 
+/* Below 760 px the settings of the tool in hand sit above the tools bar, where the zoom was: the zoom moves up by their height
+   (one group, or two with the brush size). A margin, so that it adds to each of the positions above. */
+@media (max-width: 759px) {
+  .cadre-surface:has(.reglages-geste) .canevas-zoom { margin-bottom: 70px; }
+  .cadre-surface:has(.reglages-geste > :nth-child(2)) .canevas-zoom { margin-bottom: 140px; }
+}
+
 /* B-172: on a touch pointer every target of the pill and of the commands is at least 44 x 44, never by a width threshold */
 @media (pointer: coarse) {
   .pastille-cadre :is(button, a, [role="radio"]), .commandes :is(button, a, [role="radio"]) { min-width: 44px; min-height: 44px; box-sizing: border-box; }
