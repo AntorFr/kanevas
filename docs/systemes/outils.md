@@ -19,6 +19,7 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [personnages-conception.md](outils/personnages-conception.md) | The framing of the characters: `AD-personnages-1` to `17`, `AD-personnages-allure-1` and `2`, interfaces, security |
 | [personnages-progression.md](outils/personnages-progression.md) | The level progression loaded with the catalogue: `AD-personnages-progression-1` to `5`, the sheet without one |
 | [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play), `AD-personnages-import-1` to `6` (import door) and `AD-import-portrait-1` to `3` (portrait and sheet by import) |
+| [recipes.md](outils/recipes.md) | hand-run recipes in stub mode: tool data deletion, managed sections, catalogue |
 | [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
 | [personnages-import.md](outils/personnages-import.md) | The import of characters and of their catalogue by token: the request, the history format, the report |
 | [seance.md](outils/seance.md) | The session of play: the two tools `table/seance` and `swn/seance`, the frontier between the core and a game system, the contracts of the pure folders, the services, the report, the rules, `AD-seance-1` to `AD-seance-5` |

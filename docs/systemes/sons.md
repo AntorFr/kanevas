@@ -10,6 +10,7 @@ The sound library (`services/sons.ts`, `listerSons`, FTS5 `recherche_sons`): sou
 | [sections.md](sons/sections.md) | E-36 « Sons » block of a section, missing sounds, the play button `son:cle:K` in a text, « Utilisé dans », P-32 |
 | [table.md](sons/table.md) | E-34 player bar, E-35 table, the playing rules by type, preload and ranges, P-33, P-34 |
 | [administration.md](sons/administration.md) | E-37 generic tags, E-38 purge, the level « Administrateur » of a token in E-23 and E-5, the file size limit, P-35 |
+| [recipes.md](sons/recipes.md) | hand-run recipes in stub mode: libraries, classifying, measures, table, administration, MCP door, token |
 
 ## Needs
 

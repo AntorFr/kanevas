@@ -12,6 +12,7 @@ A script (an import from Kanka or Éneria's base, an agent) holds a token create
 | [jetons](api/jetons.md) | tokens: accesses, permissions, the guard, the level Administrateur, E-23, the panel of E-5, P-11, P-jeton-unique-1 |
 | [synchro](api/synchro.md) | reads, fingerprints, preconditions, targeted writes, export, the journey of an update from the base |
 | [gestes-ecran](api/gestes-ecran.md) | the token door of every write route of the screens: the census, its form, its guard |
+| [recipes](api/recipes.md) | hand-run recipes in stub mode: API access, import sample, reads, export, targeted writes, tokens, relations, files, parents |
 
 ## Needs
 

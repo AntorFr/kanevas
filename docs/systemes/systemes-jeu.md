@@ -11,6 +11,7 @@ Game systems: the catalogue, attaching a system to a universe (`services/systeme
 | [surcharge.md](systemes-jeu/surcharge.md) | Customising an element, going back, the confirmations when the original goes, `services/surcharge.ts`, P-27 |
 | [api.md](systemes-jeu/api.md) | The token door `/api/v1/systemes/<id>`, `jetons_systemes`, the « Systèmes de jeu » block of E-23 and E-5, the ten MCP and assistant tools, P-28 |
 | [espace-systeme.md](systemes-jeu/espace-systeme.md) | The system's sidebar and addresses, the landing rule, E-41, E-40, the matrix role × entry, P-40, P-41 |
+| [recipes.md](systemes-jeu/recipes.md) | hand-run recipes in stub mode: script activity, systems by key, elements, customising, search origin |
 
 ## Needs
 
