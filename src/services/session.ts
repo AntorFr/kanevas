@@ -12,13 +12,15 @@ export const SESSION_MAX_AGE_S = 7 * 24 * 3600;
 export const sessionSchema = z.object({
   id: z.number().int().positive(),
   groups: z.array(z.string()),
+  // The provider that opened the session (AD-connexion-5); absent in an older cookie = the main one.
+  fournisseur: z.enum(['principal', 'second']).default('principal'),
 });
 export type Session = z.infer<typeof sessionSchema>;
 
-export function encoderSession(session: Session): string {
-  return Buffer.from(JSON.stringify({ id: session.id, groups: session.groups })).toString(
-    'base64url',
-  );
+export function encoderSession(session: Omit<Session, 'fournisseur'> & { fournisseur?: Session['fournisseur'] }): string {
+  return Buffer.from(
+    JSON.stringify({ id: session.id, groups: session.groups, fournisseur: session.fournisseur ?? 'principal' }),
+  ).toString('base64url');
 }
 
 /** Decodes a verified cookie value; anything malformed means "no session". */

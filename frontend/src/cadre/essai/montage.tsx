@@ -51,7 +51,7 @@ createRoot(document.getElementById('racine')!).render(
       courant={s.courant}
       univers={univers as never}
       rechargerUnivers={() => void (w.__recharges += 1)}
-      moi={{ etat: 'ok', valeur: { username: 'antor', groups: [], limites: { contenuSection: 1 } } }}
+      moi={{ etat: 'ok', valeur: { username: 'antor', nom: 'antor', groups: [], limites: { contenuSection: 1 } } }}
       theme="clair"
       setTheme={(t) => void (w.__theme = t)}
       deconnecter={() => void (w.__deconnexions += 1)}

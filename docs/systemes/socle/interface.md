@@ -18,7 +18,7 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 
 **Within a universe** there is no sidebar: the universe menu E-42, the documents frame (top bar, tree, the assistant's button last in the bar) and the broadcast screen are in [navigation-menu.md](navigation-menu.md), the full-screen surfaces in [navigation-surfaces.md](navigation-surfaces.md). In player mode a banner under the bar reads « Mode Joueur : vous voyez ce que voit un joueur. ». Player mode reads as a player who authored no section: it can only restrict (AD-39). Outside a universe the assistant does not exist (`../assistant.md`).
 
-**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`) « Sonothèque » for who is a GM somewhere; the account is at the top right of the top bar. From a universe, the universe menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
+**Outside a universe** (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: the brand at the top (the 30 px Marge icon, then « Kanevas », a link to « Mes univers »), « Mes univers », « Systèmes de jeu », « Administration » for an instance admin (with the sub-item « Bibliothèque agentique » of `../assistant.md`), « Sonothèque » for who is a GM somewhere; the account is at the top right of the top bar (inside a universe, in the « Compte » block of E-42): the avatar and displayed name opening a menu with « Votre nom affiché », the theme (a three-icon toggle: « Clair », « Sombre », « Système »), « Mon compte » (E-connexion-2), « Mes jetons d'API » (E-23) and « Se déconnecter ». Theme and sign-out are nowhere else. From a universe, the universe menu leads to « Mes univers » and « Systèmes de jeu »; the system link on E-3 and E-14 leads to the system's page (E-15), outside the universe.
 
 **A line whose screen is not registered is not displayed.** The lines that open a screen live in `frontend/src/menu.ts` (the tools' lines come from the server; « Mes univers » and the account block's entries are written in `cadre/MenuUnivers.tsx`) and appear only when a registered screen (`frontend/src/registre.ts`) answers their address; the shell is `Cadre.tsx`, with `Barre.tsx` outside a universe. A slice adds screens without editing the router.
 
@@ -34,7 +34,7 @@ On phones (760 px and below) the sidebar is a drawer under a « Menu » button a
 
 ## Shared texts and states
 
-Each structural screen has the six states of B-29; they are described with the screen. Two apply everywhere: the **empty** state of a new account says what to do (create a universe, or give the displayed username to the GM), and a **refusal** for an unreadable resource is always the answer to an unknown resource.
+Each structural screen has the six states of B-29; they are described with the screen. Two apply everywhere: the **empty** state of a new account says what to do (give the identifier, login else mail, to the GM; create a universe, for who may), and a **refusal** for an unreadable resource is always the answer to an unknown resource.
 
 - **Loading**: « Chargement… » (`role="status"`).
 - **Loading error**: « Impossible de charger cette page. » with a « Réessayer » button.
@@ -43,7 +43,7 @@ Each structural screen has the six states of B-29; they are described with the s
 - **Write failure**: « L'action n'a pas abouti. Réessayez. » above the affected list or panel; the displayed value reverts (audience, role, order) and the input in progress is kept. A failed « Charger la suite » shows « Impossible de charger la suite. » and the button stays.
 - **Empty or overlong title**: « Erreur : le titre est obligatoire. » or « Erreur : 120 caractères au plus. » (80 for a section) below the field.
 - **Refusal**: always « Page introuvable. » with a « Mes univers » link, for an unknown universe, a universe without a role, an unreadable sheet or an unknown address. Never « accès refusé ». A refusal never reveals that something exists: an unreadable sheet, section or map is absent and its address answers like an unknown address.
-- **Expired or missing session**: the page is not shown; the person is taken to sign-in (Authelia, or the account selection in stub mode).
+- **Expired or missing session**: the page is not shown; the person is taken to sign-in (Authelia, `/connexion` with two providers, or the account selection in stub mode).
 - **Stub banner** (only with `KANEVAS_STUB=1`, every page, never dismissed): « Mode bouchon — les comptes sont fictifs. Ne jamais l'ouvrir en production. »
 - **Success** is a toast that disappears after 4 s or on « Fermer » and never takes focus; toasts stack, newest at the bottom, three at most. The text follows « « <objet> » <participe> » (« Enregistré. » on E-14). A failure stays as an inline message.
 
@@ -53,16 +53,20 @@ Each structural screen has the six states of B-29; they are described with the s
 
 | Screen | GM | Player | Instance admin (no role in the universe) |
 |---|---|---|---|
-| E-1 | own universes, create | own universes, create | own universes, create |
-| E-2 | create | create | create |
+| E-connexion-1 | public, before sign-in | public, before sign-in | public, before sign-in |
+| E-connexion-2 | own account | own account | own account |
+| E-1 | own universes | own universes | own universes, create |
+| E-2 | refused (« Seul l’administrateur peut créer un univers. ») | refused (same) | create |
 | E-4 | everything | — | — (through E-5) |
-| E-5 | — | — | list universes and their members; add, change a role, remove; suggest accounts in the selected universe's field; set the file size limit; see and manage the instance's panels (assistant token, engine, API tokens) |
+| E-5 | — | — | list universes and their members; add, change a role, remove; suggest accounts in the selected universe's field; set the file size limit; see and manage the instance's panels (assistant token, engine, API tokens); see the former logins and mails still reserved, release one |
 | E-14 | everything, « Supprimer l'univers » | — (« Page introuvable. ») | « Page introuvable. » |
 
 Rules the matrices of every subsystem follow:
 
+- Creating a universe is the instance admin's, whatever their role elsewhere (AD-connexion-6; every account in stub mode).
+
 - A role applies **per universe**: the same account can be GM in one universe and Player in another. Without a membership row an account sees nothing of the universe, not even its existence.
-- An account **without a role** in the universe that is not an instance admin has, within that universe, the « Admin » column: « — », and « Page introuvable. » if the address is forced. Outside universes it keeps E-1, E-2 and E-16 (empty if it belongs to no attached universe) and E-15 for its own universes' systems.
+- An account **without a role** in the universe that is not an instance admin has, within that universe, the « Admin » column: « — », and « Page introuvable. » if the address is forced. Outside universes it keeps E-1, E-2 (its refusal: only the instance admin creates a universe, AD-connexion-6) and E-16 (empty if it belongs to no attached universe) and E-15 for its own universes' systems.
 - An instance admin who is also a universe member has that role's column within the universe and keeps E-5 through the « Instance » section; E-5 does not depend on the selected universe. Outside that universe, the admin column.
 - An action a role lacks is **absent**, never greyed out, except offline.
 - A GM in player mode has the player's column, except that the toggle and the player-mode banner stay.
@@ -84,8 +88,8 @@ Shell rows, by role:
 | Component | What can happen | What is shown |
 |---|---|---|
 | account menu | connection lost | it opens; the theme changes (it is local); « Se déconnecter » stays active |
-| account menu | `/api/moi` fails | the identifier is missing; the theme and « Se déconnecter » remain |
-| identifier, author name, breadcrumb | too long | truncated with « … » and a tooltip; in the breadcrumb the current sheet's title gives way last |
+| account menu | `/api/moi` fails | the displayed name is missing; the theme and « Se déconnecter » remain |
+| displayed name, author name, breadcrumb | too long | truncated with « … » and a tooltip; in the breadcrumb the current sheet's title gives way last |
 | audience settings | a change fails | the switch returns to its value, « L'action n'a pas abouti. Réessayez. » below the setting; no toast |
 | audience settings | connection lost | switches and list disabled, readable |
 | drawer | open on a phone | the sidebar over the page, a backdrop behind |

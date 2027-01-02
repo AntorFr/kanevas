@@ -13,7 +13,7 @@ All reads are under the token routes of [the API page](../api.md), need the `con
 | `GET /fichiers` (`?apres`) | the media library's files: id, origin key or none, name, visibility, size, SHA-256, fingerprint (B-90) |
 | `GET /fichiers/:cle/contenu` | a file's bytes, under the file's visibility; the key is the script's or, when all digits, the file's id |
 | `GET /cartes` (`?apres`) | the universe's maps: id, origin key or none, title, form, visible, attached sheet, text, background SHA-256 (null without a background), fingerprint (B-90) |
-| `GET /historique` (`?fiche`, `?compte`, `?jeton`, `?action`, `?depuis`, `?apres`) | the history of the universe, for a token whose account is the universe's GM (403 for a player's token) |
+| `GET /historique` (`?fiche`, `?compte`, `?jeton`, `?action`, `?depuis`, `?apres`) | the history of the universe, for a token whose account is the universe's GM (403 for a player's token); in a line, `compte.username` is the displayed name, not the login (AD-connexion-4) |
 
 `?depuis` that is not a date is 400 `invalide`, `champ: depuis`. The content is in **import form**: a link or a file whose target has an origin key is written with that key (`[[cle:…|…]]`, `fichier:cle:…`); a target without a key keeps its id.
 

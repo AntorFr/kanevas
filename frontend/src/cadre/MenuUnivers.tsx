@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronsUpDown, KeyRound, Library, LogOut, Monitor, Moon, Sun, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronsUpDown, KeyRound, Library, LogOut, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -118,7 +118,7 @@ function ChangerUnivers({ p, deplie, setDeplie, onChoix }: { p: PropsMenuUnivers
 
 function BlocCompte({ p, onChoix }: { p: PropsMenuUnivers; onChoix: () => void }) {
   const id = useId();
-  const nom = p.moi.etat === 'ok' ? p.moi.valeur.username : undefined;
+  const nom = p.moi.etat === 'ok' ? p.moi.valeur.nom || p.moi.valeur.username || undefined : undefined;
   return (
     <section className="bloc-menu bloc-compte" aria-labelledby={id}>
       <h3 id={id}>Compte</h3>
@@ -129,7 +129,7 @@ function BlocCompte({ p, onChoix }: { p: PropsMenuUnivers; onChoix: () => void }
             <b className="tronque" title={nom}>
               {nom}
             </b>
-            <small>Votre identifiant</small>
+            <small>Votre nom affiché</small>
           </span>
         </div>
       )}
@@ -146,6 +146,10 @@ function BlocCompte({ p, onChoix }: { p: PropsMenuUnivers; onChoix: () => void }
           ))}
         </div>
       </div>
+      <Link to="/compte" className="ligne-menu" onClick={onChoix}>
+        <UserRound size={16} strokeWidth={1.75} aria-hidden="true" />
+        <span className="libelle">Mon compte</span>
+      </Link>
       <Link to="/compte/jetons" className="ligne-menu" onClick={onChoix}>
         <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
         <span className="libelle">Mes jetons d’API</span>

@@ -122,7 +122,7 @@ function DialogueXp(c: Props) {
   );
 }
 
-interface MembreUnivers { compteId: number; username: string; role: 'mj' | 'joueur' }
+interface MembreUnivers { compteId: number; nom: string; role: 'mj' | 'joueur' }
 
 function DialogueJoueur(c: Props) {
   const s = useSoumission(c.onIntrouvable, c.onRelire);
@@ -130,7 +130,7 @@ function DialogueJoueur(c: Props) {
   const [membres, setMembres] = useState<MembreUnivers[] | null>(null);
   const [erreur, setErreur] = useState(false);
   const [essai, setEssai] = useState(0);
-  const actuel = membres?.find((m) => m.username === c.vue.joueur?.nom);
+  const actuel = membres?.find((m) => m.nom === c.vue.joueur?.nom);
   const [choix, setChoix] = useState<string | null>(null);
 
   useEffect(() => {
@@ -177,9 +177,9 @@ function DialogueJoueur(c: Props) {
               options: [
                 ...membres.map((m) => ({
                   id: String(m.compteId),
-                  libelle: m.username,
+                  libelle: m.nom,
                   secondaire: m.role === 'mj' ? 'MJ de l’univers' : 'joueuse de l’univers',
-                  vignette: <Avatar nom={m.username} taille="moyen" />,
+                  vignette: <Avatar nom={m.nom} taille="moyen" />,
                   ...(actuel?.compteId === m.compteId ? { pastille: { sens: 'neutre' as const, texte: 'actuel' } } : {}),
                 })),
                 {

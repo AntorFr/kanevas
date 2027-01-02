@@ -39,8 +39,9 @@ A server entry whose client declares `ligne` (AD-menu-2: « Galaxie », the batt
 | | « Sonothèque » (`Music`, line `sonotheque`; the global library, E-33) | `/sons` | accounts that are a GM somewhere (`/api/moi` `mjQuelquePart`) |
 | | « Administration » (`ShieldCheck`) | `/administration` | accounts of the group `parents` (B-6) |
 | | « Bibliothèque agentique » (`Library`; E-39, [agentique](../assistant/agentique.md)) | `/administration/bibliotheque` | accounts of the group `parents` |
-| « Compte » | the account's head: avatar, identifier, « Votre identifiant » (today's account menu) | — | everyone |
+| « Compte » | the account's head: initial, displayed name, « Votre nom affiché » | — | everyone |
 | | « Thème » with « Clair », « Sombre », « Système » (today's choice, the current one marked) | — | everyone |
+| | « Mon compte » (`UserRound`, E-connexion-2) | `/compte` | everyone |
 | | « Mes jetons d'API » (`KeyRound`) | `/compte/jetons` | everyone |
 | | « Se déconnecter » (`LogOut`) | today's sign-out | everyone |
 
@@ -93,7 +94,7 @@ Under the bar: the **banners** (lost connection, Player mode), unchanged; the st
 
 ### Outside a universe (AD-navigation-univers-9)
 
-The home, « Systèmes de jeu », the system spaces, administration and « Mes jetons d'API » keep **today's sidebar and top bar**, with one change: the **account** leaves the sidebar's foot for the **top right of the top bar** — a button (initial and name; the initial only below 760 px) opening today's account menu (theme, « Mes jetons d'API », « Se déconnecter »). The system spaces keep their own groups (AD-espace-systeme-1). An address of a universe the account has no role in (admin included) gets this frame, as today. States of the account button: *account loading* (`/api/moi` pending): a skeleton circle, disabled · *error*: the screen's own error, as today (without an account there is no page); the button shows a neutral `User` icon, disabled · *long name*: truncated with « … » and a tooltip (max 200 px) · *lost connection*: unchanged, its menu works (« Se déconnecter » shows the common error if the call fails).
+The home, « Systèmes de jeu », the system spaces, administration and « Mes jetons d'API » keep **today's sidebar and top bar**, with one change: the **account** leaves the sidebar's foot for the **top right of the top bar** — a button (initial and name; the initial only below 760 px) opening the account menu (theme, « Mon compte », « Mes jetons d'API », « Se déconnecter »). The system spaces keep their own groups (AD-espace-systeme-1). An address of a universe the account has no role in (admin included) gets this frame, as today. States of the account button: *account loading* (`/api/moi` pending): a skeleton circle, disabled · *error*: the screen's own error, as today (without an account there is no page); the button shows a neutral `User` icon, disabled · *long name*: truncated with « … » and a tooltip (max 200 px) · *lost connection*: unchanged, its menu works (« Se déconnecter » shows the common error if the call fails).
 
 ### Broadcast (B-165)
 

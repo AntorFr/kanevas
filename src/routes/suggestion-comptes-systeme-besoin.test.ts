@@ -24,7 +24,7 @@ async function connecter(app: App, compte: string): Promise<H> {
 
 const suggere = (app: App, h: H | null, sid: number | string, q?: string) =>
   app.inject({ method: 'GET', url: `/api/instance/systemes/${sid}/comptes${q === undefined ? '' : `?q=${encodeURIComponent(q)}`}`, headers: h ?? {} });
-const noms = (r: { json(): { comptes: { username: string }[] } }) => r.json().comptes.map((c) => c.username);
+const noms = (r: { json(): { comptes: { compteId: number; nom: string }[] } }) => r.json().comptes.map((c) => c.nom);
 const designer = (app: App, h: H, sid: number, username: string) =>
   app.inject({ method: 'POST', url: `/api/instance/systemes/${sid}/membres`, headers: h, payload: { username } });
 
@@ -52,7 +52,7 @@ test('B-156 admin nominal : « le » propose lea, « mi » ne propose rien car m
   const { app, admin, sid } = await monde();
   const le = await suggere(app, admin, sid, 'le');
   assert.equal(le.statusCode, 200);
-  assert.deepEqual(le.json(), { comptes: [{ username: 'lea' }] });
+  assert.deepEqual(noms(le), ['lea']); assert.deepEqual(Object.keys(le.json().comptes[0]), ['compteId', 'nom']);
   assert.deepEqual((await suggere(app, admin, sid, 'mi')).json(), { comptes: [] });
   await app.close();
 });
@@ -111,11 +111,11 @@ test('B-156 exclusions : seuls les MJ du système visé sont retirés ; MJ d’u
   await app.close();
 });
 
-test('B-156 exclusions : la réponse ne porte que {username}, sans identifiant ni date', async () => {
+test('B-156 exclusions : la réponse ne porte que {compteId, nom}, ni mail ni date', async () => {
   const { app, admin, sid } = await monde();
   const r = await suggere(app, admin, sid, 'le');
   assert.deepEqual(Object.keys(r.json()), ['comptes']);
-  assert.deepEqual(Object.keys(r.json().comptes[0]), ['username']);
+  assert.deepEqual(Object.keys(r.json().comptes[0]), ['compteId', 'nom']);
   await app.close();
 });
 
