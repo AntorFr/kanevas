@@ -10,6 +10,7 @@ An adventure — a campaign, a scenario, a one-shot — is a sheet of type `aven
 |---|---|
 | [`aventures/scenarios.md`](aventures/scenarios.md) | The type and its status, E-8 « Aventures », the adventure's sheet E-9 and its blocks « Préparation » and « Comptes-rendus », the import and the assistant, P-3 |
 | [`aventures/suivi.md`](aventures/suivi.md) | Session reports (E-13), the E-3 blocks, the original date, the adventure of a report and its change (`kanevas-cr-aventure`), P-4 |
+| [`aventures/recipes.md`](aventures/recipes.md) | Hand-run recipe in stub mode: campaign, scenario, preparation tasks, session reports |
 
 ## Needs
 

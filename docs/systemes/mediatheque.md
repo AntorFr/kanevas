@@ -11,6 +11,7 @@ Files of a universe: the media library E-19 (`services/fichiers.ts`, `ajouterFic
 | [images.md](mediatheque/images.md) | Size and placement of an image in a text (E-taille-1), the image attached by the assistant (the « Image attachée » block of E-12) |
 | [pellicule.md](mediatheque/pellicule.md) | The film strip block of a text: notation, viewer (E-pellicule-1), editor button and multiple picker (E-pellicule-2) |
 | [moteur-image.md](mediatheque/moteur-image.md) | The `GenerateurImage` port and its adapters, the `generer_image` tool, connecting the engine from the administration screen (E-5) |
+| [recipes.md](mediatheque/recipes.md) | Hand-run recipes in stub mode: image size, media library, image engine connection, image by the assistant |
 
 ## Needs
 

@@ -13,6 +13,7 @@ Sheets and their sections: creation, types (`services/types-fiche.ts`), titles, 
 | [relations.md](fiches/relations.md) | Relations and natures, the block « Relations » and its form, « Fiches liées », the advanced search, the « gone » mark, the graph labels; P-17 |
 | [types.md](fiches/types.md) | The list of sheet types, its activation by system and universe (E-14, E-15), sub-types, « Changer le type… »; P-13 |
 | [cles-historique.md](fiches/cles-historique.md) | Readable keys and addresses, the date of last change, the write history and its restoration (E-24), the write contract of the import API; P-26 |
+| [recipes.md](fiches/recipes.md) | Hand-run recipes in stub mode: GM block, sub-types, relations, Markdown, keys, history, types, links, linked sheets, gone mark, search, tree, GM-only sheets, deletion |
 
 ## Needs
 

@@ -11,6 +11,7 @@ The member's assistant and the agent doors: the tool catalogue `catalogueDe` (`s
 | [assistant/jeton](assistant/jeton.md) | the Claude token: file, connection session, the panel of E-5 |
 | [assistant/mcp](assistant/mcp.md) | the MCP door: address, guard, tools, fingerprints, refusals, trying it in stub mode |
 | [assistant/agentique](assistant/agentique.md) | the agentic library: elements, agents, imports, E-39, the administrator's routes and tools |
+| [assistant/recipes](assistant/recipes.md) | hand-run recipes in stub mode: creation, world update, library writes, agents, the assistant token |
 
 ## Needs
 

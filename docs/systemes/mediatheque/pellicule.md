@@ -4,7 +4,7 @@ A block of a text whose images read one at a time (the viewer, E-pellicule-1) an
 
 ## Needs
 
-B-pellicule-1 is stated in `../mediatheque.md`. No table, no column, no route: the block is text of a section, stored and exported with it. The README's « Film strip recipe » plays the notation and the reading gestures in stub mode; its tests are `src/services/markdown-pellicule.test.ts`, `frontend/src/ui/pellicule-logique.test.ts`, `frontend/src/ui/editeur-pellicule.test.ts` and the screen tests `src/e2e/pellicule-lecture.test.ts`, `src/e2e/pellicule-editeur.test.ts` and `src/e2e/pellicule-ensemble-besoin.test.ts`.
+B-pellicule-1 is stated in `../mediatheque.md`. No table, no column, no route: the block is text of a section, stored and exported with it. The [recipe](#recipe) below plays the notation and the reading gestures in stub mode; its tests are `src/services/markdown-pellicule.test.ts`, `frontend/src/ui/pellicule-logique.test.ts`, `frontend/src/ui/editeur-pellicule.test.ts` and the screen tests `src/e2e/pellicule-lecture.test.ts`, `src/e2e/pellicule-editeur.test.ts` and `src/e2e/pellicule-ensemble-besoin.test.ts`.
 
 ## Code
 
@@ -14,7 +14,7 @@ Server: the `markdown-it-container` rule of `services/markdown.ts` (marker `+`, 
 
 Recipe for B-pellicule-1 and E-pellicule-1, in stub mode, on the seeded universe « Lame d'Ébène ».
 
-1. On a fresh clone, `npm ci && npm run build:wasm` (needs `cargo`, the `wasm32-unknown-unknown` target and the `wasm-bindgen` version of `Cargo.lock`; the README's « Rust / WebAssembly » section gives them).
+1. On a fresh clone, `npm ci && npm run build:wasm` (needs `cargo`, the `wasm32-unknown-unknown` target and the `wasm-bindgen` version of `Cargo.lock`; [rust.md](../socle/rust.md) gives them).
 2. `rm -f /tmp/k.db && npm run build && PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 npm start` (fresh seeded database).
 3. Log in as `antor` in the browser, or for the API `curl -c /tmp/j -d compte=antor http://localhost:3055/connexion-bouchon` then `-b /tmp/j`.
 4. A film strip is a block of the text fenced by two lines of plus signs, its images read one at a time: type it by hand (the editor's button is not part of this recipe), the opening line exactly `+++pellicule`, one image reference per line, the closing line `+++`:

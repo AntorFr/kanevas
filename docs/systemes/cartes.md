@@ -4,7 +4,11 @@ Maps of a universe and the graph of relations: `services/cartes.ts`, `services/i
 
 ## Pages
 
-This subsystem is one page. The maps of the battlemap tool (« Carte composée », E-28) and the galaxy map (E-21) are rows of other tables, listed on E-10 beside the maps below; their pages are `battlemap.md` and `carte-spatiale.md`.
+| Page | Covers |
+|---|---|
+| [recipes.md](cartes/recipes.md) | Hand-run recipes in stub mode: map import, illustrated maps and graphs |
+
+The rest of the subsystem is this page. The maps of the battlemap tool (« Carte composée », E-28) and the galaxy map (E-21) are rows of other tables, listed on E-10 beside the maps below; their pages are `battlemap.md` and `carte-spatiale.md`.
 
 ## Needs
 
