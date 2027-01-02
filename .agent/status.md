@@ -13,7 +13,7 @@ Ce qui existe, ce qui reste, les pièges encore vrais. L'historique : `git log` 
   dans son commit (AD-inventaire-1). Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : suite attestée et niveaux dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose `tests-complets` sur le
   commit poussé. Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie, `ffmpeg`/`ffprobe`.
-  Socle : un fichier commun (cadre, `ui/`, ≥ 80 % des écrans) se réduit (AD-temoin-1 à 3).
+  Socle réduit : AD-temoin-1.
 - **Rust → Wasm** : `rust/modules/`, compilé par `npm run build:wasm` ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (attestée) ; déploiement : `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran,
