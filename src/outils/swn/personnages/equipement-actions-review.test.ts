@@ -354,3 +354,13 @@ describe('les mots du journal', () => {
     })
   })
 })
+
+describe('l’état par défaut se décide dans l’ordre des lignes (AD-personnages-equiper-4)', () => {
+  test('la carabine, dernière ligne, mise « prêt » : les grenades plus haut restent prêtes, la charge passe à 8 / 7', () => {
+    const h = ok(marta(), achat('carabine-d-essai', false)).histoire
+    const r = lire(h, CATALOGUE, { lignes: { '6': { etat: 'pret' } } })
+    assert.deepEqual(r.fiche.equipement.map((l: any) => [l.ligne, l.etat, l.raison_etat ?? null]),
+      [[1, 'pret', null], [2, 'pret', null], [3, 'pret', null], [4, 'pret', null], [5, 'pret', null], [6, 'pret', null]])
+    assert.equal(r.fiche.enc.pret, 8)
+  })
+})
