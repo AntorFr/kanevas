@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { request as httpRequest } from 'node:http';
+import { createServer as createHttpServer, request as httpRequest } from 'node:http';
 import { createServer as createHttpsServer, type Server } from 'node:https';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -179,6 +179,45 @@ test('lancement : un serveur qui sort pour une autre raison échoue sans relance
     /OIDC_SECOND_REDIRECT_URI must end with/,
   );
   assert.equal(essais, 1);
+});
+
+test('lancement : un port toujours pris fait cinq essais, puis échoue avec la cause, sans valeur d’environnement', async () => {
+  const occupant = createNetServer();
+  await new Promise<void>((r) => occupant.listen(0, '127.0.0.1', r));
+  const pris = (occupant.address() as { port: number }).port;
+  let essais = 0;
+  const port = async () => {
+    essais++;
+    return pris;
+  };
+  try {
+    await assert.rejects(
+      avecMonde({ port }, async () => assert.fail('le serveur ne doit pas démarrer')),
+      (e: Error) => {
+        assert.match(e.message, /EADDRINUSE/);
+        assert.doesNotMatch(e.message, /s3cret|autre-secret/);
+        return true;
+      },
+    );
+    assert.equal(essais, 5);
+  } finally {
+    occupant.close();
+  }
+});
+
+test('lancement : un autre serveur qui tient le port et répond à /healthz n’est pas pris pour le nôtre', async () => {
+  const occupant = createHttpServer((_req, res) => res.writeHead(200).end('ok'));
+  await new Promise<void>((r) => occupant.listen(0, '127.0.0.1', r));
+  const pris = (occupant.address() as { port: number }).port;
+  let essais = 0;
+  try {
+    await avecMonde({ port: async () => (essais++ === 0 ? pris : portLibre()) }, async (m) => {
+      assert.notEqual(new URL(m.base).port, String(pris));
+    });
+  } finally {
+    occupant.closeAllConnections();
+    occupant.close();
+  }
 });
 
 // ---- 1. Fournisseurs
