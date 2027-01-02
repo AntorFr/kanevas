@@ -46,6 +46,7 @@ describe('jouer : une liste de fichiers', () => {
     commit();
     const s = socle(base);
     assert.equal(s.status, 0, s.stderr);
+    const liste = lignes(s.stdout);
     const tous = git('ls-files', 'src', 'frontend/src').split('\n').filter((f) => f.endsWith('.test.ts'));
     assert.ok(liste.length > 0 && liste.length < tous.length, `toute la suite : ${liste.length}`);
     assert.ok(liste.includes('frontend/src/outils/battlemap/flux.test.ts'));
