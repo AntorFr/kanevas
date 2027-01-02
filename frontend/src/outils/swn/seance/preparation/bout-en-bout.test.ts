@@ -4,14 +4,12 @@
 // Needs Playwright and its Chromium (`HARNAIS_RACINES_PLAYWRIGHT`, colon-separated, else the usual places); skipped without
 // them. `CAPTURES_PREPARATION` names a folder to keep a picture of each form in.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-import react from '@vitejs/plugin-react';
-import { createServer, type ViteDevServer } from 'vite';
+import { servirPageAssemblee, type PageAssemblee } from '../../../../../../src/scripts-tests/page-assemblee';
 
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
@@ -97,39 +95,20 @@ createRoot(document.getElementById('racine')).render(h(FournisseurToasts, null, 
 `;
 
 describe('Préparer un combat ou une course sur les vraies routes (DOM réel)', { skip: pw ? false : 'Playwright or its Chromium is missing', timeout: 600000 }, () => {
-  let vite: ViteDevServer;
-  let cache = '';
+  let assemblee: PageAssemblee;
   let base = '';
   let navigateur: Any;
   const erreurs: string[] = [];
 
   before(async () => {
     if (!pw) return;
-    // Its own cache of dependencies: two servers that optimise into the same folder at the same time break each other's page.
-    cache = mkdtempSync(join(tmpdir(), 'kanevas-vite-preparation-'));
-    vite = await createServer({
-      configFile: false, cacheDir: cache, root: `${import.meta.dirname}/../../../../..`, server: { port: 0, host: '127.0.0.1' }, logLevel: 'silent',
-      plugins: [react(), {
-        name: 'essai-preparation',
-        resolveId: (id) => (id === '/essai-preparation.tsx' ? '\0essai-preparation.tsx' : null),
-        load: (id) => (id === '\0essai-preparation.tsx' ? ENTREE : null),
-        configureServer(s) {
-          s.middlewares.use(async (req, res, next) => {
-            if (!(req.url ?? '').startsWith('/univers/')) return next();
-            res.setHeader('content-type', 'text/html');
-            res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html lang="fr"><head></head><body><div id="racine"></div><script type="module" src="/@id/__x00__essai-preparation.tsx"></script></body></html>'));
-          });
-        },
-      }],
-    });
-    await vite.listen();
-    base = `http://127.0.0.1:${(vite.httpServer!.address() as { port: number }).port}`;
+    assemblee = await servirPageAssemblee(`${import.meta.dirname}/../../../../..`, ENTREE);
+    base = assemblee.adresse;
     navigateur = await pw.chromium.launch({ args: ['--no-sandbox'] });
   });
   after(async () => {
     await navigateur?.close();
-    await vite?.close();
-    if (cache) rmSync(cache, { recursive: true, force: true });
+    await assemblee?.fermer();
   });
 
   async function ouvrir(m: Monde, enPanne: { catalogues: boolean } = { catalogues: false }, doigt = false): Promise<Any> {

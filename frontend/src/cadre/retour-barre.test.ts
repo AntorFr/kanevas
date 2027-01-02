@@ -2,13 +2,10 @@
 // bar (`Cadre` → `BarreHaute` → `RetourSurface`) and a fake surface that publishes its view; Chromium of Playwright (the file is
 // skipped without it, the full suite plays it). The API is intercepted, no server.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { createServer, type ViteDevServer } from 'vite';
-import react from '@vitejs/plugin-react';
+import { servirPageAssemblee, type PageAssemblee } from '../../../src/scripts-tests/page-assemblee';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -39,10 +36,15 @@ import { FournisseurToasts } from '/src/ui/toast.tsx';
 import { Cadre } from '/src/Cadre.tsx';
 import { CadreSurface } from '/src/cadre/CadreSurface.tsx';
 import { useVueSurface } from '/src/cadre/surface.tsx';
-import { useEtatDeVue, useQuitterSurface } from '/src/cadre/retour.ts';
+import * as retour from '/src/cadre/retour.ts';
+import * as etatDeVue from '/src/cadre/etat-de-vue.ts';
 import '/src/ui/tokens.css';
 import '/src/ui/ui.css';
 import '/src/ui/jetons.css';
+
+const { useEtatDeVue, useQuitterSurface } = retour;
+// The tests call these modules from the page: an assembled page serves no source to import.
+window.modules = { retour, etatDeVue };
 
 window.rect = { x: 3, y: -4, largeur: 12, hauteur: 7 };
 window.etatCourant = { selection: ['a', 'b'], panneau: { ouvert: true, onglet: 'notes' }, outil: 'mesure' };
@@ -75,9 +77,7 @@ const routeur = createBrowserRouter([
 createRoot(document.getElementById('racine')).render(h(RouterProvider, { router: routeur }));
 `;
 
-let vite: ViteDevServer;
-// Own dependency cache: the default node_modules/.vite is rewritten by every other Vite server of the suite.
-let cacheDir = '';
+let assemblee: PageAssemblee;
 let base = '';
 let browser: Any;
 const erreurs: string[] = [];
@@ -104,39 +104,13 @@ const retour = (p: Any) => p.locator('button.retour-surface');
 describe('« Retour à … » de la barre documents (composant, routeur réel, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
-    cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-retour-barre-'));
-    vite = await createServer({
-      cacheDir,
-      configFile: false,
-      root: `${import.meta.dirname}/../..`,
-      plugins: [
-        react(),
-        {
-          name: 'essai-retour',
-          resolveId: (id) => (id === '/essai-retour.tsx' ? '\0essai-retour.tsx' : null),
-          load: (id) => (id === '\0essai-retour.tsx' ? ENTREE : null),
-          configureServer(s) {
-            s.middlewares.use(async (req, res, next) => {
-              const url = (req.url ?? '').split('?')[0]!;
-              if (url === '/vide.html') return void (res.setHeader('content-type', 'text/html'), res.end('<!doctype html><title>vide</title>'));
-              if (!url.startsWith('/univers/')) return next();
-              res.setHeader('content-type', 'text/html');
-              res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html><head></head><body><div id="racine"></div><script type="module" src="/@id/__x00__essai-retour.tsx"></script></body></html>'));
-            });
-          },
-        },
-      ],
-      server: { port: 0, host: '127.0.0.1' },
-      logLevel: 'silent',
-    });
-    await vite.listen();
-    base = `http://127.0.0.1:${(vite.httpServer!.address() as { port: number }).port}`;
+    assemblee = await servirPageAssemblee(`${import.meta.dirname}/../..`, ENTREE);
+    base = assemblee.adresse;
     browser = await pw.chromium.launch({ args: ['--no-sandbox'] });
   });
   after(async () => {
     await browser?.close();
-    await vite?.close();
-    if (cacheDir) rmSync(cacheDir, { recursive: true, force: true });
+    await assemblee?.fermer();
   });
 
   test('sans state.retour : pas de bouton « Retour à … » dans la barre documents', async () => {
@@ -264,7 +238,7 @@ describe('« Retour à … » de la barre documents (composant, routeur réel, D
     assert.deepEqual(parsed.etat.selection, ['a', 'b']);
     // history.state emptied but for the key
     await p.evaluate(`history.replaceState({ key: ${JSON.stringify(cle)}, idx: history.state.idx }, '')`);
-    const mod = await p.evaluate(`import('/src/cadre/etat-de-vue.ts').then((m) => m.vueInitiale())`);
+    const mod = await p.evaluate(`window.modules.etatDeVue.vueInitiale()`);
     assert.deepEqual(mod, { x: 3, y: -4, largeur: 12, hauteur: 7 });
     await p.close();
   });
@@ -284,7 +258,7 @@ describe('« Retour à … » de la barre documents (composant, routeur réel, D
 
   test('fonctions de retour.ts : choix -1 ou adresse, lecture d’un retour, d’un etat, application après lecture', async () => {
     const p = await page('/univers/u1/doc');
-    const r = await p.evaluate(`import('/src/cadre/retour.ts').then((m) => {
+    const r = await p.evaluate(`Promise.resolve(window.modules.retour).then((m) => {
       const retour = { adresse: '/univers/u1/surface', libelle: 'la battle map', cle: 'K' };
       return {
         arriere: m.choisirRetour(retour, 3, 2),
@@ -325,7 +299,7 @@ describe('« Retour à … » de la barre documents (composant, routeur réel, D
 
   test('`EtatVue.modeJoueur` (AD-cartes-rendu-6) : un booléen est gardé, tout autre type est écarté, et rien que des clés', async () => {
     const p = await page('/univers/u1/doc');
-    const r = await p.evaluate(`import('/src/cadre/retour.ts').then((m) => [
+    const r = await p.evaluate(`Promise.resolve(window.modules.retour).then((m) => [
       m.lireEtatVue({ selection: ['corps:p0'], modeJoueur: true }),
       m.lireEtatVue({ modeJoueur: false }),
       m.lireEtatVue({ modeJoueur: 'oui', titre: 'Secret', panneau: { ouvert: true, texte: 'Secret' } }),

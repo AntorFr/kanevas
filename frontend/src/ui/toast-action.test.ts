@@ -3,13 +3,10 @@
 // image, like the screen tests) with a fake clock: pointer/focus holding and the 4 s are read without waiting.
 // Without Playwright or its Chromium the file is skipped (the local level plays no browser); the full suite plays it.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { createServer, type ViteDevServer } from 'vite';
-import react from '@vitejs/plugin-react';
+import { servirPageAssemblee, type PageAssemblee } from '../../../src/scripts-tests/page-assemblee';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -44,9 +41,7 @@ function Boutons() {
 createRoot(document.getElementById('racine')).render(h(FournisseurToasts, null, h(Boutons)));
 `;
 
-let vite: ViteDevServer;
-// Own dependency cache: the default node_modules/.vite is rewritten by every other Vite server of the suite.
-let cacheDir = '';
+let assemblee: PageAssemblee;
 let url = '';
 let browser: Any;
 
@@ -63,37 +58,13 @@ const MS = 4000;
 describe('Toast avec action (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
-    cacheDir = mkdtempSync(join(tmpdir(), 'kanevas-vite-toast-action-'));
-    vite = await createServer({
-      cacheDir,
-      configFile: false,
-      root: `${import.meta.dirname}/../..`,
-      plugins: [
-        react(),
-        {
-          name: 'essai-toast',
-          resolveId: (id) => (id === '/essai-toast.tsx' ? '\0essai-toast.tsx' : null),
-          load: (id) => (id === '\0essai-toast.tsx' ? ENTREE : null),
-          configureServer(s) {
-            s.middlewares.use(async (req, res, next) => {
-              if (req.url !== '/essai.html') return next();
-              res.setHeader('content-type', 'text/html');
-              res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html><head></head><body><div id="racine"></div><script type="module" src="/@id/__x00__essai-toast.tsx"></script></body></html>'));
-            });
-          },
-      },
-    ],
-      server: { port: 0, host: '127.0.0.1' },
-      logLevel: 'silent',
-    });
-    await vite.listen();
-    url = `http://127.0.0.1:${(vite.httpServer!.address() as { port: number }).port}/essai.html`;
+    assemblee = await servirPageAssemblee(`${import.meta.dirname}/../..`, ENTREE);
+    url = `${assemblee.adresse}/essai.html`;
     browser = await pw.chromium.launch({ args: ['--no-sandbox'] });
   });
   after(async () => {
     await browser?.close();
-    await vite?.close();
-    if (cacheDir) rmSync(cacheDir, { recursive: true, force: true });
+    await assemblee?.fermer();
   });
 
   test('un toast sans action est inchangé : ni lien ni bouton d’action, retiré à 4 s même sous le pointeur', async () => {
