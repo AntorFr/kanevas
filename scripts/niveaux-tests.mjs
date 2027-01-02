@@ -912,6 +912,19 @@ const DOCUMENTATION = [
   (f) => f.startsWith('.github/'),
 ];
 const estDoc = (f) => DOCUMENTATION.some((r) => r(f));
+/** AD-doc-lue-1: the bare name of a documentation folder, no read when it is only an element of a list (a folder to copy). */
+const DOSSIER_DOC = /^(docs|\.agent|\.github)\/?$/;
+const TITRES = new Set(['it', 'test', 'describe', 'suite']);
+
+/** True for a call that declares a test or a suite (`test(…)`, `describe.skip(…)`, `t.test(…, fn)`): its first argument is a title. */
+function declareUnTest(appel) {
+  const e = appel.expression;
+  if (ts.isIdentifier(e)) return TITRES.has(e.text);
+  if (!ts.isPropertyAccessExpression(e)) return false;
+  if (ts.isIdentifier(e.expression) && TITRES.has(e.expression.text)) return true;
+  // `/x/.test(text)` is no declaration: a subtest is given its function.
+  return TITRES.has(e.name.text) && appel.arguments.some((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a));
+}
 const estTest = (f) => (f.startsWith('src/') || f.startsWith('frontend/src/')) && f.endsWith('.test.ts');
 /** AD-socle-5: what prepares every test (the package lock, the compiler settings, the Node version). */
 const PREPARE = (f) => f === 'package-lock.json' || /(^|\/)tsconfig[^/]*\.json$/.test(f) || /(^|\/)(\.nvmrc|\.node-version)$/.test(f);
@@ -926,19 +939,23 @@ const BASES = new Set(['join', 'resolve', 'dirname', 'normalize', 'fileURLToPath
 
 /**
  * What a source names or calls beyond its imports (AD-socle-4), from the parser: `litteraux` (every string literal and the
- * words of a command), `douteux` (a read, run or served call whose path argument is not literal), `construit` (a reference to the build).
+ * words of a command), `douteux` (a read, run or served call whose path argument is not literal), `construit` (a reference to the build),
+ * `cites` (AD-doc-lue-1: the literals less the titles of tests and the documentation folders only listed).
  */
 function lectures(source, fichier) {
   const genre = /\.tsx$/.test(fichier) ? ts.ScriptKind.TSX : SOURCE_JS.test(fichier) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
   const sf = ts.createSourceFile(fichier, source, ts.ScriptTarget.Latest, false, genre);
   const K = ts.SyntaxKind;
   const litteraux = new Set();
+  const cites = new Set();
+  const nonCites = new Set(); // nodes: titles and listed folders, marked from their parent, which is visited first
   const consts = new Map();
   let douteux = false;
   let construit = false;
-  const lit = (t) => {
-    litteraux.add(t);
-    if (/\s/.test(t)) for (const m of t.split(/\s+/)) litteraux.add(m.replace(/^['"]|['"]$/g, ''));
+  const lit = (t, noeud) => {
+    const ensembles = nonCites.has(noeud) ? [litteraux] : [litteraux, cites];
+    const mots = /\s/.test(t) ? t.split(/\s+/).map((m) => m.replace(/^['"]|['"]$/g, '')) : [];
+    for (const m of [t, ...mots]) ensembles.forEach((e) => e.add(m));
     if (/(^|[\/\s])dist(\/|$|\s)/.test(t) || /\bnpm run build\b/.test(t)) construit = true;
   };
   const initialiseurs = (n) => {
@@ -997,17 +1014,26 @@ function lectures(source, fichier) {
       const p = n.parent;
       const specifieur = p && ((ts.isImportDeclaration(p) || ts.isExportDeclaration(p)) && p.moduleSpecifier === n || ts.isExternalModuleReference(p)
         || (ts.isCallExpression(p) && p.expression.kind === K.ImportKeyword));
-      if (!specifieur) lit(n.text);
+      if (!specifieur) lit(n.text, n);
     } else if (ts.isTemplateExpression(n)) {
-      lit(n.head.text);
-      for (const s of n.templateSpans) lit(s.literal.text);
+      lit(n.head.text, n);
+      for (const s of n.templateSpans) lit(s.literal.text, n);
     } else if (ts.isIdentifier(n) && n.text === 'FRONTEND_DIR') construit = true;
     else if (ts.isArrayLiteralExpression(n)) {
       const e = n.elements;
+      for (const x of e) if (ts.isStringLiteralLike(x) && DOSSIER_DOC.test(x.text)) nonCites.add(x);
       for (let i = 0; i + 1 < e.length; i++) if (ts.isStringLiteralLike(e[i]) && e[i].text === 'run' && ts.isStringLiteralLike(e[i + 1]) && e[i + 1].text.startsWith('build')) construit = true;
     } else if (ts.isCallExpression(n)) {
       const nom = nomAppel(n.expression);
       const a = n.arguments[0];
+      if (a && declareUnTest(n)) {
+        const titre = (x) => {
+          if (ts.isStringLiteralLike(x) || ts.isTemplateExpression(x)) nonCites.add(x);
+          else if (ts.isBinaryExpression(x)) { titre(x.left); titre(x.right); }
+          else if (ts.isParenthesizedExpression(x)) titre(x.expression);
+        };
+        titre(a);
+      }
       if (LECTURES.has(nom) || LANCEURS.has(nom) || shell(n.expression) || n.expression.kind === K.ImportKeyword) n.arguments.forEach((x) => recevoir(x));
       if (LECTURES.has(nom) && !litteral(a)) douteux = true;
       else if (LANCEURS.has(nom) && !commande(a) && !litteral(a)) douteux = true;
@@ -1016,7 +1042,7 @@ function lectures(source, fichier) {
     ts.forEachChild(n, visiter);
   };
   visiter(sf);
-  return { litteraux, litterauxLus, douteux, construit };
+  return { litteraux, litterauxLus, cites, douteux, construit };
 }
 
 /** The tracked files a literal names: a file, or a folder (every file under it), from the root then from the folder of `depuis`. */
@@ -1035,16 +1061,9 @@ function fichiersNommes(litteral, depuis, fichiers, dossiers) {
   return { trouves, dossier: est_dossier };
 }
 
-/**
- * AD-socle-4: what each test file of `src/` and `frontend/src/` reaches, `Map<test, { vus, douteux, construit }>`: the files
- * (another test file among them), whether it is in doubt, whether it serves the build. Read by `choisirSocle` and by the guard of
- * the tests played for every change (AD-sous-systeme-6).
- */
-export function porteesSocle(fichiers, lire) {
-  const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
-  const existants = new Set(fichiers);
-
-  const dossiers = new Map(); // folder → tracked files under it
+/** Folder → the files of `fichiers` under it. */
+function dossiersDe(fichiers) {
+  const dossiers = new Map();
   for (const f of fichiers) {
     const parts = f.split('/');
     for (let i = 1; i < parts.length; i++) {
@@ -1053,6 +1072,64 @@ export function porteesSocle(fichiers, lire) {
       dossiers.get(d).add(f);
     }
   }
+  return dossiers;
+}
+
+/**
+ * AD-doc-lue-1: the documentation paths each screen test reads, `Map<test, Set<path>>`: named (or held by a named folder) by
+ * a literal of the test or of its `src/e2e/` helpers, or by a literal that builds a read path in a source or script it
+ * reaches. The build it serves is not followed. `supprimes` are resolved too and never opened (AD-doc-lue-2).
+ */
+function docsLuesParLesEcrans(fichiers, lire, supprimes) {
+  const existants = new Set(fichiers);
+  const nommables = new Set([...fichiers, ...supprimes]);
+  const dossiers = dossiersDe(nommables);
+  const { analyse, cible } = outilsModules(fichiers, lire);
+  const aretes = new Map();
+  const aretesDe = (f) => {
+    if (aretes.has(f)) return aretes.get(f);
+    const r = { vers: new Set(), lus: new Set() };
+    aretes.set(f, r);
+    if (!existants.has(f) || !SOURCE.test(f)) return r;
+    const a = analyse(f);
+    for (const i of a.imports) { const t = cible(i.spec, f); if (t) r.vers.add(t); }
+    for (const x of a.reexports) { if (x.type) continue; const t = cible(x.spec, f); if (t) r.vers.add(t); }
+    for (const g of a.globs) for (const t of fichiersDuGlob(g.motifs, f, fichiers)) r.vers.add(t);
+    const l = lectures(lire(f), f);
+    for (const texte of f.startsWith('src/e2e/') ? l.cites : l.litterauxLus) {
+      const n = fichiersNommes(texte, f, nommables, dossiers);
+      if (!n) continue;
+      for (const x of n.trouves) {
+        if (estDoc(x)) r.lus.add(x);
+        else if (!n.dossier && !x.endsWith('.test.ts')) r.vers.add(x); // a script (or source) named as a file is run or read
+      }
+    }
+    return r;
+  };
+  const lues = (test) => {
+    const vus = new Set([test]);
+    const docs = new Set();
+    for (const f of vus) { // a Set grows while it is walked
+      const a = aretesDe(f);
+      a.lus.forEach((d) => docs.add(d));
+      a.vers.forEach((v) => vus.add(v));
+    }
+    return docs;
+  };
+  return new Map(fichiers.filter((f) => TEST_ECRAN.test(f)).map((t) => [t, lues(t)]));
+}
+
+/**
+ * AD-socle-4: what each test file of `src/` and `frontend/src/` reaches, `Map<test, { vus, douteux, construit }>`: the files
+ * (another test file among them), whether it is in doubt, whether it serves the build. Read by `choisirSocle` and by the guard of
+ * the tests played for every change (AD-sous-systeme-6). A literal also names the deleted documentation paths `supprimes`,
+ * never opened (AD-doc-lue-2).
+ */
+export function porteesSocle(fichiers, lire, supprimes = []) {
+  const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
+  const existants = new Set(fichiers);
+  const nommables = new Set([...fichiers, ...supprimes]);
+  const dossiers = dossiersDe(nommables);
   const construits = fichiers.filter((f) => !f.endsWith('.test.ts') && (f.startsWith('src/') || f.startsWith('frontend/') || f.startsWith('rust/') || CONFIG_BUILD.test(f)));
   const { analyse, cible } = outilsModules(fichiers, lire);
   const modulesConnus = new Set(fichiers.map((f) => MODULE_RUST.exec(f)?.[1]).filter(Boolean).map(nomDeModule));
@@ -1061,6 +1138,7 @@ export function porteesSocle(fichiers, lire) {
     if (aretes.has(f)) return aretes.get(f);
     const r = { vers: new Set(), lus: new Set(), douteux: false, construit: false };
     aretes.set(f, r);
+    if (!existants.has(f)) return r; // a deleted page
     if (/\.css$/.test(f)) {
       for (const m of lire(f).matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g)) { const t = resoudreImport(m[1], f, existants) ?? resoudreImport('./' + m[1], f, existants); if (t) r.vers.add(t); }
       return r;
@@ -1076,7 +1154,7 @@ export function porteesSocle(fichiers, lire) {
     // The application's own sources: a literal is an edge only when it builds a path that a read, a launch or an import() receives.
     const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
     for (const t of applicatif ? l.litterauxLus : l.litteraux) {
-      const n = fichiersNommes(t, f, existants, dossiers);
+      const n = fichiersNommes(t, f, nommables, dossiers);
       if (!n) continue;
       if (n.dossier) explique = true;
       n.trouves.forEach((x) => { if (x !== f) r.lus.add(x); });
@@ -1207,7 +1285,8 @@ function choisirTestsEcranSocle(touches, fichiers, lire, lireBase) {
 
 /**
  * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
- * those `choisirTestsEcran` chooses (AD-socle-2), reduced for a common file (AD-temoin-1). When in doubt, every test.
+ * those `choisirTestsEcran` chooses (AD-socle-2), reduced for a common file (AD-temoin-1), plus those that read a touched
+ * documentation path (AD-doc-lue-1). When in doubt, every test.
  */
 export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
   const ecrans = choisirTestsEcranSocle(touches, fichiers, lire, lireBase);
@@ -1219,7 +1298,12 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
 
   const { analyse, cible } = outilsModules(fichiers, lire);
   const modulesConnus = new Set(fichiers.map((f) => MODULE_RUST.exec(f)?.[1]).filter(Boolean).map(nomDeModule));
-  const portees = porteesSocle(fichiers, lire);
+  const docs = touches.filter(estDoc);
+  const supprimes = docs.filter((f) => !existants.has(f));
+  if (docs.length) {
+    for (const [t, lues] of docsLuesParLesEcrans(fichiers, lire, supprimes)) if (docs.some((d) => lues.has(d))) choisis.add(t);
+  }
+  const portees = porteesSocle(fichiers, lire, supprimes);
   const placees = new Set();
   for (const p of portees.values()) p.vus.forEach((f) => placees.add(f));
   const { graphe, ecartes } = lireGraphe(fichiers, lire);
@@ -1235,7 +1319,11 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
   for (const f of touches) {
     const test = f.endsWith('.test.ts');
     if (!existants.has(f)) { // AD-socle-6: the reach of a deleted file cannot be read from the head
-      if (test || estDoc(f)) continue;
+      if (test) continue;
+      if (estDoc(f)) { // AD-doc-lue-2: a deleted page chooses the tests that still name it, as a modified one does
+        for (const t of horsEcran) if (portees.get(t).vus.has(f)) choisis.add(t);
+        continue;
+      }
       toutJouer();
       tous.filter((t) => TEST_ECRAN.test(t)).forEach((t) => choisis.add(t)); // the screens too: nothing tells what the file fed
       continue;
