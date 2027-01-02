@@ -9,6 +9,7 @@
 //   B-163 exclusion : over E-11, E-28, E-29 and E-22, nothing but the frame's layers
 //   refus           : an account with no role, on the four surface addresses: « Page introuvable. », documents page, no pill
 //   refus           : the battle map tool disabled: its two addresses answer in the documents frame
+//   B-163 bords     : E-28, E-29, E-22, 760 to 1280 px, coarse pointer, 80-character names: the seal and the search stay in the pill
 //   B-174           : a sound playing stays in the foot of the surfaces, the same bar through « Préparer » → « Jouer » and back
 //   B-172 tactile   : E-29 (GM, player) and E-22, 834 px coarse pointer: pill, commands and « Suivre le MJ » are 44 px;
 //                     390 px: the lines of « Commandes » are 44 px
@@ -269,6 +270,58 @@ describe('Surfaces : conception de vaisseau, refus, barre des sons et cibles tac
         assert.ok(hautes.length > 0);
         assert.deepEqual(hautes.filter(([, h]) => (h as number) < 44), []);
       } finally {
+        await ctx.close();
+      }
+    });
+  }
+
+  // B-163: « universe ▾ · the tool · the search »; « The width budget »: « the search button and the seal never go ». From the 760 px
+  // threshold to a wide desktop, with an 80-character universe and an 80-character title, under a coarse pointer (the widest commands).
+  for (const [ecran, adresse, attente] of [
+    ['E-28', editeur, (p: Any) => p.getByRole('tab', { name: 'Calques' })],
+    ['E-29', () => `${editeur()}/jeu`, (p: Any) => p.getByRole('tab', { name: 'Pions' })],
+    ['E-22', () => `${vaisseaux()}?fiche=${conception}`, (p: Any) => p.locator('.panneaux-surface').getByRole('button', { name: 'Enregistrer' })],
+  ] as const) {
+    it(`B-163 · ${ecran}, de 760 à 1280 px au doigt, noms de 80 caractères : le sceau et la loupe restent dans la pastille, la loupe ouvre E-44`, async () => {
+      const long = 'Titre très long '.repeat(6).slice(0, 80);
+      const renommer = async (univers: string, hangar: string, vaisseau: string) => {
+        assert.equal((await antor.request.patch(api, { data: { nom: univers, description: '' } })).status(), 200);
+        const c = (await (await antor.request.get(`${api}/outils/battlemap/cartes/${carte}`)).json()) as Any;
+        const version = c.version ?? c.carte?.version;
+        assert.equal((await antor.request.patch(`${api}/outils/battlemap/cartes/${carte}`, { data: { version, titre: hangar } })).status(), 200);
+        assert.equal((await antor.request.patch(`${api}/fiches/${conception}`, { data: { titre: vaisseau } })).status(), 200);
+      };
+      const { ctx, page } = await onglet(antor, { viewport: { width: 760, height: 900 }, hasTouch: true, isMobile: true });
+      try {
+        await renommer(long, long, long);
+        for (const largeur of [760, 820, 839, 840, 900, 970, 1040, 1110, 1180, 1280]) {
+          const ou = `${ecran}, ${largeur} px`;
+          await page.setViewportSize({ width: largeur, height: 900 });
+          await page.goto(adresse());
+          await attente(page).waitFor();
+          await page.locator('.commandes #assistant-bouton button').waitFor();
+          await page.locator('.pastille-cadre').getByRole('link', { name: ecran === 'E-22' ? 'Concepteur de vaisseaux' : 'Cartes' }).waitFor();
+          await attendre(page);
+          assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
+          const loupe = page.locator('.pastille-cadre').getByRole('button', { name: rxExact('Rechercher') });
+          assert.equal(await loupe.isVisible(), true, `${ou} : la loupe est visible`);
+          const l = await loupe.boundingBox();
+          const p = await page.locator('.pastille-cadre').boundingBox();
+          const c = await page.locator('.commandes').boundingBox();
+          const sceau = await page.locator('.pastille-cadre .bouton-univers').boundingBox();
+          assert.ok(l.width >= 43.5 && l.height >= 43.5, `${ou} : cible de la loupe ${l.width}x${l.height}`);
+          assert.ok(l.x >= p.x && l.x + l.width <= p.x + p.width + 0.5, `${ou} : la loupe dans la pastille ${JSON.stringify({ l, p })}`);
+          assert.ok(sceau.width >= 30, `${ou} : le sceau reste (${sceau.width})`);
+          assert.ok(p.x + p.width <= c.x + 0.5, `${ou} : pastille (→${p.x + p.width}) / commandes (${c.x}→)`);
+          assert.ok(c.x + c.width <= largeur + 0.5, `${ou} : les commandes dans l’écran`);
+          // A plain click: Playwright refuses it if something covers the button.
+          await loupe.click({ timeout: 5000 });
+          await page.getByRole('dialog').waitFor();
+          await page.keyboard.press('Escape');
+          await page.getByRole('dialog').waitFor({ state: 'detached' });
+        }
+      } finally {
+        await renommer("Éneria d'essai", 'Hangar', "Vent d'Orak");
         await ctx.close();
       }
     });
