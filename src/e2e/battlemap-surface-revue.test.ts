@@ -1,4 +1,5 @@
 // ecrans: cartes
+// sujet: cadre
 // Review of kanevas-navigation-univers-surfaces-battlemap (E-28 and E-29 in the surface frame), written from the exit criterion.
 // What is not display (a right, a refusal, a row) is proved through its door first; the screen only shows what the user sees.
 //
