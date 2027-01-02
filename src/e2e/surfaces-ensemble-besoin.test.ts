@@ -1,4 +1,5 @@
 // ecrans: cartes, carte
+// sujet: cadre
 // Ensemble tests of kanevas-navigation-univers-surfaces, written from the fiche (« Livre », « Critère de sortie »), docs/parcours.md (P-46, P-47, B-163,
 // B-169, B-171, B-172) and docs/ecrans.md (« Screen details for `kanevas-navigation-univers-surfaces` »), never from the diff. Stub mode, real server, real Chromium.
 // The effects are not the feature's (no datum, no right changes): the tests only read what Antor (GM) and Léa (player) see.

@@ -7,7 +7,7 @@ export function cleValide(cle: string): boolean {
   return cle.length >= 1 && cle.length <= 200 && !/[|\]\r\n]/.test(cle);
 }
 
-/** What `GET /` of the import API says about the token's universe and account. */
+/** What `GET /` of the import API says about the token's universe and account (`username`: the displayed name, AD-connexion-4). */
 export function lireContexteImport(
   db: Db,
   jeton: Jeton,
@@ -15,7 +15,7 @@ export function lireContexteImport(
   const univers = db.prepare('SELECT id, nom FROM univers WHERE id = ?').get(jeton.universId) as
     | { id: number; nom: string }
     | undefined;
-  const compte = db.prepare('SELECT id, username FROM comptes WHERE id = ?').get(jeton.compteId) as
+  const compte = db.prepare('SELECT id, nom_affiche AS username FROM comptes WHERE id = ?').get(jeton.compteId) as
     | { id: number; username: string }
     | undefined;
   if (!univers || !compte) throw introuvable();

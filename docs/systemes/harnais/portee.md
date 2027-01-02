@@ -96,6 +96,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/bouchon/depart-vidage.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
 | `src/bouchon/depart.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
 | `src/bouchon/jeton-administrateur-bouchon-review.test.ts` | The whole stub world is its subject: imports `src/app.ts`, `src/bouchon/depart.ts`. |
+| `src/controle-langue.test.ts` | Runs `scripts/controle-langue.mjs`, which opens whatever document it is given or links to: no folder bounds it. |
 | `src/doc-anglais-code-en-ligne.test.ts` | Reads `src/doc-anglais.test.ts`, the rule it checks. |
 | `src/outils/declaration.test.ts` | The list of tool modules and the application run as the image runs it are its subject: imports `src/outils/modules.ts`. |
 | `src/outils/production-ensemble-besoin.test.ts` | It names a folder that holds `src/outils/swn/apercus-ensemble-besoin.test.ts`. |
@@ -180,6 +181,8 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/socle-lecture-exec.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/socle-portee-lisible.test.ts` | This guard: it reads every test file of `src/` and `frontend/src/`. |
 | `src/scripts-tests/socle-sous-systeme-ensemble-besoin.test.ts` | Clones the repository and runs the selection of the scripts on the clone (`git ls-files`). |
+| `src/scripts-tests/socle-temoins.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/temoins-ecrans.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/tests-hors-ecran-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/tests-hors-ecran-portes-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/touches-precis-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |

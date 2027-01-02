@@ -35,7 +35,7 @@ function Membres() {
       />
     );
   }
-  const monIdentifiant = moi.etat === 'ok' ? moi.valeur.username : undefined;
+  const moiValeur = moi.etat === 'ok' ? moi.valeur : undefined;
 
   return (
     <div className="page-liste">
@@ -52,7 +52,7 @@ function Membres() {
         membres={membres.valeur}
         apres={(m, evenement) => {
           // No longer a GM: this screen is not ours any more.
-          if (m.username === monIdentifiant && (evenement === 'retrait' || (evenement === 'role' && m.role !== 'mj'))) {
+          if (moiValeur && (moiValeur.username !== null ? m.username === moiValeur.username : m.nom === moiValeur.nom) && (evenement === 'retrait' || (evenement === 'role' && m.role !== 'mj'))) {
             rechargerUnivers();
             navigate('/');
           }

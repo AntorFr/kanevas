@@ -32,7 +32,7 @@ test('GET /api/univers/:id/comptes : MJ, joueur, étranger, inconnu, sans sessio
 
   const te = await get(antor, u.id, 'te');
   assert.equal(te.statusCode, 200);
-  assert.deepEqual(te.json(), { comptes: [{ username: 'teo' }] });
+  assert.deepEqual(te.json().comptes.map((c: { nom: string }) => c.nom), ['teo']); assert.deepEqual(Object.keys(te.json().comptes[0]), ['compteId', 'nom']);
   assert.deepEqual((await get(antor, u.id, 'le')).json(), { comptes: [] });
   assert.deepEqual((await get(antor, u.id, '')).json(), { comptes: [] });
   assert.deepEqual((await get(antor, u.id)).json(), { comptes: [] });
@@ -63,7 +63,7 @@ test('cap de 8 par la route', async () => {
   for (let i = 0; i < 10; i++) assurerCompte(app.db, `pj${String.fromCharCode(97 + i)}`);
   const u = (await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'U' } })).json();
   const r = await app.inject({ method: 'GET', url: `/api/univers/${u.id}/comptes?q=PJ`, headers: antor });
-  assert.deepEqual(r.json().comptes.map((c: { username: string }) => c.username),
+  assert.deepEqual(r.json().comptes.map((c: { nom: string }) => c.nom),
     ['pja', 'pjb', 'pjc', 'pjd', 'pje', 'pjf', 'pjg', 'pjh']);
   await app.close();
 });
