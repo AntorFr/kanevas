@@ -69,7 +69,7 @@ test('R-4 le MJ en mode Joueur n\'a aucun geste du MJ : xp, joueur, fiche, libre
 test('R-4 le MJ en mode Joueur ne voit pas la liste des personnages d\'autrui, et en mode MJ la liste revient', async () => {
   const w = await monde();
   const joueur = (await w.perso('mira', 'GET', '?mode=joueur')).json();
-  assert.deepEqual(joueur, { personnages: [] });
+  assert.deepEqual(joueur, { personnages: [], brouillon: false });
   const mj = (await w.perso('mira', 'GET', '')).json();
   assert.deepEqual(mj.personnages.map((p: any) => p.nom), ['Marta Venn', 'Orlan Pike']);
 });

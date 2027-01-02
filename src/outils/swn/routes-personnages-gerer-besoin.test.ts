@@ -120,7 +120,7 @@ test('B-183 joueur : Mira réaffecte Marta à Roxane ; Léa, l\'ancienne liée, 
     const x = await w.perso('lea', m, `/${w.marta}${url}`, m === 'GET' || m === 'DELETE' ? undefined : { nom: 'Pirate', ajout: 1, version: 1 });
     assert.equal(x.statusCode, 404, `${m} ${url}`);
   }
-  assert.deepEqual((await w.perso('lea', 'GET', '')).json(), { personnages: [] });
+  assert.deepEqual((await w.perso('lea', 'GET', '')).json(), { personnages: [], brouillon: false });
   assert.equal((await w.perso('roxane', 'GET', `/${w.marta}`)).statusCode, 200);
   assert.deepEqual((await w.perso('roxane', 'GET', '')).json().personnages.map((p: any) => p.nom), ['Marta Venn']);
   assert.ok(gestes(await w.journal('mira')).includes('joueur'));

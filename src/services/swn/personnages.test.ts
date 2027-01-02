@@ -265,7 +265,7 @@ describe('lectures : introuvable, liste, vue', () => {
     assert.deepEqual(noms(A(m.antor)), ['Bea', 'Orphelin', 'Zed']);
     assert.deepEqual(noms(A(m.antor, true)), [], 'MJ en mode joueur non lié');
     const res = P.listerPersonnages(m.db, A(m.lea), m.u1);
-    assert.deepEqual(Object.keys(res), ['personnages'], 'aucun total');
+    assert.deepEqual(Object.keys(res), ['personnages', 'brouillon'], 'aucun total');
     assert.deepEqual(P.listerPersonnages(m.db, A(m.antor), m.u1).personnages.map((p) => p.joueur), [{ nom: 'bob' }, null, { nom: 'lea' }]);
     assert.equal(err(() => P.listerPersonnages(m.db, A(m.dan), m.u1)).code, 'introuvable');
     assert.equal(err(() => P.listerPersonnages(m.db, A(m.carl), m.u1)).code, 'introuvable');

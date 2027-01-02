@@ -39,7 +39,7 @@ test('liste : Léa ne lit que Marta, le MJ lit les deux dont Orlan « sans joueu
   const w = await monde();
   const lea = await w.get('lea', '');
   assert.equal(lea.statusCode, 200);
-  assert.deepEqual(Object.keys(lea.json()), ['personnages']);
+  assert.deepEqual(Object.keys(lea.json()), ['personnages', 'brouillon']);
   assert.deepEqual(lea.json().personnages.map((p: any) => [p.nom, p.niveau, p.classe, p.joueur, p.perime]),
     [['Marta Venn', 1, 'Lame', { nom: 'lea' }, false]]);
   assert.ok(!/Orlan/.test(lea.body));
@@ -50,10 +50,10 @@ test('liste : Léa ne lit que Marta, le MJ lit les deux dont Orlan « sans joueu
   }
   const roxane = await w.get('roxane', '');
   assert.equal(roxane.statusCode, 200);
-  assert.deepEqual(roxane.json(), { personnages: [] });
+  assert.deepEqual(roxane.json(), { personnages: [], brouillon: false });
   // Un MJ en mode Joueur n'est pas lié : liste vide, pas de compte.
   const modeJ = await w.get('antor', '?mode=joueur');
-  assert.deepEqual(modeJ.json(), { personnages: [] });
+  assert.deepEqual(modeJ.json(), { personnages: [], brouillon: false });
 });
 
 test('fiche de Marta : chiffres écrits à la main, droits du joueur lié et du MJ', async () => {

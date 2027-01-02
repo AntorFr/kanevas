@@ -67,9 +67,9 @@ test('B-195 : la liste — Léa lit Marta seule, le MJ lit les deux dont Orlan �
   assert.deepEqual(await noms('antor'), [['Marta Venn', { nom: 'lea' }], ['Orlan Pike', null]]);
   const roxane = await w.get('roxane', '');
   assert.equal(roxane.statusCode, 200);
-  assert.equal(roxane.body, '{"personnages":[]}');
+  assert.equal(roxane.body, '{"personnages":[],"brouillon":false}');
   // exclusion : un MJ en mode Joueur non lié n'est pas le MJ ; rien de caché ni compté
-  assert.equal((await w.get('mira', '?mode=joueur')).body, '{"personnages":[]}');
+  assert.equal((await w.get('mira', '?mode=joueur')).body, '{"personnages":[],"brouillon":false}');
   assert.ok(!(await w.get('lea', '')).body.includes('Orlan'));
 });
 
