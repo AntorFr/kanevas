@@ -46,21 +46,14 @@ describe('jouer : une liste de fichiers', () => {
     commit();
     const s = socle(base);
     assert.equal(s.status, 0, s.stderr);
-    // Ce fichier-ci écrit des chemins non littéraux : le socle le range dans toute liste (dans le doute on joue) ;
-    // le rejouer ici ferait jouer ce test par lui-même sans fin.
-    const soi = 'src/scripts-tests/socle-jouer-ensemble-besoin.test.ts';
-    const liste = lignes(s.stdout);
     const tous = git('ls-files', 'src', 'frontend/src').split('\n').filter((f) => f.endsWith('.test.ts'));
     assert.ok(liste.length > 0 && liste.length < tous.length, `toute la suite : ${liste.length}`);
     assert.ok(liste.includes('frontend/src/outils/battlemap/flux.test.ts'));
     assert.deepEqual(liste, [...liste].sort(), 'la liste est triée');
     for (const f of liste) assert.ok(existsSync(join(clone, f)), `${f} est dans le dépôt`);
-    // Un échantillon borné : flux.test.ts plus les deux premiers autres fichiers de la liste triée, hors src/e2e/.
-    const flux = 'frontend/src/outils/battlemap/flux.test.ts';
-    const autres = [...liste].sort().filter((f) => f !== flux && f !== soi && !f.startsWith('src/e2e/'));
-    const echantillon = [flux, ...autres.slice(0, 2)];
+    // Un échantillon d'un seul fichier : un voisin pris dans la liste changerait au gré des retraits.
+    const echantillon = ['frontend/src/outils/battlemap/flux.test.ts'];
     writeFileSync(join(clone, 'liste-socle.txt'), `${echantillon.join('\n')}\n`);
-    assert.ok(lignes(readFileSync(join(clone, 'liste-socle.txt'), 'utf8')).length <= 3);
     const r = jouer('liste-socle.txt');
     assert.equal(r.status, 0, (r.stdout + r.stderr).slice(-4000));
     const tap = readFileSync(join(clone, 'resultats.tap'), 'utf8');
